@@ -1,36 +1,41 @@
 code: abdul_manan_real_world_penalty_ice
-name: Real-world vs ARAI/MIDC energy consumption penalty, ICEV (Abdul-Manan 2022)
+name: Abdul-Manan 2022 modeled ICE real-world energy consumption increment
 group: parameters
+record_type: parameter
 stage: use
 value: 0.2
 unit: fraction
-boundary: gate_to_gate
+boundary: null
 geography: IN
 reference_year: 2022
 reference_period: '2022'
 import_basis: not_applicable
 source:
   citation_key: abdul-manan-natcomm-2022
-  locator: 'PDF p. 11: +20% real-world penalty for ICEV/HEV over type-approval'
+  locator: PDF p. 11, Methods, real-world deterioration adjustment; p. 13 CC BY 4.0
   document_sha256: 83d7f69a72e0354c03a71822fc47d14db009197981bc6a091f6c941a38672aa4
   licence: NATURE-CC-BY-4.0
 quality:
   source_type: peer_reviewed
   verification: unverified
-  origin: india
-  origin_geography: IN
+  origin: foreign_or_generic
+  origin_geography: Generic literature; applied to India study
   origin_year: 2022
   transformation: none
   transformation_note: null
-  estimation_basis: measured
-  estimation_method: Direct published specification or parameter extraction
+  estimation_basis: estimated
+  estimation_method: Study uses literature-based consumption increments from Argonne
+    analysis, not measured Indian or Nexon efficiency.
   publication_status: draft
 range:
   low: null
   high: null
   distribution: null
 alternatives: []
-curated_by: Antigravity Scientific Data Acquisition Team
+curated_by: Track 1/3 AI-assisted source extraction
 reviewed_by: null
 reviewed_at: null
-notes: ''
+notes: Scenario consumption multiplier = 1 + p; efficiency multiplier = 1/(1+p) =
+  0.833333333333. Apply only to compatible type-approved consumption; do not combine
+  with measured real-world consumption or another real-world penalty. Source study
+  models Indian operation with literature-derived correction. No production default.

@@ -75,6 +75,10 @@
   "record_sha256": {
     "abdul-manan-india-diesel-wtt": "df70b2e2adf8f5ba01ca89707415b9e076d895327933c9212d6f0c847846df44",
     "abdul-manan-india-gasoline-wtt": "475abe7c53353c5db046720c97ebdbaa282bc7932f89a644df011c9ef7888f9c",
+    "abdul_manan_ambient_temp_penalty_bev": "1f1efdbcbafe83c35495e4f32b437ce73a7bd73e8bcab6030d3a4392065f7e27",
+    "abdul_manan_ambient_temp_penalty_ice": "70f378a8a9ac74b1f1fa28d2b58cf5bb3bcbbf6740bcff8004967bff0f59eb81",
+    "abdul_manan_real_world_penalty_bev": "a5ae4f922a8ef3f16c2a32a682de744928250a4587ad49b563401e5ccf72e9fb",
+    "abdul_manan_real_world_penalty_ice": "3e0a1b9ccec3dcfb6e5f2b0471694e73a1d5ca2d58ba5334986056da45a75c3f",
     "battery-cell-lfp-peiseler-2024-median": "1f0e9be416c3da265f85f151c8297239a558f1b8486d0d548cb2d56e3369efd3",
     "battery-cell-nmc811-peiseler-2024-median": "8346f4ede0fe5db847544619acd5b84166f49b56794d690d92d4554c5998974c",
     "cng_ncv_india_ghgpi": "7eb65960d6b16f889cf96de0c1963fac501fdf48e02871e0ca26884bab2783f4",
@@ -273,6 +277,10 @@
   "recovered_codes": [
     "abdul-manan-india-diesel-wtt",
     "abdul-manan-india-gasoline-wtt",
+    "abdul_manan_ambient_temp_penalty_bev",
+    "abdul_manan_ambient_temp_penalty_ice",
+    "abdul_manan_real_world_penalty_bev",
+    "abdul_manan_real_world_penalty_ice",
     "battery-cell-lfp-peiseler-2024-median",
     "battery-cell-nmc811-peiseler-2024-median",
     "cng_ncv_india_ghgpi",
@@ -468,14 +476,14 @@
     "grid-epa-egrid2023-us-average",
     "lpg_ncv_india_ghgpi"
   ],
-  "recovery_codes_sha256": "c37e49215be679257189819644a4ac1f93130e8f7eb821d5586bc9cfc06a6a0f",
+  "recovery_codes_sha256": "ca57dac0ec9add4199053e2d68f5841e124921d1a47b317d1bc614053b6ab511",
   "review_dispositions": {
     "abdul-manan-india-diesel-wtt": "eligible_for_draft_ingestion",
     "abdul-manan-india-gasoline-wtt": "eligible_for_draft_ingestion",
-    "abdul_manan_ambient_temp_penalty_bev": "requires_scientific_correction",
-    "abdul_manan_ambient_temp_penalty_ice": "requires_scientific_correction",
-    "abdul_manan_real_world_penalty_bev": "requires_scientific_correction",
-    "abdul_manan_real_world_penalty_ice": "requires_scientific_correction",
+    "abdul_manan_ambient_temp_penalty_bev": "eligible_for_draft_ingestion",
+    "abdul_manan_ambient_temp_penalty_ice": "eligible_for_draft_ingestion",
+    "abdul_manan_real_world_penalty_bev": "eligible_for_draft_ingestion",
+    "abdul_manan_real_world_penalty_ice": "eligible_for_draft_ingestion",
     "cng_ncv_india_ghgpi": "eligible_for_draft_ingestion",
     "diesel_ncv_india_ghgpi": "eligible_for_draft_ingestion",
     "e20_min_ron_statutory_india_2026": "eligible_for_draft_ingestion",
@@ -606,7 +614,7 @@
     "tyre-manufacturing-india-shanbag-per-kg": "requires_scientific_correction",
     "tyre-passenger-suv-india-derived-per-tyre": "requires_scientific_correction"
   },
-  "review_sha256": "237e4a4a2a6179cc11857349a93f4290130c280fd8744f0c7d14d12b95fcea4a",
+  "review_sha256": "f7ceeef2ca74d363300fc4ec01b5c8d503c50a29d45182dea61c49bc81ce16fe",
   "source_document_sha256": {
     "abdul-manan-natcomm-2022": "83d7f69a72e0354c03a71822fc47d14db009197981bc6a091f6c941a38672aa4",
     "ember-india-2025": "747c3c05d76a45b6a95877e0484cbf214f302f18f996bc199fe2815db410d8ed",

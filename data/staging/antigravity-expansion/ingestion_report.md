@@ -6,13 +6,15 @@ screening factors, 161 metadata-only held scientific entries and 100
 metadata-only draft vehicles. The private original retains 436 OEM numerical
 specifications. No public vehicle has a complete composition or product system.
 
-`scripts/validate_track1_staging.py` validates the public bundle. The 196-code
-source-reviewed manifest (the original 69 plus 127 recovered candidates) can be
+`scripts/validate_track1_staging.py` validates the public bundle. The current
+200-code source-reviewed manifest (the original 69 plus 131 recovered candidates) can be
 loaded into a dedicated draft using `scripts/promote_track1_draft.py
---codes-file data/staging/antigravity-expansion/recovery_codes.txt`. Eight other
-public physical candidates remain on scientific hold. The last recorded
-recovered draft has 232 processes and 35 parameters, including baseline data
-from the current upstream checkout. Fresh SQL reported 252 publication blockers.
+--codes-file data/staging/antigravity-expansion/recovery_codes.txt`. Four other
+public physical candidates remain on scientific hold. The latest isolated
+recovery draft, loaded twice, has 232 processes, 39 parameters and 464 exchanges,
+including baseline data. SQL reported 256 publication blockers and zero boundary
+violations. The earlier 196-code draft had 232 processes, 35 parameters and 252
+blockers.
 It remains unverified and unpublished. The 114 source-rights holds and 47 USLCI
 provider/method holds remain private. Sixteen OEM source-document hashes were
 matched locally; no numerical vehicle specifications were loaded. All eight

@@ -8,14 +8,16 @@ The public staging bundle now has 204 physical draft candidates, 44 separate
 economic screening factors and 100 metadata-only draft vehicles. It excludes
 the 114 source-rights-held values, all 47 USLCI-derived values pending provider
 review, and all 436 OEM numerical specifications pending source permission.
-The latest fresh-database recovered draft contains 232 processes and 35 parameters,
-including baseline records and 196 admitted scientific candidates. Eight
-additional candidates remain on scientific hold. The separate vehicle draft
+The latest isolated recovered draft contains 232 processes and 39 parameters,
+including baseline records and 200 admitted scientific candidates. Four
+additional candidates remain on scientific hold. Its 464 exchanges, 256
+publication blockers and zero boundary violations were checked by SQL after two
+draft loads. The separate vehicle draft
 contains 100 metadata-only variants and zero numerical specifications. Sixteen
 OEM source-document hashes are locally matched; individual specification
 locators and numerical reuse permissions remain unverified. All eight exact
 placeholders remain unresolved. None is published or calculation-ready. These
-are the current disposable-database counts after the upstream pull, not results of a production
+are disposable-database counts, not results of a production
 run. The historical results below describe earlier isolated draft runs.
 
 The source-rights review is in [LICENCE_REVIEW_20261206.md](LICENCE_REVIEW_20261206.md). The public frontend seed contains 17 permitted records and 63 licence-withheld metadata rows; held values, ranges, alternatives, locators and notes are removed. The earlier generated seed in Git history may have exposed isolated held facts; the prior push did not rewrite history.

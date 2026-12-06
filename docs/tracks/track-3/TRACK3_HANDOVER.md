@@ -7,9 +7,11 @@ for the current staging, licence, USLCI, vehicle and disposable PostgreSQL
 results. The two new reproducible draft paths are
 `scripts/promote_track1_draft.py` and `api/app/vehicle_partial_ingest.py`.
 Migration `0010` adds partial-vehicle provenance and status without relaxing
-the complete vehicle path. The last recorded recovered scientific draft has 232
-processes and 35 parameters, including baseline records and 196 admitted
-scientific candidates; eight others remain on scientific hold. The partial
+the complete vehicle path. The latest isolated recovered scientific draft has 232
+processes and 39 parameters, including baseline records and 200 admitted
+scientific candidates; four others remain on scientific hold. It was loaded
+twice, with 464 exchanges, 256 publication blockers and zero boundary violations.
+The partial
 vehicle version has 100 metadata-only variants and no public numerical
 specifications. Sixteen OEM document hashes are locally matched; 114 records
 remain on source-rights hold, 47 USLCI records remain on provider/method hold,

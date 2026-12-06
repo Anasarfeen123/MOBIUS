@@ -1,6 +1,10 @@
-# 196 draft candidates: original 69 plus 127 source-reviewed reference records.
+# 200 draft candidates: original 69 plus 131 source-reviewed reference records.
 abdul-manan-india-diesel-wtt
 abdul-manan-india-gasoline-wtt
+abdul_manan_ambient_temp_penalty_bev
+abdul_manan_ambient_temp_penalty_ice
+abdul_manan_real_world_penalty_bev
+abdul_manan_real_world_penalty_ice
 battery-cell-lfp-peiseler-2024-median
 battery-cell-nmc811-peiseler-2024-median
 cng_ncv_india_ghgpi
