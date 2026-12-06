@@ -4,9 +4,15 @@ Generated visual references for MOBIUS branding and UI/UX. These are **concept i
 
 Images are stored as WebP to keep the repository small. Production icons derived from the selected mark live in [`web/public/brand/`](../../web/public/brand/).
 
-## Selected mark and lockup
+## Selected mark (6 Dec 2026)
 
-| Mark (selected) | Lockup |
+A single band with one twist, near-black ink with a marigold segment where it turns: the lifecycle loop, cradle to grave and back. It replaces the glossy green ribbon below. The site draws it inline from SVG paths traced from this sheet (`web/src/components/BrandMark.tsx`), so the ink follows the theme; `web/public/brand/mark.svg`, the favicon and the app icons are generated from the same paths.
+
+![Selected MOBIUS mark, lockup and small sizes](assets/mobius_logo_2026-12-06.webp)
+
+## Previous mark and lockup (superseded 6 Dec 2026)
+
+| Mark | Lockup |
 |---|---|
 | ![Matte dark loop mark](assets/mobius_logo_matte_dark.webp) | ![Mark with wordmark](assets/mobius_logo_wordmark_dark.webp) |
 

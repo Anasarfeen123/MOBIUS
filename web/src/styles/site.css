@@ -69,7 +69,7 @@
   justify-self: start;
   gap: 10px;
 }
-.pill-nav .wordmark img {
+.pill-nav .wordmark .brand-mark {
   width: 32px;
   height: 32px;
   transition: width 520ms var(--ease), height 520ms var(--ease);
@@ -81,7 +81,7 @@
   white-space: nowrap;
   transition: max-width 520ms var(--ease), opacity 320ms var(--ease);
 }
-.pill-nav-wrap[data-scrolled="true"] .wordmark img {
+.pill-nav-wrap[data-scrolled="true"] .wordmark .brand-mark {
   width: 32px;
   height: 32px;
 }

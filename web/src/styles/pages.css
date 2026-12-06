@@ -25,13 +25,12 @@
   color: var(--ink);
   text-decoration: none;
 }
-.wordmark img {
-  border-radius: 9px;
-  box-shadow: 0 0 0 1px var(--edge-strong);
+.wordmark .brand-mark {
+  flex: none;
 }
 .wordmark span {
-  font-weight: 650;
-  letter-spacing: 0.18em;
+  font-weight: 700;
+  letter-spacing: 0.08em;
   font-size: var(--t-14);
 }
 
@@ -904,12 +903,12 @@ button.db-stat:hover {
   height: 10px;
   border-radius: 3px;
 }
-/* Rows lift a sage edge on hover so the clickable row is obvious. */
+/* Clickable rows take a full tint on hover so the row reads as one target. */
 .database-desktop-table tbody tr.clickable {
-  transition: background-color 0.15s ease, box-shadow 0.15s ease;
+  transition: background-color 0.15s ease;
 }
 .database-desktop-table tbody tr.clickable:hover {
-  box-shadow: inset 3px 0 0 var(--accent-fill);
+  background: var(--row-hover, var(--inset-bg));
 }
 @media (max-width: 900px) {
   .db-stats {
