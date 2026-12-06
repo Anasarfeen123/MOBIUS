@@ -53,6 +53,8 @@ export function useSimulation() {
   const params = (mode === "live" ? selectedParameters.data ?? [] : catalog.data?.parameters ?? []).filter(
     (p) => p.applies_to.length === 0 || p.applies_to.some((c) => pts.has(c)),
   );
+  // LIVE reads the chosen vehicles' parameters separately; until the first answer the list is empty.
+  const paramsLoading = mode === "live" && !selectedParameters.data && !selectedParameters.error;
   const fus = new Set(variants.map((v) => catalog.data?.segments.flatMap((x) => x.subcategories).find((x) => x.code === v.subcategory_code)?.functional_unit));
 
   const switchChanges =
@@ -131,6 +133,7 @@ export function useSimulation() {
     pts,
     gaps,
     params,
+    paramsLoading,
     switchChanges,
     paramChanges,
     resolvedAssumptions,

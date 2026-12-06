@@ -9,6 +9,9 @@ import { StageLensProvider } from "../context/StageLens";
 import { resolveSource } from "../context/DataContext";
 import { InspectorProvider } from "../context/InspectorContext";
 import { CachedSource } from "../data/source";
+import { ResultsSkeleton, TableSkeleton } from "../components/Skeleton";
+import { renderHook, act } from "@testing-library/react";
+import { useAsync } from "../lib/useAsync";
 
 describe("ModeBanner (LIVE | CACHED | ILLUSTRATIVE)", () => {
   it.each([
@@ -176,5 +179,32 @@ describe("data mode resolution and CACHED fallback", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("", { status: 404 })));
     await waitFor(() => expect(new CachedSource().segments()).rejects.toMatchObject({ code: "CACHE_EMPTY" }));
     vi.unstubAllGlobals();
+  });
+});
+
+describe("loading skeletons", () => {
+  it("announce what is loading once and hide their shapes from assistive tech", () => {
+    render(<ResultsSkeleton />);
+    const status = screen.getByRole("status");
+    expect(status).toHaveAttribute("aria-busy", "true");
+    expect(status).toHaveTextContent("Loading results");
+    expect(status.querySelectorAll(".bone[aria-hidden='true']").length).toBeGreaterThan(5);
+  });
+
+  it("draw the requested number of table rows", () => {
+    const { container } = render(<TableSkeleton rows={4} cols={3} />);
+    expect(container.querySelectorAll(".sk-row:not(.sk-head)")).toHaveLength(4);
+  });
+});
+
+describe("useAsync", () => {
+  it("drops an old error while a retry runs, so the page shows loading instead", async () => {
+    let fail = true;
+    const { result } = renderHook(() => useAsync(() => (fail ? Promise.reject(new Error("down")) : new Promise<number>(() => {})), []));
+    await waitFor(() => expect(result.current.error?.message).toBe("down"));
+    fail = false;
+    act(() => result.current.reload());
+    expect(result.current.error).toBeUndefined();
+    expect(result.current.loading).toBe(true);
   });
 });

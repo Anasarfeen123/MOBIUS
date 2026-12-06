@@ -29,7 +29,8 @@ async function settle<T>(p: Promise<T>, fallback: T, name: string, missing: stri
 export function CatalogProvider({ children }: { children: ReactNode }) {
   const { source } = useData();
   const state = useAsync<Catalog>(async () => {
-    if (!source) throw new Error("Data source not ready");
+    // The data source resolves after /health; until then stay loading rather than failing.
+    if (!source) return new Promise<Catalog>(() => {});
     const missing: string[] = [];
     const [segments, powertrains, pairs, variants] = await Promise.all([
       source.segments(),

@@ -6,7 +6,8 @@ import { LifecycleRibbon } from "../../components/charts/LifecycleRibbon";
 import { Tornado } from "../../components/charts/Tornado";
 import { Icon } from "../../components/Icon";
 import { InfoTip, Term } from "../../components/Tip";
-import { Banner, Empty, ErrorState, Loading, Panel, QualityBadges, Tabs } from "../../components/ui";
+import { ResultsSkeleton } from "../../components/Skeleton";
+import { Banner, Empty, ErrorState, Panel, QualityBadges, Tabs } from "../../components/ui";
 import { useAssessment } from "../../context/AssessmentContext";
 import { useCatalog } from "../../context/CatalogContext";
 import { useInspector } from "../../context/InspectorContext";
@@ -723,9 +724,7 @@ export function ResultsCanvas({ onRun, canRun, running, hasVehicles, onEdit }: {
           <ErrorState error={bundle.error} onRetry={bundle.reload} />
         </Panel>
       ) : !b ? (
-        <Panel>
-          <Loading label="Loading results" />
-        </Panel>
+        <ResultsSkeleton />
       ) : (
         <>
           <ResultHero b={b} stale={stale} onEdit={onEdit} />
