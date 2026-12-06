@@ -1,6 +1,6 @@
 # mobius-web
 
-React + TypeScript simulation dashboard: near-black frosted glass, mostly black and white, with green as a tint. Owners: **Track 4** (design system, app shell, Assess flow, Results, Compare, charts, LIVE | CACHED) and **Track 5** (Source Inspector contents, Curator Review).
+React + TypeScript simulation dashboard. Dark by default (a light/dark switch sits at the foot of the sidebar); neutral surfaces with one hue per meaning: amber fuel and petrol, teal electricity and EV, violet battery, blue lifetime, green sourced. Owners: **Track 4** (design system, app shell, Assess flow, Results, Compare, charts, LIVE | CACHED) and **Track 5** (Source Inspector contents, Curator Review).
 
 **How to change things: [GUIDE.md](GUIDE.md).** Visual system: [DESIGN.md](../DESIGN.md). Design intent: [`docs/design/`](../docs/design/) (start with [13_Decisions.md](../docs/design/13_Decisions.md)).
 
@@ -29,9 +29,11 @@ All three implement one interface, `DataSource` in `src/data/source.ts`. ILLUSTR
 
 Vehicle pictures come from three sources, tried in order (`src/lib/carImages.ts`, `src/components/CarImage.tsx`):
 
-1. **CarImages API** (carimagesapi.com), primary. Set `VITE_CARIMAGES_API_KEY`. The key is sent in the image URL, so use a domain-locked key; the free tier is watermarked.
-2. **carimage.dev**, backup. Its key must stay on the server. In dev, set `CARIMAGE_DEV_KEY` and Vite forwards `/carimage-dev` to the API with the key attached. In production, add the same forwarding to the web server and set `VITE_CARIMAGE_DEV_PROXY` to its path.
+1. **carimage.dev**, first: studio cut-outs with no watermark. Put `CARIMAGE_DEV_KEY` in `web/.env.local`; the dev server forwards `/carimage-dev` to the API with the key attached, so it never reaches the browser. In production, add the same forwarding to the web server and set `VITE_CARIMAGE_DEV_PROXY` to its path. The first request for a new vehicle answers 409 while carimage.dev prepares it (about 12 minutes); the card falls through to the next source until then.
+2. **CarImages API** (carimagesapi.com), second. Set `VITE_CARIMAGES_API_KEY`. The key is sent in the image URL, so use a domain-locked key; the free tier stamps a watermark across the car. It has no separate Nexon EV, so the EV skips it.
 3. The bundled CC-licensed photographs in `public/vehicles/`, so the app works offline and with no keys.
+
+Catalogue years per provider live in `CATALOG` in `src/lib/carImages.ts` (carimage.dev requires a year: Nexon 2025–2026, Nexon EV 2026). The credit line under the cards names whichever source actually rendered.
 
 The public story pages keep the bundled, colour-graded tiles so the Nexon pair always reads as one set with stated credits.
 
@@ -42,12 +44,12 @@ The public story pages keep the bundled, colour-graded tiles so the Nexon pair a
 | `src/api/types.ts` | `/api/v1` contract types (incl. the Track 4 proposal in docs/api-contract.md) |
 | `src/data/` | `source.ts` (LIVE, CACHED), `mockSource.ts` + `model.ts` + `fixtures.ts` (ILLUSTRATIVE), `examples.ts` |
 | `src/context/` | Data mode, catalogue, assessment state (persisted), Source Inspector trigger, stage lens |
-| `src/lib/` | Formatting, names, quality-label derivation, canonical JSON + SHA-256, equation twins |
-| `src/components/` | `ui.tsx` (glass components), `Icon.tsx`, `AppShell.tsx` (rail + top bar), `SourceInspector.tsx` (T5) |
+| `src/lib/` | Formatting, names and powertrain hues, quality-label derivation, canonical JSON + SHA-256, equation twins, glossary, CSV export |
+| `src/components/` | `ui.tsx` (glass components), `Icon.tsx`, `Tip.tsx` (glossary tooltips), `CarImage.tsx`, `AppShell.tsx` (sidebar + top bar), `SourceInspector.tsx` (T5) |
 | `src/components/charts/` | `LifecycleRibbon` (signature), `StageBars`, `Tornado`, `Breakeven`; all draw at measured width with a table twin |
-| `src/pages/cockpit/` | The simulation cockpit: `Cockpit`, `ScenarioPanel`, `ResultsCanvas`, `VehiclePicker`, `params` |
-| `src/pages/` | `Home`, `Database`, `Methodology`, `Reports`, `CuratorReview`, `NotFound`, `DevGallery` |
-| `src/styles/` | `tokens.css`, `glass.css` (material + components), `shell.css`, `cockpit.css`, `charts.css`, `pages.css` |
+| `src/pages/cockpit/` | The simulation: `Cockpit` (steps and top bar), `useSimulation`, `VehicleStep`, `tabs` (scenario, missing data, parameters), `ResultsCanvas` + `ResultsOverview` (answer first, then tabs) |
+| `src/pages/` | `Home`, `Database` (faceted, shareable URL, CSV; `database/SeedRecords`), `Methodology` (typeset equations, symbols linked to the Database), `Reports`, `CuratorReview`, `NotFound`, `DevGallery` |
+| `src/styles/` | `tokens.css`, `glass.css` (material + components), `shell.css`, `cockpit.css`, `charts.css`, `pages.css`, `app.css` (workspace layer, loaded last) |
 | `e2e/` | Playwright flows |
 
 ## Rules the UI enforces
@@ -57,4 +59,5 @@ The public story pages keep the bundled, colour-graded tiles so the Nexon pair a
 - EoL credits are drawn below zero and never netted into the total.
 - A difference or percentage appears only when both runs share a functional unit, lifetime, boundary and dataset version.
 - Colour is never the only carrier of meaning: every badge carries its word, every chart has a legend and a table twin.
+- Every exported table (Database, run inputs, run parameters) carries its sources, quality fields and dataset version.
 - `prefers-reduced-motion` stops the hero drift and panel motion.

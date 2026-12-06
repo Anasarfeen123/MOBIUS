@@ -1,14 +1,14 @@
 {
   "run_id": "ill-0002-bev",
   "variant_id": "var-nexon-ev-45",
-  "snapshot_hash": "4f59e5055b0582898a0f79592a0723f0a26ceb5b873262555d8a003cf2bc66b0",
+  "snapshot_hash": "dc241a20d6987842936b95f684efcd1fba20fb347d1d98ab3ea48eb9ffa9da14",
   "dataset_version": "seed-v0.1 (draft)",
   "engine": "illustrative-model",
   "mode": "illustrative",
   "illustrative": true,
   "functional_unit": "vehicle_km",
   "lifetime_km": 150000,
-  "total_kg_co2e": 32630.647338,
+  "total_kg_co2e": 33664.007591,
   "stages": [
     {
       "stage": "materials",
@@ -28,7 +28,7 @@
     },
     {
       "stage": "use",
-      "kg_co2e": 18400.647338
+      "kg_co2e": 19434.007591
     },
     {
       "stage": "maintenance",
@@ -41,36 +41,37 @@
   ],
   "eol_credit_kg_co2e": -1500,
   "fixed_kg_co2e": 13630,
-  "per_km_kg_co2e": 0.126671,
+  "per_km_kg_co2e": 0.13356,
   "quality_shares": {
     "by_field": {
       "source_type": {
-        "team": 0.243023,
-        "peer_reviewed": 0.19307,
-        "government": 0.537649,
-        "manufacturer": 0.026258
+        "team": 0.235563,
+        "peer_reviewed": 0.187143,
+        "government": 0.539116,
+        "manufacturer": 0.038177
       },
       "verification": {
-        "unverified": 1
+        "unverified": 0.460884,
+        "verified": 0.539116
       },
       "origin": {
-        "foreign_or_generic": 0.436093,
-        "india": 0.563907
+        "foreign_or_generic": 0.422707,
+        "india": 0.577293
       },
       "transformation": {
         "none": 1
       },
       "estimation_basis": {
-        "estimated": 0.269281,
-        "measured": 0.730719
+        "estimated": 0.27374,
+        "measured": 0.72626
       },
       "publication_status": {
         "draft": 1
       }
     },
-    "proxy": 0.436093,
+    "proxy": 0.422707,
     "adapted": 0,
-    "estimated": 0.269281,
+    "estimated": 0.27374,
     "user_assumption": 0
   },
   "inputs": [
@@ -89,7 +90,7 @@
         "estimation_basis": "estimated",
         "publication_status": "draft"
       },
-      "share_of_total": 0.155682
+      "share_of_total": 0.150903
     },
     {
       "code": "other_components",
@@ -106,7 +107,7 @@
         "estimation_basis": "estimated",
         "publication_status": "draft"
       },
-      "share_of_total": 0.036775
+      "share_of_total": 0.035646
     },
     {
       "code": "battery_ef",
@@ -120,7 +121,8 @@
         "title": "Cradle-to-gate emissions from a commercial electric vehicle Li-ion battery",
         "publisher": "Environmental Science & Technology 50(14)",
         "locator": "24 kWh commercial pack, 140 kg CO2e/kWh",
-        "licence_code": "CITED-VALUE"
+        "licence_code": "CITED-VALUE",
+        "url": null
       },
       "quality": {
         "source_type": "peer_reviewed",
@@ -130,13 +132,13 @@
         "estimation_basis": "measured",
         "publication_status": "draft"
       },
-      "share_of_total": 0.19307
+      "share_of_total": 0.187143
     },
     {
       "code": "grid_ef",
       "label": "Charging electricity (grid factor × energy)",
       "stage": "use",
-      "value": 17543.847338,
+      "value": 18148.807591,
       "unit": "kg CO2",
       "source": {
         "id": "src-cea-v22",
@@ -145,23 +147,24 @@
         "publisher": "Central Electricity Authority",
         "edition": "Version 22.0",
         "locator": "Appendix C, Table B (FY 2025-26, incl. imports)",
-        "licence_code": "GOI-PUBLICATION"
+        "licence_code": "GOI-PUBLICATION",
+        "url": "https://cea.nic.in/api/cdm-report-version/view-pdf/en/82"
       },
       "quality": {
         "source_type": "government",
-        "verification": "unverified",
+        "verification": "verified",
         "origin": "india",
         "transformation": "none",
         "estimation_basis": "measured",
         "publication_status": "draft"
       },
-      "share_of_total": 0.537649
+      "share_of_total": 0.539116
     },
     {
       "code": "refrigerant",
       "label": "AC refrigerant leakage (R-134a)",
       "stage": "use",
-      "value": 856.8,
+      "value": 1285.2,
       "unit": "kg CO2e",
       "source": {
         "id": "src-tata-nexon-ev-manual",
@@ -170,7 +173,8 @@
         "publisher": "Tata Motors",
         "edition": "July 2025 revision",
         "locator": "Technical Specifications, printed pp. 279–282",
-        "licence_code": "CITED-FACT"
+        "licence_code": "CITED-FACT",
+        "url": null
       },
       "quality": {
         "source_type": "manufacturer",
@@ -180,7 +184,7 @@
         "estimation_basis": "estimated",
         "publication_status": "draft"
       },
-      "share_of_total": 0.026258
+      "share_of_total": 0.038177
     },
     {
       "code": "assembly",
@@ -197,7 +201,7 @@
         "estimation_basis": "estimated",
         "publication_status": "draft"
       },
-      "share_of_total": 0.018388
+      "share_of_total": 0.017823
     },
     {
       "code": "distribution",
@@ -214,7 +218,7 @@
         "estimation_basis": "estimated",
         "publication_status": "draft"
       },
-      "share_of_total": 0.004597
+      "share_of_total": 0.004456
     },
     {
       "code": "maintenance",
@@ -231,7 +235,7 @@
         "estimation_basis": "estimated",
         "publication_status": "draft"
       },
-      "share_of_total": 0.018388
+      "share_of_total": 0.017823
     },
     {
       "code": "eol",
@@ -248,13 +252,13 @@
         "estimation_basis": "estimated",
         "publication_status": "draft"
       },
-      "share_of_total": 0.009194
+      "share_of_total": 0.008912
     }
   ],
   "scenario": {
     "dataset_version": "seed-v0.1 (draft)",
     "lifetime_km": 150000,
-    "years": 10,
+    "years": 15,
     "grid_scenario": "constant",
     "blend": "E20",
     "full_chain": false,
@@ -262,13 +266,11 @@
     "battery_replacement": 0,
     "cell_country": "IN",
     "overrides": {
-      "eta_chg": 0.9,
       "k_rw": 0.85,
       "kerb_weight_kg": 1250,
       "refrigerant_charge": 500
     },
     "user_assumptions": [
-      "eta_chg",
       "k_rw",
       "kerb_weight_kg",
       "refrigerant_charge"

@@ -1,15 +1,31 @@
 {
-  "variant_id": "var-nexon-ev-45",
+  "variant_id": "var-nexon-petrol-12t-mt",
   "complete": false,
   "gaps": [
     {
-      "code": "eta_chg",
-      "label": "Charging efficiency",
-      "stage": "parameter",
-      "reason": "Must be sourced separately; the road test reports battery-side efficiency only.",
+      "code": "kerb_weight_kg",
+      "label": "Petrol kerb weight",
+      "stage": "materials",
+      "reason": "Listings disagree; confirm from manufacturer documents before composition can be scaled.",
       "assumable": true,
-      "unit": "fraction",
-      "hint": "Battery-side ÷ wall-side energy, between 0 and 1."
+      "unit": "kg"
+    },
+    {
+      "code": "refrigerant_charge",
+      "label": "Petrol AC refrigerant charge",
+      "stage": "use",
+      "reason": "Needed for refrigerant leakage (SAE J2727); not yet read from the owner's manual.",
+      "assumable": true,
+      "unit": "g"
+    },
+    {
+      "code": "k_rw",
+      "label": "Real-world-to-test ratio",
+      "stage": "parameter",
+      "reason": "No paired test and real-world data sourced yet for the Nexon petrol.",
+      "assumable": true,
+      "unit": "ratio",
+      "hint": "Usually below 1. Use 1 only if the economy figure is already real-world."
     }
   ]
 }

@@ -6,7 +6,7 @@ import { canonicalJson } from "../lib/hash";
 export const DEFAULT_SCENARIO: Scenario = {
   dataset_version: "seed-v0.1 (draft)",
   lifetime_km: 150_000,
-  years: 10,
+  years: 15, // Track 1 record lifetime_km: 150,000 km over 15 years (TERI 2026)
   grid_scenario: "constant",
   blend: "E20",
   full_chain: false,
@@ -36,7 +36,7 @@ const INITIAL: AssessmentState = {
   ranWith: null,
 };
 
-const KEY = "mobius.assessment.v1";
+const KEY = "mobius.assessment.v2"; // v2: 15-year default life
 
 function runContext(scenario: Scenario, variantIds: string[]) {
   return canonicalJson({ scenario, variantIds });

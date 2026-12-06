@@ -17,7 +17,7 @@ import {
   type Tornado,
   type Variant,
 } from "../api/types";
-import { breakeven, numericalCrossover, tailpipeFactor, evUsePhase, iceUsePhase } from "../lib/equations";
+import { breakeven, numericalBreakeven, tailpipeFactor, evUsePhase, iceUsePhase } from "../lib/equations";
 import { canonicalJson, sha256Hex } from "../lib/hash";
 import { labelsFor } from "../lib/quality";
 import { DATASET_VERSION, PARAMETERS, SOURCES } from "./fixtures";
@@ -142,7 +142,11 @@ export function breakdown(variant: Variant, scenario: Scenario, extra: Record<st
     });
   } else {
     const ef = tailpipeFactor(p.ef_fuel, p.ncv, p.density, BLEND_SHARE[scenario.blend]);
-    energyUse = iceUsePhase(L, p.fe_test, ef, 0, p.k_rw);
+    // E20 burns more litres per km (methodology §3.3, §10.3). Only the vehicle-efficiency step is
+    // applied: NITI's 1-2% loss for E20-calibrated cars. The theoretical energy-content step needs
+    // ethanol density and NCV, which are not sourced yet. E10 and E0 carry no penalty here.
+    const feLoss = scenario.blend === "E20" ? (p.e20_fe_penalty_e20_tuned ?? 0) : 0;
+    energyUse = iceUsePhase(L, p.fe_test * (1 - feLoss), ef, 0, p.k_rw);
     inputs.push({
       code: "tailpipe",
       label: `Fossil tailpipe CO2 (${scenario.blend})`,
@@ -318,13 +322,7 @@ export function compare(
     ice.result.per_km_kg_co2e,
     ev.result.lifetime_km,
   );
-  if (nonlinear) {
-    const d = numericalCrossover(evCurve, iceCurve);
-    be =
-      d === null
-        ? { outcome: evCurve.at(-1)![1] < iceCurve.at(-1)![1] ? "ev_lower_from_first_km" : "ev_never_lower", d_star_km: null, within_lifetime: null }
-        : { outcome: "ev_lower_beyond_d", d_star_km: d, within_lifetime: true };
-  }
+  if (nonlinear) be = numericalBreakeven(evCurve, iceCurve);
   return {
     run_ids: [ev.result.run_id, ice.result.run_id],
     comparable: reasons.length === 0,

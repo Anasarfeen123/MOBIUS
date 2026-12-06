@@ -1,6 +1,6 @@
 # Track 3 status — 6 December 2026
 
-The source-rights review is in [LICENCE_REVIEW_20261206.md](LICENCE_REVIEW_20261206.md). The public frontend seed now contains 18 permitted records and omits held values, ranges, alternatives and notes. The earlier generated seed in Git history may have exposed isolated held facts; no history rewrite or push was performed.
+The source-rights review is in [LICENCE_REVIEW_20261206.md](LICENCE_REVIEW_20261206.md). The public frontend seed contains 17 permitted records and 63 licence-withheld metadata rows; held values, ranges, alternatives, locators and notes are removed. The earlier generated seed in Git history may have exposed isolated held facts; the prior push did not rewrite history.
 
 ## Final 6 December continuation
 

@@ -12,7 +12,7 @@ export type QualityLabel =
   | "PLACEHOLDER";
 
 export const LABEL_MEANING: Record<QualityLabel, string> = {
-  VERIFIED: "Read from a primary source by two members",
+  VERIFIED: "Read from the primary source by a curator (team decision, 4 Dec 2026)",
   PEER_REVIEWED: "Paper with stated unit and boundary",
   INDUSTRY: "Industry or analyst report; range kept",
   DERIVED: "Computed from sourced inputs; formula stored",

@@ -26,6 +26,14 @@ export interface Health {
   engine_reachable: boolean;
 }
 
+export interface DatasetVersion {
+  id: string;
+  label: string;
+  status: "draft" | "published" | "retired";
+  created_at: string;
+  published_at: string | null;
+}
+
 // ---------------------------------------------------------------- taxonomy
 export interface Subcategory {
   code: string;
@@ -53,6 +61,8 @@ export interface Pair {
   powertrain_code: string;
   tier: Tier;
   status: PairStatus;
+  /** category_profile.required_parameters: what a Tier B/C pair still needs before it can run. */
+  required_inputs?: string[];
 }
 
 // ---------------------------------------------------------------- provenance
@@ -74,6 +84,8 @@ export interface SourceRef {
   edition?: string;
   locator: string;
   licence_code?: string;
+  /** Where the source document can be opened; null until the curator records it. */
+  url?: string | null;
 }
 
 // ---------------------------------------------------------------- variants & parameters
@@ -108,6 +120,8 @@ export interface ParameterDef {
   source: SourceRef | null;
   quality: QualityFields | null;
   note?: string;
+  /** Set when the source's licence forbids redistributing values: base, range and locator are omitted. */
+  withheld?: string | null;
 }
 
 export interface CoverageGap {

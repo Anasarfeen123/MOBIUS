@@ -2,7 +2,7 @@
   "id": "ill-0002-bev",
   "variant_id": "var-nexon-ev-45",
   "status": "succeeded",
-  "snapshot_hash": "4f59e5055b0582898a0f79592a0723f0a26ceb5b873262555d8a003cf2bc66b0",
+  "snapshot_hash": "dc241a20d6987842936b95f684efcd1fba20fb347d1d98ab3ea48eb9ffa9da14",
   "dataset_version": "seed-v0.1 (draft)",
   "engine": "illustrative-model",
   "mode": "illustrative",

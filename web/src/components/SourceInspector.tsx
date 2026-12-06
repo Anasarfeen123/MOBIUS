@@ -1,6 +1,7 @@
 // Source Inspector drawer. Owner: Track 5 (Siddharth). Track 4 provides the trigger contract
 // (context/InspectorContext.tsx) and this first rendering from real fixture/API metadata.
 // TODO(T5): GET /api/v1/sources/{id} for licence permissions, document SHA-256 and history.
+// The source link is built from the registry URL (data/records/sources.yaml) and the record's locator.
 import { useEffect, useRef } from "react";
 import type { QualityFields, SourceRef } from "../api/types";
 import { useInspector, type InspectTarget } from "../context/InspectorContext";
@@ -10,11 +11,32 @@ import { FIELD_LABEL, VALUE_LABEL } from "../lib/quality";
 import { Icon } from "./Icon";
 import { Banner, QualityBadges } from "./ui";
 
+/**
+ * Link to the source, opened at the page the locator names where the document is a PDF
+ * ("PDF page 59" → #page=59, the fragment every browser PDF viewer understands).
+ */
+export function sourceHref(source: Pick<SourceRef, "url" | "locator">): string | null {
+  if (!source.url) return null;
+  const isPdf = /pdf/i.test(source.url);
+  const page = /PDF page\s+(\d+)/i.exec(source.locator) ?? /\bpage\s+(\d+)/i.exec(source.locator);
+  return isPdf && page && !source.url.includes("#") ? `${source.url}#page=${page[1]}` : source.url;
+}
+
+function SourceLink({ source }: { source: SourceRef }) {
+  const href = sourceHref(source);
+  if (!href) return <span className="small ink-3">No link on record yet: the curator still has to add this source's URL.</span>;
+  return (
+    <a className="btn btn-ghost btn-sm" href={href} target="_blank" rel="noreferrer">
+      <Icon name="external" /> Open the source{href.includes("#page=") ? ` at page ${href.split("#page=")[1]}` : ""}
+    </a>
+  );
+}
+
 function SourceBlock({ source }: { source: SourceRef | null }) {
   if (!source)
     return (
       <Banner tone="warning" title="No source on record.">
-        This value is a team estimate or a gap. It cannot be marked VERIFIED until it is sourced and reviewed by two members.
+        This value is a team estimate or a gap. It cannot be marked VERIFIED until a curator has read it from a primary source.
       </Banner>
     );
   return (
@@ -39,6 +61,10 @@ function SourceBlock({ source }: { source: SourceRef | null }) {
       <dd className="mono">{source.citation_key}</dd>
       <dt>Licence</dt>
       <dd className="mono">{source.licence_code ?? "—"}</dd>
+      <dt>Document</dt>
+      <dd>
+        <SourceLink source={source} />
+      </dd>
     </dl>
   );
 }
@@ -65,7 +91,10 @@ function Body({ t }: { t: InspectTarget }) {
         <>
           <div className="stack">
                         <div className="figure">
-              {t.value ?? p.base ?? "—"}
+              {(() => {
+                const v = t.value ?? p.base;
+                return v === null || v === undefined ? "—" : num(v);
+              })()}
               <small>{p.unit}</small>
             </div>
             <QualityBadges quality={p.quality} userAssumption={t.userAssumption} />

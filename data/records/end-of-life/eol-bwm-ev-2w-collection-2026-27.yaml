@@ -3,8 +3,8 @@ name: "BWM Rules 2022: minimum collection target, EV two-wheeler batteries, from
 group: end-of-life
 record_type: parameter   # a policy target, not an emission factor: loads as a parameter
 stage: end_of_life
-value: 70
-unit: "% of batteries placed in the market in 2022-23"
+value: 0.70
+unit: fraction                   # of batteries placed in the market in 2022-23; source prints 70%
 boundary: end_of_life
 gas_basis: null
 gwp_set: null
@@ -19,12 +19,12 @@ source:
 
 quality:
   source_type: government
-  verification: unverified
+  verification: verified
   origin: india
   origin_geography: IN
   origin_year: 2022
   transformation: none
-  transformation_note: null
+  transformation_note: "Per cent converted to a fraction (70 / 100 = 0.70), Track 1 convention for shares"
   estimation_basis: measured
   estimation_method: null
   publication_status: draft
@@ -34,4 +34,4 @@ alternatives: []
 
 curated_by: "Track 5 · Siddharth Jain"
 reviewed_by: null
-notes: "Original 2022 text; earlier amendments not checked. Legal MINIMUM collection target for waste EV two-wheeler batteries, on a seven-year compliance cycle. The base is an earlier year's sales: 2026-27 is 70% of batteries placed in the market in 2022-23, not of the current year's sales. 100% of the collected waste battery must be refurbished and/or recycled by the end of the seven-year cycle. File copy obtained from thc.nic.in."
+notes: "Original 2022 text; earlier amendments not checked. Legal MINIMUM collection target for waste EV two-wheeler batteries, on a seven-year compliance cycle. The base is an earlier year's sales: 2026-27 is 70% of batteries placed in the market in 2022-23, not of the current year's sales. 100% of the collected waste battery must be refurbished and/or recycled by the end of the seven-year cycle. File copy obtained from thc.nic.in. Value checked by Track 1 (curator) on 6 Dec 2026 against the thc.nic.in copy of the same rules, at the printed page given in the locator: matches."

@@ -1,6 +1,6 @@
 # Numerical reuse review — 6 December 2026
 
-This is a publication gate, not a conclusion that isolated facts cannot be cited. `may_store_values=true` preserves source-linked draft curation. `may_redistribute_values=false` means MOBIUS must withhold numeric API responses and public seed records until source-specific rights are documented. No source PDF is committed. Prior repository history contains some isolated published factors and the old generated seed; this review does not rewrite history. Future public builds now omit held records from the seed.
+This is a publication gate, not a conclusion that isolated facts cannot be cited. `may_store_values=true` preserves source-linked draft curation. `may_redistribute_values=false` means MOBIUS must withhold numeric API responses and public seed records until source-specific rights are documented. No source PDF is committed. Prior repository history contains some isolated published factors and the old generated seed; this review does not rewrite history. Future public builds retain safe metadata for held records while omitting their numerical fields.
 
 | Licence code | Evidence examined | Current numerical decision |
 | --- | --- | --- |
@@ -17,4 +17,4 @@ This is a publication gate, not a conclusion that isolated facts cannot be cited
 | `EPD-INTERNATIONAL` | Declarations belong to individual declarants; reuse terms not stated in inspected files. | Hold pending EPD system and declarant terms review. |
 | `ICA-PUBLICATION` | Registry expressly said terms not read. | Hold pending terms review. |
 
-The final isolated draft reports 32 licence blockers from 41 source records and 40 additional unverified-record blockers. The blockers are counted per source or record by `mobius.publish_blockers`; they are not a count of distinct publications. The generated frontend seed now omits all records whose source licence has `may_redistribute_values=false`, including values embedded in alternatives, ranges and notes. The backend catalogue likewise omits held parameter values, and coverage reports licence gaps. Existing published repository history requires a separate rights review before any promotion or redistribution.
+The final isolated draft reports 32 licence blockers from 41 source records and 40 additional unverified-record blockers. The blockers are counted per source or record by `mobius.publish_blockers`; they are not a count of distinct publications. The generated frontend seed marks held records and removes their values, ranges, alternatives, locators and notes. The backend catalogue likewise withholds held parameter values on those rows, and coverage reports licence gaps. Existing published repository history requires a separate rights review before any promotion or redistribution.

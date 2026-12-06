@@ -3,217 +3,265 @@ import { useSearchParams } from "react-router-dom";
 import type { QualityFields, RunResult } from "../../api/types";
 import { Breakeven, outcomeText } from "../../components/charts/Breakeven";
 import { LifecycleRibbon } from "../../components/charts/LifecycleRibbon";
-import { StageBars } from "../../components/charts/StageBars";
 import { Tornado } from "../../components/charts/Tornado";
 import { Icon } from "../../components/Icon";
+import { InfoTip, Term } from "../../components/Tip";
 import { Banner, Empty, ErrorState, Loading, Panel, QualityBadges, Tabs } from "../../components/ui";
 import { useAssessment } from "../../context/AssessmentContext";
 import { useCatalog } from "../../context/CatalogContext";
 import { useInspector } from "../../context/InspectorContext";
 import { useStageLens } from "../../context/StageLens";
-import { km, mass, num, pct, shortHash, tonnes } from "../../lib/format";
+import { km, num, pct, shortHash, tonnes } from "../../lib/format";
 import { GRID_LABEL, STAGE_LABEL } from "../../lib/labels";
-import { FIELD_LABEL, VALUE_LABEL } from "../../lib/quality";
+import { FIELD_LABEL, VALUE_LABEL, labelsFor } from "../../lib/quality";
+import { downloadText, toCsv } from "../../lib/csv";
 import { useRunBundle, type RunBundle } from "../results/useRunBundle";
-import { CountingNumber, Reveal, SwapPanel } from "../../components/animate/primitives";
+import { GapPanel, KeyFigures, TopInputs, pairOf, proxyEstimatedShare } from "./ResultsOverview";
+import { AutoHeight, CountingNumber, Reveal, SwapPanel } from "../../components/animate/primitives";
 
-type Tab = "overview" | "sensitivity" | "inputs" | "assumptions";
+type Tab = "overview" | "lifecycle" | "breakeven" | "sensitivity" | "inputs" | "assumptions";
 const TABS: { value: Tab; label: string }[] = [
   { value: "overview", label: "Overview" },
+  { value: "lifecycle", label: "Lifecycle" },
+  { value: "breakeven", label: "Break-even" },
   { value: "sensitivity", label: "Sensitivity" },
-  { value: "inputs", label: "Inputs & sources" },
+  { value: "inputs", label: "Data & sources" },
   { value: "assumptions", label: "Assumptions" },
 ];
 
-// ------------------------------------------------------------------ run context
-/** What these results rest on, in one line, so assumptions never disappear after Run. */
-function RunContext({ b, onEdit }: { b: RunBundle; onEdit?: (tab: "scenario" | "data" | "parameters") => void }) {
-  const s = b.results[0].scenario;
-  const ua = s.user_assumptions.length;
-  const adjusted = Object.keys(s.overrides).filter((k) => !s.user_assumptions.includes(k)).length;
-  return (
-    <div className="glass run-context" aria-label="Run context">
-      {ua > 0 ? (
-        <span className="badge badge-user" title="This run uses values you entered to fill gaps. It is not an official run.">
-          <i /> EXPLORATORY · {ua} USER ASSUMPTION{ua === 1 ? "" : "S"}
-        </span>
-      ) : (
-        <span className="badge badge-verified">
-          <i /> NO USER ASSUMPTIONS
-        </span>
-      )}
-      <span className="ctx">
-        <span>{GRID_LABEL[s.grid_scenario]} grid</span>
-        <span>{s.blend}</span>
-        <span>Full chain {s.full_chain ? "on" : "off"}</span>
-        <span>{s.battery_replacement ? "One battery replacement" : "No battery replacement"}</span>
-        <span>{km(s.lifetime_km)}</span>
-        {adjusted > 0 && <span>{adjusted} adjusted</span>}
-      </span>
-      {onEdit && (
-        <span className="ctx-links">
-          <button type="button" className="link-btn" onClick={() => onEdit("scenario")}>
-            Scenario
-          </button>
-          <button type="button" className="link-btn" onClick={() => onEdit("data")}>
-            Missing data
-          </button>
-          <button type="button" className="link-btn" onClick={() => onEdit("parameters")}>
-            Parameters
-          </button>
-        </span>
-      )}
-    </div>
-  );
-}
+const ENGINE_LABEL: Record<string, string> = { "openlca-ipc": "openLCA (IPC)", "numpy-fallback": "NumPy fallback", "illustrative-model": "Illustrative model" };
 
-// ------------------------------------------------------------------ verdict
-/**
- * The answer in one sentence, before any chart: which vehicle emits less over the lifetime, by how much,
- * and how much of that answer rests on the user's own assumptions. Every figure comes from the run.
- */
-function Verdict({ b }: { b: RunBundle }) {
-  const c = b.comparison;
-  const r0 = b.results[0];
-  const km0 = km(r0.lifetime_km);
-  const assumed = r0.scenario.user_assumptions.length;
-  const illustrative = b.results.some((r) => r.illustrative);
-  const ev = b.variants.find((v) => v.powertrain_code === "BEV");
-  const ice = b.variants.find((v) => v.powertrain_code !== "BEV");
-  let headline: ReactNode;
-  if (b.results.length === 1) {
-    headline = (
-      <>
-        Over {km0}, the {b.names[r0.variant_id]} emits <strong className="num">{tonnes(r0.total_kg_co2e)} t CO2e</strong> across seven lifecycle stages.
-      </>
-    );
-  } else if (!c || !c.comparable || !ev || !ice) {
-    headline = <>These two vehicles cannot be compared directly{c?.reasons.length ? `: ${c.reasons.join(" ")}` : "."}</>;
-  } else {
-    const d = c.difference_kg_co2e;
-    const lower = d < 0 ? ev : ice;
-    const higher = d < 0 ? ice : ev;
-    headline =
-      Math.abs(d) < 1
-        ? <>Over {km0}, the {b.names[ev.id]} and the {b.names[ice.id]} emit about the same.</>
-        : (
-          <>
-            Over {km0}, the <strong>{b.names[lower.id]}</strong> emits{" "}
-            <strong className="num">{tonnes(Math.abs(d))} t CO2e less</strong> than the {b.names[higher.id]}.
-          </>
-        );
-  }
-  return (
-    <Reveal onMount className="glass verdict dither-dots" aria-live="polite">
-      <img className="verdict-mark" src="/brand/mark-64.png" alt="" width={40} height={40} />
-      <div className="verdict-body">
-        <span className="verdict-kicker">What this run says</span>
-        <p className="verdict-line">{headline}</p>
-        <p className="verdict-sub">
-          {c?.comparable && <>{outcomeText(c.breakeven)}. </>}
-          {assumed > 0
-            ? `${assumed} input${assumed === 1 ? " is" : "s are"} your own assumption${assumed === 1 ? "" : "s"}, so this is an exploratory answer.`
-            : "Every input has a source on record."}
-          {illustrative && " Illustrative data: not MOBIUS results, do not quote."}
-        </p>
-      </div>
-    </Reveal>
-  );
-}
-
-// ------------------------------------------------------------------ ledger
+// ------------------------------------------------------------------ result hero
+/** Opens the run's reproducibility record (run id, snapshot hash, versions) in the Source Inspector. */
 function Provenance({ r, name }: { r: RunResult; name: string }) {
   const { inspect } = useInspector();
   return (
-    <button
-      type="button"
-      className="btn btn-ghost btn-sm"
-      style={{ height: "auto", minHeight: 22, padding: "2px 6px", marginLeft: -6, justifySelf: "start", maxWidth: "100%", minWidth: 0 }}
-      onClick={() => inspect({ kind: "run", run: r, variantName: name })}
-      title="Reproducibility: run, snapshot hash, versions"
-    >
-      <span className="hash" style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "100%", textAlign: "left" }}>
-        {r.run_id} · sha256 {shortHash(r.snapshot_hash)}
-      </span>
+    <button type="button" className="hero-hash" onClick={() => inspect({ kind: "run", run: r, variantName: name })} title="Reproducibility: run, snapshot hash, versions">
+      sha256 {shortHash(r.snapshot_hash)}
     </button>
   );
 }
 
-function Ledger({ b, stale }: { b: RunBundle; stale: boolean }) {
+/**
+ * The answer first (abstract Fig. 7b): one sentence, the two lifecycle totals under it, and the breakeven
+ * as supporting information. What the answer rests on (scenario, dataset version, engine, PROXY and
+ * ESTIMATED share, user assumptions) stays on one quiet line, so it never disappears after Run.
+ * Every figure comes from the stored runs.
+ */
+function ResultHero({ b, stale, onEdit }: { b: RunBundle; stale: boolean; onEdit?: (tab: "scenario" | "data" | "parameters") => void }) {
   const c = b.comparison;
-  const occ = b.results[0].scenario.occupancy;
-  return (
-    <section className={`glass ledger${stale ? " stale" : ""}`} aria-label="Result ledger">
-      {b.results.map((r) => (
-        <div key={r.run_id} className="ledger-cell" data-tone="series" style={{ ["--c" as string]: b.colors[r.variant_id] }}>
-          <span className="label">
-            <i style={{ ["--c" as string]: b.colors[r.variant_id] }} />
-            {b.names[r.variant_id]} · lifecycle
-          </span>
-          <span className="value num">
-            <CountingNumber value={r.total_kg_co2e} format={tonnes} />
-            <small>t CO2e</small>
-          </span>
-          <span className="sub">
-            <span className="num">{num((r.total_kg_co2e / r.lifetime_km) * 1000, 0)}</span> g/km
-            {occ > 1 && (
-              <>
-                {" "}
-                · <span className="num">{num((r.total_kg_co2e / r.lifetime_km / occ) * 1000, 0)}</span> g/pkm
-              </>
-            )}{" "}
-            · credits {mass(r.eol_credit_kg_co2e)}
-          </span>
-          <Provenance r={r} name={b.names[r.variant_id]} />
-        </div>
-      ))}
-      {b.results.length === 2 && c && (
+  const r0 = b.results[0];
+  const s = r0.scenario;
+  const km0 = km(r0.lifetime_km);
+  const assumed = s.user_assumptions.length;
+  const illustrative = b.results.some((r) => r.illustrative);
+  const ev = b.variants.find((v) => v.powertrain_code === "BEV");
+  const ice = b.variants.find((v) => v.powertrain_code !== "BEV");
+  const occ = s.occupancy;
+  // The scenario's own annual distance (lifetime km over lifetime years), for year equivalents.
+  const kmPerYear = s.years > 0 ? r0.lifetime_km / s.years : 0;
+  const iceTotal = (ice && b.results.find((r) => r.variant_id === ice.id)?.total_kg_co2e) ?? 0;
+
+  let headline: ReactNode;
+  if (b.results.length === 1) {
+    headline = (
+      <>
+        The {b.names[r0.variant_id]} emits <span className="num">{tonnes(r0.total_kg_co2e)} t CO2e</span> over its lifetime.
+      </>
+    );
+  } else if (!c || !c.comparable || !ev || !ice) {
+    headline = <>These two vehicles cannot be compared directly.</>;
+  } else {
+    const d = c.difference_kg_co2e;
+    const lower = d < 0 ? ev : ice;
+    headline =
+      Math.abs(d) < 1 ? (
+        <>The {b.names[ev.id]} and the {b.names[ice.id]} emit about the same.</>
+      ) : (
         <>
-          <div className="ledger-cell" data-tone={!c.comparable ? "bad" : c.difference_kg_co2e > 0 ? "worse" : "better"}>
-            <span className="label">EV − petrol</span>
-            {c.comparable ? (
-              <>
-                <span className="value num">
-                  {c.difference_kg_co2e > 0 ? "+" : c.difference_kg_co2e < 0 ? "−" : ""}
-                  <CountingNumber value={Math.abs(c.difference_kg_co2e)} format={tonnes} />
-                  <small>t CO2e</small>
+          The {b.names[lower.id]} is <span className="num hero-delta">{tonnes(Math.abs(d))} t CO2e lower</span>.
+        </>
+      );
+  }
+
+  return (
+    <Reveal as="section" onMount className={`glass result-hero${stale ? " stale" : ""}`} aria-label="Run result" aria-live="polite">
+      <svg className="hero-ridge" viewBox="0 0 600 160" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <path d="M0 160V96l60-30 50 22 70-52 60 36 48-20 72 44 64-58 70 40 56-18 50 26v74Z" />
+        <path d="M0 160v-34l80-24 70 18 90-40 80 30 70-16 90 30 60-12 60 18v30Z" />
+      </svg>
+      <div className="hero-kicker">
+        {assumed > 0 ? (
+          <span className="badge badge-user" title="This run uses values you entered to fill gaps. It is not an official run.">
+            <i /> Exploratory · {assumed} user assumption{assumed === 1 ? "" : "s"}
+          </span>
+        ) : (
+          <span className="badge badge-verified">
+            <i /> No user assumptions
+          </span>
+        )}
+      </div>
+      <h2 className="hero-line">{headline}</h2>
+      <p className="hero-sub">
+        {b.results.map((r) => b.names[r.variant_id]).join(" vs ")} · {km0} lifetime
+        {c?.comparable && (
+          <InfoTip label="What this result depends on" title="Conditional result">
+            In this scenario; conditional on grid factor, efficiency, battery factor and lifetime.
+          </InfoTip>
+        )}
+      </p>
+      {((c && !c.comparable && c.reasons.length > 0) || illustrative) && (
+        <p className="hero-note">
+          {c && !c.comparable && c.reasons.length > 0 && <>{c.reasons.join(" ")} </>}
+          {illustrative && (
+            <strong className="hero-illus">
+              <Term k="illustrative">Illustrative data</Term>: not MOBIUS results, do not quote.
+            </strong>
+          )}
+        </p>
+      )}
+
+      <div className="hero-metrics">
+        {b.results.map((r) => {
+          const isEv = b.variants.find((v) => v.id === r.variant_id)?.powertrain_code === "BEV";
+          return (
+            <div key={r.run_id} className="hero-metric" data-hue={isEv ? "elec" : "fuel"}>
+              <span className="hero-metric-head">
+                <span className="hero-icon" aria-hidden="true">
+                  <Icon name={isEv ? "use" : "fuel"} />
                 </span>
-                <span className="sub">Conditional on grid, efficiency, battery factor and lifetime.</span>
-              </>
-            ) : (
-              <span className="sub" style={{ color: "var(--bad)" }}>
-                Not comparable: {c.reasons.join(" ")}
+                <span className="label">{b.names[r.variant_id]}</span>
               </span>
-            )}
+              <span className="value num">
+                <CountingNumber value={r.total_kg_co2e} format={tonnes} />
+                <small>t CO2e</small>
+              </span>
+              <span className="sub">
+                <Term k="lifecycle">Lifecycle</Term> total · <span className="num">{num((r.total_kg_co2e / r.lifetime_km) * 1000, 0)}</span> g/km
+                {occ > 1 && (
+                  <>
+                    {" "}
+                    · <span className="num">{num((r.total_kg_co2e / r.lifetime_km / occ) * 1000, 0)}</span> g/pkm
+                  </>
+                )}
+              </span>
+              <Provenance r={r} name={b.names[r.variant_id]} />
+            </div>
+          );
+        })}
+        {b.results.length === 2 && c?.comparable && (
+          <div className="hero-metric hero-metric-diff" data-hue="green" data-tone={c.difference_kg_co2e > 0 ? "worse" : "better"}>
+            <span className="hero-metric-head">
+              <span className="hero-icon" aria-hidden="true">
+                <Icon name="delta" />
+              </span>
+              <span className="label">Difference</span>
+            </span>
+            <span className="value num">
+              {c.difference_kg_co2e > 0 ? "+" : c.difference_kg_co2e < 0 ? "−" : ""}
+              <CountingNumber value={Math.abs(c.difference_kg_co2e)} format={tonnes} />
+              <small>t CO2e</small>
+            </span>
+            <span className="sub">
+              EV − petrol ·{" "}
+              {c.difference_kg_co2e === 0 ? (
+                "level"
+              ) : (
+                <>
+                  the EV is {iceTotal > 0 && <span className="num">{pct(Math.abs(c.difference_kg_co2e) / iceTotal, 0)} </span>}
+                  {c.difference_kg_co2e > 0 ? "higher" : "lower"}
+                </>
+              )}
+            </span>
           </div>
-          <div>
-            <span className="label">Breakeven</span>
-            {c.breakeven.d_star_km && c.breakeven.within_lifetime !== false ? (
+        )}
+        {b.results.length === 2 && c?.comparable && (
+          <div className="hero-metric" data-hue="life">
+            <span className="hero-metric-head">
+              <span className="hero-icon" aria-hidden="true">
+                <Icon name="flag" />
+              </span>
+              <span className="label">
+                <Term k="breakeven">Break-even</Term>
+              </span>
+            </span>
+            {c.breakeven.outcome === "ev_lower_from_first_km" ? (
+              <span className="value value-text">From the first km</span>
+            ) : c.breakeven.d_star_km && c.breakeven.within_lifetime !== false ? (
               <span className="value num">
                 {num(Math.round(c.breakeven.d_star_km / 1000) * 1000)}
                 <small>km</small>
               </span>
             ) : (
-              <span className="value" style={{ fontSize: "var(--t-22)", letterSpacing: "-0.01em", lineHeight: 1.2 }}>
-                None within lifetime
+              <span className="value value-text">None within {km0}</span>
+            )}
+            {c.breakeven.within_lifetime === false ? (
+              <span className="sub">
+                {c.breakeven.d_star_km
+                  ? `If per-km emissions held, the lines would meet at ≈ ${num(Math.round(c.breakeven.d_star_km / 1000) * 1000)} km${
+                      kmPerYear > 0 ? `, about ${num(Math.round(c.breakeven.d_star_km / kmPerYear), 0)} years of driving` : ""
+                    }`
+                  : outcomeText(c.breakeven)}
+              </span>
+            ) : (
+              <span className="sub">
+                {outcomeText(c.breakeven)}
+                {c.breakeven.d_star_km && kmPerYear > 0 && (
+                  <> · about year {num(Math.max(1, Math.ceil(c.breakeven.d_star_km / kmPerYear)), 0)} at {num(kmPerYear, 0)} km a year</>
+                )}
               </span>
             )}
-            <span className="sub">
-              {outcomeText(c.breakeven)}
-              {c.breakeven.d_star_km && c.breakeven.within_lifetime === false
-                ? ` · constant per-km emissions would cross at ≈ ${num(Math.round(c.breakeven.d_star_km / 1000) * 1000)} km`
-                : ""}
-            </span>
           </div>
-        </>
-      )}
-      {b.results.length === 1 && (
-        <div style={{ gridColumn: "span 3" }}>
-          <span className="label">Comparison</span>
-          <span className="sub">Add a second variant in the same functional unit to see the difference, breakeven and sensitivity.</span>
-        </div>
-      )}
-    </section>
+        )}
+        {b.results.length === 1 && (
+          <div className="hero-metric">
+            <span className="hero-metric-head">
+              <span className="hero-icon" aria-hidden="true">
+                <Icon name="compare" />
+              </span>
+              <span className="label">Comparison</span>
+            </span>
+            <span className="sub">Add a second variant in the same functional unit to see the difference, breakeven and sensitivity.</span>
+          </div>
+        )}
+      </div>
+
+      <div className="hero-foot">
+        <span className="hero-quality">
+          <Term k="proxy_estimated">PROXY and ESTIMATED</Term> inputs contribute{" "}
+          {b.results.map((r, k) => (
+            <span key={r.run_id}>
+              {k > 0 && " · "}
+              <strong className="num">{pct(proxyEstimatedShare(r), 0)}</strong> of the {b.names[r.variant_id]} total
+            </span>
+          ))}
+        </span>
+        <span className="hero-ctx">
+          <span>{GRID_LABEL[s.grid_scenario]} grid</span>
+          <span>{s.blend}</span>
+          <span>Full chain {s.full_chain ? "on" : "off"}</span>
+          <span>{s.battery_replacement ? "One battery replacement" : "No battery replacement"}</span>
+          <span className="hash">
+            <Term k="dataset_version">{r0.dataset_version}</Term>
+          </span>
+          <span className="hash">{ENGINE_LABEL[r0.engine] ?? r0.engine}</span>
+          <span>Climate change only (GWP100, IPCC AR6)</span>
+        </span>
+        {onEdit && (
+          <span className="ctx-links">
+            <button type="button" className="link-btn" onClick={() => onEdit("scenario")}>
+              Scenario
+            </button>
+            <button type="button" className="link-btn" onClick={() => onEdit("data")}>
+              Missing data
+            </button>
+            <button type="button" className="link-btn" onClick={() => onEdit("parameters")}>
+              Parameters
+            </button>
+          </span>
+        )}
+      </div>
+    </Reveal>
   );
 }
 
@@ -229,10 +277,12 @@ const Q_ROWS: { key: "verified" | "proxy" | "adapted" | "estimated" | "user_assu
 function QualityPanel({ b }: { b: RunBundle }) {
   return (
     <Panel title="How much rests on what" sub="Shares of each lifecycle total (credits excluded). Labels overlap, so each is reported on its own. Neutral fills: solid verified, hatched proxy or adapted, dotted estimated, outlined user assumption.">
-      <div className="stack-lg">
+      <div className="qual-grid">
         {b.results.map((r) => {
           const q = r.quality_shares;
           const val = (k: (typeof Q_ROWS)[number]["key"]) => (k === "verified" ? (q.by_field.verification.verified ?? 0) : q[k]);
+          // A user-assumption row shows for every vehicle when any of them has one, so rows align.
+          const anyUser = b.results.some((x) => x.quality_shares.user_assumption > 0);
           return (
             <div key={r.run_id} className="stack" style={{ gap: 8 }}>
               <strong className="small" style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -241,7 +291,7 @@ function QualityPanel({ b }: { b: RunBundle }) {
               </strong>
               {Q_ROWS.map((row) => {
                 const v = val(row.key);
-                if (row.key === "user_assumption" && v === 0) return null;
+                if (row.key === "user_assumption" && !anyUser) return null;
                 return (
                   <div key={row.key} style={{ display: "grid", gridTemplateColumns: "132px 1fr 44px", alignItems: "center", gap: 10 }}>
                     <span className={`badge ${row.cls}`} style={{ justifySelf: "start" }}>
@@ -265,22 +315,70 @@ function QualityPanel({ b }: { b: RunBundle }) {
 }
 
 // ------------------------------------------------------------------ tabs
-function Overview({ b, stale, onSensitivity }: { b: RunBundle; stale: boolean; onSensitivity: () => void }) {
+function Overview({ b, stale, go }: { b: RunBundle; stale: boolean; go: (t: Tab) => void }) {
+  const series = b.results.map((r) => ({ run: r, name: b.names[r.variant_id], color: b.colors[r.variant_id] }));
+  const pair = pairOf(b);
+  // Two independent columns: each panel keeps its own height, so a short chart never sits in a
+  // stretched, half-empty card beside a tall one.
+  if (!(pair && b.tornado))
+    return (
+      <div className="chart-grid">
+        <div className="span-2">
+          <LifecycleRibbon series={series} stale={stale} />
+        </div>
+        <KeyFigures b={b} />
+        <TopInputs b={b} onAll={() => go("inputs")} />
+      </div>
+    );
+  return (
+    <div className="overview-cols">
+      <div className="overview-col">
+        <LifecycleRibbon series={series} stale={stale} />
+        <KeyFigures b={b} />
+      </div>
+      <div className="overview-col">
+        <Tornado data={b.tornado} />
+        <TopInputs b={b} onAll={() => go("inputs")} />
+      </div>
+    </div>
+  );
+}
+
+function Lifecycle({ b, stale }: { b: RunBundle; stale: boolean }) {
   const series = b.results.map((r) => ({ run: r, name: b.names[r.variant_id], color: b.colors[r.variant_id] }));
   return (
     <div className="chart-grid">
-      <LifecycleRibbon series={series} stale={stale} />
-      <StageBars series={series} colors={series.map((s) => s.color)} />
-      <QualityPanel b={b} />
-      {b.comparison && (
-        <p className="small ink-2 span-2">
-          What moves the difference, and where the curves cross:{" "}
-          <button type="button" className="link-btn" onClick={onSensitivity}>
-            open Sensitivity
-          </button>
-          .
-        </p>
+      <div className="span-2">
+        <LifecycleRibbon series={series} stale={stale} />
+      </div>
+      {pairOf(b) && (
+        <div className="span-2">
+          <GapPanel b={b} />
+        </div>
       )}
+    </div>
+  );
+}
+
+function BreakevenTab({ b }: { b: RunBundle }) {
+  if (!b.comparison?.comparable)
+    return (
+      <Panel>
+        <Empty icon="chart" title="Break-even needs two comparable vehicles">
+          Run the Nexon petrol and the Nexon.ev together to see where their running totals cross.
+        </Empty>
+      </Panel>
+    );
+  return (
+    <div className="chart-grid">
+      <div className="span-2">
+        <Breakeven data={b.comparison} names={b.names} colors={b.colors} lifetimeKm={b.results[0].lifetime_km} years={b.results[0].scenario.years} />
+      </div>
+      <p className="chart-caption span-2">
+        <Icon name="info" />
+        Fixed emissions are carried from the first kilometre; running emissions grow with distance. The break-even is where the
+        EV's lower running emissions have paid back its higher fixed emissions.
+      </p>
     </div>
   );
 }
@@ -299,10 +397,8 @@ function Sensitivity({ b }: { b: RunBundle }) {
       <div className="span-2">
         <Tornado data={b.tornado} />
       </div>
-      <div className="span-2">
-        <Breakeven data={b.comparison} names={b.names} colors={b.colors} lifetimeKm={b.results[0].lifetime_km} />
-      </div>
-      <p className="small ink-3 span-2">
+      <p className="chart-caption span-2">
+        <Icon name="info" />
         One-at-a-time over each parameter's sourced range. Parameters without a sourced range stay at base. Monte Carlo is a
         Phase 4 should-have and is not shown.
       </p>
@@ -319,17 +415,28 @@ function Inputs({ b }: { b: RunBundle }) {
   const unsourced = r.inputs.filter((i) => !i.source).reduce((s, i) => s + i.share_of_total, 0);
   return (
     <div className="stack-lg">
-      {b.results.length > 1 && (
-        <Tabs segmented label="Vehicle" value={which} onChange={setWhich} items={b.results.map((x) => ({ value: x.run_id, label: b.names[x.variant_id] }))} />
-      )}
-      <Panel title="Inputs behind this result" sub={`${pct(unsourced, 0)} of the total rests on inputs with no source on record yet. Click a row to open it.`}>
+      <QualityPanel b={b} />
+      <Panel
+        title="Inputs behind this result"
+        sub={`${pct(unsourced, 0)} of the total rests on inputs with no source on record yet. Click a row to open it.`}
+        actions={
+          <span className="panel-actions">
+            {b.results.length > 1 && (
+              <Tabs segmented label="Vehicle" value={which} onChange={setWhich} items={b.results.map((x) => ({ value: x.run_id, label: b.names[x.variant_id] }))} />
+            )}
+            <button type="button" className="btn btn-glass btn-sm" onClick={() => downloadInputs(b)} title="Download every input of both runs, with stage, share, quality fields, source, run and snapshot hash">
+              <Icon name="download" /> CSV
+            </button>
+          </span>
+        }
+      >
         <div className="table-wrap">
           <table className="table">
             <thead>
               <tr>
                 <th scope="col">Stage</th>
                 <th scope="col">Input</th>
-                <th scope="col" className="r">kg CO2e</th>
+                <th scope="col" className="r nowrap">kg CO2e</th>
                 <th scope="col" className="r">Share</th>
                 <th scope="col">Quality</th>
                 <th scope="col">Source</th>
@@ -385,14 +492,76 @@ function Inputs({ b }: { b: RunBundle }) {
   );
 }
 
+/** Gap-fill values that are not catalogue parameters, named the way the Missing data step names them. */
+const EXTRA_ASSUMPTIONS: Record<string, { label: string; unit: string }> = {
+  kerb_weight_kg: { label: "Petrol kerb weight", unit: "kg" },
+  refrigerant_charge: { label: "Petrol AC refrigerant charge", unit: "g" },
+};
+
+/** Every input of every run in the bundle as one CSV: what each figure rests on, with run and snapshot hash. */
+function downloadInputs(b: RunBundle) {
+  const header = ["vehicle", "stage", "code", "input", "kg_co2e", "share_of_total", "quality_labels", "verification", "source_publisher", "source_title", "source_locator", "source_url", "run_id", "snapshot_hash", "dataset_version"];
+  const body = b.results.flatMap((r) =>
+    r.inputs.map((i) => [
+      b.names[r.variant_id],
+      STAGE_LABEL[i.stage],
+      i.code,
+      i.label,
+      Math.round(i.value),
+      i.share_of_total.toFixed(4),
+      labelsFor(i.quality).join(" "),
+      i.quality.verification,
+      i.source?.publisher,
+      i.source?.title,
+      i.source?.locator,
+      i.source?.url,
+      r.run_id,
+      r.snapshot_hash,
+      r.dataset_version,
+    ]),
+  );
+  downloadText(`mobius-run-inputs-${shortHash(b.results[0].snapshot_hash).replace(/\W+/g, "")}.csv`, toCsv(header, body));
+}
+
 function Assumptions({ b }: { b: RunBundle }) {
   const { data } = useCatalog();
   const { inspect } = useInspector();
   const s = b.results[0].scenario;
   const pts = new Set(b.variants.map((v) => v.powertrain_code));
   const params = (data?.parameters ?? []).filter((p) => p.applies_to.length === 0 || p.applies_to.some((c) => pts.has(c)));
+  const rows = [
+    ...params.map((p) => {
+      const v = p.code === "lifetime_km" ? s.lifetime_km : (s.overrides[p.code] ?? p.base);
+      return { code: p.code, label: p.label, value: v, unit: p.unit, ua: s.user_assumptions.includes(p.code), p };
+    }),
+    ...s.user_assumptions
+      .filter((c) => !params.some((p) => p.code === c))
+      .map((c) => ({ code: c, label: EXTRA_ASSUMPTIONS[c]?.label ?? c.replace(/_/g, " "), value: s.overrides[c], unit: EXTRA_ASSUMPTIONS[c]?.unit ?? "", ua: true, p: null })),
+  ];
+  const download = () =>
+    downloadText(
+      `mobius-run-parameters-${shortHash(b.results[0].snapshot_hash).replace(/\W+/g, "")}.csv`,
+      toCsv(
+        ["code", "parameter", "value", "unit", "user_assumption", "quality_labels", "verification", "source_publisher", "source_title", "source_edition", "source_locator", "source_url", "dataset_version"],
+        rows.map((r) => [
+          r.code,
+          r.label,
+          r.value ?? null,
+          r.unit,
+          r.ua ? "yes" : "no",
+          r.p?.quality ? labelsFor(r.p.quality).join(" ") : "",
+          r.p?.quality?.verification,
+          r.p?.source?.publisher,
+          r.p?.source?.title,
+          r.p?.source?.edition,
+          r.p?.source?.locator,
+          r.p?.source?.url,
+          b.results[0].dataset_version,
+        ]),
+      ),
+    );
   return (
-    <div className="chart-grid">
+    <div className="chart-grid assumptions-grid">
       <Panel title="Scenario of this run">
         <dl className="kv">
           <dt>Lifetime</dt>
@@ -419,7 +588,14 @@ function Assumptions({ b }: { b: RunBundle }) {
         </Banner>
       </Panel>
       <div className="span-2">
-        <Panel title="Parameters used">
+        <Panel
+          title="Parameters used"
+          actions={
+            <button type="button" className="btn btn-glass btn-sm" onClick={download} title="Download the parameters this run used, with values, quality and sources">
+              <Icon name="download" /> CSV
+            </button>
+          }
+        >
           <div className="table-wrap">
             <table className="table">
               <thead>
@@ -448,11 +624,7 @@ function Assumptions({ b }: { b: RunBundle }) {
                 {s.user_assumptions
                   .filter((c) => !params.some((p) => p.code === c))
                   .map((c) => {
-                    const extra: Record<string, { label: string; unit: string }> = {
-                      kerb_weight_kg: { label: "Petrol kerb weight", unit: "kg" },
-                      refrigerant_charge: { label: "Petrol AC refrigerant charge", unit: "g" },
-                    };
-                    const meta = extra[c];
+                    const meta = EXTRA_ASSUMPTIONS[c];
                     return (
                       <tr key={c}>
                         <th scope="row">{meta?.label ?? c.replace(/_/g, " ")}</th>
@@ -556,18 +728,22 @@ export function ResultsCanvas({ onRun, canRun, running, hasVehicles, onEdit }: {
         </Panel>
       ) : (
         <>
-          <Verdict b={b} />
-          <RunContext b={b} onEdit={onEdit} />
-          <Ledger b={b} stale={stale} />
-          <Tabs label="Result views" value={tab} onChange={setTab} items={TABS} />
+          <ResultHero b={b} stale={stale} onEdit={onEdit} />
+          <div className="results-tabs">
+            <Tabs label="Result views" value={tab} onChange={setTab} items={TABS} />
+          </div>
+          <AutoHeight className="results-panel-wrap">
           <div role="tabpanel" aria-label={TABS.find((t) => t.value === tab)?.label}>
             <SwapPanel id={tab} dir={TABS.findIndex((t) => t.value === tab) >= prevTab.current ? 1 : -1}>
-              {tab === "overview" && <Overview b={b} stale={stale} onSensitivity={() => setTab("sensitivity")} />}
+              {tab === "overview" && <Overview b={b} stale={stale} go={setTab} />}
+              {tab === "lifecycle" && <Lifecycle b={b} stale={stale} />}
+              {tab === "breakeven" && <BreakevenTab b={b} />}
               {tab === "sensitivity" && <Sensitivity b={b} />}
               {tab === "inputs" && <Inputs b={b} />}
               {tab === "assumptions" && <Assumptions b={b} />}
             </SwapPanel>
           </div>
+          </AutoHeight>
         </>
       )}
     </div>

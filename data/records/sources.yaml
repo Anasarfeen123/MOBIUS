@@ -410,29 +410,32 @@
   licence: GOI-PUBLICATION
 
 
-# Track 5 end-of-life sources (PR #17), registered at integration on 5 Dec 2026 so the six
-# end-of-life records load. Fields are only those stated in the records themselves (document
-# SHA-256, notification details in their notes). url, file and accessed_on are left for Track 5
-# to fill; Track 1 owns citation_key naming (one record flags "ASK TEAM").
+# Track 5 end-of-life sources (PR #17). Full entries as sent by Track 5 (Siddharth Jain) on
+# 5 Dec 2026; citation_key names confirmed by Track 1. Files kept privately by Track 5.
 - citation_key: moefcc-bwm-rules-2022
-  title: "Battery Waste Management Rules, 2022"
+  title: "Battery Waste Management Rules, 2022 (S.O. 3984(E)), with S.O. 958(E) of 24 Feb 2025 attached"
   publisher: "Ministry of Environment, Forest and Climate Change (MoEFCC), Government of India"
   source_type: government
-  edition: "Original 2022 text (later amendments not checked)"
-  url: null
-  accessed_on: null
-  file: null
+  edition: >-
+    Original 2022 rules. Four earlier amendments (S.O. 4669(E), G.S.R. 190(E), S.O. 2374(E),
+    S.O. 5210(E)) are not in this file. S.O. 2374(E) (Second Amendment, 20 Jun 2024) was checked
+    by Track 1 on 6 Dec 2026 for Rule 4(14) only (EV row unchanged); the other three not checked.
+  url: "https://thc.nic.in/Central%20Governmental%20Rules/Battery%20Waste%20Management%20Rules,%202022.pdf"
+  accessed_on: 2026-12-03
+  file: "Battery Waste Management Rules, 2022.pdf"
+  pages: 27
   sha256: 28445c9568feffb27e9b35e1dec16588adc2cf280f5ba81d4ac5ec938b1df6fc
   licence: GOI-PUBLICATION
 
 - citation_key: moefcc-elv-rules-2025
-  title: "Environment Protection (End-of-Life Vehicles) Rules, 2025"
+  title: "Environment Protection (End-of-Life Vehicles) Rules, 2025 (S.O. 98(E), 6 January 2025)"
   publisher: "Ministry of Environment, Forest and Climate Change (MoEFCC), Government of India"
   source_type: government
-  edition: "As notified 6 Jan 2025, S.O. 98(E) (later amendments not checked)"
-  url: null
-  accessed_on: null
-  file: null
+  edition: "Original notification as published 6 Jan 2025; later amendments not checked"
+  url: "https://thc.nic.in/Central%20Governmental%20Rules/Environment%20Protection%20(End%20of%20Life%20Vehicles)%20Rules,%202025.pdf"
+  accessed_on: 2026-12-03
+  file: "Environment Protection (End of Life Vehicles) Rules, 2025.pdf"
+  pages: 37
   sha256: 13774bfd2c3d67f6b8fe727981447da6f604c7ca7b34c9593e58f0b3c3425b0d
   licence: GOI-PUBLICATION
 

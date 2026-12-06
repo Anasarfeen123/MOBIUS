@@ -160,6 +160,12 @@ def test_loads_parameter(cur, tmp_path: Path) -> None:
         "SELECT base_value, low_value, high_value, verification FROM parameter "
         "WHERE code = 'test_share'",
     ) == [(0.2, 0.1, 0.3, "verified")]
+    # All six quality fields are stored, so the API can report them (migration 0008).
+    assert rows(
+        cur,
+        "SELECT source_type, origin, transformation, estimation_basis, publication_status "
+        "FROM parameter WHERE code = 'test_share'",
+    ) == [("government", "india", "none", "measured", "draft")]
 
 
 def test_null_value_is_skipped_never_invented(cur, tmp_path: Path) -> None:

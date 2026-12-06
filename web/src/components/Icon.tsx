@@ -160,6 +160,8 @@ const ICONS: Record<string, readonly Shape[]> = {
   moon: ["M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"],
   chevron: ["M6 9l6 6 6-6"],
   link: ["M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"],
+  flag: ["M5 21V4", "M5 4h11l-2 4 2 4H5"],
+  delta: ["M12 4 3 20h18Z"],
 } as const;
 
 export type IconName = keyof typeof ICONS;

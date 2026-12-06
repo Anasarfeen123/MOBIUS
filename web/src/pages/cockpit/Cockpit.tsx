@@ -1,52 +1,22 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { TopBar } from "../../components/AppShell";
-import { Icon } from "../../components/Icon";
+import { Icon, type IconName } from "../../components/Icon";
+import { InfoTip } from "../../components/Tip";
 import { Banner, ErrorState, Loading, Panel } from "../../components/ui";
 import { StageLensProvider } from "../../context/StageLens";
 import { GRID_LABEL } from "../../lib/labels";
-import { displayName } from "../../lib/names";
+import { POWERTRAIN_HUE, displayName } from "../../lib/names";
 import { ResultsCanvas } from "./ResultsCanvas";
 import { DataTab, ParametersTab, ScenarioTab, VehiclesTab } from "./tabs";
 import { TABS, useSimulation, type Simulation, type TabId } from "./useSimulation";
-import { SwapPanel } from "../../components/animate/primitives";
+import { AutoHeight, SwapPanel } from "../../components/animate/primitives";
 
-/** What each step decides, in plain words, and what it hands on to. */
-const GUIDE: Record<Exclude<TabId, "results">, { does: string; next: string }> = {
-  vehicles: { does: "Pick what to compare: a segment, a body type and up to two variants.", next: "Then set the conditions both vehicles share." },
-  scenario: { does: "Set the world both vehicles live in: grid, fuel blend and battery choices apply to both equally.", next: "Then check which inputs still have no source." },
-  data: { does: "Inputs with no source are listed here. Fill each with an explicit assumption, or leave the run blocked.", next: "Then fine-tune any sourced value you know better." },
-  parameters: { does: "Every value starts at its sourced base. Move one and it is counted as adjusted in the summary.", next: "Then run the scenario to see the answer." },
-};
 
 /**
  * The loop at the top of each step: the MOBIUS mark fills as steps are done, so a first-time
  * visitor always sees where they are, what this screen decides and what comes next.
  */
-function StepGuide({ sim, active }: { sim: Simulation; active: Exclude<TabId, "results"> }) {
-  const t = TABS.find((x) => x.id === active)!;
-  const done = TABS.filter((x) => sim.tabState[x.id] === "done").length;
-  const g = GUIDE[active];
-  const C = 2 * Math.PI * 21;
-  return (
-    <div className="step-guide dither-dots">
-      <span className="step-guide-loop" aria-hidden="true">
-        <svg viewBox="0 0 48 48">
-          <circle cx="24" cy="24" r="21" className="track" />
-          <circle cx="24" cy="24" r="21" className="fill" strokeDasharray={C} strokeDashoffset={C * (1 - done / TABS.length)} />
-        </svg>
-        <img src="/brand/mark-64.png" alt="" width={28} height={28} />
-      </span>
-      <span className="step-guide-text">
-        <span className="step-guide-kicker">
-          Step {t.n} of {TABS.length} · {done} of {TABS.length} ready
-        </span>
-        <span className="step-guide-does">{g.does}</span>
-        <span className="step-guide-next">{g.next}</span>
-      </span>
-    </div>
-  );
-}
 
 /** Marks the shell while the phone run bar exists, so the top bar can drop its duplicate status. */
 function HasRunbar() {
@@ -97,8 +67,7 @@ function StepTabs({ sim, active, go }: { sim: Simulation; active: TabId; go: (t:
               {st === "locked" && <Icon name="lock" className="mark" />}
             </span>
             <span className="step-tab-label">
-              <span className="sr-only">Step {t.n}: </span>
-              {t.label}
+              <span className="sr-only">Step {t.n}:</span> {t.label}
             </span>
             {st === "attention" && (
               <span className="step-tab-flag" aria-label={t.id === "results" ? "out of date" : "needs input"}>
@@ -133,6 +102,43 @@ function useIsMobile(maxWidth = 640): boolean {
   return mobile;
 }
 
+/** How many inputs rest on a source, on your own value, or nothing yet. Counts, not shares of the result. */
+function Coverage({ sim }: { sim: Simulation }) {
+  const sourced = sim.params.filter((p) => p.status === "sourced").length;
+  const defaults = sim.params.filter((p) => p.status === "assumption").length;
+  const assumed = sim.state.scenario.user_assumptions.length;
+  const open = sim.gaps.length;
+  const total = sourced + defaults + assumed + open || 1;
+  const parts = [
+    { k: "c-sourced", label: "Sourced", n: sourced + defaults, c: "var(--action-bg)" },
+    { k: "c-assumed", label: "Your assumptions", n: assumed, c: "var(--mode-illustrative)" },
+    { k: "c-open", label: "Still open", n: open, c: "var(--warn)" },
+  ];
+  return (
+    <section className="coverage" aria-label="Input coverage">
+      <h3>
+        Input coverage
+        <InfoTip label="About input coverage">
+          A count of the inputs this comparison needs. Each input's share of the result, and its quality labels, appear on the
+          result itself.
+        </InfoTip>
+      </h3>
+      <div className="coverage-bar" aria-hidden="true">
+        {parts.map((p) => p.n > 0 && <span key={p.k} className={p.k} style={{ width: `${(p.n / total) * 100}%` }} />)}
+      </div>
+      <ul>
+        {parts.map((p) => (
+          <li key={p.k}>
+            <i style={{ background: p.c }} />
+            <span>{p.label}</span>
+            <strong>{p.n}</strong>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function Summary({ sim, go, onRun, mobile }: { sim: Simulation; go: (t: TabId) => void; onRun: () => void; mobile: boolean }) {
   const s = sim.state.scenario;
   const reviewStatus = !sim.variants.length
@@ -142,18 +148,22 @@ function Summary({ sim, go, onRun, mobile }: { sim: Simulation; go: (t: TabId) =
       : sim.blockReason
         ? "run unavailable"
         : "ready to run";
-  const rows: { tab: TabId; label: string; value: string; warn?: boolean }[] = [
-    { tab: "vehicles", label: "Vehicles", value: sim.variants.length ? sim.variants.map((v) => displayName(v)).join(" vs ") : "None chosen" },
+  const rows: { tab: TabId; label: string; value: string; warn?: boolean; icon: IconName; hue: string }[] = [
+    { tab: "vehicles", icon: "CAR", hue: "green", label: "Vehicles", value: sim.variants.length ? sim.variants.map((v) => displayName(v)).join(" vs ") : "None chosen" },
     {
       tab: "scenario",
+      icon: "grid",
+      hue: "elec",
       label: "Scenario",
       value: `${GRID_LABEL[s.grid_scenario]} grid${sim.pts.has("ICE_PETROL") ? ` · ${s.blend}` : ""} · full chain ${s.full_chain ? "on" : "off"}${s.battery_replacement ? " · battery replaced" : ""}`,
     },
     {
       tab: "data",
+      icon: "alert",
+      hue: "fuel",
       label: "Missing data",
       value: !sim.variants.length
-        ? "Shown once vehicles are chosen"
+        ? "—"
         : sim.gaps.length
           ? `${sim.gaps.length} open · ${s.user_assumptions.length} assumed`
           : `Complete · ${s.user_assumptions.length} assumed`,
@@ -161,14 +171,17 @@ function Summary({ sim, go, onRun, mobile }: { sim: Simulation; go: (t: TabId) =
     },
     {
       tab: "parameters",
+      icon: "layers",
+      hue: "battery",
       label: "Parameters",
-      value: !sim.variants.length ? "Shown once vehicles are chosen" : sim.paramChanges ? `${sim.paramChanges} adjusted from base` : "All at base values",
+      value: !sim.variants.length ? "—" : sim.paramChanges ? `${sim.paramChanges} adjusted from base` : "All at base values",
     },
   ];
   const details = rows.map((r) => (
-    <div key={r.tab}>
+    <div key={r.tab} className="summary-row" data-hue={r.hue}>
+      <Icon name={r.icon} />
       <dt>{r.label}</dt>
-      <dd data-warn={r.warn}>
+      <dd data-warn={r.warn} style={{ gridColumn: 2 }}>
         <span key={r.value} className="value-flash">{r.value}</span>
         {sim.variants.length > 0 && (
           <button type="button" className="btn btn-ghost btn-sm" onClick={() => go(r.tab)} aria-label={`Edit ${r.label}`}>
@@ -192,12 +205,16 @@ function Summary({ sim, go, onRun, mobile }: { sim: Simulation; go: (t: TabId) =
   return (
     <aside className="glass summary summary-desktop" aria-label="Simulation summary">
       <header>
-        <h2>Summary</h2>
-        <span className="small ink-3">{s.dataset_version}</span>
+        <div>
+          <h2>Simulation summary</h2>
+          <span className="small ink-3">{sim.variants.length ? sim.variants.map((v) => displayName(v)).join(" vs ") : "Nothing chosen yet"}</span>
+        </div>
+
       </header>
       <dl>
         {details}
       </dl>
+      {sim.variants.length > 0 && <Coverage sim={sim} />}
       <footer data-state={sim.running ? "running" : sim.canRun ? (sim.runLabel === "Re-run" && sim.status.cls === "stale" ? "stale" : "ready") : "blocked"}>
         <span className={`run-status ${sim.status.cls}`} role="status">
           <span className="dot" style={{ ["--c" as string]: sim.status.c }} />
@@ -256,7 +273,23 @@ export function Cockpit() {
       <TopBar
         below={sim.catalog.data ? <StepTabs sim={sim} active={active} go={go} /> : undefined}
         title="Simulation"
-        crumbs={[{ to: "/", label: "MOBIUS" }, { label: "Simulation" }]}
+        sub={
+          sim.variants.length ? (
+            <span className="topbar-pair">
+              {sim.variants.map((v, i) => (
+                <Fragment key={v.id}>
+                  {i > 0 && <span className="topbar-vs">vs</span>}
+                  <span className="topbar-car" data-hue={POWERTRAIN_HUE[v.powertrain_code]}>
+                    <i aria-hidden="true" />
+                    {displayName(v)}
+                  </span>
+                </Fragment>
+              ))}
+            </span>
+          ) : (
+            "Choose two vehicles to compare"
+          )
+        }
         actions={
           <>
             <span className="chip dataset-chip" title="Dataset version these runs use">
@@ -293,13 +326,14 @@ export function Cockpit() {
             ) : (
               <div className="sim-layout">
                 <div className="glass sim-main" role="tabpanel" aria-label={TABS[idx].label}>
-                  <StepGuide sim={sim} active={active} />
-                  <SwapPanel id={active} dir={dir === "fwd" ? 1 : -1}>
-                    {active === "vehicles" && <VehiclesTab />}
-                    {active === "scenario" && <ScenarioTab sim={sim} />}
-                    {active === "data" && <DataTab sim={sim} />}
-                    {active === "parameters" && <ParametersTab sim={sim} />}
-                  </SwapPanel>
+                  <AutoHeight>
+                    <SwapPanel id={active} dir={dir === "fwd" ? 1 : -1}>
+                      {active === "vehicles" && <VehiclesTab />}
+                      {active === "scenario" && <ScenarioTab sim={sim} />}
+                      {active === "data" && <DataTab sim={sim} />}
+                      {active === "parameters" && <ParametersTab sim={sim} />}
+                    </SwapPanel>
+                  </AutoHeight>
                   <div className="step-nav">
                     {prev ? (
                       <button className="btn btn-glass" onClick={() => go(prev.id)}>
@@ -315,6 +349,10 @@ export function Cockpit() {
                     ) : sim.tabState.results !== "locked" ? (
                       <button className="btn btn-glass" onClick={() => go("results")}>
                         View results <Icon name="arrowRight" />
+                      </button>
+                    ) : sim.canRun ? (
+                      <button className="btn btn-primary" onClick={onRun} disabled={sim.running} aria-busy={sim.running}>
+                        {sim.running ? <span className="spinner" /> : <Icon name="play" />} Run scenario
                       </button>
                     ) : (
                       <span className="small ink-3">

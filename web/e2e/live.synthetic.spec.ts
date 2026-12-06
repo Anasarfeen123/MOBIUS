@@ -18,10 +18,15 @@ test("live synthetic pair reaches results and sensitivity", async ({ page }) => 
   await page.getByRole("button", { name: "Next: Missing data" }).click();
   await expect(page.getByText("Complete · 0 assumed")).toBeVisible();
   await page.getByRole("button", { name: /Run scenario/ }).first().click();
-  await expect(page.getByRole("region", { name: "Result ledger" }).getByText("EV − petrol", { exact: true })).toBeVisible({ timeout: 120_000 });
-  await expect(page.getByText(/Illustrative data: not MOBIUS results, do not quote/)).toBeVisible();
+  const result = page.getByRole("region", { name: "Run result" });
+  await expect(result.getByText("Difference", { exact: true })).toBeVisible({ timeout: 120_000 });
+  await expect(result.getByText(/^EV − petrol · the EV is/)).toBeVisible();
+  // Synthetic runs are illustrative even in LIVE mode: the warning must stay on the result.
+  await expect(result.locator(".hero-illus")).toContainText(": not MOBIUS results, do not quote.");
+  await expect(result.locator(".hero-illus")).toBeVisible();
   await page.getByRole("tab", { name: "Sensitivity" }).click();
-  await expect(page.getByText("What moves the result")).toBeVisible();
-  await page.getByRole("tab", { name: "Inputs & sources" }).click();
-  await expect(page.getByText("Quality shares by field (V11)")).toBeVisible();
+  await expect(page.getByRole("tabpanel", { name: "Sensitivity" }).getByRole("heading", { name: "What moves the result" }).first()).toBeVisible();
+  await page.getByRole("tab", { name: "Data & sources" }).click();
+  await expect(page.getByRole("tabpanel", { name: "Data & sources" }).getByRole("heading", { name: "Quality shares by field (V11)" })).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath("live-results.png") });
 });

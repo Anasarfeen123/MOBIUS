@@ -37,6 +37,8 @@ export function AmbientField() {
   const f = FIELDS[useTheme()];
   const { pathname } = useLocation();
   const [webgl, setWebgl] = useState(() => typeof window !== "undefined" && "WebGLRenderingContext" in window);
+  // The workspace sits on a plain ground: nothing moves behind figures people have to read.
+  if (pathname.startsWith("/app")) return null;
   if (!webgl)
     return (
       <BackgroundGradientAnimation

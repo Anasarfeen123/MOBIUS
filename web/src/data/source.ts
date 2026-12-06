@@ -5,6 +5,7 @@ import type {
   Comparison,
   Coverage,
   DataMode,
+  DatasetVersion,
   Health,
   Pair,
   ParameterDef,
@@ -37,6 +38,8 @@ export interface DataSource {
   pairs(): Promise<Pair[]>;
   variants(subcategory?: string): Promise<Variant[]>;
   parameters(datasetVersion?: string): Promise<ParameterDef[]>;
+  /** Dataset versions held by the database, newest first (LIVE only). */
+  datasetVersions?(): Promise<DatasetVersion[]>;
   coverage(variantId: string, scenario?: Scenario): Promise<Coverage>;
   createRun(body: RunCreate): Promise<Run>;
   run(id: string): Promise<Run>;
@@ -76,6 +79,7 @@ export class LiveSource implements DataSource {
   pairs = () => http<Pair[]>("/api/v1/taxonomy/pairs");
   variants = (sub?: string) =>
     http<Variant[]>(`/api/v1/variants${sub ? `?subcategory=${encodeURIComponent(sub)}` : ""}`);
+  datasetVersions = () => http<DatasetVersion[]>("/api/v1/dataset-versions");
   parameters = (version?: string) =>
     http<ParameterDef[]>(`/api/v1/parameters${version ? `?dataset_version=${encodeURIComponent(version)}` : ""}`);
   coverage = (id: string, scenario?: Scenario) =>

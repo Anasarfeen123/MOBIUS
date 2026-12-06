@@ -118,6 +118,7 @@
   text-transform: uppercase;
 }
 .method-frame-item dd {
+  margin: 0;
   max-width: 54ch;
   color: var(--ink-2);
   font-size: var(--t-13);

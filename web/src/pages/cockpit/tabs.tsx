@@ -1,4 +1,8 @@
-import { useState, type KeyboardEvent, type ReactNode } from "react";
+import { useId, useState, type KeyboardEvent, type ReactNode } from "react";
+import { InfoTip, Term } from "../../components/Tip";
+import { BlendGauge, GridTrend, Occupants } from "./visuals";
+import { motion } from "motion/react";
+import { AutoHeight } from "../../components/animate/primitives";
 import type { GridScenario, ParameterDef } from "../../api/types";
 import { Icon, type IconName } from "../../components/Icon";
 import { Banner, ErrorState, Loading, Range, Switch } from "../../components/ui";
@@ -10,7 +14,7 @@ import type { Simulation } from "./useSimulation";
 import { VehicleStep } from "./VehicleStep";
 
 /** Shared head for every setup tab: what this step decides, in one sentence. */
-function TabHead({ title, lede, aside }: { title: string; lede: string; aside?: ReactNode }) {
+function TabHead({ title, lede, aside }: { title: string; lede: ReactNode; aside?: ReactNode }) {
   return (
     <header className="tab-head">
       <div>
@@ -29,7 +33,11 @@ export function VehiclesTab() {
     <section className="tab-panel" aria-label="Vehicles">
       <TabHead
         title="Which vehicles are you comparing?"
-        lede="Six segments aligned with India's regulatory categories. Only the planned MVP pair can be calculated in this build; other pairs show what data they still need."
+        lede={
+          <>
+            Pick a <Term k="segment">segment</Term> and body type, then up to two vehicles.
+          </>
+        }
       />
       <VehicleStep />
     </section>
@@ -38,9 +46,9 @@ export function VehiclesTab() {
 
 // ------------------------------------------------------------------ 2 · Scenario
 const GRID_TEXT: Record<Exclude<GridScenario, "user_defined">, string> = {
-  constant: "Holds the latest CEA factor (V22.0, FY 2025-26) for the whole vehicle life. The base case.",
-  switch_to_renewables: "The grid factor declines each year (illustrative until the CEA NEP trajectory is sourced).",
-  high_ambition: "A faster decline (illustrative). Uses the ITF tool's scenario names for comparability.",
+  constant: "Today's grid for the whole life. Base case.",
+  switch_to_renewables: "The grid gets cleaner each year.",
+  high_ambition: "The grid gets cleaner faster.",
 };
 
 const GRID_ICON: Record<Exclude<GridScenario, "user_defined">, IconName> = {
@@ -62,16 +70,34 @@ function moveRadio(e: KeyboardEvent<HTMLButtonElement>) {
   next.click();
 }
 
-function ChoiceCard({ on, title, text, onClick, icon }: { on: boolean; title: string; text: string; onClick: () => void; icon?: IconName }) {
+function ChoiceCard({ on, title, text, onClick, icon, visual, tag, hue }: { on: boolean; title: string; text: string; onClick: () => void; icon?: IconName; visual?: ReactNode; tag?: string; hue?: string }) {
   return (
-    <button type="button" role="radio" aria-checked={on} tabIndex={on ? 0 : -1} className="choice-card" onClick={onClick} onKeyDown={moveRadio}>
+    <button type="button" role="radio" aria-checked={on} tabIndex={on ? 0 : -1} className="choice-card" data-hue={hue} onClick={onClick} onKeyDown={moveRadio}>
       <span className="choice-top">
         {icon && <Icon name={icon} />}
         <strong>{title}</strong>
         <span className="radio-dot" aria-hidden="true" />
       </span>
+      {visual && <span className="choice-visual">{visual}</span>}
       <span className="choice-text">{text}</span>
+      {tag && <span className="choice-tag">{tag}</span>}
     </button>
+  );
+}
+
+/** One decision: a short heading, a tip with the detail, and the control. */
+function Decision({ title, tip, tipLabel, sub, children }: { title: ReactNode; tip?: ReactNode; tipLabel?: string; sub?: ReactNode; children: ReactNode }) {
+  return (
+    <div className="decision">
+      <div className="decision-label">
+        <h3>
+          {title}
+          {tip && <InfoTip label={tipLabel ?? "More about this choice"}>{tip}</InfoTip>}
+        </h3>
+        {sub && <p>{sub}</p>}
+      </div>
+      {children}
+    </div>
   );
 }
 
@@ -82,7 +108,11 @@ export function ScenarioTab({ sim }: { sim: Simulation }) {
     <section className="tab-panel" aria-label="Scenario">
       <TabHead
         title="Under which conditions?"
-        lede="Choices that apply to both vehicles at once. Defaults are the Round 1 base case; anything you change is counted in the summary."
+        lede={
+          <>
+            These settings apply to both vehicles. Defaults are the <Term k="base_case">base case</Term>.
+          </>
+        }
         aside={
           sim.switchChanges > 0 ? (
             <div className="tab-head-aside">
@@ -93,54 +123,75 @@ export function ScenarioTab({ sim }: { sim: Simulation }) {
                 <Icon name="refresh" /> Back to base case
               </button>
             </div>
-          ) : (
-            <span className="small ink-3">Round 1 base case</span>
-          )
+          ) : undefined
         }
       />
-      <div className="decision">
-        <div className="decision-label">
-          <h3>Grid over the vehicle's life</h3>
-          <p>The single largest driver of the EV result.</p>
-        </div>
+      <Decision
+        title={<>Grid over the vehicle's life</>}
+        sub={<>The <Term k="grid_factor">grid factor</Term> is the largest driver of the EV result.</>}
+        tipLabel="About the grid scenarios"
+        tip={
+          <>
+            Constant holds the latest CEA factor (V22.0, FY 2025-26) for the whole vehicle life. The two declining scenarios are
+            illustrative until the CEA NEP trajectory is sourced; their names follow the ITF tool, for comparability.
+          </>
+        }
+      >
         <div className="choice-grid" role="radiogroup" aria-label="Grid scenario">
           {(["constant", "switch_to_renewables", "high_ambition"] as const).map((g) => (
-            <ChoiceCard key={g} icon={GRID_ICON[g]} on={s.grid_scenario === g} title={GRID_LABEL[g]} text={GRID_TEXT[g]} onClick={() => updateScenario({ grid_scenario: g })} />
+            <ChoiceCard
+              key={g}
+              icon={GRID_ICON[g]}
+              on={s.grid_scenario === g}
+              title={GRID_LABEL[g]}
+              text={GRID_TEXT[g]}
+              hue="elec"
+              visual={<GridTrend kind={g} />}
+              tag={g === "constant" ? "CEA V22.0 · FY 2025-26" : "Illustrative trajectory"}
+              onClick={() => updateScenario({ grid_scenario: g })}
+            />
           ))}
         </div>
-      </div>
+      </Decision>
       {pts.has("ICE_PETROL") && (
-        <div className="decision">
-          <div className="decision-label">
-            <h3>Ethanol blend</h3>
-            <p>Only fossil carbon counts at the tailpipe; ethanol's combustion CO2 is biogenic.</p>
-          </div>
+        <Decision
+          title={<Term k="ethanol_blend">Ethanol blend</Term>}
+          sub={<>Only fossil carbon counts at the tailpipe.</>}
+          tipLabel="About ethanol blends"
+          tip={
+            <>
+              E20 is the reference fuel: MoPNG S.O. 860(E), up to 20% ethanol, RON 95, from 1 April 2026. E10 is the earlier blend, for
+              comparison with older studies; E0 is a reference point only. Ethanol's combustion CO2 is biogenic, so only the petrol share
+              counts at the tailpipe.
+            </>
+          }
+        >
           <div className="choice-grid" role="radiogroup" aria-label="Ethanol blend">
             {([
-              ["E20", "E20 · reference", "MoPNG S.O. 860(E): up to 20% ethanol, RON 95, from 1 April 2026."],
-              ["E10", "E10", "The earlier blend, for comparison with older studies."],
-              ["E0", "E0", "Pure petrol, as a reference point only."],
-            ] as const).map(([v, t, d]) => (
-              <ChoiceCard key={v} icon="fuel" on={s.blend === v} title={t} text={d} onClick={() => updateScenario({ blend: v })} />
+              ["E20", "E20 · reference", "The fuel sold from 1 April 2026.", 20, "MoPNG S.O. 860(E)"],
+              ["E10", "E10", "The earlier blend, to compare with older studies.", 10, undefined],
+              ["E0", "E0", "Pure petrol, as a reference point.", 0, undefined],
+            ] as const).map(([v, t, d, e, tag]) => (
+              <ChoiceCard key={v} icon="fuel" hue="fuel" on={s.blend === v} title={t} text={d} visual={<BlendGauge ethanol={e} />} tag={tag} onClick={() => updateScenario({ blend: v })} />
             ))}
           </div>
-        </div>
+        </Decision>
       )}
-      <div className="decision">
-        <div className="decision-label">
-          <h3>Boundary and battery</h3>
-          <p>Both switches apply to both vehicles together.</p>
-        </div>
+      <Decision title="Boundary and battery" sub="Both switches apply to both vehicles.">
         <div className="toggle-list">
           <div className="toggle-row">
             <div>
-              <strong>Full chain</strong>
-              <span>Adds well-to-tank, CH4/N2O and upstream electricity. Not reported until an Indian upstream electricity factor is sourced.</span>
-              {s.full_chain && (
+              <strong>
+                <Term k="full_chain">Full chain</Term>
+              </strong>
+              <span>Adds fuel and electricity supply-chain emissions.</span>
+              {s.full_chain ? (
                 <span className="toggle-warn">
                   <Icon name="alert" />
                   The upstream electricity factor has no source yet, so Missing data will block this run. It cannot be assumed.
                 </span>
+              ) : (
+                <span className="toggle-note">Not reported until an Indian upstream electricity factor is sourced.</span>
               )}
             </div>
             <Switch checked={s.full_chain} onChange={(v) => updateScenario({ full_chain: v })} label={<span className="sr-only">Full chain, both vehicles</span>} />
@@ -148,20 +199,19 @@ export function ScenarioTab({ sim }: { sim: Simulation }) {
           {pts.has("BEV") && (
             <div className="toggle-row">
               <div>
-                <strong>One battery replacement</strong>
+                <strong>
+                  <Term k="battery_replacement">One battery replacement</Term>
+                </strong>
                 <span>Never assumed by default. IIT Kanpur (2023) found +6.9% for a Nexon BEV.</span>
               </div>
               <Switch checked={s.battery_replacement === 1} onChange={(v) => updateScenario({ battery_replacement: v ? 1 : 0 })} label={<span className="sr-only">One battery replacement</span>} />
             </div>
           )}
         </div>
-      </div>
-      <div className="decision">
-        <div className="decision-label">
-          <h3>Occupancy</h3>
-          <p>For the passenger-km view. 1 (driver only) reproduces the vehicle-km result.</p>
-        </div>
+      </Decision>
+      <Decision title={<Term k="occupancy">Occupancy</Term>} sub="1 (driver only) gives the per-vehicle-km result.">
         <div className="occupancy">
+          <Occupants n={s.occupancy} />
           <Range label="Occupancy" min={1} max={5} step={1} value={s.occupancy} onChange={(v) => updateScenario({ occupancy: v })} />
           <div className="occupancy-scale" aria-hidden="true">
             {[1, 2, 3, 4, 5].map((n) => (
@@ -171,12 +221,10 @@ export function ScenarioTab({ sim }: { sim: Simulation }) {
             ))}
           </div>
           <span className="small ink-3">
-            {s.occupancy === 1
-              ? "Results read per vehicle-km, matching the base case."
-              : `Results read per passenger-km, divided by ${s.occupancy} occupants.`}
+            {s.occupancy === 1 ? "Results read per vehicle-km, matching the base case." : `Results read per passenger-km, divided by ${s.occupancy} occupants.`}
           </span>
         </div>
-      </div>
+      </Decision>
     </section>
   );
 }
@@ -203,7 +251,11 @@ export function DataTab({ sim }: { sim: Simulation }) {
     <section className="tab-panel" aria-label="Missing data">
       <TabHead
         title="What is still missing?"
-        lede="Inputs with no source on record. Official runs stay blocked until each is sourced. For an exploratory run you may enter an explicit assumption; it is labelled on every result."
+        lede={
+          <>
+            No source yet for these inputs. Enter a value to run an <Term k="exploratory">exploratory</Term> result.
+          </>
+        }
       />
       {baseline.error || sim.coverage.error ? (
         <ErrorState error={baseline.error ?? sim.coverage.error!} onRetry={() => { baseline.reload(); sim.coverage.reload(); }} />
@@ -216,14 +268,22 @@ export function DataTab({ sim }: { sim: Simulation }) {
               <div className="progress-bar">
                 <span style={{ transform: `scaleX(${done / total})` }} />
               </div>
-              <span className="small ink-2 num">
-                {done} of {total} filled · {gaps.length} open
+              <span className="progress-label small num" data-done={gaps.length === 0 || undefined}>
+                {gaps.length === 0 ? (
+                  <>
+                    <Icon name="check" /> Coverage complete. {done} of {total} filled
+                  </>
+                ) : (
+                  <>
+                    {done} of {total} filled · <strong>{gaps.length} open</strong>
+                  </>
+                )}
               </span>
             </div>
           )}
-          {gaps.length === 0 && (
-            <Banner tone="good" title={total ? "Coverage complete." : "No missing inputs."}>
-              {total ? "Every input has a source or an explicit assumption." : "All required inputs are sourced for the selected vehicles and scenario."}
+          {total === 0 && (
+            <Banner tone="good" title="No missing inputs.">
+              All required inputs are sourced for the selected vehicles and scenario.
             </Banner>
           )}
           {/* Keep each gap in place when its status changes so the list remains easy to scan. */}
@@ -237,28 +297,32 @@ export function DataTab({ sim }: { sim: Simulation }) {
       )}
       {!baseline.error && !sim.coverage.error && baseline.data && sim.coverage.data && assumptions.length > 0 && (
         <section className="assume-review" aria-label="Assumptions you entered">
-          <header>
-            <div>
-              <h3>Assumptions you entered</h3>
-              <p className="small ink-3">Exploratory only. Every result built on these carries the USER ASSUMPTION label.</p>
-            </div>
-            <button className="btn btn-ghost btn-sm" onClick={clearAll}>
-              <Icon name="refresh" /> Clear all
-            </button>
-          </header>
-          <ul>
-            {assumptions.map((a) => (
-              <li key={a.code}>
-                <span>{a.label}</span>
-                <span className="num ink-2">
-                  {a.value ?? "—"} <span className="ink-3">{a.unit}</span>
-                </span>
-                <button type="button" className="btn btn-ghost btn-sm btn-icon" aria-label={`Clear ${a.label}`} onClick={() => sim.setAssumption(a.code, null)}>
-                  <Icon name="x" />
-                </button>
-              </li>
-            ))}
-          </ul>
+          <details>
+            <summary>
+              <span>
+                <strong>
+                  {assumptions.length} assumption{assumptions.length === 1 ? "" : "s"} entered
+                </strong>
+                <span className="small ink-3"> · results carry the <Term k="user_assumption">USER ASSUMPTION</Term> label</span>
+              </span>
+            </summary>
+            <ul>
+              {assumptions.map((a) => (
+                <li key={a.code}>
+                  <span>{a.label}</span>
+                  <span className="num ink-2">
+                    {a.value ?? "—"} <span className="ink-3">{a.unit}</span>
+                  </span>
+                  <button type="button" className="btn btn-ghost btn-sm btn-icon" aria-label={`Clear ${a.label}`} onClick={() => sim.setAssumption(a.code, null)}>
+                    <Icon name="x" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </details>
+          <button className="btn btn-ghost btn-sm assume-clear" onClick={clearAll}>
+            <Icon name="refresh" /> Clear all
+          </button>
         </section>
       )}
     </section>
@@ -266,6 +330,8 @@ export function DataTab({ sim }: { sim: Simulation }) {
 }
 
 // ------------------------------------------------------------------ 4 · Parameters
+const GROUP_ICON: Record<string, IconName> = { life: "use", elec: "grid", fuel: "fuel", batt: "battery" };
+const GROUP_HUE: Record<string, string> = { life: "life", elec: "elec", fuel: "fuel", batt: "battery" };
 export function ParametersTab({ sim }: { sim: Simulation }) {
   const { params, state } = sim;
   const s = state.scenario;
@@ -273,6 +339,7 @@ export function ParametersTab({ sim }: { sim: Simulation }) {
   const groups = GROUPS.map((g) => ({ ...g, params: g.codes.map((c) => byCode.get(c)).filter((p): p is ParameterDef => !!p && p.status !== "source_required") })).filter((g) => g.params.length);
   const [active, setActive] = useState(groups[0]?.id ?? "life");
   const [onlyAdjusted, setOnlyAdjusted] = useState(false);
+  const pill = useId();
   const grp = groups.find((g) => g.id === active) ?? groups[0];
   const isChanged = (p: ParameterDef) => (p.code === "lifetime_km" ? s.lifetime_km !== DEFAULT_SCENARIO.lifetime_km : p.code in s.overrides);
   const changedIn = (g: (typeof groups)[number]) => g.params.filter(isChanged).length;
@@ -287,7 +354,11 @@ export function ParametersTab({ sim }: { sim: Simulation }) {
     <section className="tab-panel" aria-label="Parameters">
       <TabHead
         title="Sourced values, and how far they may move"
-        lede="Every value carries its source and quality labels. Sliders span each parameter's sourced range; the tornado on the Results tab uses the same ranges."
+        lede={
+          <>
+            Each value starts at its source. Slide within its <Term k="sourced_range">sourced range</Term> to test it.
+          </>
+        }
         aside={
           <div className="tab-head-aside">
             <Switch checked={onlyAdjusted} onChange={setOnlyAdjusted} label="Only adjusted" />
@@ -304,16 +375,28 @@ export function ParametersTab({ sim }: { sim: Simulation }) {
           {groups.map((g) => {
             const c = changedIn(g);
             return (
-              <button key={g.id} type="button" aria-current={g.id === active ? "true" : undefined} onClick={() => setActive(g.id)}>
+              <button key={g.id} type="button" data-hue={GROUP_HUE[g.id]} aria-current={g.id === active ? "true" : undefined} onClick={() => setActive(g.id)}>
+                {g.id === active && <motion.span layoutId={`${pill}-pill`} className="param-nav-pill" transition={{ type: "spring", stiffness: 420, damping: 36 }} />}
+                <Icon name={GROUP_ICON[g.id] ?? "layers"} className="param-nav-icon" />
                 <span>{g.title}</span>
                 <span className="ink-3 small">{c ? `${c} of ${g.params.length}` : `${g.params.length}`}</span>
               </button>
             );
           })}
         </nav>
-        <div className="param-list" aria-label={grp?.title}>
+        <AutoHeight>
+        <motion.div
+          key={`${active}-${onlyAdjusted}`}
+          className="param-list"
+          aria-label={grp?.title}
+          initial="hide"
+          animate="show"
+          variants={{ show: { transition: { staggerChildren: 0.04 } } }}
+        >
           {shown.map((p) => (
-            <ParamRow key={p.code} p={p} />
+            <motion.div key={p.code} variants={{ hide: { opacity: 0, y: 8 }, show: { opacity: 1, y: 0, transition: { duration: 0.28 } } }}>
+              <ParamRow p={p} />
+            </motion.div>
           ))}
           {shown.length === 0 && (
             <p className="param-empty">
@@ -323,7 +406,8 @@ export function ParametersTab({ sim }: { sim: Simulation }) {
               </button>
             </p>
           )}
-        </div>
+        </motion.div>
+        </AutoHeight>
       </div>
     </section>
   );

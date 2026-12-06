@@ -1,11 +1,13 @@
 /*
   Car images, in order of preference:
-    1. CarImages API (carimagesapi.com): the primary provider. Needs VITE_CARIMAGES_API_KEY. The key travels
-       in the URL, so use a domain-locked key (paid plans); the free tier adds a watermark and serves WebP.
-    2. carimage.dev: the backup. Its key must stay server-side (Bearer header), so the browser asks a proxy
-       at VITE_CARIMAGE_DEV_PROXY (default /carimage-dev when the dev server has CARIMAGE_DEV_KEY set).
+    1. carimage.dev: clean studio cut-outs on a transparent background, no watermark. Its key must stay
+       server-side (Bearer header), so the browser asks a proxy at VITE_CARIMAGE_DEV_PROXY (the dev server
+       sets /carimage-dev when CARIMAGE_DEV_KEY is in web/.env.local).
+    2. CarImages API (carimagesapi.com). Needs VITE_CARIMAGES_API_KEY; the key travels in the URL, so use a
+       domain-locked key. The free tier stamps a large watermark across the car, so it comes second.
     3. The bundled CC-licensed photograph, so the page still works offline and with no keys at all.
-  Nothing here is fetched until an <img> asks for it, and every failure falls through to the next source.
+  Nothing here is fetched until an <img> asks for it, and every failure falls through to the next source
+  (a carimage.dev image that is still being prepared answers 409 and falls through until it is ready).
 */
 import { VEHICLE_PHOTOS } from "../data/vehiclePhotos";
 
@@ -21,6 +23,17 @@ export interface CarQuery {
   tile?: boolean;
 }
 
+/**
+ * What each provider's catalogue actually holds, checked on 5 Dec 2026. These are image-catalogue years,
+ * used only to pick a picture; they are not the vehicle data the assessment uses.
+ *  - carimage.dev requires a year and lists the Tata Nexon for 2025–2026 and the Nexon EV for 2026 only.
+ *  - CarImages API has no separate Nexon EV: asked for one, it returns the petrol Nexon, so it is skipped.
+ */
+const CATALOG: Record<string, { devYear?: number; skipCarImagesApi?: boolean }> = {
+  "tata nexon": { devYear: 2025 },
+  "tata nexon ev": { devYear: 2026, skipCarImagesApi: true },
+};
+
 /** carimage.dev names the three-quarter views differently. */
 const DEV_VIEW: Record<CarView, string> = { front34: "front-3-4", side: "side", rear34: "rear-3-4", front: "front" };
 
@@ -33,17 +46,19 @@ export function carImageSources(q: CarQuery, env: Partial<Record<string, string 
   const out: string[] = [];
   const view = q.view ?? "front34";
   const model = providerModel(q.model);
+  const known = CATALOG[`${q.make} ${model}`.toLowerCase()] ?? {};
+  const proxy = env.VITE_CARIMAGE_DEV_PROXY;
+  if (typeof proxy === "string" && proxy) {
+    const p = new URLSearchParams({ make: q.make.toLowerCase(), model: model.toLowerCase(), view: DEV_VIEW[view], width: "1280" });
+    const year = known.devYear ?? q.year;
+    if (year) p.set("year", String(year));
+    out.push(`${proxy}?${p}`);
+  }
   const key = env.VITE_CARIMAGES_API_KEY;
-  if (typeof key === "string" && key) {
+  if (typeof key === "string" && key && !known.skipCarImagesApi) {
     const p = new URLSearchParams({ make: q.make, model, view, key });
     if (q.year) p.set("year", String(q.year));
     out.push(`https://carimagesapi.com/image?${p}`);
-  }
-  const proxy = env.VITE_CARIMAGE_DEV_PROXY;
-  if (typeof proxy === "string" && proxy) {
-    const p = new URLSearchParams({ make: q.make.toLowerCase(), model: model.toLowerCase(), view: DEV_VIEW[view] });
-    if (q.year) p.set("year", String(q.year));
-    out.push(`${proxy}?${p}`);
   }
   const local = VEHICLE_PHOTOS[q.powertrain];
   if (local) out.push(q.tile ? local.tile : local.src);
@@ -51,7 +66,15 @@ export function carImageSources(q: CarQuery, env: Partial<Record<string, string 
 }
 
 /** Which provider a source URL belongs to, for the credit line. */
-export function carImageProvider(src: string): "carimagesapi" | "carimage.dev" | "local" {
+export type CarImageProvider = "carimagesapi" | "carimage.dev" | "local";
+
+/** How each provider is credited under the pictures. */
+export const PROVIDER_CREDIT: Record<Exclude<CarImageProvider, "local">, { label: string; href: string }> = {
+  "carimage.dev": { label: "carimage.dev", href: "https://carimage.dev" },
+  carimagesapi: { label: "CarImages API", href: "https://carimagesapi.com" },
+};
+
+export function carImageProvider(src: string): CarImageProvider {
   if (src.startsWith("https://carimagesapi.com/")) return "carimagesapi";
   if (!src.startsWith("/vehicles/")) return "carimage.dev";
   return "local";

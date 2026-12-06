@@ -24,7 +24,7 @@ const track = (by: string | null) => (by ? by.split("(")[0].trim() : "Unattribut
 
 function Row({ r }: { r: SeedRecord }) {
   const [open, setOpen] = useState(false);
-  const pending = r.value === null;
+  const pending = r.value === null && !r.withheld;
   return (
     <li className="seed-row" data-open={open} data-pending={pending || undefined}>
       <button type="button" className="seed-row-head" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
@@ -32,8 +32,20 @@ function Row({ r }: { r: SeedRecord }) {
           <strong>{r.name}</strong>
           <code>{r.code}</code>
         </span>
-        <span className="seed-value num">
-          {pending ? <span className="badge badge-source_required"><i /> SOURCE REQUIRED</span> : <>{fmt(r.value)} <small>{r.unit}</small></>}
+        <span className="seed-value num" data-long-unit={!pending && (r.unit ?? "").length > 14 ? true : undefined}>
+          {r.withheld ? (
+            <span className="badge badge-neutral" title={r.withheld}>
+              <i /> WITHHELD · LICENCE
+            </span>
+          ) : pending ? (
+            <span className="badge badge-source_required">
+              <i /> SOURCE REQUIRED
+            </span>
+          ) : (
+            <>
+              {fmt(r.value)} <small title={r.unit ?? undefined}>{r.unit}</small>
+            </>
+          )}
         </span>
         <span className="seed-quality">{r.quality ? <QualityBadges quality={r.quality as QualityFields} /> : null}</span>
         <span className="seed-source">{r.source.publisher ?? r.source.citation_key ?? "—"}</span>
@@ -129,6 +141,7 @@ function Row({ r }: { r: SeedRecord }) {
               </ul>
             </div>
           )}
+          {r.withheld && <p className="seed-notes">{r.withheld}. The value, locator and notes stay in the record file for curators.</p>}
           {r.notes && <p className="seed-notes">{r.notes}</p>}
         </div>
       )}
@@ -136,19 +149,21 @@ function Row({ r }: { r: SeedRecord }) {
   );
 }
 
+type Status = "all" | "value" | "pending";
+const STATUS_LABEL: Record<Status, string> = { all: "All", value: "With a value", pending: "Source required" };
+// A licence-withheld record has a value on record, just not one this page may show.
+const statusOf = (r: SeedRecord): Status => (r.value === null && !r.withheld ? "pending" : "value");
+
 /** The curated seed records (data/records), as the tracks wrote them. Read-only; the loader puts them in PostgreSQL. */
-export function SeedRecords() {
-  const [q, setQ] = useState("");
+export function SeedRecords({ q, onQuery }: { q: string; onQuery: (q: string) => void }) {
   const [who, setWho] = useState("all");
+  const [status, setStatus] = useState<Status>("all");
   const tracks = useMemo(() => Array.from(new Set(seed.records.map((r) => track(r.curated_by)))).sort(), []);
-  const rows = useMemo(() => {
-    const needle = q.toLowerCase();
-    return seed.records.filter(
-      (r) =>
-        (who === "all" || track(r.curated_by) === who) &&
-        (!needle || `${r.name} ${r.code} ${r.source.publisher ?? ""} ${r.source.title ?? ""} ${r.notes ?? ""}`.toLowerCase().includes(needle)),
-    );
-  }, [q, who]);
+  const needle = q.trim().toLowerCase();
+  const hit = (r: SeedRecord) => !needle || `${r.name} ${r.code} ${r.source.publisher ?? ""} ${r.source.title ?? ""} ${r.notes ?? ""}`.toLowerCase().includes(needle);
+  const byWho = (r: SeedRecord, w: string) => w === "all" || track(r.curated_by) === w;
+  const byStatus = (r: SeedRecord, s: Status) => s === "all" || statusOf(r) === s;
+  const rows = seed.records.filter((r) => hit(r) && byWho(r, who) && byStatus(r, status));
   const groups = Array.from(new Set(rows.map((r) => r.group)));
 
   return (
@@ -156,14 +171,38 @@ export function SeedRecords() {
       <div className="seed-toolbar">
         <div className="search-wrap database-search">
           <Icon name="search" />
-          <input className="input input-search" type="search" placeholder="Search seed records" aria-label="Search seed records" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input className="input input-search" type="search" placeholder="Search seed records" aria-label="Search seed records" value={q} onChange={(e) => onQuery(e.target.value)} />
         </div>
-        <div className="pill-group" role="radiogroup" aria-label="Curated by">
-          {["all", ...tracks].map((t) => (
-            <button key={t} type="button" role="radio" aria-checked={who === t} className="pill-option" onClick={() => setWho(t)}>
-              {t === "all" ? `All · ${seed.records.length}` : `${t} · ${seed.records.filter((r) => track(r.curated_by) === t).length}`}
-            </button>
-          ))}
+        <div className="facets facets-inline" aria-label="Filters">
+          <div className="facet" role="group" aria-label="Curated by">
+            <span className="facet-label">Curated by</span>
+            <div className="facet-chips">
+              {["all", ...tracks].map((t) => {
+                const n = seed.records.filter((r) => hit(r) && byWho(r, t) && byStatus(r, status)).length;
+                return (
+                  <button key={t} type="button" className="facet-chip" aria-pressed={who === t} disabled={n === 0 && who !== t} onClick={() => setWho(t)}>
+                    {t === "all" ? "All" : t}
+                    <span className="n">{n}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <div className="facet" role="group" aria-label="Status">
+            <span className="facet-label">Status</span>
+            <div className="facet-chips">
+              {(["all", "value", "pending"] as Status[]).map((s) => {
+                const n = seed.records.filter((r) => hit(r) && byWho(r, who) && byStatus(r, s)).length;
+                return (
+                  <button key={s} type="button" className="facet-chip" aria-pressed={status === s} disabled={n === 0 && status !== s} onClick={() => setStatus(s)}>
+                    {s === "pending" && <i aria-hidden="true" className="facet-dot badge-source_required" />}
+                    {STATUS_LABEL[s]}
+                    <span className="n">{n}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
       </div>
       {groups.length === 0 && <p className="ink-3">No records match.</p>}

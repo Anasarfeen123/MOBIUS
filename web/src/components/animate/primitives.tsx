@@ -13,6 +13,7 @@
 */
 import {
   AnimatePresence,
+  type MotionStyle,
   motion,
   MotionConfig,
   useInView,
@@ -172,6 +173,7 @@ export function HighlightItem({ value, children, className, pillClassName }: { v
 
 export function AutoHeight({ children, className }: { children: ReactNode; className?: string }) {
   const inner = useRef<HTMLDivElement>(null);
+  const reduce = useReducedMotion();
   const [h, setH] = useState<number | "auto">("auto");
   useLayoutEffect(() => {
     const el = inner.current;
@@ -180,8 +182,15 @@ export function AutoHeight({ children, className }: { children: ReactNode; class
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+  // `clip` with a margin keeps focus rings and card shadows visible while the height eases.
   return (
-    <motion.div className={className} style={{ overflow: "hidden" }} animate={{ height: h }} transition={{ duration: 0.35, ease: EASE_OUT }}>
+    <motion.div
+      className={className}
+      style={{ position: "relative", overflow: "clip", overflowClipMargin: 12 } as MotionStyle}
+      initial={false}
+      animate={{ height: h }}
+      transition={{ duration: reduce ? 0 : 0.38, ease: EASE_OUT }}
+    >
       <div ref={inner}>{children}</div>
     </motion.div>
   );

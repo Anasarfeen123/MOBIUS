@@ -365,17 +365,22 @@ Pill-shaped and quiet; one near-black action per view.
 - **Switch:** 34 by 20 pill on `track`, `accent-fill` when checked, white knob with a soft shadow.
 
 ### Navigation
-- **Sidebar:** 38px links with 18px icons and 13px labels in ink-2; hover `control-bg-hover`; active is solid white with a hairline, the selected lift, 650 weight and a Sage icon. Optional counts sit right in ink-3. Theme toggle at the foot.
+- **Sidebar:** 38px links with 18px icons in the page's hue and 13px labels in ink-2; hover `control-bg-hover`; active takes a wash of its hue. Optional counts sit right in ink-3. At the foot: the current-scenario card (each vehicle on its own line behind an 8px square in its powertrain hue, then the run state and an arrow) and a two-option Light | Dark switch with the current theme pressed.
+- **Collapsed sidebar:** icons only; every icon shows its label in an ink tooltip on hover or focus, and the Simulation icon carries the run state as a dot (green up to date, amber stale). The theme switch shows only the theme you can switch to.
 - **Tabs:** ink-3 to ink, the active tab marked by a 2px ink underline.
 
+### Top bar
+Title row: the page title, with one line under it saying what is open (on Simulation, the pair being compared in powertrain hues) or a breadcrumb on other pages; on the right, one status capsule whose last segment holds the mode pill and its meaning ("Not MOBIUS results · do not quote"). Past 72px of scroll the bar tightens (subline folds away, title and step row shrink) and only relaxes back near the top, so its own shrink cannot make it flicker. Sticky panels below it follow its measured height (`--topbar-live`).
+
 ### Step tabs (signature)
-A glass bar of five equal step tabs, each a 26px numbered circle and a label. Current: solid white, hairline and panel shadow, its number filled `action-bg`. Done: the number becomes a Sage check on a Moss wash ring. Locked: a lock icon, disabled at 60% with a reason in the title. Attention: a red count flag (gap count, or "stale" on Results), filled solid `b-req` with white when current. Each tab is URL-addressed.
+On desktop the step row is a full-width progress line: five equal shares of the width, each with a 3px bar along its top edge (Sage when done or current, `warn` when it needs input, grey ahead), a numbered circle and a label. On phones it falls back to the scrolling pill track. Each tab is a 26px numbered circle and a label. Current: solid white, hairline and panel shadow, its number filled `action-bg`. Done: the number becomes a Sage check on a Moss wash ring. Locked: a lock icon, disabled at 60% with a reason in the title. Attention: a red count flag (gap count, or "stale" on Results), filled solid `b-req` with white when current. Each tab is URL-addressed.
 
 ### Summary card
 Sticky beside the tab panel: four hairline-separated rows (caps term, value, Edit link back to its tab), a warning row in `b-req` when something blocks the run, and a solid-white footer holding the full-width Run button.
 
 ### Choice cards, toggle rows, gap rows, parameter rows
-- **Choice card:** white 14px card, control edge, a title row with a right-aligned radio dot and a 12px ink-3 explanation; selected takes the near-black outline and filled radio dot.
+- **Choice card:** white 14px card, control edge, a title row with a right-aligned radio dot and a 12px ink-3 explanation; selected takes the near-black outline and filled radio dot. Cards in one group share rows (CSS subgrid), so drawings, sentences and source tags line up even when a title wraps.
+- **Metric card:** a 34px rounded-square icon tile in the card's hue beside the label, the figure under it, one line of context, and any footer (run hash) pinned to the bottom so a row of cards lines up.
 - **Toggle row:** rows in one white hairline list, a 13px bold title and 12px ink-3 note on the left, a switch on the right.
 - **Gap list:** every missing value is a parameter row inside one white 14px hairline list (rows pad 14px 16px, divided by hairlines). An open gap takes the `bad` wash; once filled it turns to the user-assumption wash.
 - **Parameter row:** label, right-aligned 30px input and unit, a meta line (underlined source link, badges) and a range readout; changed rows take accent-wash.

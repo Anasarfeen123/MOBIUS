@@ -30,9 +30,10 @@ const verified = (r: SeedRecord) => r.quality?.verification === "verified";
 export function CuratorReview() {
   const records = seed.records as SeedRecord[];
   const done = records.filter(verified).length;
-  const noValue = records.filter((r) => r.value === null).length;
+  // A licence-withheld record has a value on record; this public page just may not show it.
+  const noValue = records.filter((r) => r.value === null && !r.withheld).length;
   const waiting = records.filter((r) => !verified(r));
-  const pending = waiting.length - waiting.filter((r) => r.value === null).length;
+  const pending = waiting.length - waiting.filter((r) => r.value === null && !r.withheld).length;
   const share = records.length ? done / records.length : 0;
   const C = 2 * Math.PI * 52;
 
@@ -109,7 +110,7 @@ export function CuratorReview() {
                       <div className="hash">{r.code}</div>
                     </th>
                     <td className="ink-2">{groupLabel(r.group)}</td>
-                    <td className="r">{r.value === null ? <span className="badge badge-source_required"><i /> NO VALUE</span> : `${r.value} ${r.unit}`}</td>
+                    <td className="r">{r.withheld ? <span className="badge badge-neutral" title={r.withheld}><i /> WITHHELD · LICENCE</span> : r.value === null ? <span className="badge badge-source_required"><i /> NO VALUE</span> : `${r.value} ${r.unit}`}</td>
                     <td className="ink-2 small">{r.source?.publisher ?? r.source?.title ?? r.source?.citation_key ?? "Not yet attached"}</td>
                     <td className="ink-2 small">{r.curated_by ?? "Unassigned"}</td>
                   </tr>

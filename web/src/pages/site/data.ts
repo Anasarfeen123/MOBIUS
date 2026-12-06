@@ -22,7 +22,8 @@ export const maxTotal = Math.max(...ribbon.map((r) => r.total));
 export const grid = PARAMETERS.find((p) => p.code === "grid_ef")!;
 export const evGridUse = ev.b.inputs.find((i) => i.code === "grid_ef")!.value;
 export const gaps = Object.values(COVERAGE).flatMap((c) => c.gaps);
-export const chargingGap = gaps.find((g) => g.code === "eta_chg")!;
+/** An input of the pair that still has no source: the home page shows it as the open gap. */
+export const openGap = gaps.find((g) => g.code === "k_rw") ?? gaps[0];
 
 export const PAIR = [
   { key: "ICE_PETROL", name: "Nexon petrol", spec: "1.2 L turbo · E20 reference", photo: VEHICLE_PHOTOS.ICE_PETROL, series: "var(--series-ice)" },

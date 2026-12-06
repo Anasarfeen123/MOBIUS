@@ -10,6 +10,7 @@ source:
   licence: null
   candidates:
     - "Tata Motors Nexon / Nexon.ev owner's manuals, service schedule (manufacturer)"
+    - "TERI (2026) PDF page 59, ICE only: engine oil every 10,000 km or one year (15 changes); coolant 6 and brake fluid 7 times over the lifetime. No EV service interval given. sha256 2b95c18b..."
 quality:
   source_type: manufacturer
   verification: unverified

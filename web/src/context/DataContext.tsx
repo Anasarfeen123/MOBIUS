@@ -9,9 +9,11 @@ interface DataState {
   source: DataSource | null;
   mode: DataMode | null;
   reason: string | null;
+  /** False when LIVE reads the database but no calculation engine is installed (runs refused). */
+  calculations: boolean;
 }
 
-const Ctx = createContext<DataState>({ source: null, mode: null, reason: null });
+const Ctx = createContext<DataState>({ source: null, mode: null, reason: null, calculations: false });
 
 export function requestedMode(): Requested {
   const env = (import.meta.env.VITE_DATA_MODE as string | undefined) ?? "auto";
@@ -24,24 +26,31 @@ export function requestedMode(): Requested {
   return "auto";
 }
 
-/** LIVE when the API is healthy, otherwise CACHED. ILLUSTRATIVE only when asked for explicitly. */
+/**
+ * LIVE whenever the API reaches its database, otherwise CACHED. The database is the catalogue, so
+ * it is read even before a calculation engine is installed; runs are then refused by the API and
+ * the app says so (`calculations: false`). ILLUSTRATIVE only when asked for explicitly.
+ */
 export async function resolveSource(req: Requested): Promise<DataState> {
-  if (req === "illustrative") return { source: new MockSource(), mode: "illustrative", reason: "Requested" };
-  if (req === "cached") return { source: new CachedSource(), mode: "cached", reason: "Requested" };
+  if (req === "illustrative") return { source: new MockSource(), mode: "illustrative", reason: "Requested", calculations: true };
+  if (req === "cached") return { source: new CachedSource(), mode: "cached", reason: "Requested", calculations: false };
   const live = new LiveSource();
   try {
     const h = await live.health();
-    if (req === "live" || h.status === "ok") return { source: live, mode: "live", reason: null };
-    return { source: new CachedSource(), mode: "cached", reason: "API is degraded (database or engine unreachable)." };
+    const calculations = h.status === "ok" && h.engine_reachable;
+    if (h.status === "ok" || h.database || req === "live") {
+      return { source: live, mode: "live", reason: calculations ? null : "No calculation engine is installed yet: the database is live, runs are unavailable.", calculations };
+    }
+    return { source: new CachedSource(), mode: "cached", reason: "The API cannot reach its database; replaying cached runs.", calculations: false };
   } catch {
-    if (req === "live") return { source: live, mode: "live", reason: "API unreachable" };
-    return { source: new CachedSource(), mode: "cached", reason: "API unreachable; replaying cached runs." };
+    if (req === "live") return { source: live, mode: "live", reason: "API unreachable", calculations: false };
+    return { source: new CachedSource(), mode: "cached", reason: "API unreachable; replaying cached runs.", calculations: false };
   }
 }
 
 export function DataProvider({ children, source }: { children: ReactNode; source?: DataSource }) {
   const [state, setState] = useState<DataState>(
-    source ? { source, mode: source.mode, reason: null } : { source: null, mode: null, reason: null },
+    source ? { source, mode: source.mode, reason: null, calculations: source.mode !== "cached" } : { source: null, mode: null, reason: null, calculations: false },
   );
   useEffect(() => {
     if (source) return;

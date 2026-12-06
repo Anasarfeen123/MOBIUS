@@ -9,13 +9,18 @@ describe("car image sources", () => {
     expect(carImageProvider(s[0])).toBe("local");
   });
 
-  it("tries CarImages API first, then the carimage.dev proxy, then the local photo", () => {
-    const s = carImageSources({ ...nexonEv, tile: true }, { VITE_CARIMAGES_API_KEY: "ci_test", VITE_CARIMAGE_DEV_PROXY: "/carimage-dev" });
+  it("tries carimage.dev first, then CarImages API, then the local photo", () => {
+    const petrol = { make: "Tata", model: "Nexon", year: null, powertrain: "ICE_PETROL", tile: true };
+    const s = carImageSources(petrol, { VITE_CARIMAGES_API_KEY: "ci_test", VITE_CARIMAGE_DEV_PROXY: "/carimage-dev" });
     expect(s).toHaveLength(3);
-    expect(s[0]).toBe("https://carimagesapi.com/image?make=Tata&model=Nexon+EV&view=front34&key=ci_test&year=2024");
-    expect(s[1]).toBe("/carimage-dev?make=tata&model=nexon+ev&view=front-3-4&year=2024");
-    expect(s[2]).toBe("/vehicles/nexon-ev-tile.webp");
-    expect(s.map(carImageProvider)).toEqual(["carimagesapi", "carimage.dev", "local"]);
+    expect(s[0]).toBe("/carimage-dev?make=tata&model=nexon&view=front-3-4&width=1280&year=2025");
+    expect(s[1]).toBe("https://carimagesapi.com/image?make=Tata&model=Nexon&view=front34&key=ci_test");
+    expect(s.map(carImageProvider)).toEqual(["carimage.dev", "carimagesapi", "local"]);
+  });
+
+  it("skips CarImages API for the Nexon EV, which it does not carry, and asks carimage.dev for its catalogue year", () => {
+    const s = carImageSources({ ...nexonEv, tile: true }, { VITE_CARIMAGES_API_KEY: "ci_test", VITE_CARIMAGE_DEV_PROXY: "/carimage-dev" });
+    expect(s).toEqual(["/carimage-dev?make=tata&model=nexon+ev&view=front-3-4&width=1280&year=2026", "/vehicles/nexon-ev-tile.webp"]);
   });
 
   it("normalises model names for the providers", () => {

@@ -1,21 +1,65 @@
 import { useEffect, useMemo, useState, type ImgHTMLAttributes } from "react";
 import { Icon } from "./Icon";
-import { carImageProvider, carImageSources, type CarQuery } from "../lib/carImages";
+import { carImageProvider, carImageSources, type CarImageProvider, type CarQuery } from "../lib/carImages";
+
+/** How long a remote provider may take before the next source is tried; the bundled photo is never cut off. */
+const LOAD_TIMEOUT_MS = 6000;
 
 /**
  * A vehicle picture from the configured providers (see lib/carImages): tries each source in turn and
  * ends on the bundled photograph, then on a plain car glyph. `data-provider` says which one rendered.
+ * While a source loads, a quiet placeholder holds the frame; a provider that does not answer within
+ * a few seconds is skipped, so the card is never left empty.
  */
-export function CarImage({ query, alt, className, ...img }: { query: CarQuery; alt: string; className?: string } & Omit<ImgHTMLAttributes<HTMLImageElement>, "src" | "alt">) {
+export function CarImage({
+  query,
+  alt,
+  className,
+  onProvider,
+  ...img
+}: { query: CarQuery; alt: string; className?: string; onProvider?: (p: CarImageProvider | null) => void } & Omit<ImgHTMLAttributes<HTMLImageElement>, "src" | "alt">) {
   const sources = useMemo(() => carImageSources(query), [query.make, query.model, query.year, query.powertrain, query.view, query.tile]); // eslint-disable-line react-hooks/exhaustive-deps
   const [i, setI] = useState(0);
+  // Keyed by URL, so a cached image that loads before any effect runs still counts as loaded.
+  const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
   useEffect(() => setI(0), [sources]);
-  if (i >= sources.length)
+  useEffect(() => {
+    if (i >= sources.length) onProvider?.(null);
+  }, [i, sources.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  const src = i < sources.length ? sources[i] : null;
+  const loaded = src !== null && loadedSrc === src;
+  useEffect(() => {
+    if (!src || loaded || i >= sources.length - 1) return;
+    const t = setTimeout(() => setI((n) => (n === i ? n + 1 : n)), LOAD_TIMEOUT_MS);
+    return () => clearTimeout(t);
+  }, [src, loaded, i, sources.length]);
+
+  if (src === null)
     return (
       <span className={`vehicle-photo-fallback ${className ?? ""}`} aria-hidden="true">
         <Icon name="CAR" />
       </span>
     );
-  const src = sources[i];
-  return <img {...img} className={className} src={src} alt={alt} data-provider={carImageProvider(src)} onError={() => setI((n) => n + 1)} />;
+  return (
+    <>
+      {!loaded && (
+        <span className="vehicle-photo-loading" aria-hidden="true">
+          <Icon name="CAR" />
+        </span>
+      )}
+      <img
+        {...img}
+        className={className}
+        src={src}
+        alt={alt}
+        data-provider={carImageProvider(src)}
+        data-loaded={loaded || undefined}
+        onLoad={() => {
+          setLoadedSrc(src);
+          onProvider?.(carImageProvider(src));
+        }}
+        onError={() => setI((n) => n + 1)}
+      />
+    </>
+  );
 }

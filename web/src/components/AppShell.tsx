@@ -4,7 +4,7 @@ import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { useAssessment } from "../context/AssessmentContext";
 import { useCatalog } from "../context/CatalogContext";
 import { useData } from "../context/DataContext";
-import { displayName } from "../lib/names";
+import { POWERTRAIN_HUE, displayName } from "../lib/names";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { Icon, type IconName } from "./Icon";
 import { SourceInspector } from "./SourceInspector";
@@ -23,31 +23,33 @@ function readNavCollapsed(): boolean {
   return window.innerWidth <= 1360;
 }
 
-type NavItem = { to: string; label: string; icon: IconName; end?: boolean; meta?: string };
+type NavItem = { to: string; label: string; icon: IconName; end?: boolean; meta?: string; hue?: string };
 const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   {
     label: "Workspace",
     items: [
-      { to: "/app", label: "Simulation", icon: "assess", end: true },
-      { to: "/app/database", label: "Database", icon: "database" },
-      { to: "/app/methodology", label: "Methodology", icon: "methodology" },
+      { to: "/app", label: "Simulation", icon: "assess", end: true, hue: "green" },
+      { to: "/app/database", label: "Database", icon: "database", hue: "life" },
+      { to: "/app/methodology", label: "Methodology", icon: "methodology", hue: "battery" },
     ],
   },
   {
     label: "In progress",
     items: [
-      { to: "/app/reports", label: "Reports", icon: "reports", meta: "Planned" },
-      { to: "/app/curate", label: "Data review", icon: "curator", meta: "Draft" },
+      { to: "/app/reports", label: "Reports", icon: "reports", meta: "Planned", hue: "fuel" },
+      { to: "/app/curate", label: "Data review", icon: "curator", meta: "Draft", hue: "elec" },
     ],
   },
 ];
 
-/** The scenario in progress, always one glance away from any page. */
-function ScenarioCard() {
+type ScenarioTone = "idle" | "stale" | "good";
+
+/** Where the comparison in progress stands; the sidebar card and the collapsed Simulation icon both read it. */
+function useScenarioStatus() {
   const { state, stale } = useAssessment();
   const { data } = useCatalog();
   const chosen = data?.variants.filter((v) => state.variantIds.includes(v.id)) ?? [];
-  const status = !chosen.length
+  const status: { tone: ScenarioTone; text: string } = !chosen.length
     ? { tone: "idle", text: "No vehicles chosen" }
     : stale
       ? { tone: "stale", text: "Inputs changed · re-run" }
@@ -55,42 +57,87 @@ function ScenarioCard() {
         ? { tone: "good", text: `${state.runIds.length} run${state.runIds.length === 1 ? "" : "s"} up to date` }
         : { tone: "idle", text: "Not run yet" };
   const to = chosen.length && state.runIds.length ? "/app?step=results" : "/app";
+  return { chosen, status, to };
+}
+
+/** The scenario in progress, always one glance away from any page: each vehicle in its powertrain hue. */
+function ScenarioCard() {
+  const { chosen, status, to } = useScenarioStatus();
   return (
     <Link to={to} className="scenario-card" data-tone={status.tone}>
       <span className="scenario-card-label">Current scenario</span>
-      <strong>{chosen.length ? chosen.map((v) => displayName(v)).join(" vs ") : "Start a comparison"}</strong>
+      {chosen.length ? (
+        <span className="scenario-card-cars">
+          {chosen.map((v, i) => (
+            <span key={v.id} className="scenario-card-car" data-hue={POWERTRAIN_HUE[v.powertrain_code]}>
+              {i > 0 && <span className="sr-only"> vs </span>}
+              <i aria-hidden="true" />
+              <span className="scenario-card-name">{displayName(v)}</span>
+            </span>
+          ))}
+        </span>
+      ) : (
+        <strong>Start a comparison</strong>
+      )}
       <span className="scenario-card-status">
         <i aria-hidden="true" />
         {status.text}
+        <Icon name="arrowRight" />
       </span>
     </Link>
   );
 }
 
+/** Light and dark side by side, the current one pressed; collapsed, only the other one shows. */
 function ThemeToggle() {
   const [theme, setTheme] = useState<Theme>(readTheme);
-  const next = theme === "light" ? "dark" : "light";
+  const choose = (t: Theme) => {
+    if (t === theme) return;
+    applyTheme(t);
+    setTheme(t);
+  };
   return (
-    <button
-      type="button"
-      className="nav-link"
-      style={{ background: "transparent", cursor: "pointer", width: "100%" }}
-      onClick={() => {
-        applyTheme(next);
-        setTheme(next);
-      }}
-      aria-label={`Switch to ${next} theme`}
-    >
-      <Icon name={theme === "light" ? "moon" : "sun"} />
-      <span>{theme === "light" ? "Dark theme" : "Light theme"}</span>
-    </button>
+    <div className="theme-switch" role="group" aria-label="Theme">
+      {(["light", "dark"] as const).map((t) => (
+        <button key={t} type="button" aria-pressed={theme === t} onClick={() => choose(t)} data-tip={t === "light" ? "Light theme" : "Dark theme"} aria-label={t === "light" ? "Light theme" : "Dark theme"}>
+          <Icon name={t === "light" ? "sun" : "moon"} />
+          <span>{t === "light" ? "Light" : "Dark"}</span>
+        </button>
+      ))}
+    </div>
   );
+}
+
+/**
+ * Scroll state for the floating top bar. `scrolled` turns on as soon as the page moves, so the band above
+ * the bar is covered; `compact` turns on deeper and only turns off near the top. The gap between the two
+ * thresholds is wider than the bar's own shrink, so the scroll shift that shrinking causes can never flip
+ * it back (no jitter).
+ */
+function useScrollState() {
+  const [state, setState] = useState({ scrolled: false, compact: false });
+  useEffect(() => {
+    const onScroll = () => {
+      const y = window.scrollY;
+      setState((prev) => {
+        const scrolled = y > 4;
+        const compact = prev.compact ? y > 8 : y > 72;
+        return prev.scrolled === scrolled && prev.compact === compact ? prev : { scrolled, compact };
+      });
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+  return state;
 }
 
 export function AppShell() {
   const { mode, reason } = useData();
   const { pathname } = useLocation();
   const [navCollapsed, setNavCollapsed] = useState(readNavCollapsed);
+  const { scrolled, compact } = useScrollState();
+  const scenario = useScenarioStatus();
 
   const toggleNav = () => {
     setNavCollapsed((collapsed) => {
@@ -105,7 +152,7 @@ export function AppShell() {
   };
 
   return (
-    <div className={`shell${navCollapsed ? " is-nav-collapsed" : ""}`}>
+    <div className={`shell${navCollapsed ? " is-nav-collapsed" : ""}${scrolled ? " is-scrolled" : ""}${compact ? " is-compact" : ""}`}>
       <a className="skip-link" href="#main">
         Skip to content
       </a>
@@ -127,20 +174,24 @@ export function AppShell() {
           {NAV_GROUPS.map((g) => (
             <div key={g.label} className="nav-group">
               <span className="nav-group-label">{g.label}</span>
-              {g.items.map((n) => (
-                <NavLink key={n.to} to={n.to} end={n.end} className="nav-link" aria-label={n.label} title={n.label}>
-                  <Icon name={n.icon} />
-                  <span>{n.label}</span>
-                  {n.meta && <span className="meta">{n.meta}</span>}
-                </NavLink>
-              ))}
+              {g.items.map((n) => {
+                const tip = [n.label, n.meta, n.to === "/app" && scenario.chosen.length ? scenario.status.text : null].filter(Boolean).join(" · ");
+                return (
+                  <NavLink key={n.to} to={n.to} end={n.end} className="nav-link" aria-label={n.label} data-tip={tip} data-hue={n.hue}>
+                    <Icon name={n.icon} />
+                    <span>{n.label}</span>
+                    {n.meta && <span className="meta">{n.meta}</span>}
+                    {n.to === "/app" && scenario.status.tone !== "idle" && <i className="nav-badge" data-tone={scenario.status.tone} aria-hidden="true" />}
+                  </NavLink>
+                );
+              })}
             </div>
           ))}
         </nav>
         <div className="nav-foot">
           <ScenarioCard />
           {import.meta.env.DEV && (
-            <NavLink to="/app/dev" className="nav-link" aria-label="Component gallery (dev)" title="Component gallery">
+            <NavLink to="/app/dev" className="nav-link" aria-label="Component gallery (dev)" data-tip="Component gallery">
               <Icon name="overview" />
               <span>Gallery</span>
             </NavLink>
@@ -175,26 +226,32 @@ let focusedPath = typeof window === "undefined" ? "" : window.location.pathname;
 export function TopBar({
   title,
   crumbs,
+  sub,
   center,
   actions,
   below,
 }: {
   title: string;
   crumbs?: { to?: string; label: string }[];
+  /** One line under the title saying what is open, such as the vehicles being compared. */
+  sub?: ReactNode;
   center?: ReactNode;
   actions?: ReactNode;
   /** A second row inside the same card, such as the simulation's step bar. */
   below?: ReactNode;
 }) {
-  const { mode } = useData();
-  const [compact, setCompact] = useState(false);
-  useEffect(() => {
-    const onScroll = () => setCompact(window.scrollY > 24);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+  const { mode, calculations } = useData();
   const h1 = useRef<HTMLHeadingElement>(null);
+  const bar = useRef<HTMLElement>(null);
+  // Sticky panels below the bar (summary, parameter groups) sit under its real height, which changes
+  // with the step row and the compact state; a fixed token let them slide beneath it.
+  useEffect(() => {
+    const el = bar.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => document.documentElement.style.setProperty("--topbar-live", `${el.offsetHeight}px`));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const { pathname } = useLocation();
   useEffect(() => {
     document.title = `${title} · MOBIUS`;
@@ -209,7 +266,7 @@ export function TopBar({
     h1.current?.focus({ preventScroll: true });
   }, [pathname]);
   return (
-    <header className="glass topbar" data-compact={compact} data-has-below={below ? true : undefined}>
+    <header ref={bar} className="glass topbar" data-has-below={below ? true : undefined}>
       <div className="topbar-row">
       <div className="title">
         {crumbs && (
@@ -225,14 +282,19 @@ export function TopBar({
         <h1 ref={h1} tabIndex={-1}>
           {title}
         </h1>
+        {sub && <p className="topbar-sub">{sub}</p>}
       </div>
       {center && <div className="center">{center}</div>}
       <div className="end">
         <div className="status-capsule">
           {actions}
-          {mode && <ModePill mode={mode} />}
+          {mode && (
+            <span className="mode-seg">
+              <ModePill mode={mode} />
+              {(mode !== "live" || !calculations) && <ModeNote mode={mode} />}
+            </span>
+          )}
         </div>
-        {mode && mode !== "live" && <ModeNote mode={mode} />}
       </div>
       </div>
       {below && <div className="topbar-below">{below}</div>}

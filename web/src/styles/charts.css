@@ -30,7 +30,7 @@
 .chart text {
   fill: var(--ink-2);
   font-family: var(--font);
-  font-size: 11px;
+  font-size: 12px;
 }
 .chart .tick text {
   fill: var(--ink-3);

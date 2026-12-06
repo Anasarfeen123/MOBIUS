@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { CoverageGap, ParameterDef } from "../../api/types";
+import { InfoTip } from "../../components/Tip";
 import { ParamStatusBadge, QualityBadges, Range } from "../../components/ui";
 import { useAssessment } from "../../context/AssessmentContext";
 import { useInspector } from "../../context/InspectorContext";
@@ -42,7 +43,14 @@ export function ParamRow({ p, hint }: { p: ParameterDef; hint?: string }) {
   return (
     <div className="prow" id={`param-${p.code}`} data-changed={changed} data-required={required} data-filled={filled}>
       <div className="prow-top">
-        <label htmlFor={id}>{p.label}</label>
+        <span className="prow-label">
+          <label htmlFor={id}>{p.label}</label>
+          {!required && p.why && (
+            <InfoTip label={`Why ${p.label} matters`} title={p.label}>
+              {p.why}
+            </InfoTip>
+          )}
+        </span>
         <input
           id={id}
           className="input"

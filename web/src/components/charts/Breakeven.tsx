@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Comparison } from "../../api/types";
-import { compact, km, mass, tonnes } from "../../lib/format";
+import { compact, km, mass, num, tonnes } from "../../lib/format";
 import { ChartFrame, linear, niceTicks, useTooltip } from "./common";
 
 /** Outcome sentence; a d* beyond the lifetime is "no crossover within lifetime" (methodology §2.3). */
@@ -25,18 +25,25 @@ export function Breakeven({
   names,
   colors,
   lifetimeKm,
+  years,
 }: {
   data: Comparison;
   names: Record<string, string>;
   colors: Record<string, string>;
   lifetimeKm: number;
+  /** Lifetime in years; with it the distance axis also reads in years of driving (as the IEA tool does). */
+  years?: number;
 }) {
   const tt = useTooltip();
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
   const W = tt.width;
   const H = 300;
   const narrow = W < 480; // the legend names both lines; end labels only when there is room
-  const m = { l: 44, r: narrow ? 24 : 96, t: 30, b: 30 };
+  const kmPerYear = years && years > 0 ? lifetimeKm / years : 0;
+  const m = { l: 44, r: narrow ? 24 : 96, t: 30, b: kmPerYear ? 46 : 30 };
+  /** Whole years without a decimal, otherwise one decimal. */
+  const yr = (v: number) => (Math.abs(v - Math.round(v)) < 0.05 ? num(Math.round(v), 0) : num(v, 1));
+  const yearLabel = (dist: number) => (kmPerYear ? `year ${yr(dist / kmPerYear)}` : "");
   const all = data.cumulative.flatMap((c) => c.points);
   const xMax = Math.max(...all.map((p) => p[0]));
   const yTicks = niceTicks(0, Math.max(...all.map((p) => p[1])), 5);
@@ -63,6 +70,11 @@ export function Breakeven({
         <thead>
           <tr>
             <th scope="col" className="r">Distance (km)</th>
+            {kmPerYear > 0 && (
+              <th scope="col" className="r">
+                Years of driving
+              </th>
+            )}
             {data.cumulative.map((c) => (
               <th key={c.variant_id} scope="col" className="r">
                 {names[c.variant_id]} (t CO2e)
@@ -76,6 +88,7 @@ export function Breakeven({
             .map((p) => (
               <tr key={p[0]}>
                 <td className="r">{Math.round(p[0]).toLocaleString("en-GB")}</td>
+                {kmPerYear > 0 && <td className="r">{yr(p[0] / kmPerYear)}</td>}
                 {data.cumulative.map((c) => (
                   <td key={c.variant_id} className="r">
                     {tonnes(c.points.find((q) => q[0] === p[0])![1])}
@@ -120,7 +133,8 @@ export function Breakeven({
             const rows = data.cumulative.map(
               (c) => [names[c.variant_id], mass(c.points[idx][1])] as [string, string],
             );
-            tt.show(e, km(Math.round(data.cumulative[0].points[idx][0])), rows);
+            const at = data.cumulative[0].points[idx][0];
+            tt.show(e, `${km(Math.round(at))}${kmPerYear ? ` · ${yearLabel(at)}` : ""}`, rows);
           }}
         >
           {yTicks.map((t) => (
@@ -133,9 +147,15 @@ export function Breakeven({
           ))}
           {xTicks.map((t) => (
             <g key={t} className="tick">
-              <text x={x(t)} y={H - 10} textAnchor="middle">
+              <text x={x(t)} y={H - m.b + 18} textAnchor="middle">
                 {compact(t)}
+                {t === 0 ? " km" : ""}
               </text>
+              {kmPerYear > 0 && (
+                <text x={x(t)} y={H - m.b + 34} textAnchor="middle" style={{ fill: "var(--ink-3)" }}>
+                  {t === 0 ? "year 0" : yr(t / kmPerYear)}
+                </text>
+              )}
             </g>
           ))}
           <text x={m.l - 8} y={m.t - 16} textAnchor="end" className="tick">
@@ -166,6 +186,7 @@ export function Breakeven({
               <circle cx={x(d)} cy={y(crossY)} r={5} fill="var(--ink)" stroke="var(--chart-surface)" strokeWidth={2} />
               <text x={x(d)} y={y(crossY) - 12} textAnchor="middle" className="label-strong">
                 d* ≈ {km(Math.round(d / 1000) * 1000)}
+                {kmPerYear > 0 && ` · ${yearLabel(d)}`}
               </text>
             </g>
           )}

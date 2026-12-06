@@ -9,7 +9,7 @@ import { useAsync } from "../../lib/useAsync";
 export const GROUPS: { id: string; title: string; codes: string[] }[] = [
   { id: "life", title: "Lifetime", codes: ["lifetime_km"] },
   { id: "elec", title: "Electricity · EV use", codes: ["grid_ef", "lambda_td", "eta_batt", "eta_chg"] },
-  { id: "fuel", title: "Fuel · petrol use", codes: ["fe_test", "k_rw", "density", "ef_fuel", "ncv"] },
+  { id: "fuel", title: "Fuel · petrol use", codes: ["fe_test", "e20_fe_penalty_e20_tuned", "k_rw", "density", "ef_fuel", "ncv"] },
   { id: "batt", title: "Battery", codes: ["battery_kwh", "battery_ef"] },
 ];
 

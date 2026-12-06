@@ -3,7 +3,7 @@ import { Icon, type IconName } from "../../components/Icon";
 import { QualityBadges } from "../../components/ui";
 import { shortHash, tonnes } from "../../lib/format";
 import { STAGE_LABEL } from "../../lib/labels";
-import { chargingGap, grid, PAIR, ribbon, useEvRunHash } from "./data";
+import { openGap, grid, PAIR, ribbon, useEvRunHash } from "./data";
 
 /** One chip for every icon on the public site: same size, radius, stroke and ground. */
 export function IconChip({ name, tone = "ink" }: { name: IconName; tone?: "ink" | "accent" }) {
@@ -44,7 +44,7 @@ export function GapTile() {
       <span className="badge badge-source_required" style={{ justifySelf: "start" }}>
         <i /> SOURCE REQUIRED
       </span>
-      <strong className="tile-title">{chargingGap.label}</strong>
+      <strong className="tile-title">{openGap.label}</strong>
       <span className="tile-note">Official runs stay blocked until it is sourced.</span>
     </>
   );

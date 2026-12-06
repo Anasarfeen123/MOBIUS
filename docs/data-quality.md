@@ -7,7 +7,7 @@ The eight labels describe different things, so they are **not one ranking**. Eac
 | Field | Column | Values |
 |---|---|---|
 | Source type | `source_type` | `government`, `peer_reviewed`, `industry`, `manufacturer`, `team` |
-| Verification | `verification` | `verified` (two members, primary source), `unverified` |
+| Verification | `verification` | `verified` (read from the primary source by a curator; team decision 4 Dec 2026, migration 0004), `unverified` |
 | Origin | `origin` + `origin_geography`, `origin_year` | `india`, `foreign_or_generic` |
 | Transformation | `transformation` + `transformation_note` | `none`, `derived` (formula stored), `adapted` (documented adjustment) |
 | Estimation basis | `estimation_basis` + `estimation_method` | `measured`, `estimated` (stated method) |
@@ -17,7 +17,7 @@ The eight labels describe different things, so they are **not one ranking**. Eac
 
 | Label | Meaning | Derived from |
 |---|---|---|
-| VERIFIED | Read from a primary source by two members | `verification = verified` |
+| VERIFIED | Read from the primary source by a curator | `verification = verified` |
 | PEER_REVIEWED | Paper with stated unit and boundary | `source_type = peer_reviewed` |
 | INDUSTRY | Industry or analyst report; range kept | `source_type = industry` |
 | DERIVED | Computed from sourced inputs; formula stored | `transformation = derived` |

@@ -92,9 +92,10 @@ def parameters(
                 SELECT p.code, p.description AS label, p.unit_symbol AS unit,
                        p.base_value AS base, p.low_value AS low, p.high_value AS high,
                        p.source_id, p.locator, p.assumption_note, p.publication_status,
-                       p.reference_period, p.verification,
+                       p.reference_period, p.verification, p.source_type, p.origin,
+                       p.transformation, p.estimation_basis,
                        d.label AS dataset_version, s.citation_key, s.title,
-                       s.publisher, s.edition, l.code AS licence_code,
+                       s.publisher, s.edition, s.url, l.code AS licence_code,
                        l.may_redistribute_values
                 FROM mobius.parameter p
                 JOIN mobius.dataset_version d ON d.id = p.dataset_version_id
@@ -109,13 +110,13 @@ def parameters(
             """),
             {"dataset_version": dataset_version, "synthetic": execution.adapter.synthetic},
         ).mappings()
+        # A display list: a problem with one row is reported on that row, never by refusing the
+        # whole list. Runs apply the strict checks (resolve_snapshot) before calculating.
         result = []
         seen: set[str] = set()
         for row in rows:
-            if row["source_id"] and not row["may_redistribute_values"]:
-                # A restricted row must not disclose its value, range or slider step.
-                # Other, independently licensed parameters remain available.
-                continue
+            withheld = bool(row["source_id"]) and not row["may_redistribute_values"]
+            problem = None
             try:
                 normalized = canonical_parameter(
                     {
@@ -127,10 +128,18 @@ def parameters(
                     }
                 )
             except ValueError as exc:
-                raise MobiusError("SOURCE_REQUIRED", str(exc), 409) from exc
+                problem = f"Not usable by the engine: {exc}"
+                normalized = {
+                    "code": row["code"],
+                    "unit_symbol": row["unit"],
+                    "base_value": row["base"],
+                    "low_value": row["low"],
+                    "high_value": row["high"],
+                }
             code = normalized["code"]
             if code in seen:
-                raise MobiusError("SOURCE_REQUIRED", "Ambiguous parameter aliases", 409)
+                problem = f"Another record already supplies {code}; shown under its own code"
+                code = row["code"]
             seen.add(code)
             source = None
             if row["source_id"]:
@@ -140,27 +149,57 @@ def parameters(
                     "title": row["title"],
                     "publisher": row["publisher"],
                     "edition": row["edition"],
-                    "locator": row["locator"] or "",
+                    "locator": "" if withheld else (row["locator"] or ""),
                     "licence_code": row["licence_code"],
+                    "url": row["url"],
                 }
+            fields = {
+                "source_type": row["source_type"],
+                "verification": row["verification"],
+                "origin": row["origin"],
+                "transformation": row["transformation"],
+                "estimation_basis": row["estimation_basis"],
+                "publication_status": row["publication_status"],
+            }
+            base = None if withheld else normalized["base_value"]
+            low = None if withheld else normalized["low_value"]
+            high = None if withheld else normalized["high_value"]
+            status = (
+                "sourced"
+                if source and (base is not None or withheld)
+                else "assumption"
+                if base is not None
+                else "source_required"
+            )
+            notes = [
+                f"Dataset {row['dataset_version']}",
+                f"record {row['code']}",
+                f"period {row['reference_period'] or 'unknown'}",
+                f"verification {row['verification']}",
+            ]
+            if problem:
+                notes.append(problem)
             result.append(
                 {
                     "code": code,
                     "label": row["label"],
                     "unit": normalized["unit_symbol"],
-                    "base": normalized["base_value"],
-                    "low": normalized["low_value"],
-                    "high": normalized["high_value"],
-                    "step": slider_step(normalized["low_value"], normalized["high_value"]),
+                    "base": base,
+                    "low": low,
+                    "high": high,
+                    "step": slider_step(low, high),
                     "applies_to": [],
-                    "status": "sourced" if source else "assumption",
+                    "status": status,
                     "why": row["assumption_note"] or row["label"],
                     "source": source,
-                    "quality": None,
-                    "note": (
-                        f"Dataset {row['dataset_version']}; source code {row['code']}; "
-                        f"period {row['reference_period'] or 'unknown'}; "
-                        f"verification {row['verification']}"
+                    # All six fields, or none: rows loaded before migration 0008 lack four.
+                    "quality": fields if all(fields.values()) else None,
+                    "note": "; ".join(notes),
+                    "withheld": (
+                        f"Value withheld: the {row['licence_code']} licence does not allow "
+                        "redistributing values"
+                        if withheld
+                        else None
                     ),
                 }
             )
@@ -170,6 +209,8 @@ def parameters(
                     text("""
                     SELECT e.amount, u.symbol AS mass_unit, ru.symbol AS energy_unit,
                            d.label AS dataset_version, es.locator, s.id AS source_id,
+                           p.source_type, p.verification, p.origin, p.transformation,
+                           p.estimation_basis, p.publication_status, s.url,
                            s.citation_key, s.title, s.publisher, s.edition,
                            l.code AS licence_code, l.may_redistribute_values
                     FROM mobius.process p
@@ -194,14 +235,24 @@ def parameters(
                 .mappings()
                 .all()
             )
-            if len(grid) > 1:
-                raise MobiusError("SOURCE_REQUIRED", "Ambiguous grid factor", 409)
-            if grid:
-                item = grid[0]
-                if (item["mass_unit"], item["energy_unit"]) != ("kg", "kWh"):
-                    raise MobiusError("SOURCE_REQUIRED", "Unsupported grid factor unit", 409)
-                if not item["may_redistribute_values"]:
-                    return result
+            # Shown only when it is unambiguous, in kg/kWh and displayable; runs check it again.
+            item = grid[0] if len(grid) == 1 else None
+            if (
+                item is not None
+                and (item["mass_unit"], item["energy_unit"]) == ("kg", "kWh")
+                and item["may_redistribute_values"]
+            ):
+                grid_quality = {
+                    field: item[field]
+                    for field in (
+                        "source_type",
+                        "verification",
+                        "origin",
+                        "transformation",
+                        "estimation_basis",
+                        "publication_status",
+                    )
+                }
                 result.append(
                     {
                         "code": "grid_ef",
@@ -222,8 +273,10 @@ def parameters(
                             "edition": item["edition"],
                             "locator": item["locator"],
                             "licence_code": item["licence_code"],
+                            "url": item["url"],
                         },
-                        "quality": None,
+                        "quality": grid_quality,
+                        "withheld": None,
                         "note": (
                             f"Dataset {item['dataset_version']}; process grid-cea-v22-fy2025-26"
                         ),

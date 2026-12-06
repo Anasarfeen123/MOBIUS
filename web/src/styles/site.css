@@ -1435,6 +1435,7 @@ h2 .serif {
   gap: var(--s-6);
   max-width: 1120px;
   margin: 0 auto;
+  padding-top: 40px;
   padding-bottom: 56px;
   scroll-margin-top: 96px;
 }

@@ -1,0 +1,2897 @@
+/* ==================================================================
+   Workspace surface (Dec 2026 refresh). Loaded last.
+   One quiet material: solid cards on a plain ground, thin edges, no blur,
+   no texture. Attention comes from three levels only:
+     1. the answer and the primary action (large type, the green action),
+     2. card titles and values (ink, semibold),
+     3. supporting text and metadata (ink-3, small).
+   Colour is reserved for data series, state (good, warn, user assumption)
+   and the one primary action on screen.
+   ================================================================== */
+
+/* ---------------------------------------------------------------- tokens */
+body:has(.shell) {
+  --bg: #f2f4f1;
+  --bg-2: #f2f4f1;
+  --surface: #ffffff;
+  --surface-2: #f6f8f5;
+  --panel: var(--surface);
+  --panel-solid: var(--surface);
+  --panel-raised: #ffffff;
+  --edge: rgba(17, 22, 19, 0.08);
+  --edge-strong: rgba(17, 22, 19, 0.15);
+  --ink: #101511;
+  --ink-2: #3a433d;
+  --ink-3: #5d6760;
+  --action-bg: #23603f;
+  --action-ink: #ffffff;
+  --action-hover: #1a4e32;
+  --accent: #23603f;
+  --accent-wash: rgba(35, 96, 63, 0.08);
+  --accent-line: rgba(35, 96, 63, 0.3);
+  --selected-edge: #23603f;
+  --emph-bg: rgba(35, 96, 63, 0.06);
+  --emph-edge: rgba(35, 96, 63, 0.28);
+  --warn-card-bg: rgba(176, 109, 0, 0.06);
+  --warn-card-edge: rgba(176, 109, 0, 0.3);
+  --icon-badge: rgba(35, 96, 63, 0.09);
+  --shadow: none;
+  /* stage colours: muted so the series, not the palette, carries the reading */
+  --stage-materials: #4f79a6;
+  --stage-components: #bb7440;
+  --stage-assembly: #3e9682;
+  --stage-distribution: #b39a3e;
+  --stage-use: #a5627f;
+  --stage-maintenance: #4f8f4a;
+  --stage-end_of_life: #7468b5;
+}
+[data-theme="dark"] body:has(.shell) {
+  --bg: #0b100d;
+  --bg-2: #0b100d;
+  --surface: #111814;
+  --surface-2: #161f1a;
+  --panel: var(--surface);
+  --panel-solid: var(--surface);
+  --panel-raised: #18221c;
+  --overlay: #141c17;
+  --edge: rgba(198, 216, 184, 0.09);
+  --edge-strong: rgba(198, 216, 184, 0.17);
+  --ink: #eef0ea;
+  --ink-2: #c4cac3;
+  --ink-3: #959e95;
+  --action-bg: #86d19d;
+  --action-ink: #06120b;
+  --action-hover: #a3dfb5;
+  --accent: #93d4a6;
+  --accent-fill: #5fae78;
+  --accent-wash: rgba(134, 209, 157, 0.1);
+  --accent-line: rgba(134, 209, 157, 0.38);
+  --selected-edge: #86d19d;
+  --selected-bg: rgba(134, 209, 157, 0.08);
+  --control-bg: #0d1410;
+  --control-bg-hover: rgba(238, 240, 234, 0.05);
+  --control-edge: rgba(238, 240, 234, 0.14);
+  --emph-bg: rgba(134, 209, 157, 0.08);
+  --emph-edge: rgba(134, 209, 157, 0.32);
+  --warn-card-bg: rgba(242, 181, 58, 0.07);
+  --warn-card-edge: rgba(242, 181, 58, 0.3);
+  --icon-badge: rgba(134, 209, 157, 0.12);
+  --thead-bg: #141c17;
+  --inset-bg: #0e1511;
+  --shadow: none;
+  --chart-surface: #111814;
+  --series-ev: #86d19d;
+  --series-ice: #d7dbd3;
+  --stage-materials: #6f93b8;
+  --stage-components: #c98a5a;
+  --stage-assembly: #5fae9a;
+  --stage-distribution: #c9b067;
+  --stage-use: #b47a96;
+  --stage-maintenance: #6fa86a;
+  --stage-end_of_life: #8f84c9;
+}
+
+/* ---------------------------------------------------------------- ground: plain inside the workspace */
+body:has(.shell)::before {
+  background: var(--bg);
+}
+body:has(.shell)::after {
+  display: none;
+}
+
+/* ---------------------------------------------------------------- one material */
+.shell .glass {
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.shell .glass-raised {
+  background: var(--panel-raised);
+  border-color: var(--edge-strong);
+  box-shadow: var(--shadow-raised);
+}
+.shell .dither-dots::after {
+  display: none;
+}
+
+/* ---------------------------------------------------------------- navigation */
+.shell .nav {
+  background: var(--surface);
+}
+.shell .nav-link.active {
+  color: var(--accent);
+  background: var(--accent-wash);
+  border-color: transparent;
+  box-shadow: none;
+}
+.shell .nav-group-label {
+  color: var(--ink-3);
+}
+
+/* ---------------------------------------------------------------- top bar */
+.shell .topbar-row {
+  min-height: 76px;
+  padding: 12px 18px 12px 24px;
+}
+.shell .topbar .crumbs {
+  font-family: var(--font);
+  font-size: var(--t-12);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink-3);
+}
+.shell .topbar .title h1 {
+  font-family: var(--font);
+  font-style: normal;
+  font-weight: 680;
+  font-size: 1.625rem;
+  letter-spacing: -0.025em;
+}
+.shell .topbar-below {
+  background: transparent;
+  padding: 6px 22px 10px;
+}
+
+/* ---------------------------------------------------------------- stepper */
+.step-tab {
+  font-size: var(--t-14);
+  color: var(--ink-3);
+}
+.step-tab[data-state="done"] {
+  color: var(--ink-2);
+}
+.step-tab-num {
+  width: 30px;
+  height: 30px;
+  background: var(--surface-2);
+  border-color: var(--edge-strong);
+  font-size: var(--t-13);
+}
+.step-tab[aria-current="step"] .step-tab-num {
+  box-shadow: 0 0 0 5px var(--accent-wash);
+}
+.step-tab[data-state="done"]:not([aria-current="step"]) .step-tab-num {
+  background: transparent;
+  border-color: var(--accent-line);
+  color: var(--accent);
+}
+
+/* ---------------------------------------------------------------- buttons */
+.shell .btn-primary {
+  font-weight: 650;
+}
+.shell .btn-glass {
+  background: transparent;
+  border-color: var(--edge-strong);
+}
+.shell .btn-glass:hover:not(:disabled) {
+  background: var(--control-bg-hover);
+}
+
+/* ---------------------------------------------------------------- type hierarchy */
+.shell .panel-head h2,
+.shell .panel-head h3 {
+  font-size: var(--t-16);
+  font-weight: 650;
+  color: var(--ink);
+}
+.shell .panel-head .sub {
+  font-size: var(--t-13);
+  color: var(--ink-3);
+}
+.tab-panel {
+  gap: 28px;
+  padding: 28px;
+}
+.tab-head h2 {
+  font-size: 1.5rem;
+  font-weight: 680;
+  letter-spacing: -0.025em;
+}
+.tab-head p {
+  margin-top: 8px;
+  font-size: var(--t-14);
+  color: var(--ink-3);
+}
+.step-kicker {
+  display: block;
+  margin-bottom: 6px;
+  font-size: var(--t-12);
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+/* ---------------------------------------------------------------- setup cards */
+.decision {
+  padding-top: 24px;
+  border-top: 1px solid var(--edge);
+}
+.decision:first-of-type {
+  padding-top: 0;
+  border-top: 0;
+}
+.decision-label h3 {
+  font-size: var(--t-14);
+  font-weight: 650;
+  color: var(--ink);
+}
+.decision-label p {
+  font-size: var(--t-13);
+  color: var(--ink-3);
+}
+.choice-card,
+.toggle-list,
+.prow,
+.seg-row,
+.vcard {
+  background: var(--surface-2);
+}
+.choice-card {
+  border-color: var(--edge);
+  padding: 14px;
+}
+.choice-card:hover {
+  border-color: var(--edge-strong);
+}
+.choice-card[aria-checked="true"] {
+  background: var(--emph-bg);
+  border-color: var(--emph-edge);
+  box-shadow: inset 0 0 0 1px var(--emph-edge);
+}
+.choice-card[aria-checked="true"] .radio-dot {
+  border-color: var(--action-bg);
+}
+.choice-top {
+  font-size: var(--t-14);
+}
+.choice-text {
+  font-size: var(--t-13);
+  color: var(--ink-3);
+}
+.choice-visual {
+  background: var(--surface);
+  border: 1px solid var(--edge);
+}
+.choice-card[aria-checked="true"] .choice-visual {
+  background: var(--surface);
+}
+.toggle-list {
+  border-color: var(--edge);
+}
+.toggle-row strong {
+  font-size: var(--t-14);
+}
+.toggle-row span {
+  font-size: var(--t-13);
+}
+.seg-row {
+  background: transparent;
+}
+
+/* step guide: a quiet kicker line, no ornament */
+.step-guide {
+  padding: 18px 28px 0;
+  border-bottom: 0;
+}
+.step-nav {
+  background: transparent;
+  padding: 16px 28px 20px;
+}
+
+/* ---------------------------------------------------------------- parameter rows */
+.prow {
+  border-color: var(--edge);
+}
+.prow[data-required="true"]:not([data-filled="true"]) {
+  background: var(--warn-card-bg);
+  border-color: var(--warn-card-edge);
+}
+.prow[data-filled="true"] {
+  background: var(--surface-2);
+}
+.prow-top label {
+  font-size: var(--t-14);
+}
+
+/* ---------------------------------------------------------------- summary */
+.summary {
+  overflow: hidden;
+}
+.summary header {
+  padding: 20px 20px 14px;
+}
+.summary header h2 {
+  font-size: var(--t-18);
+  font-weight: 680;
+}
+.summary dl {
+  padding: 0 20px;
+}
+.summary-row {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  column-gap: 12px;
+}
+.summary-row > svg {
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  color: var(--ink-3);
+}
+.summary dt {
+  font-size: var(--t-12);
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink-3);
+}
+.summary dd {
+  font-size: var(--t-14);
+  font-weight: 600;
+  color: var(--ink);
+}
+.summary footer {
+  background: transparent;
+  padding: 18px 20px 20px;
+}
+.summary footer .btn-primary {
+  --h: 46px;
+  border-radius: var(--r-md);
+  font-size: var(--t-15, 0.9375rem);
+}
+.coverage {
+  display: grid;
+  gap: 10px;
+  padding: 16px 20px 4px;
+  border-top: 1px solid var(--edge);
+}
+.coverage h3 {
+  display: flex;
+  align-items: center;
+  font-size: var(--t-14);
+  font-weight: 650;
+}
+.coverage-bar {
+  display: flex;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--track);
+}
+.coverage-bar span {
+  height: 100%;
+  transition: width 300ms var(--ease);
+}
+.coverage-bar .c-sourced {
+  background: var(--action-bg);
+}
+.coverage-bar .c-assumed {
+  background: var(--mode-illustrative);
+}
+.coverage-bar .c-open {
+  background: var(--warn);
+}
+.coverage ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--t-13);
+  color: var(--ink-2);
+}
+.coverage li {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+.coverage li i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.coverage li strong {
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+/* ---------------------------------------------------------------- results */
+.result-hero {
+  padding: 28px 28px 22px;
+}
+.hero-ridge {
+  display: none;
+}
+.hero-line {
+  font-size: clamp(1.75rem, 2.6vw, 2.375rem);
+  font-weight: 680;
+}
+.hero-delta {
+  color: var(--accent);
+}
+.hero-metric {
+  grid-template-columns: 40px minmax(0, 1fr);
+  column-gap: 14px;
+  padding: 16px 18px;
+  background: var(--surface-2);
+  border-color: var(--edge);
+}
+.hero-metric > * {
+  grid-column: 2;
+}
+.hero-metric .label svg {
+  display: none;
+}
+.hero-icon {
+  grid-column: 1 !important;
+  grid-row: 1 / span 4;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--icon-badge);
+  color: var(--accent);
+}
+.hero-icon svg {
+  width: 20px;
+  height: 20px;
+}
+.hero-metric .value {
+  font-size: 1.875rem;
+}
+.hero-metric-diff[data-tone="worse"],
+.hero-metric-diff[data-tone="better"] {
+  background: var(--emph-bg);
+  border-color: var(--emph-edge);
+}
+.results-tabs {
+  background: transparent;
+  border-bottom: 1px solid var(--edge);
+  border-radius: 0;
+  padding: 0;
+  margin-top: 6px;
+}
+.results-tabs .tabs {
+  border-bottom: 0;
+}
+.results-tabs .tab {
+  font-size: var(--t-14);
+  color: var(--ink-3);
+}
+.results-tabs .tab[aria-selected="true"] {
+  color: var(--ink);
+}
+.results-panel-wrap .glass.panel {
+  border-color: var(--edge);
+}
+.disclosure {
+  background: var(--surface);
+  border: 1px solid var(--edge);
+}
+.view-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--t-13);
+  font-weight: 600;
+  color: var(--accent);
+}
+.view-all svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* ---------------------------------------------------------------- tables inside cards */
+.shell .table-wrap {
+  border-color: var(--edge);
+}
+.shell .table thead th {
+  background: var(--surface-2);
+}
+
+/* ---------------------------------------------------------------- category colours
+   Each hue means one thing everywhere: amber fuel and petrol, teal electricity and the EV,
+   violet battery and user assumptions, blue lifetime and information, rose people and
+   two-wheelers. Green stays the brand and the primary action. */
+body:has(.shell) {
+  --hue-fuel: #a8620f;
+  --hue-elec: #0d8577;
+  --hue-battery: #6a4ce2;
+  --hue-life: #2c69aa;
+  --hue-green: #23603f;
+  --hue-rose: #b0446a;
+  --series-ice: #b0680f;
+  --series-ev: #0d8577;
+}
+[data-theme="dark"] body:has(.shell) {
+  --hue-fuel: #e8b25c;
+  --hue-elec: #5fd3c0;
+  --hue-battery: #ab9df2;
+  --hue-life: #82b4ea;
+  --hue-green: #86d19d;
+  --hue-rose: #e78fae;
+  --series-ice: #e8b25c;
+  --series-ev: #5fd3c0;
+}
+[data-hue="fuel"] { --hue: var(--hue-fuel); }
+[data-hue="elec"] { --hue: var(--hue-elec); }
+[data-hue="battery"] { --hue: var(--hue-battery); }
+[data-hue="life"] { --hue: var(--hue-life); }
+[data-hue="green"] { --hue: var(--hue-green); }
+[data-hue="rose"] { --hue: var(--hue-rose); }
+.hue-badge,
+.hero-icon {
+  color: var(--hue, var(--accent));
+  background: color-mix(in srgb, var(--hue, var(--accent)) 14%, transparent);
+}
+.choice-top svg,
+.param-nav-icon,
+.seg-row-icon,
+.summary-row > svg {
+  color: var(--hue, var(--ink-3));
+}
+.param-nav button[aria-current="true"] .param-nav-icon,
+.seg-row[aria-checked="true"] .seg-row-icon {
+  color: var(--hue, var(--accent));
+}
+.shell .nav-link svg {
+  color: var(--hue, currentColor);
+}
+.shell .nav-link.active {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--hue, var(--accent)) 12%, transparent);
+}
+.shell .nav-link.active svg {
+  color: var(--hue, var(--accent));
+}
+.choice-card[aria-checked="true"] {
+  background: color-mix(in srgb, var(--hue, var(--accent)) 7%, var(--surface-2));
+  border-color: color-mix(in srgb, var(--hue, var(--accent)) 45%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hue, var(--accent)) 45%, transparent);
+}
+.choice-card[aria-checked="true"] .radio-dot {
+  border-color: var(--hue, var(--action-bg));
+}
+.viz-line { stroke: var(--hue, var(--series-ev)); }
+.viz-area { fill: color-mix(in srgb, var(--hue, var(--series-ev)) 16%, transparent); }
+.viz-dot { fill: var(--hue, var(--series-ev)); }
+.viz-ethanol { fill: color-mix(in srgb, var(--hue-green) 70%, transparent); }
+.viz-petrol { fill: color-mix(in srgb, var(--hue-fuel) 30%, transparent); }
+.viz-occupants svg[data-on="true"] {
+  stroke: var(--hue-rose);
+  fill: color-mix(in srgb, var(--hue-rose) 18%, transparent);
+}
+.hero-metric[data-hue] {
+  border-top: 2px solid color-mix(in srgb, var(--hue) 70%, transparent);
+}
+.step-guide {
+  margin: 0;
+  gap: 4px 12px;
+}
+.step-kicker {
+  margin: 0;
+}
+.step-guide-progress {
+  font-size: var(--t-12);
+  color: var(--ink-3);
+}
+[data-theme="dark"] body:has(.shell) {
+  --seg-base: #111814;
+  --seg-mix: 80%;
+  --seg-ink: #f4f5f1;
+}
+.hero-metric .value.value-text {
+  font-size: var(--t-18);
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+.hero-metrics {
+  align-items: start;
+}
+.hero-metric {
+  height: 100%;
+}
+
+
+/* Six result tabs never widen the page: the strip scrolls on its own at phone width. */
+.results {
+  grid-template-columns: minmax(0, 1fr);
+}
+.results-tabs {
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.results-tabs .tabs {
+  flex-wrap: nowrap;
+  width: max-content;
+}
+.results-tabs .tab {
+  white-space: nowrap;
+}
+
+/* ==================================================================
+   Monochrome ground (5 Dec 2026). Neutral black and white everywhere;
+   a faint dot grid is the only texture. Colour is kept for data and
+   state (the category hues, quality badges, warnings), never for chrome.
+   ================================================================== */
+body:has(.shell) {
+  --bg: #f4f4f2;
+  --bg-2: #f4f4f2;
+  --surface: #ffffff;
+  --surface-2: #fafaf9;
+  --panel: #ffffff;
+  --panel-solid: #ffffff;
+  --panel-raised: #ffffff;
+  --overlay: #ffffff;
+  --edge: rgba(0, 0, 0, 0.08);
+  --edge-strong: rgba(0, 0, 0, 0.16);
+  --ink: #111111;
+  --ink-2: #3d3d3d;
+  --ink-3: #6b6b6b;
+  --action-bg: #111111;
+  --action-ink: #ffffff;
+  --action-hover: #2a2a2a;
+  --accent: #111111;
+  --accent-fill: #3d3d3d;
+  --accent-wash: rgba(0, 0, 0, 0.05);
+  --accent-line: rgba(0, 0, 0, 0.25);
+  --selected-edge: #111111;
+  --selected-bg: rgba(0, 0, 0, 0.04);
+  --emph-bg: rgba(0, 0, 0, 0.035);
+  --emph-edge: rgba(0, 0, 0, 0.2);
+  --icon-badge: rgba(0, 0, 0, 0.05);
+  --control-bg: #ffffff;
+  --thead-bg: #f7f7f6;
+  --inset-bg: #f7f7f6;
+  --chart-surface: #ffffff;
+  --track: rgba(0, 0, 0, 0.1);
+  --focus: #111111;
+  --dot: rgba(0, 0, 0, 0.09);
+  --card-hover: 0 6px 20px -12px rgba(0, 0, 0, 0.25);
+}
+[data-theme="dark"] body:has(.shell) {
+  --bg: #050505;
+  --bg-2: #050505;
+  --surface: #0f0f0f;
+  --surface-2: #141414;
+  --panel: #0f0f0f;
+  --panel-solid: #0f0f0f;
+  --panel-raised: #161616;
+  --overlay: #141414;
+  --edge: rgba(255, 255, 255, 0.08);
+  --edge-strong: rgba(255, 255, 255, 0.16);
+  --ink: #f2f2f0;
+  --ink-2: #c8c8c5;
+  --ink-3: #8f8f8c;
+  --action-bg: #f2f2f0;
+  --action-ink: #0a0a0a;
+  --action-hover: #ffffff;
+  --accent: #f2f2f0;
+  --accent-fill: #bdbdba;
+  --accent-wash: rgba(255, 255, 255, 0.06);
+  --accent-line: rgba(255, 255, 255, 0.28);
+  --selected-edge: #f2f2f0;
+  --selected-bg: rgba(255, 255, 255, 0.05);
+  --emph-bg: rgba(255, 255, 255, 0.04);
+  --emph-edge: rgba(255, 255, 255, 0.2);
+  --icon-badge: rgba(255, 255, 255, 0.06);
+  --control-bg: #0a0a0a;
+  --control-bg-hover: rgba(255, 255, 255, 0.05);
+  --control-edge: rgba(255, 255, 255, 0.14);
+  --thead-bg: #131313;
+  --inset-bg: #0a0a0a;
+  --row-hover: rgba(255, 255, 255, 0.04);
+  --chart-surface: #0f0f0f;
+  --grid: rgba(255, 255, 255, 0.07);
+  --axis: rgba(255, 255, 255, 0.22);
+  --track: rgba(255, 255, 255, 0.12);
+  --focus: #f2f2f0;
+  --seg-base: #0f0f0f;
+  --b-neutral-bg: rgba(255, 255, 255, 0.06);
+  --dot: rgba(255, 255, 255, 0.075);
+  --card-hover: 0 10px 28px -16px rgba(0, 0, 0, 0.9);
+}
+
+/* The ground: plain colour and a faint dot grid, on every page. */
+body:has(.shell)::before {
+  background-color: var(--bg);
+  background-image: radial-gradient(var(--dot) 1px, transparent 1.4px);
+  background-size: 22px 22px;
+  background-position: -11px -11px;
+}
+body:has(.shell)::after {
+  display: none;
+}
+
+/* Primary actions: solid ink, not green. */
+.shell .btn-primary {
+  background: var(--action-bg);
+  color: var(--action-ink);
+  border-color: var(--action-bg);
+}
+.shell .btn-primary:hover {
+  background: var(--action-hover);
+}
+.step-kicker {
+  color: var(--ink-3);
+}
+.coverage-bar .c-sourced {
+  background: var(--good);
+}
+
+/* ---------------------------------------------------------------- setup cards, reworked
+   One card shape for every choice: icon badge, title and radio on top, the
+   drawing straight on the card (no box inside a box), the sentence, then
+   the source tag pinned to the bottom so a row of cards lines up. */
+.choice-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  box-shadow: none;
+  text-align: left;
+  transition:
+    border-color 160ms var(--ease),
+    transform 160ms var(--ease),
+    box-shadow 160ms var(--ease),
+    background 160ms var(--ease);
+}
+.choice-card:hover {
+  border-color: var(--edge-strong);
+  transform: translateY(-1px);
+  box-shadow: var(--card-hover);
+}
+.choice-top {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--t-14);
+}
+.choice-top > svg {
+  box-sizing: content-box;
+  width: 16px;
+  height: 16px;
+  padding: 7px;
+  border-radius: 9px;
+  color: var(--hue, var(--ink-2));
+  background: color-mix(in srgb, var(--hue, var(--ink)) 12%, transparent);
+}
+.choice-top strong {
+  font-weight: 650;
+  line-height: 1.25;
+}
+.choice-visual,
+.choice-card[aria-checked="true"] .choice-visual {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  border-radius: 0;
+}
+.choice-text {
+  flex: 1;
+  font-size: var(--t-13);
+  line-height: 1.5;
+  color: var(--ink-3);
+}
+.choice-tag {
+  align-self: flex-start;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: var(--t-11);
+  color: var(--ink-2);
+  background: var(--surface-2);
+  border: 1px solid var(--edge);
+}
+.choice-card .radio-dot {
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--edge-strong);
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: none;
+}
+.choice-card[aria-checked="true"] {
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--hue, var(--ink)) 9%, transparent), transparent 70%),
+    var(--surface);
+  border-color: color-mix(in srgb, var(--hue, var(--ink)) 60%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--hue, var(--ink)) 60%, transparent);
+}
+.choice-card[aria-checked="true"] .radio-dot {
+  border-color: var(--hue, var(--ink));
+  background: radial-gradient(circle, var(--hue, var(--ink)) 0 4px, transparent 4.5px);
+}
+.choice-card[aria-checked="true"] .choice-text {
+  color: var(--ink-2);
+}
+
+/* Switches and parameter rows share the card surface. */
+.toggle-list {
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+}
+.prow {
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+.prow[data-filled="true"] {
+  background: var(--surface);
+}
+.prow + .prow {
+  margin-top: 8px;
+}
+.prow[data-required="true"]:not([data-filled="true"]) {
+  background: var(--warn-card-bg);
+  border-color: var(--warn-card-edge);
+}
+
+/* Vehicle cards: a calm photo frame, a clear selected ring in the vehicle's hue. */
+.vcard {
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  overflow: hidden;
+  transition:
+    border-color 160ms var(--ease),
+    transform 160ms var(--ease),
+    box-shadow 160ms var(--ease);
+}
+.vcard:hover {
+  border-color: var(--edge-strong);
+  transform: translateY(-1px);
+  box-shadow: var(--card-hover);
+}
+
+/* Section panels inside a step sit flat on the step card. */
+.decision {
+  padding-top: 28px;
+}
+.decision + .decision {
+  margin-top: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .choice-card,
+  .vcard {
+    transition: none;
+  }
+  .choice-card:hover,
+  .vcard:hover {
+    transform: none;
+  }
+}
+
+/* ---------------------------------------------------------------- a little green, kept quiet
+   Black and neutral greys carry the page; a muted sage marks where you are
+   (active step, active nav, kickers, links) and a faint green haze lifts
+   the top of the ground. Data hues stay as they are. */
+body:has(.shell) {
+  --sage: #2f6b48;
+  --sage-wash: rgba(47, 107, 72, 0.08);
+  --sage-line: rgba(47, 107, 72, 0.35);
+  --dot: rgba(30, 70, 45, 0.11);
+  --haze: rgba(70, 140, 95, 0.1);
+}
+[data-theme="dark"] body:has(.shell) {
+  --bg: #050706;
+  --sage: #9fd0ae;
+  --sage-wash: rgba(120, 190, 145, 0.09);
+  --sage-line: rgba(120, 190, 145, 0.35);
+  --dot: rgba(170, 220, 185, 0.075);
+  --haze: rgba(70, 150, 100, 0.11);
+}
+body:has(.shell)::before {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(70vw 45vh at 18% -8%, var(--haze), transparent 70%),
+    radial-gradient(50vw 40vh at 95% 105%, color-mix(in srgb, var(--haze) 55%, transparent), transparent 70%),
+    radial-gradient(var(--dot) 1px, transparent 1.4px);
+  background-size:
+    100% 100%,
+    100% 100%,
+    22px 22px;
+  background-position:
+    0 0,
+    0 0,
+    -11px -11px;
+}
+.step-kicker,
+.hero-kicker,
+.results-kicker {
+  color: var(--sage);
+}
+.shell .nav-link.active {
+  color: var(--ink);
+  background: var(--sage-wash);
+  box-shadow: inset 2px 0 0 var(--sage);
+}
+.shell .nav-link.active svg {
+  color: var(--sage);
+}
+.results-tabs .tab[aria-selected="true"] {
+  box-shadow: inset 0 -2px 0 var(--sage);
+}
+.shell .view-all,
+.shell .link-btn {
+  color: var(--sage);
+}
+.hero-line em,
+.hero-line .hl,
+.hero-line strong {
+  color: var(--sage);
+}
+.coverage-bar .c-sourced {
+  background: var(--sage);
+}
+/* Step indicator: the current step rings in sage; finished steps get a sage tick. */
+.stepper [aria-current="step"] .step-dot,
+.stepper [aria-current="step"] .step-num {
+  background: var(--sage);
+  color: var(--bg);
+  border-color: var(--sage);
+  box-shadow: 0 0 0 4px var(--sage-wash);
+}
+.stepper .step-line[data-done="true"],
+.stepper [data-state="done"] + .step-line {
+  background: var(--sage-line);
+}
+
+/* card fixes */
+.choice-card .choice-top {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.choice-card .radio-dot {
+  justify-self: end;
+  margin: 0;
+}
+.choice-tag {
+  font-family: var(--font);
+  font-size: var(--t-11);
+  letter-spacing: 0;
+  border-radius: 6px;
+  line-height: 1.4;
+}
+
+/* ---------------------------------------------------------------- soft dashboard shapes
+   Rounder cards, a pill step bar, round header buttons and larger figures. */
+.shell .glass,
+.shell .panel {
+  border-radius: 20px;
+}
+.shell .panel-head h2 {
+  font-size: var(--t-16, 1rem);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+/* Step bar: one pill track; each step is a pill, the current one lifted in sage. */
+.shell .step-tabs {
+  gap: 6px;
+  padding: 5px;
+  margin: 10px 0 12px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--edge);
+}
+.shell .step-tab {
+  flex: 1 1 0;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  color: var(--ink-3);
+  transition:
+    background 160ms var(--ease),
+    color 160ms var(--ease);
+}
+.shell .step-tab:last-child {
+  flex: 1 1 0;
+}
+.shell .step-tab:not(:last-child)::after {
+  display: none;
+}
+.shell .step-tab:hover:not([aria-disabled="true"]) {
+  color: var(--ink);
+  background: var(--control-bg-hover, rgba(127, 127, 127, 0.08));
+}
+.shell .step-tab[aria-current="step"] {
+  color: var(--ink);
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px var(--sage-line),
+    0 4px 14px -8px rgba(0, 0, 0, 0.5);
+}
+.shell .step-tab .step-tab-num {
+  width: 24px;
+  height: 24px;
+  font-size: var(--t-12);
+  border: 1px solid var(--edge-strong);
+  background: transparent;
+  color: var(--ink-3);
+  box-shadow: none;
+}
+.shell .step-tab[aria-current="step"] .step-tab-num {
+  background: var(--sage);
+  border-color: var(--sage);
+  color: var(--bg);
+  box-shadow: none;
+}
+.shell .step-tab[data-state="done"]:not([aria-current="step"]) .step-tab-num {
+  background: var(--sage-wash);
+  border-color: var(--sage-line);
+  color: var(--sage);
+}
+.shell .step-tab[data-state="done"]:not([aria-current="step"]) {
+  color: var(--ink-2);
+}
+/* Round buttons in card headers, like icon chips. */
+.shell .panel-head .btn,
+.shell .panel-head .chart-toggle,
+.shell .panel-head button:not(.link-btn) {
+  border-radius: 999px;
+  border: 1px solid var(--edge);
+  background: var(--surface-2);
+  padding: 5px 11px;
+  font-size: var(--t-12);
+}
+/* Bigger figures on the result cards. */
+.shell .hero-metric .value {
+  font-size: 2.25rem;
+  letter-spacing: -0.03em;
+  font-weight: 650;
+}
+.shell .hero-metric .value.value-text {
+  font-size: var(--t-18);
+}
+.shell .hero-metric {
+  border-radius: 18px;
+  padding: 18px;
+}
+.shell .choice-card {
+  border-radius: 16px;
+}
+.shell .vcard {
+  border-radius: 18px;
+}
+.shell .hero-delta {
+  color: var(--sage);
+}
+.choice-card .choice-top {
+  align-self: stretch;
+  width: 100%;
+}
+
+/* Starter: thumbnail, two short lines beside it, one button. */
+.shell .vstep-starter {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 12px 10px 10px;
+  border-radius: 16px;
+  border: 1px solid var(--edge);
+  background: var(--surface-2);
+}
+.shell .vstep-starter-img {
+  width: 72px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 10px;
+}
+.vstep-starter-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.shell .vstep-starter-text strong {
+  font-size: var(--t-14);
+  font-weight: 650;
+  color: var(--ink);
+}
+.vstep-starter-text span {
+  font-size: var(--t-12);
+  color: var(--ink-3);
+}
+@media (max-width: 640px) {
+  .shell .vstep-starter {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .shell .vstep-starter .btn {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+}
+
+/* ---------------------------------------------------------------- layered surfaces, visible edges
+   Each layer is one step lighter than the one behind it, and every card
+   has an edge you can see: ground < sidebar < top bar < cards < inner cards. */
+body:has(.shell) {
+  --edge: rgba(0, 0, 0, 0.12);
+  --edge-strong: rgba(0, 0, 0, 0.2);
+  --layer-nav: #ecedea;
+  --layer-top: #fbfbfa;
+  --layer-card: #ffffff;
+  --layer-inner: #f7f8f6;
+}
+[data-theme="dark"] body:has(.shell) {
+  --edge: rgba(255, 255, 255, 0.11);
+  --edge-strong: rgba(255, 255, 255, 0.2);
+  --layer-nav: #0b0d0c;
+  --layer-top: #101312;
+  --layer-card: #131615;
+  --layer-inner: #191d1b;
+  --surface: var(--layer-card);
+  --surface-2: var(--layer-inner);
+}
+.shell .nav,
+.shell .nav.glass {
+  background: var(--layer-nav);
+  border: 1px solid var(--edge);
+}
+.shell .topbar,
+.shell .topbar.glass {
+  background: var(--layer-top);
+  border: 1px solid var(--edge);
+}
+.shell .glass:not(.nav):not(.topbar) {
+  background: var(--layer-card);
+  border: 1px solid var(--edge);
+}
+.shell .step-tabs {
+  background: var(--layer-nav);
+}
+.shell .step-tab[aria-current="step"] {
+  background: var(--layer-card);
+}
+.shell .choice-card,
+.shell .prow,
+.shell .toggle-list,
+.shell .hero-metric,
+.shell .vstep-starter,
+.shell .table-wrap {
+  background: var(--layer-inner);
+  border-color: var(--edge);
+}
+.shell .choice-card:hover,
+.shell .vcard:hover {
+  border-color: var(--edge-strong);
+}
+.shell .vcard {
+  border-color: var(--edge);
+}
+.shell .summary dl > div + div,
+.shell .decision {
+  border-color: var(--edge);
+}
+[data-theme="dark"] .shell .nav-link.active {
+  background: rgba(120, 190, 145, 0.1);
+}
+
+/* Step bar: pills keep their own width instead of stretching across wide screens;
+   a short connector between them reads as a sequence. */
+.shell .step-tabs {
+  width: fit-content;
+  max-width: 100%;
+  gap: 2px;
+}
+.shell .step-tab,
+.shell .step-tab:last-child {
+  flex: 0 0 auto;
+  padding: 7px 14px 7px 8px;
+}
+.shell .step-tab:not(:last-child)::after {
+  display: none;
+}
+.shell .step-tab + .step-tab::before {
+  content: "";
+  width: 14px;
+  height: 1px;
+  margin: 0 6px 0 -12px;
+  background: var(--edge-strong);
+  order: -1;
+}
+.shell .step-tab[data-state="done"] + .step-tab::before {
+  background: var(--sage-line);
+}
+.shell .step-tab[aria-disabled="true"] {
+  opacity: 0.75;
+}
+
+/* Progress fills and small "done" marks use the sage; inset boxes sit lighter than their card, never darker. */
+body:has(.shell) {
+  --accent-fill: #3f8f60;
+  --inset-bg: var(--layer-inner);
+}
+[data-theme="dark"] body:has(.shell) {
+  --accent-fill: #7fbf95;
+  --inset-bg: var(--layer-inner);
+}
+
+/* ==================================================================
+   Fluid pass (5 Dec 2026): less chrome, one signal per fact.
+   ================================================================== */
+
+/* Header of each step: title and one line, no repeated "step n of 5". */
+.shell .tab-head {
+  padding-top: 26px;
+}
+.shell .tab-head p {
+  max-width: 64ch;
+}
+
+/* Segment rows: radio, icon, name with its code, tier on the right. */
+.shell .seg-row {
+  grid-template-columns: 16px 20px minmax(0, 1fr) auto;
+}
+.shell .seg-row-name {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+.shell .seg-row-code {
+  font-size: var(--t-11);
+  opacity: 0.8;
+}
+@media (max-width: 760px) {
+  .shell .seg-row {
+    grid-template-columns: 16px 20px minmax(0, 1fr) auto;
+  }
+}
+
+/* Powertrains still without data: one quiet line that opens. */
+.shell .vstep-pending {
+  display: block;
+  padding: 0;
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  background: var(--layer-inner);
+}
+.shell .vstep-pending > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding: 12px 16px;
+  cursor: pointer;
+  list-style: none;
+}
+.shell .vstep-pending > summary::-webkit-details-marker {
+  display: none;
+}
+.shell .vstep-pending > summary::after {
+  content: "";
+  margin-left: auto;
+  align-self: center;
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid var(--ink-3);
+  border-bottom: 1.5px solid var(--ink-3);
+  transform: rotate(45deg) translateY(-2px);
+  transition: transform 180ms var(--ease);
+}
+.shell .vstep-pending[open] > summary::after {
+  transform: rotate(-135deg) translateY(-2px);
+}
+.shell .vstep-pending-title {
+  font-size: var(--t-13);
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.vstep-pending-names {
+  font-size: var(--t-12);
+  color: var(--ink-3);
+}
+.shell .vstep-pending ul {
+  padding: 0 16px 8px;
+}
+.shell .vstep-pending li {
+  border-bottom: 1px solid var(--edge);
+}
+.shell .vstep-pending li:last-child {
+  border-bottom: 0;
+}
+.vstep-credit {
+  font-size: var(--t-11);
+  color: var(--ink-3);
+}
+
+/* Missing data: one progress line that also says when coverage is complete. */
+.progress-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-2);
+}
+.progress-label strong {
+  color: var(--warn);
+  font-weight: 650;
+}
+.progress-label[data-done] {
+  color: var(--sage);
+  font-weight: 600;
+}
+.progress-label svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Gap rows read as one list inside one card, not stacked boxes. */
+.shell .gap-list {
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  background: var(--layer-inner);
+  overflow: hidden;
+}
+.shell .gap-list > .prow,
+.shell .gap-list > .prow[data-filled="true"] {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 16px 18px;
+}
+.shell .gap-list > .prow + .prow {
+  margin: 0;
+  border-top: 1px solid var(--edge);
+}
+.shell .gap-list > .prow[data-required="true"]:not([data-filled="true"]) {
+  background: var(--warn-card-bg);
+}
+.shell .prow .why {
+  font-size: var(--t-12);
+  color: var(--ink-3);
+}
+.shell .assume-review {
+  background: transparent;
+  border: 1px dashed var(--edge-strong);
+  border-radius: 14px;
+}
+
+/* Parameter groups: icon, name, count; the name never floats to the middle. */
+.shell .param-nav button {
+  justify-content: flex-start;
+  align-items: center;
+  border-radius: 12px;
+}
+.shell .param-nav button > :last-child {
+  margin-left: auto;
+}
+.shell .param-nav-pill {
+  background: var(--layer-inner);
+  border-color: var(--edge);
+  box-shadow: none;
+}
+
+/* Summary values: a gentle fade when they change, never a lingering chip. */
+.shell .value-flash {
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+  animation: value-fade 420ms var(--ease);
+}
+@keyframes value-fade {
+  from {
+    opacity: 0.35;
+  }
+}
+.shell .summary dd[data-warn="true"] {
+  margin: 4px 0 0;
+  padding: 0;
+  background: none;
+}
+
+/* Footer and disabled actions stay neutral; colour only when a run is ready or stale. */
+.shell .summary footer,
+.shell .summary footer[data-state] {
+  background: transparent;
+}
+.shell .btn:disabled,
+.shell .btn[aria-disabled="true"] {
+  background: var(--layer-inner);
+  color: var(--ink-3);
+  border-color: var(--edge);
+  opacity: 1;
+}
+
+/* Focus: one thin sage ring, not a white double outline. */
+.shell .btn:focus-visible,
+.shell button:focus-visible {
+  outline: 2px solid var(--sage);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+.shell .btn:focus:not(:focus-visible) {
+  outline: none;
+}
+.shell .step-tab[aria-current="step"] .step-tab-num {
+  outline: none;
+}
+
+/* Results: a calmer header. */
+.shell .hero-kicker:empty {
+  display: none;
+}
+.shell .hero-sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: -6px;
+}
+.shell .hero-note {
+  margin-top: -4px;
+  font-size: var(--t-12);
+}
+.shell .panel-head .sub,
+.shell .chart-card .sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Database: compact figure cards (icon beside the number) and a borderless coverage line. */
+.shell .db-stat {
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: "icon value" "icon label" "icon note";
+  column-gap: 14px;
+  row-gap: 0;
+  align-items: center;
+  padding: 16px 18px;
+  border-radius: 18px;
+  background: var(--layer-card);
+}
+.shell .db-stat-icon {
+  align-self: start;
+  width: 40px;
+  height: 40px;
+  margin: 0;
+  border-radius: 12px;
+}
+.shell .db-stat-value {
+  font-size: 1.75rem;
+}
+.shell .db-stat-label {
+  margin-top: 4px;
+}
+.shell .db-stat::after {
+  display: none;
+}
+.shell .db-coverage {
+  padding: 2px 4px 0;
+  border: 0;
+  background: transparent;
+  backdrop-filter: none;
+}
+.shell .db-coverage-bar {
+  height: 6px;
+}
+.shell .gap-list > .prow,
+.shell .gap-list > .prow[data-required="true"],
+.shell .gap-list > .prow[data-required="true"][data-filled="true"] {
+  box-shadow: none;
+}
+.shell .gap-list > .prow[data-required="true"][data-filled="true"] {
+  background: transparent;
+}
+/* A filled gap shows its state with a thin violet rule on the left, not a box. */
+.shell .gap-list > .prow[data-filled="true"] {
+  box-shadow: inset 2px 0 0 color-mix(in srgb, var(--b-user) 70%, transparent);
+}
+.shell .panel-head button.tip-trigger,
+.shell .panel-head .tip-trigger {
+  border: 0;
+  background: none;
+  padding: 0;
+  border-radius: 50%;
+}
+.shell .tab-head {
+  padding-top: 0;
+}
+.shell .tab-head h2 {
+  margin-bottom: 4px;
+}
+
+/* Starter: petrol and EV as two overlapping icon badges instead of a cropped photo. */
+.vstep-starter-pair {
+  display: flex;
+  padding-left: 4px;
+}
+.vstep-starter-pair > span {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  color: var(--hue);
+  background: color-mix(in srgb, var(--hue) 16%, var(--layer-inner));
+  box-shadow: 0 0 0 3px var(--layer-inner);
+}
+.vstep-starter-pair > span + span {
+  margin-left: -8px;
+}
+.vstep-starter-pair svg {
+  width: 17px;
+  height: 17px;
+}
+
+/* ---------------------------------------------------------------- database: facets, sortable table, export
+   Faceted filters as in LCA catalogues (openLCA Nexus, Climatiq): each option shows its count under
+   the other filters and is disabled when it would return nothing. */
+.db-panel .panel-head {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.database-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.facets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 28px;
+  margin-bottom: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--edge);
+}
+.facets-inline {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.facet {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.facet-label {
+  color: var(--ink-3);
+  font-size: var(--t-11);
+  font-weight: 650;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.facet-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+.facet-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0 5px 0 11px;
+  border: 1px solid var(--control-edge);
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: var(--t-12);
+  font-weight: 560;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color var(--fast) var(--ease),
+    background-color var(--fast) var(--ease),
+    border-color var(--fast) var(--ease);
+}
+.facet-chip > i {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 2px;
+  background: var(--hue, var(--ink-3));
+}
+.facet-chip > i.facet-dot {
+  background: currentColor !important;
+}
+.facet-chip .n {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  color: var(--ink-3);
+  font-size: var(--t-11);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.facet-chip:hover:not(:disabled) {
+  color: var(--ink);
+  background: var(--control-bg-hover);
+}
+.facet-chip[aria-pressed="true"] {
+  color: var(--ink);
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 0.5px var(--ink);
+}
+.facet-chip[aria-pressed="true"] .n {
+  background: var(--ink);
+  color: var(--surface);
+}
+.facet-chip:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.facet-chip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.badge-neutral {
+  color: var(--b-neutral);
+}
+.database-clear {
+  margin-left: auto;
+}
+
+.db-table {
+  table-layout: fixed;
+}
+.db-table td,
+.db-table th {
+  vertical-align: middle;
+}
+.th-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+.th-sort:hover {
+  color: var(--ink);
+}
+.th-sort:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+.th-sort-mark {
+  width: 12px;
+  height: 12px;
+  opacity: 0;
+  transition:
+    opacity var(--fast) var(--ease),
+    transform var(--fast) var(--ease);
+}
+.th-sort:hover .th-sort-mark,
+.th-sort:focus-visible .th-sort-mark {
+  opacity: 0.5;
+}
+.th-sort-mark[data-dir="ascending"] {
+  opacity: 1;
+  transform: rotate(180deg);
+}
+.th-sort-mark[data-dir="descending"] {
+  opacity: 1;
+}
+.nowrap,
+.db-val {
+  white-space: nowrap;
+}
+.db-val strong {
+  font-weight: 600;
+}
+.db-val small {
+  color: var(--ink-3);
+  font-size: var(--t-11);
+  font-weight: 500;
+}
+.db-source {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.db-open {
+  color: var(--ink-3);
+  text-align: right;
+}
+.db-open svg {
+  width: 16px;
+  height: 16px;
+  transition:
+    color var(--fast) var(--ease),
+    transform var(--fast) var(--ease);
+}
+tr.clickable:hover .db-open svg,
+tr.clickable:focus-visible .db-open svg {
+  color: var(--ink);
+  transform: translateX(2px);
+}
+.pt-chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.pt-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--hue, var(--ink-3)) 13%, transparent);
+  color: var(--hue, var(--ink-2));
+  font-size: var(--t-11);
+  font-weight: 650;
+  white-space: nowrap;
+}
+.db-foot {
+  margin-top: 12px;
+}
+.db-record-detail .pt-chips {
+  vertical-align: middle;
+}
+
+/* Seed records: a long unit drops under its value instead of running into the quality column. */
+.seed-value {
+  min-width: 0;
+  overflow: hidden;
+}
+.seed-value[data-long-unit] {
+  display: grid;
+  justify-items: end;
+  line-height: 1.25;
+  white-space: normal;
+}
+.seed-value[data-long-unit] small {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .db-panel .panel-head > .row {
+    width: 100%;
+  }
+  .database-toolbar {
+    display: flex;
+    width: 100%;
+  }
+  .database-toolbar .database-search {
+    flex: 1;
+    width: auto;
+  }
+  .facets {
+    gap: 12px;
+  }
+  .facet {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    width: 100%;
+  }
+  .facet-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    width: 100%;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+  .database-clear {
+    margin-left: 0;
+  }
+}
+
+/* The floating top bar: once the page scrolls, a box-shadow band in the workspace ground covers the
+   12px gap above it, so content scrolled under the bar never shows through. (The bar clips its
+   children, so a pseudo-element cannot do this; its own shadow is not clipped.) */
+.shell.is-scrolled .topbar,
+.shell.is-scrolled .topbar.glass {
+  box-shadow: 0 -13px 0 0 var(--bg);
+}
+
+/* ---------------------------------------------------------------- results: overview columns, unit toggle */
+.overview-cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+.overview-col {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+@media (max-width: 1100px) {
+  .overview-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.unit-toggle {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--control-edge);
+  border-radius: var(--r-pill);
+}
+.unit-toggle button {
+  height: 24px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--ink-3);
+  font: inherit;
+  font-size: var(--t-12);
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    color var(--fast) var(--ease),
+    background-color var(--fast) var(--ease);
+}
+.unit-toggle button:hover {
+  color: var(--ink);
+}
+.unit-toggle button[aria-checked="true"] {
+  background: var(--surface-2);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--edge-strong);
+}
+.unit-toggle button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+@media (min-width: 641px) {
+  .ribbon-row {
+    grid-template-columns: 132px minmax(0, 1fr) 84px;
+  }
+}
+.ribbon-row .total small {
+  color: var(--ink-3);
+  font-size: var(--t-11);
+  font-weight: 500;
+}
+
+/* ---------------------------------------------------------------- vehicle cards: loading frame, vs marker */
+.vcard-photo .vehicle-photo-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: color-mix(in srgb, var(--ink-3) 60%, transparent);
+  background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--ink) 5%, transparent) 50%, transparent 70%) 0 0 / 220% 100%;
+  animation: photo-shimmer 1.6s linear infinite;
+}
+.vcard-photo .vehicle-photo-loading svg {
+  width: 44px;
+  height: 44px;
+}
+@keyframes photo-shimmer {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -120% 0;
+  }
+}
+.vcard-photo img {
+  transition:
+    transform 600ms var(--ease),
+    opacity 280ms var(--ease);
+}
+.vcard-photo img:not([data-loaded]) {
+  opacity: 0;
+}
+.vcard-grid[data-pair] {
+  position: relative;
+}
+.vcard-vs {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--edge-strong);
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 0 0 5px var(--layer-card, var(--surface));
+  color: var(--ink-2);
+  font-size: var(--t-12);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .vcard-photo .vehicle-photo-loading {
+    animation-duration: 4s;
+  }
+}
+
+/* Phones hide the mode pill (the strip states the mode), so a capsule holding only that pill would be an
+   empty outline under the title. */
+@media (max-width: 640px) {
+  .topbar .end .mode-seg {
+    display: none;
+  }
+  .status-capsule:has(> .mode-seg:only-child) {
+    display: none;
+  }
+}
+
+/* ================================================================ sidebar (6 Dec)
+   The scenario card names each vehicle in its powertrain hue and says where the run stands;
+   collapsed, every icon shows its label on hover or focus and the Simulation icon carries the run
+   state as a dot; light and dark sit side by side so the current theme is visible, not implied. */
+.shell .scenario-card {
+  gap: 8px;
+  margin-bottom: 4px;
+  padding: 12px 12px 10px;
+  background: var(--layer-card);
+}
+.shell .scenario-card[data-tone="good"] {
+  background: color-mix(in srgb, var(--good) 6%, var(--layer-card));
+}
+.shell .scenario-card[data-tone="stale"] {
+  background: color-mix(in srgb, var(--warn) 8%, var(--layer-card));
+}
+.shell .scenario-card strong {
+  font-family: var(--font);
+  font-style: normal;
+  font-weight: 620;
+  font-size: var(--t-14);
+}
+.scenario-card-cars {
+  display: grid;
+  gap: 5px;
+}
+.scenario-card-car {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: var(--t-14);
+  font-weight: 620;
+  color: var(--ink);
+}
+.scenario-card-car > i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--hue, var(--ink-3));
+}
+.scenario-card-name {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.shell .scenario-card-status {
+  padding-top: 8px;
+  border-top: 1px solid var(--edge);
+}
+.shell .scenario-card-status svg {
+  width: 14px;
+  height: 14px;
+  margin-left: auto;
+  color: var(--ink-3);
+  transition: transform var(--fast) var(--ease), color var(--fast) var(--ease);
+}
+.shell .scenario-card:hover .scenario-card-status svg {
+  color: var(--ink);
+  transform: translateX(2px);
+}
+
+.nav-badge {
+  display: none;
+}
+.shell.is-nav-collapsed .nav-badge {
+  display: block;
+  position: absolute;
+  top: 9px;
+  right: 11px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--good);
+  box-shadow: 0 0 0 2px var(--layer-nav);
+}
+.shell.is-nav-collapsed .nav-badge[data-tone="stale"] {
+  background: var(--warn);
+}
+
+.theme-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--edge);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--ink) 3%, transparent);
+}
+.theme-switch button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 30px;
+  border: 1px solid transparent;
+  border-radius: var(--r-pill);
+  background: none;
+  color: var(--ink-3);
+  font: inherit;
+  font-size: var(--t-12);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--fast) var(--ease), color var(--fast) var(--ease);
+}
+.theme-switch button svg {
+  width: 15px;
+  height: 15px;
+}
+.theme-switch button:hover {
+  color: var(--ink);
+}
+.theme-switch button[aria-pressed="true"] {
+  color: var(--ink);
+  background: var(--layer-card);
+  border-color: var(--edge);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+  cursor: default;
+}
+.theme-switch button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+.shell.is-nav-collapsed .theme-switch {
+  grid-template-columns: 1fr;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.shell.is-nav-collapsed .theme-switch button[aria-pressed="true"] {
+  display: none;
+}
+.shell.is-nav-collapsed .theme-switch button {
+  width: 48px;
+  height: 44px;
+  border-radius: var(--r-sm);
+}
+.shell.is-nav-collapsed .theme-switch button:hover {
+  background: var(--control-bg-hover);
+}
+.shell.is-nav-collapsed .theme-switch button span {
+  display: none;
+}
+.shell.is-nav-collapsed .theme-switch button svg {
+  width: 18px;
+  height: 18px;
+}
+
+@media (min-width: 901px) {
+  .shell.is-nav-collapsed .nav {
+    z-index: 40;
+  }
+  .shell.is-nav-collapsed .nav-link[data-tip]::after,
+  .shell.is-nav-collapsed .theme-switch button::after {
+    content: attr(data-tip);
+    position: absolute;
+    left: calc(100% + 14px);
+    top: 50%;
+    z-index: 50;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: var(--ink);
+    color: var(--bg);
+    font-size: var(--t-12);
+    font-weight: 560;
+    line-height: 1.3;
+    white-space: nowrap;
+    box-shadow: var(--shadow);
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-4px, -50%);
+    transition: opacity 140ms var(--ease), transform 140ms var(--ease);
+  }
+  .shell.is-nav-collapsed .nav-link[data-tip]:is(:hover, :focus-visible)::after,
+  .shell.is-nav-collapsed .theme-switch button:is(:hover, :focus-visible)::after {
+    opacity: 1;
+    transform: translate(0, -50%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shell .scenario-card-status svg,
+  .shell.is-nav-collapsed .nav-link[data-tip]::after,
+  .shell.is-nav-collapsed .theme-switch button::after {
+    transition: none;
+  }
+}
+
+/* ================================================================ top bar (6 Dec)
+   The mode and what it means share one segment of the status capsule instead of a loose line beside
+   it. Scrolled past the head of the page, the bar tightens: the breadcrumb folds away and the title
+   and step pills shrink, so more of the work stays on screen. */
+.mode-seg {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding-right: 12px;
+}
+.status-capsule .mode-seg .mode-pill {
+  padding-right: 8px;
+}
+.mode-seg .mode-note {
+  font-family: var(--font);
+  font-size: var(--t-12);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink-3);
+}
+.status-capsule .btn {
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.status-capsule .btn:hover {
+  background: var(--control-bg-hover);
+}
+@media (max-width: 1100px) {
+  .mode-seg {
+    padding-right: 0;
+  }
+}
+
+@media (min-width: 901px) {
+  .shell .topbar-row,
+  .shell .topbar .crumbs,
+  .shell .topbar .title h1,
+  .shell .topbar-below,
+  .shell .topbar-below .step-tab {
+    transition:
+      min-height 320ms var(--ease),
+      padding 320ms var(--ease),
+      max-height 320ms var(--ease),
+      opacity 220ms var(--ease),
+      font-size 320ms var(--ease);
+  }
+  .shell.is-compact .topbar-row {
+    min-height: 58px;
+    padding-block: 8px;
+  }
+  .shell.is-compact .topbar .crumbs {
+    max-height: 0;
+    opacity: 0;
+  }
+  .shell.is-compact .topbar .title h1 {
+    font-size: 1.25rem;
+  }
+  .shell.is-compact .topbar-below {
+    padding-block: 2px 6px;
+  }
+  .shell.is-compact .topbar-below .step-tab {
+    padding-block: 4px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shell .topbar-row,
+  .shell .topbar .crumbs,
+  .shell .topbar .title h1,
+  .shell .topbar-below,
+  .shell .topbar-below .step-tab {
+    transition: none;
+  }
+}
+/* Sticky panels follow the bar's measured height (set by TopBar) rather than a fixed token. */
+@media (min-width: 901px) {
+  .shell .summary {
+    top: calc(var(--topbar-live, 76px) + 24px);
+  }
+  .shell .param-nav {
+    top: calc(var(--topbar-live, 76px) + 40px);
+  }
+}
+
+/* ================================================================ cards (6 Dec)
+   One card anatomy across the workspace: a rounded-square icon tile in the card's hue beside its
+   label, the figure under it, one line of context, and any footer pinned to the bottom so a row of
+   cards lines up. Choice cards share rows across the group (subgrid), so drawings, sentences and
+   source tags sit on the same lines even when one title wraps. */
+.shell .hero-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 18px 14px;
+}
+.shell .hero-metric > * {
+  grid-column: auto;
+}
+.hero-metric-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  margin-bottom: 4px;
+}
+.shell .hero-icon {
+  flex: none;
+  grid-row: auto;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+}
+.shell .hero-icon svg {
+  width: 17px;
+  height: 17px;
+}
+.shell .hero-metric .value {
+  font-size: 2rem;
+}
+.shell .hero-metric .value.value-text {
+  font-size: var(--t-18);
+  line-height: 1.3;
+}
+.shell .hero-metric .sub {
+  line-height: 1.45;
+}
+.shell .hero-metric .hero-hash {
+  margin-top: auto;
+  padding-top: 8px;
+}
+.shell .hero-metric[data-hue] {
+  border-top-width: 1px;
+  border-top-color: var(--edge);
+}
+
+.shell .choice-grid {
+  row-gap: 10px;
+}
+.shell .choice-grid > .choice-card {
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: span 4;
+  row-gap: 12px;
+  align-content: start;
+}
+.shell .choice-grid > .choice-card > .choice-tag {
+  align-self: end;
+  justify-self: start;
+}
+
+.shell .summary dd {
+  font-size: var(--t-14);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+/* ================================================================ top bar, round 2 (6 Dec)
+   The Simulation title carries the pair being compared instead of a breadcrumb that repeated it.
+   The step row becomes a full-width progress line: each step owns an equal share of the width with a
+   bar along its top edge (sage when done or current, amber when it needs input, grey ahead), so the
+   row reads as progress through the setup instead of a pill track floating in an empty strip. */
+.topbar-sub {
+  margin: 3px 0 0;
+  font-size: var(--t-13);
+  color: var(--ink-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-height: 22px;
+}
+.topbar-pair {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.topbar-car {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.topbar-car > i {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--hue, var(--ink-3));
+}
+.topbar-vs {
+  font-size: var(--t-12);
+  color: var(--ink-3);
+}
+
+@media (min-width: 901px) {
+  .shell .topbar-sub {
+    transition: max-height 320ms var(--ease), opacity 220ms var(--ease), margin 320ms var(--ease);
+  }
+  .shell.is-compact .topbar-sub {
+    max-height: 0;
+    margin-top: 0;
+    opacity: 0;
+  }
+
+  .shell .topbar-below {
+    padding: 0 24px;
+    border-top: 1px solid var(--edge);
+    background: transparent;
+  }
+  .shell .topbar-below .step-tabs {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 18px;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    overflow: visible;
+  }
+  .shell .topbar-below .step-tab,
+  .shell .topbar-below .step-tab:last-child {
+    position: relative;
+    justify-content: flex-start;
+    gap: 10px;
+    min-width: 0;
+    padding: 14px 4px 14px 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .shell .topbar-below .step-tab::before,
+  .shell .topbar-below .step-tab + .step-tab::before {
+    content: "";
+    position: absolute;
+    top: -1px;
+    left: 0;
+    right: 0;
+    width: auto;
+    height: 3px;
+    margin: 0;
+    border-radius: 0 0 3px 3px;
+    background: var(--edge-strong);
+    order: 0;
+    transition: background 300ms var(--ease);
+  }
+  .shell .topbar-below .step-tab[data-state="done"]::before {
+    background: color-mix(in srgb, var(--sage) 55%, transparent);
+  }
+  .shell .topbar-below .step-tab[aria-current="step"]::before {
+    background: var(--sage);
+  }
+  .shell .topbar-below .step-tab[data-state="attention"]::before {
+    background: var(--warn);
+  }
+  .shell .topbar-below .step-tab:hover:not([aria-disabled="true"]) {
+    background: none;
+    color: var(--ink);
+  }
+  .shell .topbar-below .step-tab:hover:not([aria-disabled="true"]):not([aria-current="step"])::before {
+    background: var(--ink-3);
+  }
+  .shell .topbar-below .step-tab[aria-current="step"] {
+    background: none;
+    box-shadow: none;
+  }
+  .shell .topbar-below .step-tab-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .shell.is-compact .topbar-below {
+    padding-block: 0;
+  }
+  .shell.is-compact .topbar-below .step-tab {
+    padding-block: 9px;
+  }
+}
+@media (min-width: 901px) and (prefers-reduced-motion: reduce) {
+  .shell .topbar-sub,
+  .shell .topbar-below .step-tab::before {
+    transition: none;
+  }
+}
+
+/* ================================================================ results (6 Dec)
+   Controls live in the header of the panel they change; chart notes hang under their chart; side by
+   side panels keep their own height instead of stretching to the tallest. */
+.panel-actions {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.chart-caption {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: -4px 0 0;
+  padding: 0 20px;
+  font-size: var(--t-12);
+  line-height: 1.5;
+  color: var(--ink-3);
+}
+.chart-caption svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 2px;
+}
+.shell .assumptions-grid {
+  align-items: start;
+}
+.shell .hero-metric .hero-hash {
+  align-self: flex-start;
+}
+
+/* ================================================================ methodology (6 Dec)
+   A side list tracks the section being read; the boundary diagram shows which stages are fixed and
+   which grow with distance (the split the breakeven uses); equations are typeset, not monospace
+   strings, and pointing at a symbol lights it in every equation and in the symbol table. */
+.method-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 212px;
+  gap: 12px;
+  align-items: start;
+}
+.method-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+}
+.method-main > *,
+.method-layout > * {
+  min-width: 0;
+}
+.method-anchor {
+  scroll-margin-top: calc(var(--topbar-live, 76px) + 24px);
+}
+.method-toc {
+  position: sticky;
+  top: calc(var(--topbar-live, 76px) + 24px);
+  display: grid;
+  gap: 8px;
+  padding: 16px 12px 12px;
+  border: 1px solid var(--edge);
+  border-radius: var(--r-lg);
+  background: var(--layer-card);
+}
+.method-toc-label {
+  padding: 0 8px 2px;
+  font-family: var(--mono);
+  font-size: 0.625rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.method-toc ol {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.method-toc a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 8px;
+  border-radius: 8px;
+  color: var(--ink-3);
+  font-size: var(--t-13);
+  font-weight: 560;
+  text-decoration: none;
+  transition: background var(--fast) var(--ease), color var(--fast) var(--ease), box-shadow var(--fast) var(--ease);
+}
+.method-toc a:hover {
+  color: var(--ink);
+  background: var(--control-bg-hover);
+}
+.method-toc a[aria-current="location"] {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--hue-battery) 12%, transparent);
+  box-shadow: inset 2px 0 0 var(--hue-battery);
+}
+.method-toc a:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+.method-toc-n {
+  font-family: var(--mono);
+  font-size: var(--t-11);
+  color: var(--ink-3);
+}
+.method-toc a.method-toc-doc {
+  margin-top: 4px;
+  padding-top: 12px;
+  border-top: 1px solid var(--edge);
+  border-radius: 0;
+  font-size: var(--t-12);
+}
+.method-toc-doc svg {
+  width: 13px;
+  height: 13px;
+}
+
+.method-frame-item dt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.method-frame-icon {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent);
+}
+.method-frame-icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.method-boundary-grid {
+  display: grid;
+  gap: 14px;
+  min-width: 830px;
+}
+.method-boundary-grid .method-boundary {
+  min-width: 0;
+}
+.method-groups {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(110px, 1fr));
+}
+.method-group {
+  --g: var(--ink-3);
+  position: relative;
+  margin: 0 8px;
+  padding: 7px 4px 0;
+  border-top: 2px solid var(--g);
+  font-size: var(--t-11);
+  text-align: center;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+.method-group::before,
+.method-group::after {
+  content: "";
+  position: absolute;
+  top: -2px;
+  width: 2px;
+  height: 7px;
+  background: var(--g);
+}
+.method-group::before {
+  left: 0;
+}
+.method-group::after {
+  right: 0;
+}
+.method-group b {
+  font-style: italic;
+  font-weight: 700;
+  color: var(--g);
+}
+.method-group[data-kind="km"] {
+  --g: var(--hue-life);
+}
+.shell .method-stage-node {
+  border-color: color-mix(in srgb, var(--c, var(--accent)) 55%, transparent);
+  background: color-mix(in srgb, var(--c, var(--accent)) 12%, var(--layer-card));
+  color: var(--c, var(--accent));
+}
+
+.m-eq {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  row-gap: 6px;
+  min-height: 64px;
+  padding: 12px 16px;
+  border: 1px solid var(--edge);
+  border-radius: var(--r-md);
+  background: var(--layer-card);
+  color: var(--ink);
+  font-size: 1.0625rem;
+  line-height: 1.2;
+  overflow-x: auto;
+}
+.m-eq var,
+.m-sym {
+  font-style: italic;
+}
+.m-eq sub,
+.m-sym sub,
+.method-outcomes sub {
+  font-style: normal;
+  font-size: 0.68em;
+  line-height: 0;
+  margin-left: 1px;
+}
+.m-op {
+  margin: 0 0.38em;
+  font-style: normal;
+  color: var(--ink-2);
+}
+.m-paren {
+  margin: 0 0.12em;
+  font-size: 1.7em;
+  font-weight: 300;
+  line-height: 1;
+  color: var(--ink-3);
+}
+.m-sum {
+  display: inline-flex;
+  align-items: flex-end;
+  margin-right: 0.2em;
+  font-size: 1.45em;
+  line-height: 1;
+}
+.m-sum sub {
+  font-size: 0.45em;
+}
+.m-frac {
+  display: inline-grid;
+  justify-items: center;
+  margin: 0 0.15em;
+  vertical-align: middle;
+}
+.m-num,
+.m-den {
+  display: inline-flex;
+  align-items: baseline;
+  white-space: nowrap;
+}
+.m-num {
+  padding: 0 0.35em 0.2em;
+  border-bottom: 1.5px solid currentColor;
+}
+.m-den {
+  padding: 0.2em 0.35em 0;
+}
+.m-sym {
+  padding: 0 2px;
+  border-radius: 4px;
+  cursor: default;
+  transition: background var(--fast) var(--ease), box-shadow var(--fast) var(--ease);
+}
+.m-sym[data-lit] {
+  background: color-mix(in srgb, var(--hue-battery) 22%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--hue-battery) 22%, transparent);
+}
+.m-stage {
+  padding-bottom: 2px;
+  border-bottom: 2px solid var(--c);
+  font-style: italic;
+}
+.method-equation-breakeven {
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: 28px;
+}
+.method-equation-breakeven > :not(.method-outcomes) {
+  grid-column: 1;
+}
+.method-equation-breakeven {
+  grid-template-rows: auto auto auto 1fr;
+}
+.method-equation-breakeven > .method-outcomes {
+  grid-column: 2;
+  grid-row: 1 / span 4;
+}
+.method-outcomes {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--t-12);
+}
+.method-outcomes caption {
+  padding-bottom: 6px;
+  font-size: var(--t-12);
+  font-weight: 650;
+  text-align: left;
+  color: var(--ink-2);
+}
+.method-outcomes th,
+.method-outcomes td {
+  padding: 6px 8px;
+  border-top: 1px solid var(--edge);
+  text-align: left;
+}
+.method-outcomes thead th {
+  border-top: 0;
+  font-size: var(--t-11);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.method-outcomes td {
+  font-style: italic;
+  white-space: nowrap;
+  color: var(--ink-2);
+}
+.method-outcomes tbody th {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.method-symbols-table th[scope="row"] {
+  width: 130px;
+  font-size: 1rem;
+  font-weight: 500;
+}
+.method-symbols-table tr > * {
+  transition: background var(--fast) var(--ease);
+}
+.method-symbols-table tr[data-lit] > * {
+  background: color-mix(in srgb, var(--hue-battery) 9%, transparent);
+}
+.method-code {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border: 1px solid var(--edge);
+  border-radius: var(--r-pill);
+  color: var(--ink-2);
+  font-family: var(--mono);
+  font-size: var(--t-12);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.method-code:hover {
+  color: var(--ink);
+  border-color: var(--edge-strong);
+}
+.method-code svg {
+  width: 12px;
+  height: 12px;
+}
+
+.shell .method-interpretation {
+  gap: 4px;
+}
+.method-reading {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  align-content: start;
+  gap: 10px;
+  padding: 10px 14px 12px;
+  border-radius: 12px;
+  color: inherit;
+  text-decoration: none;
+  transition: background var(--fast) var(--ease);
+}
+.method-reading:hover {
+  background: var(--control-bg-hover);
+}
+.method-reading:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+.method-reading > svg {
+  width: 22px;
+  height: 22px;
+  color: var(--accent);
+}
+.method-reading p {
+  display: grid;
+  gap: 5px;
+}
+.method-reading em {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  font-size: var(--t-12);
+  font-style: normal;
+  font-weight: 600;
+  color: var(--accent);
+}
+.method-reading em svg {
+  width: 12px;
+  height: 12px;
+  transition: transform var(--fast) var(--ease);
+}
+.method-reading:hover em svg {
+  transform: translateX(2px);
+}
+
+@media (max-width: 1200px) {
+  .method-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .method-toc {
+    order: -1;
+    position: static;
+    display: flex;
+    align-items: center;
+    padding: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .method-toc-label,
+  .method-toc a.method-toc-doc {
+    display: none;
+  }
+  .method-toc ol {
+    display: flex;
+    gap: 2px;
+  }
+  .method-toc a {
+    white-space: nowrap;
+  }
+}
+@media (max-width: 1000px) {
+  .method-equation-breakeven {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .method-equation-breakeven > .method-outcomes {
+    grid-column: 1;
+    grid-row: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .method-toc a,
+  .m-sym,
+  .method-symbols-table tr > *,
+  .method-reading,
+  .method-reading em svg {
+    transition: none;
+  }
+}
+/* Equations read on one line: each card takes the full width (the breakeven card splits inside). */
+.shell .method-equations {
+  grid-template-columns: minmax(0, 1fr);
+}

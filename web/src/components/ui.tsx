@@ -5,6 +5,7 @@ import type { DataMode, PairStatus, ParameterStatus, QualityFields } from "../ap
 import { PAIR_STATUS_LABEL } from "../lib/labels";
 import { LABEL_MEANING, labelsFor } from "../lib/quality";
 import { Icon, type IconName } from "./Icon";
+import { useData } from "../context/DataContext";
 
 // ------------------------------------------------------------ brand
 export function Mark({ size = 44, to = "/" }: { size?: number; to?: string }) {
@@ -89,7 +90,7 @@ export function QualityBadges({ quality, userAssumption }: { quality: QualityFie
         </span>
       ))}
       {quality.verification === "unverified" && (
-        <span className="badge" title="Not yet read from the primary source by two members">
+        <span className="badge" title="Not yet read from the primary source by a curator">
           UNVERIFIED
         </span>
       )}
@@ -131,9 +132,16 @@ export function ModePill({ mode }: { mode: DataMode }) {
 /** Full-width explanation strip; shown for CACHED and ILLUSTRATIVE, where it changes what numbers mean. */
 /** The short form of the mode explanation, beside the pill in every top bar. */
 export function ModeNote({ mode }: { mode: DataMode }) {
+  const { calculations } = useData();
   return (
     <span className="mode-note" role="note">
-      {mode === "illustrative" ? "Not MOBIUS results · do not quote" : mode === "cached" ? "Stored snapshots · no new calculation" : "Calculations use a pinned dataset"}
+      {mode === "illustrative"
+        ? "Not MOBIUS results · do not quote"
+        : mode === "cached"
+          ? "Stored snapshots · no new calculation"
+          : calculations
+            ? "Calculations use a pinned dataset"
+            : "Database live · runs need the calculation engine"}
     </span>
   );
 }

@@ -1,24 +1,34 @@
-# Track 4 parameter draft (Phase 2). Value pending primary read.
+# Track 4 parameter (Phase 2). Value read from the primary source by the Track 1 curator on 6 Dec 2026.
 code: tyre_sets_lifetime
 name: Tyre sets replaced over lifetime
 group: parameters
-value: null
-unit: count
+value: 3
+unit: count                            # complete replacements of all four tyres; spare tyre excluded
 source:
-  citation_key: null
-  locator: null
-  licence: null
+  citation_key: teri-2026-lca-rating
+  locator: >-
+    Sec. "Maintenance Emissions", PDF page 59: "Tire replacement is assumed to occur every 50,000 km
+    or five years, whichever comes first. Over a vehicle lifetime of 150,000 km or 15 years, this
+    results in three complete replacements of all four tires."
+  document_sha256: 2b95c18b7a3de3a19b80032235ad12b0ad917251aab855f9e54a65c9fc916f98
+  licence: TERI-PUBLICATION
   candidates:
     - "Tyre manufacturer life ratings vs 150,000 km"
     - "GREET 2 default schedule (PROXY)"
 quality:
-  source_type: manufacturer
-  verification: unverified
+  source_type: industry
+  verification: verified
   origin: india
+  origin_geography: IN
+  origin_year: 2026
   transformation: none
-  estimation_basis: measured
+  estimation_basis: estimated
+  estimation_method: "TERI assumption: one set every 50,000 km or 5 years, based on manufacturer manuals and service schedules"
   publication_status: draft
 range: { low: null, high: null, distribution: null }
 curated_by: "Track 4 · Anas Arfeen"
 reviewed_by: null
-notes: "Range needed for OAT sensitivity."
+notes: >-
+  Consistent with lifetime_km = 150,000 (same page). Range still needed for OAT sensitivity; no
+  source for it yet. TERI counts 3 sets as replacements; whether the original fitted set is in the
+  materials stage (not maintenance) must match how Track 2 builds the bill of materials.

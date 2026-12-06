@@ -27,14 +27,14 @@ describe("API contract examples", () => {
     const out: Record<string, unknown> = {
       "variants.json": await src.variants(),
       "parameters.json": await src.parameters(),
-      "coverage.json": await src.coverage(ev),
+      "coverage.json": await src.coverage(ice),
       "run-create.request.json": { variant_id: ev, scenario },
       "run.json": await src.run(ids[1]),
       "run-result.json": await src.result(ids[1]),
       "comparison.json": await src.compare(ids),
       "tornado.json": await src.tornado(ids),
       "error-source-required.json": {
-        error: { code: "SOURCE_REQUIRED", message: "1 input(s) still need a source or an explicit assumption.", details: {} },
+        error: { code: "SOURCE_REQUIRED", message: "3 input(s) still need a source or an explicit assumption.", details: {} },
       },
     };
     for (const [name, value] of Object.entries(out)) await expect(stable(value)).toMatchFileSnapshot(`${DIR}/${name}`);
@@ -42,6 +42,6 @@ describe("API contract examples", () => {
 
   it("refuses a run while gaps remain", async () => {
     const src = new MockSource(0);
-    await expect(src.createRun({ variant_id: "var-nexon-ev-45", scenario: DEFAULT_SCENARIO })).rejects.toMatchObject({ code: "SOURCE_REQUIRED" });
+    await expect(src.createRun({ variant_id: "var-nexon-petrol-12t-mt", scenario: DEFAULT_SCENARIO })).rejects.toMatchObject({ code: "SOURCE_REQUIRED" });
   });
 });

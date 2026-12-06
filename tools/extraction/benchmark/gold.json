@@ -1,0 +1,113 @@
+{
+  "_note": "Answer key for the Track 5 extraction benchmark. Values read by a human from the preserved PDFs. Do NOT show this file to the extractor.",
+  "items": [
+    {
+      "id": "elv-nontransport-2025-26",
+      "citation_key": "moefcc-elv-rules-2025",
+      "document_sha256": "13774bfd2c3d67f6b8fe727981447da6f604c7ca7b34c9593e58f0b3c3425b0d",
+      "content_type": "table",
+      "value": 8,
+      "unit": "%",
+      "boundary": "end_of_life",
+      "pdf_page": 30,
+      "printed_page": 30,
+      "locator": "Schedule, Table (i) non-transport vehicles, row 2025-26"
+    },
+    {
+      "id": "elv-transport-2025-26",
+      "citation_key": "moefcc-elv-rules-2025",
+      "document_sha256": "13774bfd2c3d67f6b8fe727981447da6f604c7ca7b34c9593e58f0b3c3425b0d",
+      "content_type": "table",
+      "value": 8,
+      "unit": "%",
+      "boundary": "end_of_life",
+      "pdf_page": 31,
+      "printed_page": 31,
+      "locator": "Schedule, Table (ii) transport vehicles, row 2025-26"
+    },
+    {
+      "id": "bwm-ev-recovery-2026-27",
+      "citation_key": "moefcc-bwm-rules-2022",
+      "document_sha256": "28445c9568feffb27e9b35e1dec16588adc2cf280f5ba81d4ac5ec938b1df6fc",
+      "content_type": "table",
+      "value": 90,
+      "unit": "%",
+      "boundary": "end_of_life",
+      "pdf_page": 6,
+      "printed_page": 32,
+      "locator": "Rule 10(4) table, Electric Vehicle row, 2026-27 and onwards"
+    },
+    {
+      "id": "bwm-ev-recycled-content-2030-31",
+      "citation_key": "moefcc-bwm-rules-2022",
+      "document_sha256": "28445c9568feffb27e9b35e1dec16588adc2cf280f5ba81d4ac5ec938b1df6fc",
+      "content_type": "table",
+      "value": 20,
+      "unit": "%",
+      "boundary": "end_of_life",
+      "pdf_page": 4,
+      "printed_page": 30,
+      "locator": "Rule 4(14) table, Electric Vehicle row, 2030-31 and onwards"
+    },
+    {
+      "id": "bwm-ev-4w-collection-2029-30",
+      "citation_key": "moefcc-bwm-rules-2022",
+      "document_sha256": "28445c9568feffb27e9b35e1dec16588adc2cf280f5ba81d4ac5ec938b1df6fc",
+      "content_type": "table",
+      "value": 70,
+      "unit": "%",
+      "boundary": "end_of_life",
+      "pdf_page": 18,
+      "printed_page": 44,
+      "locator": "Schedule II (xii) EV four-wheeler batteries, row (i) 2029-30"
+    },
+    {
+      "id": "bwm-ev-2w-collection-2026-27",
+      "citation_key": "moefcc-bwm-rules-2022",
+      "document_sha256": "28445c9568feffb27e9b35e1dec16588adc2cf280f5ba81d4ac5ec938b1df6fc",
+      "content_type": "table",
+      "value": 70,
+      "unit": "%",
+      "boundary": "end_of_life",
+      "pdf_page": 17,
+      "printed_page": 43,
+      "locator": "Schedule II (xi) EV two-wheeler batteries, row (i) 2026-27"
+    },
+    {
+      "id": "elv-deposit-days",
+      "citation_key": "moefcc-elv-rules-2025",
+      "document_sha256": "13774bfd2c3d67f6b8fe727981447da6f604c7ca7b34c9593e58f0b3c3425b0d",
+      "content_type": "prose",
+      "value": 180,
+      "unit": "days",
+      "boundary": "end_of_life",
+      "pdf_page": 24,
+      "printed_page": 24,
+      "locator": "Rule 5(2)"
+    },
+    {
+      "id": "elv-epr-certificate-validity",
+      "citation_key": "moefcc-elv-rules-2025",
+      "document_sha256": "13774bfd2c3d67f6b8fe727981447da6f604c7ca7b34c9593e58f0b3c3425b0d",
+      "content_type": "prose",
+      "value": 5,
+      "unit": "years",
+      "boundary": "end_of_life",
+      "pdf_page": 26,
+      "printed_page": 26,
+      "locator": "Rule 9(11)"
+    },
+    {
+      "id": "bwm-epr-certificate-validity",
+      "citation_key": "moefcc-bwm-rules-2022",
+      "document_sha256": "28445c9568feffb27e9b35e1dec16588adc2cf280f5ba81d4ac5ec938b1df6fc",
+      "content_type": "prose",
+      "value": 7,
+      "unit": "years",
+      "boundary": "end_of_life",
+      "pdf_page": 7,
+      "printed_page": 33,
+      "locator": "Rule 10(14)"
+    }
+  ]
+}

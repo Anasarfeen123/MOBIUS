@@ -3,7 +3,7 @@
   "scenario": {
     "dataset_version": "seed-v0.1 (draft)",
     "lifetime_km": 150000,
-    "years": 10,
+    "years": 15,
     "grid_scenario": "constant",
     "blend": "E20",
     "full_chain": false,
@@ -11,13 +11,11 @@
     "battery_replacement": 0,
     "cell_country": "IN",
     "overrides": {
-      "eta_chg": 0.9,
       "k_rw": 0.85,
       "kerb_weight_kg": 1250,
       "refrigerant_charge": 500
     },
     "user_assumptions": [
-      "eta_chg",
       "k_rw",
       "kerb_weight_kg",
       "refrigerant_charge"

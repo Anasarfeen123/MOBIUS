@@ -22,7 +22,7 @@ export const TABS: { id: TabId; n: number; label: string }[] = [
 /** Everything the simulation tabs share: selection, coverage, run gate, run action and status. */
 export function useSimulation() {
   const source = useSource();
-  const { mode } = useData();
+  const { mode, calculations } = useData();
   const catalog = useCatalog();
   const a = useAssessment();
   const { state, setRuns, updateScenario, stale } = a;
@@ -40,11 +40,13 @@ export function useSimulation() {
     () => source.parameters(selectedVersion ?? undefined),
     [source, selectedVersion],
   );
+  // LIVE follows the database: the chosen vehicles' version, else the version the database serves.
+  const liveVersion = selectedVersion ?? catalog.data?.datasetVersion ?? null;
   useEffect(() => {
-    if (mode === "live" && selectedVersion && state.scenario.dataset_version !== selectedVersion) {
-      updateScenario({ dataset_version: selectedVersion });
+    if (mode === "live" && liveVersion && state.scenario.dataset_version !== liveVersion) {
+      updateScenario({ dataset_version: liveVersion });
     }
-  }, [mode, selectedVersion, state.scenario.dataset_version, updateScenario]);
+  }, [mode, liveVersion, state.scenario.dataset_version, updateScenario]);
   const names = namesById(variants);
   const pts = new Set(variants.map((v) => v.powertrain_code));
   const gaps = uniqueGaps(coverage.data).map((x) => ({ ...x, variant: x.scope === "scenario" ? "Both vehicles" : (names[x.variantId] ?? "") }));
@@ -79,7 +81,9 @@ export function useSimulation() {
               ? `${gaps.length} input${gaps.length === 1 ? "" : "s"} in Missing data still need a source or assumption`
               : mode === "cached"
                 ? "CACHED mode replays stored runs only"
-                : null;
+                : mode === "live" && !calculations
+                  ? "No calculation engine is installed yet; the database is live"
+                  : null;
   const canRun = blockReason === null && !running;
   const runLabel = !variants.length ? "Choose vehicles" : stale || state.runIds.length ? "Re-run" : "Run scenario";
 

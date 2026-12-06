@@ -1,16 +1,20 @@
-import type { KeyboardEvent } from "react";
+import { useState, type KeyboardEvent } from "react";
 import type { Variant } from "../../api/types";
-import { Icon } from "../../components/Icon";
+import { Icon, type IconName } from "../../components/Icon";
+import { InfoTip } from "../../components/Tip";
 import { useAssessment } from "../../context/AssessmentContext";
 import { useCatalog } from "../../context/CatalogContext";
 import { useData } from "../../context/DataContext";
 import { EXAMPLES } from "../../data/examples";
 import { VEHICLE_PHOTOS } from "../../data/vehiclePhotos";
 import { CarImage } from "../../components/CarImage";
+import { PROVIDER_CREDIT, type CarImageProvider } from "../../lib/carImages";
 import { FU_LABEL, POWERTRAIN_SHORT } from "../../lib/labels";
 import { displayName } from "../../lib/names";
 
 const TIER_NOTE = { A: "Planned MVP", B: "Stretch goal", C: "Data pending" } as const;
+const SEGMENT_ICON: Record<string, IconName> = { "2W": "2W", "3W": "3W", CAR: "CAR", BUS: "BUS", LGV: "LGV", MHGV: "MHGV" };
+const SEGMENT_HUE: Record<string, string> = { "2W": "rose", "3W": "fuel", CAR: "green", BUS: "life", LGV: "battery", MHGV: "elec" };
 
 /** Arrow keys move between options in a radio group, as the ARIA pattern requires. */
 function rove(e: KeyboardEvent<HTMLElement>) {
@@ -27,8 +31,17 @@ function rove(e: KeyboardEvent<HTMLElement>) {
   next.click();
 }
 
-function VehicleThumb({ v, alt }: { v: Variant; alt: string }) {
-  return <CarImage className="vehicle-photo" query={{ make: v.make, model: v.model, year: v.model_year, powertrain: v.powertrain_code, tile: true }} alt={alt} width={1200} height={675} />;
+function VehicleThumb({ v, alt, onProvider }: { v: Variant; alt: string; onProvider?: (p: CarImageProvider | null) => void }) {
+  return (
+    <CarImage
+      className="vehicle-photo"
+      query={{ make: v.make, model: v.model, year: v.model_year, powertrain: v.powertrain_code, tile: true }}
+      alt={alt}
+      width={1200}
+      height={675}
+      onProvider={onProvider}
+    />
+  );
 }
 
 /** Step 1: segment → subcategory → variant, inline. Only Tier A pairs with variants can be chosen. */
@@ -36,6 +49,7 @@ export function VehicleStep() {
   const { mode } = useData();
   const { state, setSegment, setSubcategory, toggleVariant, loadExample } = useAssessment();
   const { data } = useCatalog();
+  const [providers, setProviders] = useState<Record<string, CarImageProvider | null>>({});
   if (!data) return null;
   const segment = data.segments.find((s) => s.code === state.segment);
   const pairs = data.pairs.filter((p) => p.subcategory_code === state.subcategory);
@@ -47,18 +61,29 @@ export function VehicleStep() {
 
   const unavailable = pairs.filter((p) => p.tier !== "A" || !data.variants.some((v) => v.subcategory_code === p.subcategory_code && v.powertrain_code === p.powertrain_code));
   const available = pairs.filter((p) => !unavailable.includes(p));
-  const shownPhotos = available.map((p) => VEHICLE_PHOTOS[p.powertrain_code]).filter(Boolean);
+  const cardCount = available.reduce((n, p) => n + data.variants.filter((v) => v.subcategory_code === p.subcategory_code && v.powertrain_code === p.powertrain_code).length, 0);
+  // Credit whichever source actually rendered each picture: the bundled photo's own licence, or the provider.
+  const shownPhotos = available.filter((p) => (providers[p.powertrain_code] ?? "local") === "local").map((p) => VEHICLE_PHOTOS[p.powertrain_code]).filter(Boolean);
+  const shownProviders = [...new Set(Object.values(providers).filter((p): p is Exclude<CarImageProvider, "local"> => !!p && p !== "local"))];
 
   return (
     <div className="vstep">
       {mode === "illustrative" && count === 0 && (
         <div className="vstep-starter">
-          <p>
-            <strong>New here?</strong> Load the Nexon petrol vs Nexon.ev example. It fills the pair and its four open inputs with labelled
-            assumptions, so you can walk the whole flow at once.
-          </p>
+          <span className="vstep-starter-pair" aria-hidden="true">
+            <span data-hue="fuel">
+              <Icon name="fuel" />
+            </span>
+            <span data-hue="elec">
+              <Icon name="use" />
+            </span>
+          </span>
+          <div className="vstep-starter-text">
+            <strong>New here? Try the Nexon petrol vs Nexon.ev example</strong>
+            <span>It walks the whole flow; open inputs come pre-filled as labelled assumptions.</span>
+          </div>
           <button className="btn btn-primary btn-sm" onClick={() => loadExample(EXAMPLES[0])}>
-            Load example
+            Load example <Icon name="arrowRight" />
           </button>
         </div>
       )}
@@ -90,7 +115,12 @@ export function VehicleStep() {
 
       <section className="vstep-block" aria-labelledby="seg-label">
         <h3 id="seg-label" className="vstep-label">
-          <span className="vstep-n">a</span> Segment
+          Segment
+          <InfoTip label="About segments and tiers" title="Segments and tiers">
+            Six segments follow India's L, M and N vehicle categories (the code beside each name). Planned MVP is the pair MOBIUS calculates
+            first, and the only one that runs in this build; stretch goal comes next if time allows; data pending is mapped without emission
+            data yet.
+          </InfoTip>
         </h3>
         <div className="seg-list" role="radiogroup" aria-labelledby="seg-label">
           {data.segments.map((s, i) => (
@@ -99,14 +129,18 @@ export function VehicleStep() {
               type="button"
               role="radio"
               className="seg-row"
+              data-hue={SEGMENT_HUE[s.code]}
               aria-checked={state.segment === s.code}
               tabIndex={state.segment ? (state.segment === s.code ? 0 : -1) : i === 0 ? 0 : -1}
               onClick={() => setSegment(s.code)}
               onKeyDown={rove}
             >
               <span className="radio-dot" aria-hidden="true" />
-              <span className="seg-row-name">{s.name}</span>
-              <span className="seg-row-code">{s.regulatory_codes.join(" · ")}</span>
+              <Icon name={SEGMENT_ICON[s.code] ?? "CAR"} className="seg-row-icon" />
+              <span className="seg-row-name">
+                {s.name}
+                <span className="seg-row-code">{s.regulatory_codes.join(" · ")}</span>
+              </span>
               <span className="seg-row-tier" data-tier={s.tier}>
                 <i aria-hidden="true" />
                 {TIER_NOTE[s.tier]}
@@ -119,7 +153,13 @@ export function VehicleStep() {
       {segment && (
         <section className="vstep-block" aria-labelledby="body-label">
           <h3 id="body-label" className="vstep-label">
-            <span className="vstep-n">b</span> Body type
+            Body type
+            {state.subcategory && (
+              <InfoTip label="How results are expressed" title="Functional unit">
+                Results for this body type read per {FU_LABEL[segment.subcategories.find((x) => x.code === state.subcategory)!.functional_unit]}, the
+                unit every comparison uses so vehicles are compared fairly.
+              </InfoTip>
+            )}
           </h3>
           <div className="pill-group" role="radiogroup" aria-labelledby="body-label">
             {segment.subcategories.map((s, i) => (
@@ -137,21 +177,16 @@ export function VehicleStep() {
               </button>
             ))}
           </div>
-          {state.subcategory && (
-            <span className="field-help">
-              Results read per {FU_LABEL[segment.subcategories.find((x) => x.code === state.subcategory)!.functional_unit]}.
-            </span>
-          )}
         </section>
       )}
 
       {state.subcategory && (
         <section className="vstep-block" aria-labelledby="var-label">
           <h3 id="var-label" className="vstep-label">
-            <span className="vstep-n">c</span> Variants
+            Vehicles
             <span className="vstep-hint">{full ? "Two selected" : count === 1 ? "One selected, add a second" : "Choose up to two"}</span>
           </h3>
-          <div className="vcard-grid" role="group" aria-labelledby="var-label">
+          <div className="vcard-grid" role="group" aria-labelledby="var-label" data-pair={full && cardCount === 2 ? true : undefined}>
             {available.flatMap((p) =>
               data.variants
                 .filter((v) => v.subcategory_code === p.subcategory_code && v.powertrain_code === p.powertrain_code)
@@ -168,31 +203,57 @@ export function VehicleStep() {
                       onClick={() => toggleVariant(v.id)}
                     >
                       <span className="vcard-photo">
-                        <VehicleThumb v={v} alt={`${v.make} ${displayName(v)} reference photo`} />
+                        <VehicleThumb v={v} alt={`${v.make} ${displayName(v)} reference photo`} onProvider={(pv) => setProviders((m) => (m[v.powertrain_code] === pv ? m : { ...m, [v.powertrain_code]: pv }))} />
+                        <span className="vcard-type">{POWERTRAIN_SHORT[v.powertrain_code]}</span>
+                        <span className="tick vcard-check" aria-hidden="true">
+                          {on && <Icon name="check" />}
+                        </span>
+                        {on && <span className="vcard-slot">Vehicle {state.variantIds.indexOf(v.id) + 1}</span>}
                       </span>
                       <span className="vcard-body">
-                        <span className="vcard-top">
-                          <span className="vcard-type">{POWERTRAIN_SHORT[v.powertrain_code]}</span>
-                          <span className="tick vcard-check" aria-hidden="true">
-                            {on && <Icon name="check" />}
-                          </span>
-                        </span>
                         <strong className="vcard-name">
                           {v.make} {displayName(v)}
                         </strong>
                         <span className="vcard-spec">{v.variant}</span>
                         <span className="vcard-meta">
-                          <span>Kerb {v.kerb_weight_kg ? `${v.kerb_weight_kg.toLocaleString("en-GB")} kg` : "to confirm"}</span>
+                          <span>
+                            <i>Kerb weight</i>
+                            {v.kerb_weight_kg ? `${v.kerb_weight_kg.toLocaleString("en-GB")} kg` : "To confirm"}
+                          </span>
+                          <span>
+                            <i>Model year</i>
+                            {v.model_year ?? "To confirm"}
+                          </span>
                         </span>
                       </span>
                     </button>
                   );
                 }),
             )}
+            {/* Two vehicles side by side read as a match-up, as in T&E's "compare cars" view. */}
+            {full && cardCount === 2 && (
+              <span className="vcard-vs" aria-hidden="true">
+                vs
+              </span>
+            )}
           </div>
-          {shownPhotos.length > 0 && (
+          {(shownPhotos.length > 0 || shownProviders.length > 0) && (
             <p className="vstep-credit">
-              Photos:{" "}
+              {shownProviders.length > 0 && (
+                <>
+                  Images:{" "}
+                  {shownProviders.map((pv, i) => (
+                    <span key={pv}>
+                      {i > 0 && ", "}
+                      <a href={PROVIDER_CREDIT[pv].href} target="_blank" rel="noreferrer">
+                        {PROVIDER_CREDIT[pv].label}
+                      </a>
+                    </span>
+                  ))}
+                  {shownPhotos.length > 0 ? ". " : "."}
+                </>
+              )}
+              {shownPhotos.length > 0 && "Photos: "}
               {shownPhotos.map((ph, i) => (
                 <span key={ph.src}>
                   {i > 0 && "; "}
@@ -202,21 +263,29 @@ export function VehicleStep() {
                   ({ph.licence})
                 </span>
               ))}
-              .
+              {shownPhotos.length > 0 && "."}
             </p>
           )}
           {unavailable.length > 0 && (
-            <div className="vstep-pending">
-              <span className="vstep-pending-title">In the taxonomy, no emission data yet</span>
+            <details className="vstep-pending">
+              <summary>
+                <span className="vstep-pending-title">
+                  {unavailable.length} more powertrain{unavailable.length === 1 ? "" : "s"} mapped, no emission data yet
+                </span>
+                <span className="vstep-pending-names">{unavailable.map((p) => ptName(p.powertrain_code)).join(" · ")}</span>
+              </summary>
               <ul>
                 {unavailable.map((p) => (
                   <li key={p.powertrain_code}>
                     <span>{ptName(p.powertrain_code)}</span>
-                    <span className="ink-3">{p.tier === "B" ? "After the Nexon pair passes V1–V18" : "Framework ready"}</span>
+                    <span className="ink-3">{p.tier === "B" ? "Stretch goal · after the Nexon pair passes V1–V18" : "Framework ready, data pending"}</span>
+                    {p.required_inputs && p.required_inputs.length > 0 && (
+                      <span className="vstep-pending-needs small ink-3">Missing: {p.required_inputs.join(" · ")}</span>
+                    )}
                   </li>
                 ))}
               </ul>
-            </div>
+            </details>
           )}
         </section>
       )}

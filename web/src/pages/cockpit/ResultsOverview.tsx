@@ -1,0 +1,287 @@
+import type { RunResult, Stage } from "../../api/types";
+import { Icon } from "../../components/Icon";
+import { Panel, QualityBadges } from "../../components/ui";
+import { useInspector } from "../../context/InspectorContext";
+import { useStageLens } from "../../context/StageLens";
+import { num, pct, tonnes } from "../../lib/format";
+import { STAGE_LABEL } from "../../lib/labels";
+import { labelsFor } from "../../lib/quality";
+import { InfoTip } from "../../components/Tip";
+import type { RunBundle } from "../results/useRunBundle";
+
+/*
+  The Overview read of a run, following the abstract's comparison view (Fig. 7b): where the difference
+  comes from, what each vehicle carries at purchase versus per km, the inputs that weigh most with
+  their sources, and how much of each total rests on proxy or estimated data. Every figure here is
+  computed from the stored runs; nothing is typed in.
+*/
+
+const STAGES: Stage[] = ["materials", "components", "assembly", "distribution", "use", "maintenance", "end_of_life"];
+const stageKg = (r: RunResult, s: Stage) => r.stages.find((x) => x.stage === s)?.kg_co2e ?? 0;
+const tSigned = (kg: number) => `${kg > 0 ? "+" : kg < 0 ? "−" : ""}${tonnes(Math.abs(kg))} t`;
+
+/** The EV/petrol pair of a bundle, when there is one. */
+export function pairOf(b: RunBundle) {
+  const ev = b.results.find((r) => b.variants.find((v) => v.id === r.variant_id)?.powertrain_code === "BEV");
+  const ice = b.results.find((r) => r !== ev);
+  return ev && ice && b.comparison?.comparable ? { ev, ice } : null;
+}
+
+// ------------------------------------------------------------------ where the difference comes from
+/**
+ * EV minus petrol, stage by stage, on one diverging axis. Bars to the right are stages where the EV
+ * carries more; bars to the left are where it carries less. Credits are shown on their own row and
+ * never netted into the total.
+ */
+export function GapPanel({ b }: { b: RunBundle }) {
+  const { stage: lens, setStage } = useStageLens();
+  const pair = pairOf(b);
+  if (!pair) return null;
+  const { ev, ice } = pair;
+  const rows = STAGES.map((s) => ({ s, d: stageKg(ev, s) - stageKg(ice, s) }));
+  const total = ev.total_kg_co2e - ice.total_kg_co2e;
+  const credit = ev.eol_credit_kg_co2e - ice.eol_credit_kg_co2e;
+  const max = Math.max(1, ...rows.map((r) => Math.abs(r.d)), Math.abs(credit));
+  const up = [...rows].sort((a, z) => z.d - a.d)[0];
+  const down = [...rows].sort((a, z) => a.d - z.d)[0];
+  const evName = b.names[ev.variant_id];
+  const iceName = b.names[ice.variant_id];
+  return (
+    <Panel
+      title="Where the difference comes from"
+      sub={`${evName} minus ${iceName}, per stage, over ${num(ev.lifetime_km, 0)} km. Right: the EV carries more. Left: it carries less.`}
+      className="gap-panel"
+    >
+      <p className="gap-read">
+        {up.d > 0 && (
+          <>
+            The EV starts <strong className="num">{tonnes(up.d)} t</strong> higher in <strong>{STAGE_LABEL[up.s]}</strong>
+          </>
+        )}
+        {up.d > 0 && down.d < 0 && "; "}
+        {down.d < 0 && (
+          <>
+            <strong>{STAGE_LABEL[down.s]}</strong> {up.d > 0 ? "takes back" : "saves"} <strong className="num">{tonnes(-down.d)} t</strong>
+          </>
+        )}
+        {". "}
+        Net, the EV is <strong className="num">{tSigned(total)}</strong> {total > 0 ? "above" : "below"} the petrol car in this scenario.
+      </p>
+      <div className="gap-chart" role="table" aria-label="Difference by stage, EV minus petrol">
+        <div className="gap-axis" aria-hidden="true">
+          <span />
+          <span className="gap-axis-labels">
+            <span>← EV lower</span>
+            <span>EV higher →</span>
+          </span>
+          <span />
+        </div>
+        {rows.map(({ s, d }) => (
+          <div
+            key={s}
+            role="row"
+            className={`gap-row${lens === s ? " lit" : lens ? " dim" : ""}`}
+            onMouseEnter={() => setStage(s)}
+            onMouseLeave={() => setStage(null)}
+          >
+            <span role="rowheader" className="gap-label">
+              <i style={{ background: `var(--stage-${s})` }} />
+              {STAGE_LABEL[s]}
+            </span>
+            <span role="cell" className="gap-track">
+              <span
+                className="gap-bar"
+                data-dir={d >= 0 ? "up" : "down"}
+                style={{ ["--w" as string]: `${(Math.abs(d) / max) * 50}%` }}
+              />
+            </span>
+            <span role="cell" className="gap-val num">
+              {Math.abs(d) < 5 ? "≈ 0" : tSigned(d)}
+            </span>
+          </div>
+        ))}
+        <div role="row" className="gap-row gap-total">
+          <span role="rowheader" className="gap-label">
+            Lifecycle difference
+          </span>
+          <span role="cell" className="gap-track">
+            <span className="gap-bar" data-dir={total >= 0 ? "up" : "down"} style={{ ["--w" as string]: `${Math.min(50, (Math.abs(total) / max) * 50)}%` }} />
+          </span>
+          <span role="cell" className="gap-val num">
+            {tSigned(total)}
+          </span>
+        </div>
+        {credit !== 0 && (
+          <div role="row" className="gap-row gap-credit">
+            <span role="rowheader" className="gap-label">
+              EoL credits (separate)
+            </span>
+            <span role="cell" className="gap-track">
+              <span className="gap-bar" data-dir={credit >= 0 ? "up" : "down"} style={{ ["--w" as string]: `${(Math.abs(credit) / max) * 50}%` }} />
+            </span>
+            <span role="cell" className="gap-val num">
+              {tSigned(credit)}
+            </span>
+          </div>
+        )}
+      </div>
+    </Panel>
+  );
+}
+
+// ------------------------------------------------------------------ key figures
+/**
+ * The breakeven split (abstract §3.2.3): what each vehicle carries before its first kilometre (F)
+ * and what it adds per kilometre (v), beside the totals and the largest stage.
+ */
+export function KeyFigures({ b }: { b: RunBundle }) {
+  const cols = b.results;
+  const largest = (r: RunResult) => {
+    const top = [...r.stages].sort((a, z) => z.kg_co2e - a.kg_co2e)[0];
+    return top ? { s: top.stage, share: r.total_kg_co2e ? top.kg_co2e / r.total_kg_co2e : 0 } : null;
+  };
+  const rows: { label: string; hint: string; cell: (r: RunResult) => string }[] = [
+    { label: "Lifecycle total", hint: "Seven stages, credits excluded", cell: (r) => `${tonnes(r.total_kg_co2e)} t CO2e` },
+    { label: "Per kilometre", hint: "Total over lifetime distance", cell: (r) => `${num((r.total_kg_co2e / r.lifetime_km) * 1000, 0)} g CO2e/km` },
+    { label: "Before the first km", hint: "Fixed: does not grow with distance", cell: (r) => `${tonnes(r.fixed_kg_co2e)} t` },
+    { label: "Added per km", hint: "Running: use and maintenance", cell: (r) => `${num(r.per_km_kg_co2e * 1000, 0)} g/km` },
+    {
+      label: "Largest stage",
+      hint: "Share of the lifecycle total",
+      cell: (r) => {
+        const l = largest(r);
+        return l ? `${STAGE_LABEL[l.s]} · ${pct(l.share, 0)}` : "—";
+      },
+    },
+    { label: "EoL credits", hint: "Reported separately, never netted", cell: (r) => `${tonnes(r.eol_credit_kg_co2e)} t` },
+  ];
+  return (
+    <Panel title="Key figures" sub={
+        <>
+          Fixed versus per-km emissions
+          <InfoTip label="About the key figures" title="Key figures">
+            Fixed emissions are carried from day one; running emissions grow with every kilometre. Their balance sets the breakeven.
+          </InfoTip>
+        </>
+      }>
+      <div className="table-wrap">
+        <table className="table keyfig">
+          <thead>
+            <tr>
+              <th scope="col">
+                <span className="sr-only">Figure</span>
+              </th>
+              {cols.map((r) => (
+                <th key={r.run_id} scope="col" className="r">
+                  <span className="keyfig-name">
+                    <i style={{ background: b.colors[r.variant_id] }} />
+                    {b.names[r.variant_id]}
+                  </span>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.label}>
+                <th scope="row">
+                  {row.label}
+                  <span className="keyfig-hint">{row.hint}</span>
+                </th>
+                {cols.map((r) => (
+                  <td key={r.run_id} className="r num">
+                    {row.cell(r)}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Panel>
+  );
+}
+
+// ------------------------------------------------------------------ quality share
+/**
+ * "PROXY and ESTIMATED inputs contribute x% of total" (abstract Fig. 7b). The two labels overlap, so
+ * the share counts each input once if it carries either label.
+ */
+export function proxyEstimatedShare(r: RunResult): number {
+  return r.inputs.reduce((s, i) => {
+    const l = labelsFor(i.quality);
+    return l.includes("PROXY") || l.includes("ESTIMATED") ? s + i.share_of_total : s;
+  }, 0);
+}
+
+// ------------------------------------------------------------------ top inputs
+/** The inputs that weigh most across both totals; a row opens the Source Inspector at that value. */
+export function TopInputs({ b, limit = 5, onAll }: { b: RunBundle; limit?: number; onAll?: () => void }) {
+  const { inspect } = useInspector();
+  const rows = b.results
+    .flatMap((r) => r.inputs.map((i) => ({ r, i })))
+    .sort((a, z) => z.i.share_of_total - a.i.share_of_total)
+    .slice(0, limit);
+  return (
+    <Panel
+      title="Top inputs by contribution"
+      sub="Open a row to see its source."
+      actions={
+        onAll && (
+          <button type="button" className="link-btn view-all" onClick={onAll}>
+            View all inputs <Icon name="arrowRight" />
+          </button>
+        )
+      }
+    >
+      <div className="table-wrap">
+        <table className="table prov-table">
+          <thead>
+            <tr>
+              <th scope="col">Input</th>
+              <th scope="col" className="r">
+                Share
+              </th>
+              <th scope="col">Source</th>
+              <th scope="col">Quality</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(({ r, i }) => (
+              <tr
+                key={`${r.run_id}-${i.code}`}
+                className="clickable"
+                tabIndex={0}
+                onClick={() => inspect({ kind: "input", input: i, run: r })}
+                onKeyDown={(e) => e.key === "Enter" && inspect({ kind: "input", input: i, run: r })}
+              >
+                <th scope="row">
+                  <span className="prov-name">
+                    <i style={{ background: b.colors[r.variant_id] }} aria-hidden="true" />
+                    {i.label}
+                  </span>
+                  <span className="keyfig-hint">
+                    {b.names[r.variant_id]} · {STAGE_LABEL[i.stage]}
+                  </span>
+                </th>
+                <td className="r num">{pct(i.share_of_total, 0)}</td>
+                <td className="small ink-2">
+                  {i.source ? (
+                    <span title={i.source.locator ?? undefined}>{i.source.publisher ?? i.source.title}</span>
+                  ) : (
+                    <span className="badge badge-source_required">
+                      <i /> NO SOURCE YET
+                    </span>
+                  )}
+                </td>
+                <td>
+                  <QualityBadges quality={i.quality} userAssumption={r.scenario.user_assumptions.includes(i.code)} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Panel>
+  );
+}

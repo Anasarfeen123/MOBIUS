@@ -3,7 +3,7 @@ import { STAGES, type QualityFields } from "../api/types";
 import { DEFAULT_SCENARIO } from "../context/AssessmentContext";
 import { VARIANTS } from "../data/fixtures";
 import { breakdown, compare, computeResult, tornado } from "../data/model";
-import { breakeven, evUsePhase, iceUsePhase, numericalCrossover, tailpipeFactor } from "../lib/equations";
+import { breakeven, evUsePhase, iceUsePhase, numericalBreakeven, numericalCrossover, tailpipeFactor } from "../lib/equations";
 import { compact, num } from "../lib/format";
 import { canonicalJson, sha256Hex } from "../lib/hash";
 import { labelsFor } from "../lib/quality";
@@ -63,7 +63,35 @@ describe("equations mirror api/app/calc", () => {
   it("numerical crossover finds the first crossing", () => {
     const ev: [number, number][] = [[0, 10], [10, 12], [20, 14]];
     const ice: [number, number][] = [[0, 5], [10, 11], [20, 17]];
-    expect(numericalCrossover(ev, ice)).toBeCloseTo(12.5, 6);
+    const x = numericalCrossover(ev, ice)!;
+    expect(x.d).toBeCloseTo(12.5, 6);
+    expect(x.evBecomesLower).toBe(true); // EV starts higher (10 > 5) and ends lower (14 < 17)
+  });
+
+  it("numerical breakeven reads both directions and the no-crossing cases", () => {
+    const down: [number, number][] = [[0, 10], [10, 12], [20, 14]];
+    const up: [number, number][] = [[0, 5], [10, 13], [20, 21]];
+    // EV starts higher and drops below: lower beyond d*.
+    expect(numericalBreakeven(down, up).outcome).toBe("ev_lower_beyond_d");
+    // EV starts lower and rises above: lower only up to d*.
+    expect(numericalBreakeven(up, down).outcome).toBe("ev_lower_only_up_to_d");
+    expect(numericalBreakeven(up, down).d_star_km).toBeCloseTo(25 / 3, 6);
+    // EV lower throughout, and higher throughout (no crossover within lifetime).
+    const low: [number, number][] = [[0, 1], [10, 2]];
+    const high: [number, number][] = [[0, 9], [10, 20]];
+    expect(numericalBreakeven(low, high).outcome).toBe("ev_lower_from_first_km");
+    const never = numericalBreakeven(high, low);
+    expect(never.within_lifetime).toBe(false);
+    expect(never.d_star_km).toBeNull();
+  });
+
+  it("E20 burns more litres per km than the blend share alone implies", () => {
+    const tail = (blend: "E10" | "E20", extra: Record<string, number> = {}) =>
+      breakdown(ICE, { ...SCENARIO, blend }, extra).inputs.find((i) => i.code === "tailpipe")!.value;
+    // 1.5% fuel-economy loss → 1 / (1 − 0.015) ≈ 1.0152 times the litres.
+    expect(tail("E20") / tail("E20", { e20_fe_penalty_e20_tuned: 0 })).toBeCloseTo(1 / 0.985, 9);
+    // E10 carries no penalty.
+    expect(tail("E10")).toBeCloseTo(tail("E10", { e20_fe_penalty_e20_tuned: 0 }), 9);
   });
 });
 
@@ -153,5 +181,22 @@ describe("hashing and formatting", () => {
     expect(num(0.1763)).toBe("0.1763");
     expect(num(150000)).toBe("150,000");
     expect(compact(150000)).toBe("150K");
+  });
+});
+
+describe("sources open at their page", () => {
+  it("adds #page from the locator for PDFs only", async () => {
+    const { sourceHref } = await import("../components/SourceInspector");
+    expect(sourceHref({ url: "https://x.org/a.pdf", locator: "Maintenance paragraph; PDF page 59" })).toBe("https://x.org/a.pdf#page=59");
+    expect(sourceHref({ url: "https://x.org/view-pdf/en/82", locator: "Appendix C, Table B" })).toBe("https://x.org/view-pdf/en/82");
+    expect(sourceHref({ url: "https://x.org/article", locator: "page 4" })).toBe("https://x.org/article");
+    expect(sourceHref({ url: null, locator: "page 4" })).toBeNull();
+  });
+
+  it("fixture sources take their URL from Track 1's registry", async () => {
+    const { SOURCES, UNREGISTERED_SOURCES } = await import("../data/fixtures");
+    expect(SOURCES.cea_v22.url).toMatch(/^https:\/\/cea\.nic\.in\//);
+    // Known gaps: Track 1 still has to add these to data/records/sources.yaml. Shrink this list as they land.
+    expect(UNREGISTERED_SOURCES).toEqual(["kim-2016-est", "tata-2025-nexon-ev-manual", "tata-nexon-petrol-spec", "thakur-2024-autocar"]);
   });
 });

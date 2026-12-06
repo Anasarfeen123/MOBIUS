@@ -4,22 +4,31 @@
     "label": "Lifetime distance",
     "unit": "km",
     "base": 150000,
-    "low": 100000,
-    "high": 250000,
+    "low": 150000,
+    "high": 200000,
     "step": 5000,
     "applies_to": [],
-    "status": "assumption",
+    "status": "sourced",
     "why": "Lifetime distance is one of the strongest drivers of per-km results; taxi use differs sharply from private use.",
-    "source": null,
+    "source": {
+      "id": "src-teri-2026-lca-rating",
+      "citation_key": "teri-2026-lca-rating",
+      "title": "Life Cycle Assessment Based Rating Framework for Four-Wheeler Passenger Vehicles",
+      "publisher": "The Energy and Resources Institute (TERI)",
+      "edition": "2026",
+      "locator": "Maintenance assumptions: lifetime of 150,000 km or 15 years; PDF page 59",
+      "licence_code": "TERI-PUBLICATION",
+      "url": null
+    },
     "quality": {
-      "source_type": "team",
-      "verification": "unverified",
+      "source_type": "industry",
+      "verification": "verified",
       "origin": "india",
       "transformation": "none",
       "estimation_basis": "estimated",
       "publication_status": "draft"
     },
-    "note": "Base case convention of the Round 1 methodology."
+    "note": "Team decision (Track 1 record lifetime_km): 150,000 km over 15 years; sensitivity cases up to 200,000 km."
   },
   {
     "code": "grid_ef",
@@ -41,11 +50,12 @@
       "publisher": "Central Electricity Authority",
       "edition": "Version 22.0",
       "locator": "Appendix C, Table B (FY 2025-26, incl. imports)",
-      "licence_code": "GOI-PUBLICATION"
+      "licence_code": "GOI-PUBLICATION",
+      "url": "https://cea.nic.in/api/cdm-report-version/view-pdf/en/82"
     },
     "quality": {
       "source_type": "government",
-      "verification": "unverified",
+      "verification": "verified",
       "origin": "india",
       "transformation": "none",
       "estimation_basis": "measured",
@@ -72,11 +82,12 @@
       "title": "All India Electricity Statistics, General Review 2025",
       "publisher": "Central Electricity Authority",
       "locator": "T&D losses, FY 2023-24",
-      "licence_code": "GOI-PUBLICATION"
+      "licence_code": "GOI-PUBLICATION",
+      "url": null
     },
     "quality": {
       "source_type": "government",
-      "verification": "unverified",
+      "verification": "verified",
       "origin": "india",
       "transformation": "none",
       "estimation_basis": "measured",
@@ -104,7 +115,8 @@
       "publisher": "Autocar India",
       "edition": "18 November 2024",
       "locator": "City and highway efficiency results",
-      "licence_code": "CITED-FACT"
+      "licence_code": "CITED-FACT",
+      "url": null
     },
     "quality": {
       "source_type": "industry",
@@ -120,17 +132,34 @@
     "code": "eta_chg",
     "label": "Charging efficiency",
     "unit": "fraction",
-    "base": null,
-    "low": null,
-    "high": null,
-    "step": 0.01,
+    "base": 0.87,
+    "low": 0.8,
+    "high": 0.95,
+    "step": 0.005,
     "applies_to": [
       "BEV"
     ],
-    "status": "source_required",
-    "why": "Wall-side energy = battery-side energy ÷ charging efficiency. It must be sourced separately from the road test.",
-    "source": null,
-    "quality": null
+    "status": "sourced",
+    "why": "Wall-side energy = battery-side energy ÷ charging efficiency. It is sourced separately from the road test.",
+    "source": {
+      "id": "src-icct-bieker-2021",
+      "citation_key": "icct-bieker-2021-global-lca",
+      "title": "A global comparison of the life-cycle greenhouse gas emissions of combustion engine and electric passenger cars",
+      "publisher": "International Council on Clean Transportation (ICCT)",
+      "edition": "White paper, July 2021",
+      "locator": "India appendix, additional charging losses of 15%; PDF page 76",
+      "licence_code": "ICCT-PUBLICATION",
+      "url": null
+    },
+    "quality": {
+      "source_type": "industry",
+      "verification": "verified",
+      "origin": "india",
+      "transformation": "derived",
+      "estimation_basis": "estimated",
+      "publication_status": "draft"
+    },
+    "note": "Team decision (Track 1 record charging_efficiency): 15% charging losses, so 1 ÷ 1.15 ≈ 0.87."
   },
   {
     "code": "fe_test",
@@ -151,7 +180,8 @@
       "title": "Nexon petrol specification sheet / listing",
       "publisher": "Tata Motors; Autocar India",
       "locator": "Claimed fuel economy (to confirm)",
-      "licence_code": "CITED-FACT"
+      "licence_code": "CITED-FACT",
+      "url": null
     },
     "quality": {
       "source_type": "manufacturer",
@@ -183,40 +213,41 @@
     "code": "density",
     "label": "Petrol density",
     "unit": "kg/L",
-    "base": 0.752,
+    "base": 0.7475,
     "low": 0.72,
     "high": 0.775,
-    "step": 0.001,
+    "step": 0.0005,
     "applies_to": [
       "ICE_PETROL"
     ],
     "status": "sourced",
     "why": "Tailpipe CO2 is derived: EF × NCV × density × petrol share.",
     "source": {
-      "id": "src-ppac-petrol",
-      "citation_key": "ppac-petrol-spec",
-      "title": "Petrol specifications",
-      "publisher": "Petroleum Planning and Analysis Cell",
-      "locator": "Density 720–775 kg/m³",
-      "licence_code": "GOI-PUBLICATION"
+      "id": "src-bpcl-is2796-2017",
+      "citation_key": "bpcl-ms-is2796-2017",
+      "title": "MS IS 2796: 2017 Requirements",
+      "publisher": "Bharat Petroleum Corporation Limited (BPCL)",
+      "locator": "Sl. No. 3, Density @ 15°C, 720–775 kg/m³; page 1",
+      "licence_code": "OMC-PRODUCT-SPEC",
+      "url": "https://www.bharatpetroleum.in/images/files/motor%20gasoline.pdf"
     },
     "quality": {
-      "source_type": "government",
-      "verification": "unverified",
+      "source_type": "industry",
+      "verification": "verified",
       "origin": "india",
-      "transformation": "none",
-      "estimation_basis": "measured",
+      "transformation": "derived",
+      "estimation_basis": "estimated",
       "publication_status": "draft"
     },
-    "note": "Base 0.752 kg/L reproduces the commonly quoted 2.31 kg CO2/L for E0."
+    "note": "Team decision (Track 1 record petrol_density): 747.5 kg/m³, the midpoint of the IS 2796 range 720–775."
   },
   {
     "code": "ef_fuel",
     "label": "Petrol CO2 emission factor",
     "unit": "kg CO2/GJ",
     "base": 69.3,
-    "low": null,
-    "high": null,
+    "low": 67.5,
+    "high": 73,
     "step": 0.1,
     "applies_to": [
       "ICE_PETROL"
@@ -225,15 +256,16 @@
     "why": "IPCC default carbon content of motor gasoline.",
     "source": {
       "id": "src-ipcc-2006-v2",
-      "citation_key": "ipcc-2006-v2",
+      "citation_key": "ipcc-2006-v2-ch1",
       "title": "2006 IPCC Guidelines for National Greenhouse Gas Inventories, Vol. 2: Energy",
       "publisher": "IPCC",
       "locator": "Motor gasoline: 69.3 kg CO2/GJ; NCV 44.3 MJ/kg",
-      "licence_code": "CITED-VALUE"
+      "licence_code": "CITED-VALUE",
+      "url": "https://www.ipcc-nggip.iges.or.jp/public/2006gl/pdf/2_Volume2/V2_1_Ch1_Introduction.pdf"
     },
     "quality": {
       "source_type": "government",
-      "verification": "unverified",
+      "verification": "verified",
       "origin": "foreign_or_generic",
       "transformation": "none",
       "estimation_basis": "measured",
@@ -245,8 +277,8 @@
     "label": "Petrol net calorific value",
     "unit": "MJ/kg",
     "base": 44.3,
-    "low": null,
-    "high": null,
+    "low": 42.5,
+    "high": 44.8,
     "step": 0.1,
     "applies_to": [
       "ICE_PETROL"
@@ -255,20 +287,54 @@
     "why": "Energy content per kg of the petrol component.",
     "source": {
       "id": "src-ipcc-2006-v2",
-      "citation_key": "ipcc-2006-v2",
+      "citation_key": "ipcc-2006-v2-ch1",
       "title": "2006 IPCC Guidelines for National Greenhouse Gas Inventories, Vol. 2: Energy",
       "publisher": "IPCC",
       "locator": "Motor gasoline: 69.3 kg CO2/GJ; NCV 44.3 MJ/kg",
-      "licence_code": "CITED-VALUE"
+      "licence_code": "CITED-VALUE",
+      "url": "https://www.ipcc-nggip.iges.or.jp/public/2006gl/pdf/2_Volume2/V2_1_Ch1_Introduction.pdf"
     },
     "quality": {
       "source_type": "government",
-      "verification": "unverified",
+      "verification": "verified",
       "origin": "foreign_or_generic",
       "transformation": "none",
       "estimation_basis": "measured",
       "publication_status": "draft"
     }
+  },
+  {
+    "code": "e20_fe_penalty_e20_tuned",
+    "label": "E20 fuel-economy loss",
+    "unit": "fraction",
+    "base": 0.015,
+    "low": 0.01,
+    "high": 0.02,
+    "step": 0.001,
+    "applies_to": [
+      "ICE_PETROL"
+    ],
+    "status": "sourced",
+    "why": "Ethanol carries less energy per litre, so E20 burns more litres per km. Applied only in the E20 scenario.",
+    "source": {
+      "id": "src-niti-ethanol-roadmap-2021",
+      "citation_key": "niti-ethanol-roadmap-2021",
+      "title": "Roadmap for Ethanol Blending in India 2020-25 (Report of the Expert Committee)",
+      "publisher": "NITI Aayog",
+      "edition": "2021",
+      "locator": "Section on vehicle compatibility, sentence beginning 'When using E20'; PDF page 12",
+      "licence_code": "GOI-PUBLICATION",
+      "url": null
+    },
+    "quality": {
+      "source_type": "government",
+      "verification": "verified",
+      "origin": "india",
+      "transformation": "derived",
+      "estimation_basis": "estimated",
+      "publication_status": "draft"
+    },
+    "note": "Track 1 record e20_fe_penalty_e20_tuned: midpoint of NITI's 1-2% for cars calibrated for E20. A car tuned for E10 loses 6-7% (record e20_fe_penalty_e10_tuned). The theoretical energy-content step waits for sourced ethanol density and NCV."
   },
   {
     "code": "battery_kwh",
@@ -290,7 +356,8 @@
       "publisher": "Tata Motors",
       "edition": "July 2025 revision",
       "locator": "Technical Specifications, printed pp. 279–282",
-      "licence_code": "CITED-FACT"
+      "licence_code": "CITED-FACT",
+      "url": null
     },
     "quality": {
       "source_type": "manufacturer",
@@ -320,7 +387,8 @@
       "title": "Cradle-to-gate emissions from a commercial electric vehicle Li-ion battery",
       "publisher": "Environmental Science & Technology 50(14)",
       "locator": "24 kWh commercial pack, 140 kg CO2e/kWh",
-      "licence_code": "CITED-VALUE"
+      "licence_code": "CITED-VALUE",
+      "url": null
     },
     "quality": {
       "source_type": "peer_reviewed",

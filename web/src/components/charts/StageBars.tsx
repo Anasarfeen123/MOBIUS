@@ -123,8 +123,12 @@ export function StageBars({ series, colors }: { series: SeriesRun[]; colors: str
   );
 }
 
-export function StageTable({ series }: { series: SeriesRun[] }) {
+export function StageTable({ series, perKm = false }: { series: SeriesRun[]; perKm?: boolean }) {
   const { stage: lens } = useStageLens();
+  // Per km divides each stage by the vehicle's own lifetime distance; lifetime shows kg as stored.
+  const f = (s: SeriesRun, kg: number) => (perKm ? (kg / s.run.lifetime_km) * 1000 : kg);
+  const fmt = (v: number) => (perKm ? v.toLocaleString("en-GB", { maximumFractionDigits: 1, minimumFractionDigits: 1 }) : Math.round(v).toLocaleString("en-GB"));
+  const unit = perKm ? "g CO2e/km" : "kg CO2e";
   return (
     <div className="table-wrap">
       <table className="table">
@@ -133,7 +137,7 @@ export function StageTable({ series }: { series: SeriesRun[] }) {
             <th scope="col">Stage</th>
             {series.map((s) => (
               <th key={s.run.run_id} scope="col" className="r">
-                {s.name} (kg CO2e)
+                {s.name} ({unit})
               </th>
             ))}
             {series.length === 2 && (
@@ -145,16 +149,16 @@ export function StageTable({ series }: { series: SeriesRun[] }) {
         </thead>
         <tbody>
           {STAGES.map((st) => {
-            const vals = series.map((s) => s.run.stages.find((x) => x.stage === st)?.kg_co2e ?? 0);
+            const vals = series.map((s) => f(s, s.run.stages.find((x) => x.stage === st)?.kg_co2e ?? 0));
             return (
               <tr key={st} className={lens === st ? "lit" : lens ? "dim" : undefined}>
                 <th scope="row">{STAGE_LABEL[st]}</th>
                 {vals.map((v, i) => (
                   <td key={i} className="r">
-                    {Math.round(v).toLocaleString("en-GB")}
+                    {fmt(v)}
                   </td>
                 ))}
-                {vals.length === 2 && <td className="r">{Math.round(vals[1] - vals[0]).toLocaleString("en-GB")}</td>}
+                {vals.length === 2 && <td className="r">{fmt(vals[1] - vals[0])}</td>}
               </tr>
             );
           })}
@@ -164,14 +168,12 @@ export function StageTable({ series }: { series: SeriesRun[] }) {
             </th>
             {series.map((s) => (
               <td key={s.run.run_id} className="r">
-                <strong>{Math.round(s.run.total_kg_co2e).toLocaleString("en-GB")}</strong>
+                <strong>{fmt(f(s, s.run.total_kg_co2e))}</strong>
               </td>
             ))}
             {series.length === 2 && (
               <td className="r">
-                <strong>
-                  {Math.round(series[1].run.total_kg_co2e - series[0].run.total_kg_co2e).toLocaleString("en-GB")}
-                </strong>
+                <strong>{fmt(f(series[1], series[1].run.total_kg_co2e) - f(series[0], series[0].run.total_kg_co2e))}</strong>
               </td>
             )}
           </tr>
@@ -181,7 +183,7 @@ export function StageTable({ series }: { series: SeriesRun[] }) {
             </th>
             {series.map((s) => (
               <td key={s.run.run_id} className="r muted">
-                {Math.round(s.run.eol_credit_kg_co2e).toLocaleString("en-GB")}
+                {fmt(f(s, s.run.eol_credit_kg_co2e))}
               </td>
             ))}
             {series.length === 2 && <td />}

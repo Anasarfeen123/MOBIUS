@@ -21,7 +21,7 @@
   /* ambient lights: sage, mist blue, pale mint, warm sand; faint enough to sit behind white panels */
 
   /* Panels: whitish frost */
-  --panel: rgba(255, 255, 255, 0.84);
+  --panel: rgba(255, 255, 255, 0.9);
   --panel-raised: rgba(255, 255, 255, 0.96);
   --panel-solid: #ffffff;
   --overlay: rgba(255, 255, 255, 0.97);

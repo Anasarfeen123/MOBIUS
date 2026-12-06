@@ -562,6 +562,9 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .route-in,
+  .site-route-in,
+  .shell > .nav,
+  .shell > .main,
   .value-flash,
   .step-tab[aria-current="step"] .step-tab-num,
   .run-status .dot::after,
@@ -570,5 +573,36 @@
   }
   .step-tab::after {
     transition: none !important;
+  }
+}
+
+/* ---- page entrances
+   Site pages cross in with a short fade and lift. Arriving in the app from the site, the sidebar
+   slides in and the work area follows, so the switch between the two layouts reads as one move. */
+.site-route-in {
+  animation: site-route-in 420ms var(--ease) both;
+}
+@keyframes site-route-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+.shell > .nav {
+  animation: shell-nav-in 520ms var(--ease) both;
+}
+.shell > .main {
+  animation: shell-main-in 520ms var(--ease) 60ms both;
+}
+@keyframes shell-nav-in {
+  from {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+}
+@keyframes shell-main-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
   }
 }

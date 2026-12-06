@@ -168,7 +168,10 @@ def test_restricted_parameter_does_not_hide_permitted_catalogue(
         client = TestClient(app)
         catalogue = client.get("/api/v1/parameters", params={"dataset_version": label})
         assert catalogue.status_code == 200, catalogue.text
-        assert {item["code"] for item in catalogue.json()} == {"eta_batt"}
+        assert {item["code"] for item in catalogue.json()} == {"eta_batt", "eta_chg"}
+        held = next(item for item in catalogue.json() if item["code"] == "eta_chg")
+        assert held["withheld"] and "licence" in held["withheld"]
+        assert held["base"] is None and held["low"] is None and held["high"] is None
         assert "987654.321" not in catalogue.text
         assert "654321.123" not in catalogue.text
         coverage = client.get(f"/api/v1/variants/{variant}/coverage")

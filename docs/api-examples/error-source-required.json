@@ -1,7 +1,7 @@
 {
   "error": {
     "code": "SOURCE_REQUIRED",
-    "message": "1 input(s) still need a source or an explicit assumption.",
+    "message": "3 input(s) still need a source or an explicit assumption.",
     "details": {}
   }
 }

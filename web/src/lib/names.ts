@@ -19,3 +19,6 @@ export function displayName(v: Pick<Variant, "model" | "powertrain_code">): stri
 export function namesById(variants: Variant[]): Record<string, string> {
   return Object.fromEntries(variants.map((v) => [v.id, displayName(v)]));
 }
+
+/** One hue per meaning: electric drivetrains read teal, fuel-burning ones amber (see DESIGN.md). */
+export const POWERTRAIN_HUE: Record<string, string> = { BEV: "elec", PHEV: "elec", FCEV: "elec", ICE_PETROL: "fuel", ICE_DIESEL: "fuel", CNG: "fuel", LPG: "fuel", FFV: "fuel", HEV: "fuel" };

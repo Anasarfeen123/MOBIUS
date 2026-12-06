@@ -403,8 +403,8 @@ def _load_parameter(
         """INSERT INTO parameter (dataset_version_id, code, description, unit_symbol, base_value,
                low_value, high_value, distribution, source_id, locator, assumption_note,
                publication_status, reference_period, verification, curated_by, reviewed_by,
-                 reviewed_at)
-           VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+                 reviewed_at, source_type, origin, transformation, estimation_basis)
+           VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
         (
             vid,
             rec["code"],
@@ -423,6 +423,10 @@ def _load_parameter(
             rec.get("curated_by"),
             rec.get("reviewed_by"),
             rec.get("reviewed_at"),
+            q["source_type"],
+            q["origin"],
+            q["transformation"],
+            q["estimation_basis"],
         ),
     )
     report.loaded_parameters.append(rec["code"])

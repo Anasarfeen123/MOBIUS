@@ -4,29 +4,29 @@ name: "ELV Rules 2025: minimum steel scrapping target, non-transport vehicles, F
 group: end-of-life
 record_type: parameter   # a policy target, not an emission factor: loads as a parameter
 stage: end_of_life
-value: 8
-unit: "%"                            # of the steel used in vehicles of 2005-06, see notes
+value: 0.08
+unit: fraction                   # of the steel used in non-transport vehicles in 2005-06; source prints 8%
 boundary: end_of_life
-gas_basis: null                      # ASK TEAM: not an emission value
+gas_basis: null                      # not an emission value
 gwp_set: null
 geography: IN
 reference_year: 2025-26
 
 source:
-  citation_key: moefcc-elv-rules-2025   # ASK TEAM: Track 1 owns the naming
+  citation_key: moefcc-elv-rules-2025
   locator: "Schedule, Table (i) non-transport vehicles, row 2025-26, printed p. 30 (PDF p. 30)"
   document_sha256: 13774bfd2c3d67f6b8fe727981447da6f604c7ca7b34c9593e58f0b3c3425b0d
-  licence: GOI-PUBLICATION              # ASK TEAM: Track 1 confirms
+  licence: GOI-PUBLICATION
 
 quality:
   source_type: government
-  verification: unverified
+  verification: verified
   origin: india
   origin_geography: IN
   origin_year: 2025
   transformation: none
-  transformation_note: null
-  estimation_basis: measured            # ASK TEAM: a legal target is neither measured nor estimated
+  transformation_note: "Per cent converted to a fraction (8 / 100 = 0.08), Track 1 convention for shares"
+  estimation_basis: measured            # value taken as printed in the legal text (not estimated)
   estimation_method: null
   publication_status: draft
 
@@ -34,5 +34,5 @@ range: { low: null, high: null, distribution: null }
 alternatives: []
 
 curated_by: "Track 5 · Siddharth Jain"
-reviewed_by: null                       # Track 4 (Anas) per the review ring
-notes: "Original text as notified 6 Jan 2025, S.O. 98(E). Later amendments not checked. This is a legal minimum target on STEEL ONLY: 8% of the steel used in non-transport vehicles in 2005-06. It is not a recycling rate or yield, and says nothing about other materials. 30% of any year's target may be carried forward for four years (Note under Table (i)). The same table has printed typos that were not corrected: row 2031-32 is cut off at '2011-', and '2023-34' is printed where 2033-34 is meant. Batteries are excluded and covered by the Battery Waste Management Rules, 2022 (Rule 2(1)(a)(i), Schedule para 4). File copy obtained from thc.nic.in."
+reviewed_by: null                       # no second review (team decision 4 Dec 2026)
+notes: "Original text as notified 6 Jan 2025, S.O. 98(E). Later amendments not checked. This is a legal minimum target on STEEL ONLY: 8% of the steel used in non-transport vehicles in 2005-06. It is not a recycling rate or yield, and says nothing about other materials. 30% of any year's target may be carried forward for four years (Note under Table (i)). The same table has printed typos that were not corrected: row 2031-32 is cut off at '2011-', and '2023-34' is printed where 2033-34 is meant. Batteries are excluded and covered by the Battery Waste Management Rules, 2022 (Rule 2(1)(a)(i), Schedule para 4). File copy obtained from thc.nic.in. Value checked by Track 1 (curator) on 6 Dec 2026 against the thc.nic.in copy of the same rules, at the printed page given in the locator: matches."

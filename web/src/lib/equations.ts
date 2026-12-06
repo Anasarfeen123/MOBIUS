@@ -47,15 +47,38 @@ export function breakeven(
   };
 }
 
-/** First crossing of two cumulative curves sampled at the same distances (numerical d*). */
-export function numericalCrossover(ev: [number, number][], ice: [number, number][]): number | null {
+/**
+ * First crossing of two cumulative curves sampled at the same distances (numerical d*), in either
+ * direction. `evBecomesLower` is true when the EV starts above the petrol curve and drops below it,
+ * false when it starts below and rises above it (methodology §3.2.3, read numerically).
+ */
+export function numericalCrossover(
+  ev: [number, number][],
+  ice: [number, number][],
+): { d: number; evBecomesLower: boolean } | null {
   for (let i = 1; i < ev.length; i++) {
     const a0 = ev[i - 1][1] - ice[i - 1][1];
     const a1 = ev[i][1] - ice[i][1];
-    if (a0 > 0 && a1 <= 0) {
+    if ((a0 > 0 && a1 <= 0) || (a0 < 0 && a1 >= 0)) {
       const t = a0 / (a0 - a1);
-      return ev[i - 1][0] + t * (ev[i][0] - ev[i - 1][0]);
+      return { d: ev[i - 1][0] + t * (ev[i][0] - ev[i - 1][0]), evBecomesLower: a0 > 0 };
     }
   }
   return null;
+}
+
+/** Outcome of a numerical crossover search, using the same outcome names as equation (4). */
+export function numericalBreakeven(
+  ev: [number, number][],
+  ice: [number, number][],
+): { outcome: BreakevenOutcome; d_star_km: number | null; within_lifetime: boolean | null } {
+  const x = numericalCrossover(ev, ice);
+  if (x) return { outcome: x.evBecomesLower ? "ev_lower_beyond_d" : "ev_lower_only_up_to_d", d_star_km: x.d, within_lifetime: true };
+  // No crossing within the sampled lifetime: whichever starts lower stays lower.
+  const start = ev[0][1] - ice[0][1];
+  const end = ev.at(-1)![1] - ice.at(-1)![1];
+  if (start <= 0 && end < 0) return { outcome: "ev_lower_from_first_km", d_star_km: 0, within_lifetime: true };
+  if (start === 0 && end === 0) return { outcome: "no_crossover", d_star_km: null, within_lifetime: null };
+  // EV higher throughout the lifetime. A crossover may lie beyond it, so this is not "never".
+  return { outcome: "ev_lower_beyond_d", d_star_km: null, within_lifetime: false };
 }

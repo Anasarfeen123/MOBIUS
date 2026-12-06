@@ -1,5 +1,5 @@
 {
-  "baseline_difference": 5077.311018,
+  "baseline_difference": 5557.112139,
   "bars": [
     {
       "code": "fe_test",
@@ -7,7 +7,7 @@
       "unit": "km/L",
       "low_value": 13,
       "high_value": 17.44,
-      "low_difference": -6382.785635,
+      "low_difference": -6441.208908,
       "high_difference": 0
     },
     {
@@ -20,22 +20,22 @@
       "high_difference": 3150
     },
     {
-      "code": "lifetime_km",
-      "label": "Lifetime distance",
-      "unit": "km",
-      "low_value": 100000,
-      "high_value": 250000,
-      "low_difference": 481.496327,
-      "high_difference": -962.992655
+      "code": "eta_chg",
+      "label": "Charging efficiency",
+      "unit": "fraction",
+      "low_value": 0.8,
+      "high_value": 0.95,
+      "low_difference": 1588.020664,
+      "high_difference": -1528.320639
     },
     {
-      "code": "density",
-      "label": "Petrol density",
-      "unit": "kg/L",
-      "low_value": 0.72,
-      "high_value": 0.775,
-      "low_difference": 795.248354,
-      "high_difference": -571.584754
+      "code": "ef_fuel",
+      "label": "Petrol CO2 emission factor",
+      "unit": "kg CO2/GJ",
+      "low_value": 67.5,
+      "high_value": 73,
+      "low_difference": 489.854427,
+      "high_difference": -1006.922989
     },
     {
       "code": "grid_ef",
@@ -44,7 +44,25 @@
       "low_value": 0.675,
       "high_value": 0.727,
       "low_difference": 0,
-      "high_difference": 1351.526017
+      "high_difference": 1398.130363
+    },
+    {
+      "code": "density",
+      "label": "Petrol density",
+      "unit": "kg/L",
+      "low_value": 0.72,
+      "high_value": 0.775,
+      "low_difference": 693.823913,
+      "high_difference": -693.823913
+    },
+    {
+      "code": "ncv",
+      "label": "Petrol net calorific value",
+      "unit": "MJ/kg",
+      "low_value": 42.5,
+      "high_value": 44.8,
+      "low_difference": 766.295978,
+      "high_difference": -212.859994
     },
     {
       "code": "eta_batt",
@@ -52,8 +70,26 @@
       "unit": "km/kWh",
       "low_value": 7.67,
       "high_value": 7.9,
-      "low_difference": 263.043343,
-      "high_difference": -255.385119
+      "low_difference": 272.113804,
+      "high_difference": -264.191503
+    },
+    {
+      "code": "lifetime_km",
+      "label": "Lifetime distance",
+      "unit": "km",
+      "low_value": 150000,
+      "high_value": 200000,
+      "low_difference": 0,
+      "high_difference": -336.86262
+    },
+    {
+      "code": "e20_fe_penalty_e20_tuned",
+      "label": "E20 fuel-economy loss",
+      "unit": "fraction",
+      "low_value": 0.01,
+      "high_value": 0.02,
+      "low_difference": 95.249472,
+      "high_difference": -96.221405
     }
   ],
   "illustrative": true

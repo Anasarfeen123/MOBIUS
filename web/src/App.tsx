@@ -1,4 +1,4 @@
-import { lazy, Suspense, type ComponentType } from "react";
+import { lazy, Suspense, useEffect, type ComponentType } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { AmbientField } from "./components/AmbientField";
 import { AppShell } from "./components/AppShell";
@@ -9,23 +9,68 @@ import { DataProvider } from "./context/DataContext";
 import { InspectorProvider } from "./context/InspectorContext";
 import type { DataSource } from "./data/source";
 
-const page = <T extends string>(load: () => Promise<Record<T, ComponentType>>, name: T) =>
-  lazy(() => load().then((m) => ({ default: m[name] })));
+/** Every page's code by route, so it can be fetched before anyone lands on it. */
+const loaders: { match: (path: string) => boolean; load: () => Promise<unknown> }[] = [];
+const page = <T extends string>(load: () => Promise<Record<T, ComponentType>>, name: T, match: (path: string) => boolean = () => false) => {
+  let pending: Promise<{ default: ComponentType }> | undefined;
+  const get = () => (pending ??= load().then((m) => ({ default: m[name] })));
+  loaders.push({ match, load: get });
+  return lazy(get);
+};
+const fetchFor = (path: string) => loaders.forEach((l) => l.match(path) && void l.load().catch(() => {}));
 
-const Home = page(() => import("./pages/Home"), "Home");
-const SiteLayout = page(() => import("./pages/site/SiteLayout"), "SiteLayout");
-const Stages = page(() => import("./pages/site/Stages"), "Stages");
-const Provenance = page(() => import("./pages/site/Provenance"), "Provenance");
-const Study = page(() => import("./pages/site/Study"), "Study");
-const Cockpit = page(() => import("./pages/cockpit/Cockpit"), "Cockpit");
-const Database = page(() => import("./pages/Database"), "Database");
-const Methodology = page(() => import("./pages/Methodology"), "Methodology");
-const Reports = page(() => import("./pages/Reports"), "Reports");
-const CuratorReview = page(() => import("./pages/CuratorReview"), "CuratorReview");
+/**
+ * Pages fetch ahead of the click: the one behind a link as soon as it is hovered or focused, and in
+ * production builds every page once the browser is idle. Navigations run in a transition, so the
+ * current page stays on screen until the next one is ready instead of flashing a loader.
+ */
+function usePreloadPages() {
+  useEffect(() => {
+    const onIntent = (e: Event) => {
+      const a = (e.target as Element | null)?.closest?.("a[href]");
+      const href = a?.getAttribute("href");
+      if (href?.startsWith("/")) fetchFor(href.split(/[?#]/)[0]);
+    };
+    document.addEventListener("pointerover", onIntent, { passive: true });
+    document.addEventListener("focusin", onIntent);
+    document.addEventListener("touchstart", onIntent, { passive: true });
+    let cancel = () => {};
+    if (import.meta.env.PROD) {
+      const all = () => loaders.forEach((l) => void l.load().catch(() => {}));
+      if (typeof window.requestIdleCallback === "function") {
+        const id = window.requestIdleCallback(all, { timeout: 4000 });
+        cancel = () => window.cancelIdleCallback(id);
+      } else {
+        const id = setTimeout(all, 2000);
+        cancel = () => clearTimeout(id);
+      }
+    }
+    return () => {
+      cancel();
+      document.removeEventListener("pointerover", onIntent);
+      document.removeEventListener("focusin", onIntent);
+      document.removeEventListener("touchstart", onIntent);
+    };
+  }, []);
+}
+
+const is = (p: string) => (path: string) => path === p;
+const site = (path: string) => ["/", "/stages", "/provenance", "/study"].includes(path);
+const Home = page(() => import("./pages/Home"), "Home", is("/"));
+const SiteLayout = page(() => import("./pages/site/SiteLayout"), "SiteLayout", site);
+const Stages = page(() => import("./pages/site/Stages"), "Stages", is("/stages"));
+const Provenance = page(() => import("./pages/site/Provenance"), "Provenance", is("/provenance"));
+const Study = page(() => import("./pages/site/Study"), "Study", is("/study"));
+const Cockpit = page(() => import("./pages/cockpit/Cockpit"), "Cockpit", (p) => p === "/app" || p === "/app/");
+const Database = page(() => import("./pages/Database"), "Database", is("/app/database"));
+const Methodology = page(() => import("./pages/Methodology"), "Methodology", is("/app/methodology"));
+const Reports = page(() => import("./pages/Reports"), "Reports", is("/app/reports"));
+const CuratorReview = page(() => import("./pages/CuratorReview"), "CuratorReview", is("/app/curate"));
 const NotFound = page(() => import("./pages/NotFound"), "NotFound");
 const DevGallery = page(() => import("./pages/DevGallery"), "DevGallery");
 
 export function AppRoutes() {
+  usePreloadPages();
   return (
     <Suspense fallback={<Loading />}>
       <Routes>

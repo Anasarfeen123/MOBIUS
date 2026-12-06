@@ -2,14 +2,14 @@
 import react from "@vitejs/plugin-react";
 import { cpSync, existsSync, readFileSync, statSync } from "node:fs";
 import { join, normalize, resolve } from "node:path";
-import { defineConfig, type Plugin } from "vite";
+import { defineConfig, loadEnv, type Plugin } from "vite";
 
 /**
  * CACHED mode (docs/design/13_Decisions.md): serve verified run snapshots from data/cache at
  * /cache in dev, and copy them into dist/cache on build. Only .json files are served.
  */
 function runCache(): Plugin {
-  const dir = resolve(process.env.MOBIUS_CACHE_DIR ?? resolve(__dirname, "../data/cache"));
+  const dir = resolve(process.env.MOBIUS_CACHE_DIR ?? resolve(import.meta.dirname, "../data/cache"));
   return {
     name: "mobius-run-cache",
     configureServer(server) {
@@ -27,7 +27,7 @@ function runCache(): Plugin {
       });
     },
     closeBundle() {
-      if (existsSync(join(dir, "index.json"))) cpSync(dir, resolve(__dirname, "dist/cache"), { recursive: true, filter: (p) => !p.endsWith(".gitkeep") });
+      if (existsSync(join(dir, "index.json"))) cpSync(dir, resolve(import.meta.dirname, "dist/cache"), { recursive: true, filter: (p) => !p.endsWith(".gitkeep") });
     },
   };
 }
@@ -37,14 +37,13 @@ function runCache(): Plugin {
  * CARIMAGE_DEV_KEY and this forwards /carimage-dev?make=…&model=… to the API with the key attached.
  * Production needs the same forwarding in its web server; see web/README.md.
  */
-function carImageDevProxy(): Plugin {
+function carImageDevProxy(key: string | undefined): Plugin {
   return {
     name: "mobius-carimage-dev-proxy",
     config() {
-      return process.env.CARIMAGE_DEV_KEY ? { define: { "import.meta.env.VITE_CARIMAGE_DEV_PROXY": JSON.stringify("/carimage-dev") } } : {};
+      return key ? { define: { "import.meta.env.VITE_CARIMAGE_DEV_PROXY": JSON.stringify("/carimage-dev") } } : {};
     },
     configureServer(server) {
-      const key = process.env.CARIMAGE_DEV_KEY;
       if (!key) return;
       server.middlewares.use("/carimage-dev", async (req, res) => {
         const q = new URLSearchParams((req.url ?? "").split("?")[1] ?? "");
@@ -54,7 +53,8 @@ function carImageDevProxy(): Plugin {
           const r = await fetch(`https://carimage.dev/api/v1/images/car?${allowed}`, { headers: { Authorization: `Bearer ${key}` } });
           res.statusCode = r.status;
           res.setHeader("content-type", r.headers.get("content-type") ?? "application/octet-stream");
-          res.setHeader("cache-control", "public, max-age=86400");
+          // Cache only real images: a 409 "still being prepared" must be asked again later.
+          res.setHeader("cache-control", r.ok ? "public, max-age=86400" : "no-store");
           res.end(Buffer.from(await r.arrayBuffer()));
         } catch {
           res.statusCode = 502;
@@ -65,9 +65,10 @@ function carImageDevProxy(): Plugin {
   };
 }
 
-export default defineConfig({
-  plugins: [react(), runCache(), carImageDevProxy()],
-  resolve: { alias: { "@": resolve(__dirname, "src") } },
+export default defineConfig(({ mode }) => ({
+  // Non-VITE_ keys in web/.env.local (CARIMAGE_DEV_KEY) stay server-side; loadEnv reads them here.
+  plugins: [react(), runCache(), carImageDevProxy(loadEnv(mode, import.meta.dirname, "").CARIMAGE_DEV_KEY ?? process.env.CARIMAGE_DEV_KEY)],
+  resolve: { alias: { "@": resolve(import.meta.dirname, "src") } },
   server: {
     host: true,
     port: 5173,
@@ -82,4 +83,4 @@ export default defineConfig({
     setupFiles: ["./src/setupTests.ts"],
     include: ["src/**/*.test.{ts,tsx}"],
   },
-});
+}));

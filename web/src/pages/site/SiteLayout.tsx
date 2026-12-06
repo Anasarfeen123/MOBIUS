@@ -131,7 +131,9 @@ export function SiteLayout() {
       </a>
       <PillNav />
       <main id="main" tabIndex={-1}>
-        <Outlet />
+        <div key={pathname} className="site-route-in">
+          <Outlet />
+        </div>
       </main>
       <SiteFooter />
     </div>

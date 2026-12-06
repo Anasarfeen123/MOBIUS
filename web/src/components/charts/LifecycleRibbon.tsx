@@ -1,9 +1,11 @@
+import { useState } from "react";
 import { STAGES, type RunResult } from "../../api/types";
 import { useInspector } from "../../context/InspectorContext";
 import { useStageLens } from "../../context/StageLens";
-import { compact, mass, pct, tonnes } from "../../lib/format";
+import { compact, mass, num, pct, tonnes } from "../../lib/format";
 import { STAGE_LABEL } from "../../lib/labels";
 import { ChartFrame } from "./common";
+import { InfoTip } from "../Tip";
 import { StageTable } from "./StageBars";
 
 export interface RibbonSeries {
@@ -22,6 +24,11 @@ export const stageColor = (s: string) => `var(--stage-${s})`;
 export function LifecycleRibbon({ series, stale = false }: { series: RibbonSeries[]; stale?: boolean }) {
   const { inspect } = useInspector();
   const { stage: lens, setStage } = useStageLens();
+  // Lifetime tonnes or grams per km, as in the IEA calculator's breakdown. Comparisons share one
+  // lifetime, so the band shapes are the same in both; only the figures change.
+  const [perKm, setPerKm] = useState(false);
+  const gkm = (kg: number, r: RunResult) => (kg / r.lifetime_km) * 1000;
+  const amount = (kg: number, r: RunResult) => (perKm ? `${num(gkm(kg, r), 1)} g/km` : mass(kg));
   const maxTotal = Math.max(...series.map((s) => s.run.total_kg_co2e));
   const maxCredit = Math.max(0, ...series.map((s) => -s.run.eol_credit_kg_co2e));
   const scale = maxTotal + maxCredit || 1;
@@ -31,9 +38,26 @@ export function LifecycleRibbon({ series, stale = false }: { series: RibbonSerie
   return (
     <ChartFrame
       title="Lifecycle ribbon"
-      subtitle={`Seven stages, cradle to grave · kg CO2e per vehicle over ${compact(series[0].run.lifetime_km)} km · credits hang below zero and are never netted`}
+      subtitle={
+        <>
+          {perKm ? `g CO2e per km over ${compact(series[0].run.lifetime_km)} km` : `kg CO2e per vehicle over ${compact(series[0].run.lifetime_km)} km`}
+          <InfoTip label="How to read the ribbon" title="Lifecycle ribbon">
+            Seven stages, cradle to grave. End-of-life credits hang below zero and are never netted from the total.
+          </InfoTip>
+        </>
+      }
       illustrative={illustrative}
-      table={<StageTable series={series} />}
+      table={<StageTable series={series} perKm={perKm} />}
+      actions={
+        <div className="unit-toggle" role="radiogroup" aria-label="Units">
+          <button type="button" role="radio" aria-checked={!perKm} onClick={() => setPerKm(false)}>
+            Lifetime
+          </button>
+          <button type="button" role="radio" aria-checked={perKm} onClick={() => setPerKm(true)}>
+            Per km
+          </button>
+        </div>
+      }
       className="span-2"
     >
       <div className="ribbon" data-lens={lens ?? undefined} style={{ opacity: stale ? 0.55 : 1 }}>
@@ -46,8 +70,8 @@ export function LifecycleRibbon({ series, stale = false }: { series: RibbonSerie
                 {s.run.eol_credit_kg_co2e < 0 && (
                   <span
                     style={{ width: `${(-s.run.eol_credit_kg_co2e / Math.max(maxCredit, 1)) * 100}%` }}
-                    title={`End-of-life credits ${mass(s.run.eol_credit_kg_co2e)}, reported separately`}
-                    aria-label={`${s.name}, end-of-life credits ${mass(s.run.eol_credit_kg_co2e)}, reported separately`}
+                    title={`End-of-life credits ${amount(s.run.eol_credit_kg_co2e, s.run)}, reported separately`}
+                    aria-label={`${s.name}, end-of-life credits ${amount(s.run.eol_credit_kg_co2e, s.run)}, reported separately`}
                     role="img"
                   />
                 )}
@@ -64,8 +88,8 @@ export function LifecycleRibbon({ series, stale = false }: { series: RibbonSerie
                     data-stage={st.stage}
                     data-on={lens === st.stage}
                     style={{ ["--c" as string]: stageColor(st.stage), flex: `0 1 ${w}%` }}
-                    aria-label={`${s.name}, ${STAGE_LABEL[st.stage]}: ${mass(st.kg_co2e)}, ${pct(share)} of total`}
-                    title={`${STAGE_LABEL[st.stage]} · ${mass(st.kg_co2e)} · ${pct(share)}`}
+                    aria-label={`${s.name}, ${STAGE_LABEL[st.stage]}: ${amount(st.kg_co2e, s.run)}, ${pct(share)} of total`}
+                    title={`${STAGE_LABEL[st.stage]} · ${amount(st.kg_co2e, s.run)} · ${pct(share)}`}
                     onMouseEnter={() => setStage(st.stage)}
                     onMouseMove={() => lens !== st.stage && setStage(st.stage)}
                     onMouseLeave={() => setStage(null)}
@@ -78,7 +102,17 @@ export function LifecycleRibbon({ series, stale = false }: { series: RibbonSerie
                 );
               })}
             </div>
-            <span className="total">{tonnes(s.run.total_kg_co2e)} t</span>
+            <span className="total">
+              {perKm ? (
+                <>
+                  {num(gkm(s.run.total_kg_co2e, s.run), 0)} <small>g/km</small>
+                </>
+              ) : (
+                <>
+                  {tonnes(s.run.total_kg_co2e)} <small>t</small>
+                </>
+              )}
+            </span>
           </div>
         ))}
         <div className="ribbon-legend" role="group" aria-label="Stage lens">
