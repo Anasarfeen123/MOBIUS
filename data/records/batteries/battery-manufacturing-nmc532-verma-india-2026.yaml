@@ -1,0 +1,34 @@
+code: battery-manufacturing-nmc532-verma-india-2026
+name: Modeled Indian NMC532 battery manufacturing from imported battery-grade materials
+group: batteries
+stage: components
+value: 72.22
+unit: kg CO2e/kWh
+boundary: gate_to_gate
+gas_basis: co2e
+gwp_set: study-reported-ReCiPe-midpoint-version-unconfirmed
+geography: IN
+reference_year: 2026
+reference_period: "2026"
+source:
+  citation_key: verma-india-battery-manufacturing-2026
+  locator: "PDF p. 11 Table 6, present-study NMC532 72.22 kg CO2e/kWh; pp. 5-6 Table 1, raw material extraction excluded; pp. 7-8 Tables 2-3 manufacturing inventory"
+  document_sha256: ab783cbd202b8c3def71539643ce51950389f905193fda18719708df2447a493
+  licence: VERMA-MDPI-CC-BY-4.0
+quality:
+  source_type: peer_reviewed
+  verification: unverified
+  origin: india
+  origin_geography: IN
+  origin_year: 2026
+  transformation: none
+  transformation_note: null
+  estimation_basis: estimated
+  estimation_method: "Literature and industry-based battery manufacturing LCA with India electricity mix and imported battery-grade feedstocks"
+  publication_status: draft
+range: { low: null, high: null, distribution: null }
+alternatives: []
+curated_by: Track 3 AI-assisted extraction
+reviewed_by: null
+reviewed_at: null
+notes: "Table 1 excludes raw material extraction; partial manufacturing boundary only. NMC532 chemistry differs from Nexon.ev LFP. Do not add manufacturing subcomponents again. ReCiPe midpoint version requires curator confirmation."

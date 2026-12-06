@@ -1,5 +1,7 @@
 # Seven-stage scientific coverage — 6 December 2026 continuation
 
+The final draft adds a modeled **Chinese LFP complete battery** factor and two **India-context partial manufacturing** factors (LFP and NMC532). The India study excludes raw extraction, so none of these factors closes the Nexon.ev 45 kWh full pack and variant-specific composition gap. All are unverified. Source and boundary details are in [EXTERNAL_BATTERY_RESEARCH_20261206.md](EXTERNAL_BATTERY_RESEARCH_20261206.md). No stage is fully calculated or independently validated for the matched Nexon pair.
+
 | Stage | Newly supported input | Remaining required input for a production Nexon pair |
 | --- | --- | --- |
 | Materials | Existing Indian steel, aluminium and glass factors | Automotive grade polymer, rubber, copper, electronics, paint and tyre factors with compatible boundaries |

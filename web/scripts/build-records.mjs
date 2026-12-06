@@ -21,6 +21,7 @@ const walk = (dir) =>
 
 const load = (p) => yaml.load(readFileSync(p, "utf8"), { schema: yaml.JSON_SCHEMA });
 const sources = new Map((load(join(recordsDir, "sources.yaml")) ?? []).map((s) => [s.citation_key, s]));
+const licences = new Map((load(join(recordsDir, "licences.yaml")) ?? []).map((licence) => [licence.code, licence]));
 const str = (v) => (v === null || v === undefined ? null : String(v).trim());
 
 const records = walk(recordsDir)
@@ -29,6 +30,10 @@ const records = walk(recordsDir)
     if (!r || !r.code) return null;
     const src = r.source ?? {};
     const reg = src.citation_key ? sources.get(src.citation_key) : undefined;
+    const licence = licences.get(src.licence ?? reg?.licence);
+    // The seed is bundled into public browser assets. Withhold entire restricted
+    // records so values cannot escape through ranges, alternatives or notes.
+    if (licence?.may_redistribute_values === false) return null;
     return {
       code: r.code,
       name: str(r.name),

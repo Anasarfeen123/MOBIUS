@@ -1,6 +1,10 @@
 # Track 3 handover
 
-## December 2026 scientific draft
+## Final 6 December 2026 scientific draft
+
+The current draft label is `final-lfp-20261206`. In an isolated PostgreSQL 16 database, migrations through `0008_vehicle_publication_guards.sql` and a repeated loader run yielded **44 processes, 27 parameters, 88 exchanges, 41 sources, 41 source documents and 72 publication blockers** (40 unverified, 32 redistribution holds). There are no loaded vehicle variants; do not publish this version as a production vehicle assessment. The new China LFP reference is a full modeled battery factor, whereas the India LFP and NMC532 study excludes raw material extraction. All three remain unverified drafts. See `EXTERNAL_BATTERY_RESEARCH_20261206.md` and `BATTERY_WORKBOOK_RECOVERY.md`.
+
+The parameter catalogue now omits restricted numeric records while returning permitted entries. Coverage reports their licence gaps. EV–ICE comparisons check shared applicable parameters and scenario assumptions, allowing vehicle-specific grid and fuel assumptions to differ. Migration `0008` adds vehicle presence, source, composition and product-system publication checks. Backend validation: 158 passed, seven skipped; Ruff, formatting and mypy passed. Formal acceptance remains 11/18. The required product systems and complete Nexon compositions remain unavailable.
 
 The current separate draft integration label is `battery-energy-20261206`. Load `data/records` with `PYTHONPATH=api api/.venv/bin/python -m app.provenance.loader --database-url <disposable-postgres-url> --version battery-energy-20261206 --records data/records` after applying migrations `0001` through `0007` and taxonomy seeds. The bundle contains 41 processes and 25 parameters. See `TRACK3_STATUS.md`, `scientific_catalogue.csv`, `NULL_RECORD_RESOLUTION.md` and `research_checkpoint.json`. Keep this dataset draft: new records are AI extracted and have not received human verification. The Tata and GIZ numerical redistribution conditions remain unresolved and are blocked by migration `0007`. A production engine adapter should implement `readiness()` in addition to the existing calculation interface.
 

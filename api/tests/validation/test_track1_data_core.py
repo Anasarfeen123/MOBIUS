@@ -224,17 +224,28 @@ def test_published_track3_children_cannot_move_to_draft(conn, ready_version) -> 
     spec = q(
         conn,
         """INSERT INTO vehicle_specification
-             (variant_id, code, value, unit_symbol, assumption_note, quality)
-           VALUES (:variant, 'test_spec', 1, 'kg', 'test', '{}'::jsonb) RETURNING id""",
+             (variant_id, code, value, unit_symbol, source_id, locator, quality)
+           VALUES (:variant, 'test_spec', 1, 'kg', :source, 'test locator',
+                   '{"verification":"verified"}'::jsonb) RETURNING id""",
         variant=published_variant,
+        source=ready_version["source"],
     ).scalar_one()
+    _add_composition(
+        conn, published_variant, ready_version["process"], [1000], ready_version["source"]
+    )
+    q(
+        conn,
+        """INSERT INTO category_profile
+             (subcategory_code, powertrain_code, required_parameters)
+           VALUES ('CAR_COMPACT_SUV', 'BEV', '{}'::text[]) ON CONFLICT DO NOTHING""",
+    )
     q(
         conn,
         """INSERT INTO vehicle_product_system
              (variant_id, engine, engine_version, model_ref, boundary,
-              characterisation, synthetic)
+              characterisation, synthetic, model_content_sha256)
            VALUES (:variant, 'openlca-ipc', 'test', 'test-model',
-                   'combustion_only', 'test', false)""",
+                   'combustion_only', 'test', false, repeat('a', 64))""",
         variant=published_variant,
     )
     publish(conn, ready_version["version"])
@@ -474,25 +485,75 @@ def test_v13_every_subcategory_has_a_functional_unit_and_segment(conn) -> None:
 # ---------------------------------------------------------------------------
 # V15 · Composition mass balance within 3% of kerb weight
 # ---------------------------------------------------------------------------
-def _add_composition(conn, variant_id: str, process_id: str, masses: list[float]) -> None:
+def _add_composition(
+    conn, variant_id: str, process_id: str, masses: list[float], source_id: str | None = None
+) -> None:
     for i, m in enumerate(masses):
         q(
             conn,
             """INSERT INTO vehicle_composition (variant_id, material_process_id, component,
-                   mass_kg, basis, origin, method_note)
-               VALUES (:v, :p, :c, :m, 'estimated', 'india', 'TEST template line')""",
+                   mass_kg, basis, origin, method_note, source_id, locator)
+               VALUES (:v, :p, :c, :m, 'estimated', 'india', 'TEST template line',
+                       :source, 'test locator')""",
             v=variant_id,
             p=process_id,
             c=f"component-{i}",
             m=m,
+            source=source_id,
         )
+
+
+def _add_publishable_vehicle_children(conn, variant_id: str, source_id: str) -> None:
+    q(
+        conn,
+        """INSERT INTO category_profile
+             (subcategory_code, powertrain_code, required_parameters)
+           VALUES ('CAR_COMPACT_SUV', 'BEV', '{}'::text[]) ON CONFLICT DO NOTHING""",
+    )
+    q(
+        conn,
+        """INSERT INTO vehicle_specification
+             (variant_id, code, value, unit_symbol, source_id, locator, quality)
+           VALUES (:variant, 'test_spec', 1, 'kg', :source, 'test locator',
+                   '{"verification":"verified"}'::jsonb)""",
+        variant=variant_id,
+        source=source_id,
+    )
+    q(
+        conn,
+        """INSERT INTO vehicle_product_system
+             (variant_id, engine, engine_version, model_ref, boundary,
+              characterisation, synthetic, model_content_sha256)
+           VALUES (:variant, 'openlca-ipc', 'test', 'test-model',
+                   'combustion_only', 'test', false, repeat('a', 64))""",
+        variant=variant_id,
+    )
+
+
+def test_vehicle_publication_needs_composition_and_specs(conn, ready_version) -> None:
+    make_variant(conn, ready_version["version"], "CAR_COMPACT_SUV", "BEV", 1000)
+    rules = blockers(conn, ready_version["version"])
+    assert {"NO_COMPOSITION", "NO_VEHICLE_SPECS", "NO_PRODUCT_SYSTEM"} <= rules
+    with expect_error(conn, "NO_COMPOSITION"):
+        publish(conn, ready_version["version"])
+
+
+def test_vehicle_source_licence_blocks_publication(conn, ready_version) -> None:
+    held_licence = make_licence(conn, "TEST-HELD-VEHICLE")
+    q(conn, "UPDATE licence SET may_redistribute_values = false WHERE id = :id", id=held_licence)
+    held_source = make_source(conn, "test-held-vehicle-source", held_licence)
+    var = make_variant(conn, ready_version["version"], "CAR_COMPACT_SUV", "BEV", 1000)
+    _add_composition(conn, var, ready_version["process"], [1000], held_source)
+    _add_publishable_vehicle_children(conn, var, held_source)
+    assert "LICENCE_FORBIDS_REDISTRIBUTE" in blockers(conn, ready_version["version"])
 
 
 @pytest.mark.check("V15")
 def test_v15_balanced_composition_passes(conn, ready_version) -> None:
     # TEST DATA: 1,000 kg kerb weight, lines summing to 1,020 kg (2.0% off)
     var = make_variant(conn, ready_version["version"], "CAR_COMPACT_SUV", "BEV", 1000)
-    _add_composition(conn, var, ready_version["process"], [600, 300, 120])
+    _add_composition(conn, var, ready_version["process"], [600, 300, 120], ready_version["source"])
+    _add_publishable_vehicle_children(conn, var, ready_version["source"])
     assert "MASS_BALANCE" not in blockers(conn, ready_version["version"])
     publish(conn, ready_version["version"])
 
@@ -501,7 +562,8 @@ def test_v15_balanced_composition_passes(conn, ready_version) -> None:
 def test_v15_unbalanced_composition_blocks_publication(conn, ready_version) -> None:
     # TEST DATA: 1,000 kg kerb weight, lines summing to 1,050 kg (5.0% off)
     var = make_variant(conn, ready_version["version"], "CAR_COMPACT_SUV", "BEV", 1000)
-    _add_composition(conn, var, ready_version["process"], [600, 300, 150])
+    _add_composition(conn, var, ready_version["process"], [600, 300, 150], ready_version["source"])
+    _add_publishable_vehicle_children(conn, var, ready_version["source"])
     assert blockers(conn, ready_version["version"]) == {"MASS_BALANCE"}
     with expect_error(conn, "MASS_BALANCE"):
         publish(conn, ready_version["version"])

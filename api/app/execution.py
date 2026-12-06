@@ -145,6 +145,8 @@ def resolve_snapshot(
     ).scalar_one_or_none()
     if required is None:
         raise MobiusError("SOURCE_REQUIRED", "Category parameter profile is missing", 409)
+    # Lifetime is shared by the pair and its sourced range drives sensitivity.
+    applicable_parameters = set(required) | {"lifetime_km"}
     param_rows = (
         db.execute(
             text("""
@@ -212,8 +214,15 @@ def resolve_snapshot(
                 "low_value": None,
                 "high_value": None,
             }
+    # Keep unrelated dataset factors out of the snapshot and permission check.
+    # An explicit user assumption substitutes for the source value and its range.
+    indexed = {
+        code: item
+        for code, item in indexed.items()
+        if code in applicable_parameters and code not in scenario.user_assumptions
+    }
     parameters = {code: float(item["base_value"]) for code, item in indexed.items()}
-    unknown = set(scenario.overrides) - (set(indexed) | set(required))
+    unknown = set(scenario.overrides) - set(required)
     if unknown:
         raise MobiusError(
             "VALIDATION_ERROR", "Unknown parameter overrides", 422, {"codes": sorted(unknown)}
@@ -354,9 +363,14 @@ def resolve_snapshot(
                     SELECT id FROM mobius.process
                     WHERE dataset_version_id = :version
                       AND code = 'grid-cea-v22-fy2025-26'
+                      AND :powertrain = 'BEV'
                 ) ORDER BY p.code, x.id
             """),
-            {"id": variant_id, "version": row["dataset_version_id"]},
+            {
+                "id": variant_id,
+                "version": row["dataset_version_id"],
+                "powertrain": row["powertrain_code"],
+            },
         )
         .mappings()
         .all()
@@ -375,22 +389,18 @@ def resolve_snapshot(
         }
         for item in process_rows
     ]
+    source_ids = {item["source_id"] for item in indexed.values() if item["source_id"] is not None}
+    for rows in (specs, composition_rows, process_rows):
+        source_ids.update(item["source_id"] for item in rows if item["source_id"] is not None)
     source_documents = (
         db.execute(
             text("""
                 SELECT sd.source_id, sd.sha256
                 FROM mobius.source_document sd
-                WHERE sd.source_id IN (
-                    SELECT source_id FROM mobius.vehicle_specification WHERE variant_id = :id
-                    UNION SELECT source_id FROM mobius.vehicle_composition WHERE variant_id = :id
-                    UNION SELECT source_id FROM mobius.parameter WHERE dataset_version_id = :version
-                    UNION SELECT es.source_id FROM mobius.exchange_source es
-                      JOIN mobius.exchange x ON x.id = es.exchange_id
-                      JOIN mobius.process p ON p.id = x.process_id
-                      WHERE p.dataset_version_id = :version
-                ) ORDER BY sd.source_id, sd.sha256
+                WHERE sd.source_id = ANY(:source_ids)
+                ORDER BY sd.source_id, sd.sha256
             """),
-            {"id": variant_id, "version": row["dataset_version_id"]},
+            {"source_ids": list(source_ids)},
         )
         .mappings()
         .all()
@@ -504,6 +514,7 @@ def resolve_snapshot(
         },
         "scenario": scenario.model_dump(mode="json"),
         "parameters": parameters,
+        "applicable_parameter_codes": sorted(applicable_parameters),
         "specifications": specifications,
         "specification_units": {item["code"]: item["unit_symbol"] for item in specs},
         "composition": composition,

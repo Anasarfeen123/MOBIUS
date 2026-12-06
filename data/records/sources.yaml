@@ -460,6 +460,30 @@
   sha256: db4575e609540bd05b2c6c258291cc4bda8f752a6a69c405933a8a288a8ecee8
   licence: MDPI-CC-BY-4.0
 
+- citation_key: hao-lfp-pack-china-2017
+  title: GHG Emissions from the Production of Lithium-Ion Batteries for Electric Vehicles in China
+  publisher: "Han Hao, Zhexuan Mu, Shuhua Jiang, Zongwei Liu and Fuquan Zhao; Sustainability (MDPI)"
+  source_type: peer_reviewed
+  edition: "2017, Sustainability 9(4), 504; doi:10.3390/su9040504"
+  url: https://doi.org/10.3390/su9040504
+  accessed_on: 2026-12-06
+  file: null
+  pages: 12
+  sha256: 4edeb95385a9dfb33402f59d73fe4ee835b09607684cc901ec115f041a2eefe4
+  licence: HAO-MDPI-CC-BY-4.0
+
+- citation_key: verma-india-battery-manufacturing-2026
+  title: "Sustainable Manufacturing and Recycling of Lithium-Ion Batteries: Circular Economy Pathways for Critical Minerals"
+  publisher: "Shalini Verma et al.; Minerals (MDPI)"
+  source_type: peer_reviewed
+  edition: "2026, Minerals 16(3), 247; doi:10.3390/min16030247"
+  url: https://doi.org/10.3390/min16030247
+  accessed_on: 2026-12-06
+  file: null
+  pages: 18
+  sha256: ab783cbd202b8c3def71539643ce51950389f905193fda18719708df2447a493
+  licence: VERMA-MDPI-CC-BY-4.0
+
 - citation_key: tata-pv-annual-report-fy26
   title: "81st Integrated Annual Report 2025-26"
   publisher: Tata Motors Passenger Vehicles Limited

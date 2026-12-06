@@ -1,10 +1,9 @@
 # Licence registry. Loaded into mobius.licence; every source names one (V12).
 #
-# STATUS: TEAM DECISION 5 Dec 2026. Individual values may be stored, transformed and
-# shown with citation (source, table, page). Source PDFs are never redistributed;
-# they stay private in data/sources/. Excluded: IFC sources (quarantined, not loaded)
-# and TERI values that come from ecoinvent (licensed database; kept only as notes).
-# Citation is not permission (docs/data-strategy.md).
+# STATUS: 6 Dec 2026 conservative rights review. CC BY sources retain affirmative
+# redistribution; sources without an evidenced grant are held from publication.
+# Isolated facts may be stored privately with citation. Source PDFs stay in
+# gitignored data/sources/. Citation alone does not grant redistribution rights.
 
 - code: ZENODO-CC-BY-4.0
   original_licence: "Creative Commons Attribution 4.0 International, stated on Zenodo record 19690476 for the Patil et al. supplementary dataset."
@@ -25,6 +24,26 @@
   attribution: "Dai, Kelly, Gaines and Wang (2019), Batteries 5(2), 48, doi:10.3390/batteries5020048, CC BY 4.0"
   reviewed_on: 2026-12-06
   notes: "Cite chemistry and mixed supply-chain model; do not relabel this NMC111 pack as a Nexon LFP pack."
+
+- code: HAO-MDPI-CC-BY-4.0
+  original_licence: "Creative Commons Attribution 4.0 International, stated on Hao et al. (2017), Sustainability 9(4), 504, PDF p. 12."
+  may_store_values: true
+  may_transform_values: true
+  may_redistribute_values: true
+  may_redistribute_documents: true
+  attribution: "Hao, Mu, Jiang, Liu and Zhao (2017), Sustainability 9(4), 504, doi:10.3390/su9040504, CC BY 4.0"
+  reviewed_on: 2026-12-06
+  notes: "The article publishes a Chinese model using BatPaC, GREET-2015 and localized energy factors. Do not identify the result as an Indian measurement or Nexon pack."
+
+- code: VERMA-MDPI-CC-BY-4.0
+  original_licence: "Creative Commons Attribution 4.0 International, stated on Verma et al. (2026), Minerals 16(3), 247, article footer."
+  may_store_values: true
+  may_transform_values: true
+  may_redistribute_values: true
+  may_redistribute_documents: true
+  attribution: "Verma et al. (2026), Minerals 16(3), 247, doi:10.3390/min16030247, CC BY 4.0"
+  reviewed_on: 2026-12-06
+  notes: "Mining is excluded from Table 1 boundary. The result is an India-context model, not a measured Indian battery factory or a complete Nexon pack inventory."
 
 - code: TATA-ANNUAL-REPORT
   original_licence: "Tata Motors Passenger Vehicles Limited Integrated Annual Report 2025-26, publicly filed on NSE; no explicit Creative Commons licence or dataset redistribution terms identified."
@@ -53,7 +72,7 @@
     No separate terms of use for the CO2 Baseline Database were found on 4 Dec 2026.
   may_store_values: true
   may_transform_values: true
-  may_redistribute_values: true      # individual values with attribution
+  may_redistribute_values: false     # pending terms and database reuse review
   may_redistribute_documents: false   # documents stay private in data/sources/
   attribution: "Central Electricity Authority, CO2 Baseline Database for the Indian Power Sector, <version>"
   reviewed_on: 2026-12-05
@@ -63,7 +82,7 @@
   original_licence: "2006 IPCC Guidelines for National Greenhouse Gas Inventories, IPCC/IGES. Terms not yet read."
   may_store_values: true
   may_transform_values: true
-  may_redistribute_values: true      # individual values with attribution
+  may_redistribute_values: false     # pending terms review
   may_redistribute_documents: false
   attribution: "IPCC (2006), 2006 IPCC Guidelines for National Greenhouse Gas Inventories, Vol. 2, Ch. 1"
   reviewed_on: 2026-12-05
@@ -76,7 +95,7 @@
     "Not to be reproduced without permission of BIS".
   may_store_values: true
   may_transform_values: true
-  may_redistribute_values: true      # individual values with attribution
+  may_redistribute_values: false     # underlying BIS standard reuse review pending
   may_redistribute_documents: false
   attribution: "IS 2796:2017 requirement as stated by <BPCL|HPCL> product specification"
   reviewed_on: 2026-12-05
@@ -86,7 +105,7 @@
   original_licence: "Reserve Bank of India publication (Handbook of Statistics on Indian States). Terms of use not yet read."
   may_store_values: true
   may_transform_values: true
-  may_redistribute_values: true      # individual values with attribution
+  may_redistribute_values: false     # pending terms and CEA provenance review
   may_redistribute_documents: false
   attribution: "Reserve Bank of India, Handbook of Statistics on Indian States, Table 148 (source: CEA)"
   reviewed_on: 2026-12-05
@@ -98,7 +117,7 @@
     No licence statement was found in the text of the two files on 5 Dec 2026; terms not yet read on theicct.org.
   may_store_values: true
   may_transform_values: true
-  may_redistribute_values: true      # individual values with attribution
+  may_redistribute_values: false     # pending terms review
   may_redistribute_documents: false
   attribution: "International Council on Clean Transportation (ICCT), <title>, <year>"
   reviewed_on: 2026-12-05
@@ -108,7 +127,7 @@
   original_licence: "© The Energy and Resources Institute, 2026 (report front matter). Reuse terms not stated in the file."
   may_store_values: true
   may_transform_values: true
-  may_redistribute_values: true      # individual values with attribution
+  may_redistribute_values: false     # pending terms review
   may_redistribute_documents: false
   attribution: "TERI (2026), Life Cycle Assessment Based Rating Framework for Four-Wheeler Passenger Vehicles"
   reviewed_on: 2026-12-05
@@ -118,7 +137,7 @@
   original_licence: "Subscription journal article (publisher copyright, e.g. Elsevier, ACS). Values may be cited; the PDF may not be shared."
   may_store_values: true
   may_transform_values: true
-  may_redistribute_values: true      # individual values with attribution
+  may_redistribute_values: false     # publisher and per-article rights review pending
   may_redistribute_documents: false
   attribution: "<authors> (<year>), <title>, <journal>, DOI <doi>"
   reviewed_on: 2026-12-05
@@ -128,7 +147,7 @@
   original_licence: "Environmental Product Declarations published on environdec.com (The International EPD System). Owned by the declaring company; reuse terms not stated in the files."
   may_store_values: true
   may_transform_values: true
-  may_redistribute_values: true      # individual values with attribution
+  may_redistribute_values: false     # declarant and system terms review pending
   may_redistribute_documents: false
   attribution: "<company>, Environmental Product Declaration <registration no.>, The International EPD System"
   reviewed_on: 2026-12-05
@@ -138,7 +157,7 @@
   original_licence: "International Copper Association publication. Terms not yet read."
   may_store_values: true
   may_transform_values: true
-  may_redistribute_values: true      # individual values with attribution
+  may_redistribute_values: false     # pending terms review
   may_redistribute_documents: false
   attribution: "International Copper Association (2023), Copper Environmental Profile"
   reviewed_on: 2026-12-05

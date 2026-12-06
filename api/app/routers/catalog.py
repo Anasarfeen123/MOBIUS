@@ -113,7 +113,9 @@ def parameters(
         seen: set[str] = set()
         for row in rows:
             if row["source_id"] and not row["may_redistribute_values"]:
-                raise MobiusError("SOURCE_REQUIRED", "Parameter licence forbids display", 409)
+                # A restricted row must not disclose its value, range or slider step.
+                # Other, independently licensed parameters remain available.
+                continue
             try:
                 normalized = canonical_parameter(
                     {
@@ -199,7 +201,7 @@ def parameters(
                 if (item["mass_unit"], item["energy_unit"]) != ("kg", "kWh"):
                     raise MobiusError("SOURCE_REQUIRED", "Unsupported grid factor unit", 409)
                 if not item["may_redistribute_values"]:
-                    raise MobiusError("SOURCE_REQUIRED", "Grid licence forbids display", 409)
+                    return result
                 result.append(
                     {
                         "code": "grid_ef",
@@ -291,12 +293,36 @@ def coverage_for(
             }
         )
     else:
-        available = set(
+        parameter_rows = (
             db.execute(
-                text("SELECT code FROM mobius.parameter WHERE dataset_version_id = :version"),
+                text("""
+                SELECT p.code, p.source_id, l.may_redistribute_values
+                FROM mobius.parameter p
+                LEFT JOIN mobius.source s ON s.id = p.source_id
+                LEFT JOIN mobius.licence l ON l.id = s.licence_id
+                WHERE p.dataset_version_id = :version
+            """),
                 {"version": variant["dataset_version_id"]},
-            ).scalars()
+            )
+            .mappings()
+            .all()
         )
+        available = {item["code"] for item in parameter_rows}
+        restricted = {
+            item["code"]
+            for item in parameter_rows
+            if item["source_id"] and item["may_redistribute_values"] is not True
+        }
+        for code in sorted(set(required) & restricted):
+            gaps.append(
+                {
+                    "code": code,
+                    "label": code,
+                    "stage": "parameter",
+                    "reason": "Required parameter has no permission for numerical display",
+                    "assumable": False,
+                }
+            )
         for code in sorted(set(required) - available):
             gaps.append(
                 {

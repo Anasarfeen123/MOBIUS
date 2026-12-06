@@ -246,19 +246,20 @@ def _pair(
     for field in ("dataset_version_id", "boundary", "characterisation"):
         if a[field] != b[field]:
             reasons.append(f"{field} differs")
-    if a["parameters"] != b["parameters"]:
-        reasons.append("resolved parameters differ")
+    # Only parameters applicable to both powertrains are shared assumptions.
+    # Efficiency, fuel economy and battery inputs may legitimately differ.
+    a_applicable = set(a.get("applicable_parameter_codes", a["parameters"]))
+    b_applicable = set(b.get("applicable_parameter_codes", b["parameters"]))
+    for code in sorted(a_applicable & b_applicable):
+        if a["parameters"].get(code) != b["parameters"].get(code):
+            reasons.append(f"shared parameter {code} differs")
     if a["versions"]["engine"] != b["versions"]["engine"]:
         reasons.append("engine versions differ")
     for field in (
         "lifetime_km",
         "years",
-        "grid_scenario",
-        "blend",
         "full_chain",
         "occupancy",
-        "battery_replacement",
-        "cell_country",
     ):
         if a["scenario"][field] != b["scenario"][field]:
             reasons.append(f"scenario.{field} differs")

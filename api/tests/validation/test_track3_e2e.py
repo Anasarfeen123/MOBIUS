@@ -161,12 +161,22 @@ def test_complete_synthetic_workflow(monkeypatch: pytest.MonkeyPatch) -> None:
         current_run = wait_run(client, new_defaults.json()["id"])
         current_result = client.get(f"/api/v1/runs/{current_run['id']}/results").json()
         assert current_result["total_kg_co2e"] > repeated_result["total_kg_co2e"]
-        incompatible = client.post(
+        compatible = client.post(
             "/api/v1/comparisons", json={"run_ids": [current_run["id"], ice_run["id"]]}
+        )
+        assert compatible.status_code == 200, compatible.text
+        different_lifetime = client.post(
+            "/api/v1/runs",
+            json={"variant_id": str(ev_id), "scenario": scenario(label, lifetime_km=120000)},
+        )
+        assert different_lifetime.status_code == 202
+        different_run = wait_run(client, different_lifetime.json()["id"])
+        incompatible = client.post(
+            "/api/v1/comparisons", json={"run_ids": [different_run["id"], ice_run["id"]]}
         )
         assert incompatible.status_code == 409
         assert incompatible.json()["error"]["code"] == "NOT_COMPARABLE"
-        assert "resolved parameters differ" in incompatible.json()["error"]["details"]["reasons"]
+        assert "scenario.lifetime_km differs" in incompatible.json()["error"]["details"]["reasons"]
         blocked = client.post(
             "/api/v1/runs",
             json={"variant_id": str(ev_id), "scenario": scenario(label, full_chain=True)},
