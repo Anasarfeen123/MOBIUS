@@ -2,87 +2,21 @@ variant_code: tata-signa-2823t-diesel-2025
 variant_uuid: ba8f232b-b729-5cd0-8511-5a893d1239ba
 dataset_version: 2026-04-india-v0.1
 synthetic: false
-inventory_status: partial_spec_only
-calculation_ready: false
-composition_status: SOURCE_REQUIRED
-missing_for_calculation_ready:
-- vehicle_composition
-- vehicle_product_system
-- human_source_verification
 subcategory_code: MHGV_RIGID
 powertrain_code: ICE_DIESEL
-sub_type: null
 make: Tata Motors
 model: Signa 2823.T
 variant: 6x2 Rigid Haulage 28T
 model_year: 2025
-kerb_weight_kg: null
-battery_chemistry: null
-manufacturing_plant: Jamshedpur, Jharkhand
-refrigerant_type: null
-tyre_size: null
-emission_norm: BS6 Phase 2 / Zero Tailpipe
 matched_pair_group: null
 source_citation: tata-motors-cv-specs
-locator: Tata Motors Signa 2823.T spec portal (28000 kg GVW, Cummins 5.6L ~171.5 kW,
-  925 Nm; kerb varies by custom body)
-notes: Kerb mass set to null because commercial rigid chassis is sold with body-builder
-  dependent unladen mass.
-specifications:
-- code: gvw_kg
-  value: 28000.0
-  unit: kg
-  source_citation: tata-motors-cv-specs
-  locator: Tata Motors Signa 2823.T spec portal (28000 kg GVW, Cummins 5.6L ~171.5
-    kW, 925 Nm; kerb varies by custom body)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
-- code: engine_displacement_cc
-  value: 5600.0
-  unit: cm3
-  source_citation: tata-motors-cv-specs
-  locator: Tata Motors Signa 2823.T spec portal (28000 kg GVW, Cummins 5.6L ~171.5
-    kW, 925 Nm; kerb varies by custom body)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
-- code: max_power_kw
-  value: 171.5
-  unit: kW
-  source_citation: tata-motors-cv-specs
-  locator: Tata Motors Signa 2823.T spec portal (28000 kg GVW, Cummins 5.6L ~171.5
-    kW, 925 Nm; kerb varies by custom body)
-  assumption_note: 230 HP converted at 0.7457 kW/HP
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
-- code: max_torque_nm
-  value: 925.0
-  unit: Nm
-  source_citation: tata-motors-cv-specs
-  locator: Tata Motors Signa 2823.T spec portal (28000 kg GVW, Cummins 5.6L ~171.5
-    kW, 925 Nm; kerb varies by custom body)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
+inventory_status: metadata_only_rights_hold
+calculation_ready: false
+kerb_weight_kg: null
+specifications: []
 composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: OEM-WEBSITE-SPEC

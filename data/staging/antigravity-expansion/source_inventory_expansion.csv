@@ -1,6 +1,6 @@
 citation_key,year,source_type,licence,may_redistribute_values,document_sha256,local_filename,title
 ember-india-2025,2025,industry,EMBER-CC-BY-4.0,True,747c3c05d76a45b6a95877e0484cbf214f302f18f996bc199fe2815db410d8ed,india_yearly_full_release_long_format.csv,"India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)"
-uslci-fy25-q2,2025,government,US-FEDERAL-PUBLIC-DOMAIN,True,55437502fc33d193236d50fd87a361880beea82a27139d1803be38ae0f0934b0,uslci_fy25_q2_01_json_ld.zip,U.S. Life Cycle Inventory (USLCI) Database FY25 Q2.01 (JSON-LD)
+uslci-fy25-q2,2025,government,USLCI-PROCESS-REVIEW-PENDING,False,55437502fc33d193236d50fd87a361880beea82a27139d1803be38ae0f0934b0,uslci_fy25_q2_01_json_ld.zip,U.S. Life Cycle Inventory (USLCI) Database FY25 Q2.01 (JSON-LD)
 epa-ghg-hub-2025,2025,government,US-EPA-PUBLIC-DOMAIN-CC0,True,43afb91d79b2ae765b3a447549d9e1021a144a407cec5eb804be9fcf69a668a7,ghg-emission-factors-hub-2025.xlsx,US EPA GHG Emission Factors Hub (January 2025 Release)
 epa-useeio-v130,2024,government,US-EPA-PUBLIC-DOMAIN-CC0,True,6025a14c4fe16675735efba1683030e4d36011e3973f3c4261f8231aa69c002f,SupplyChainGHGEmissionFactors_v1.3.0_NAICS_CO2e_USD2022.csv,Supply Chain Greenhouse Gas Emission Factors v1.3.0 by NAICS-6 (2022 USD)
 ghgpi-fuel-combustion-2016,2016,industry,GHGPI-OPEN-ATTRIBUTION,True,af115e72e9dae796d650380b7bcbfc0a59c05db3c900be33f3517ddcca157a93,GHGPI-PhaseI-Emission-Estimates-Energy-Fuel-Combustion-Jul2016.xlsx,GHG Platform India Phase I: Energy - Fuel Combustion Emission Estimates (2007-2012)

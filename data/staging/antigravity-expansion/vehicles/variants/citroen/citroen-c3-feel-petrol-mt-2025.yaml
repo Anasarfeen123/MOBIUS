@@ -2,68 +2,21 @@ variant_code: citroen-c3-feel-petrol-mt-2025
 variant_uuid: b323c334-f1c9-54e8-8b17-13ef1c4d1b2d
 dataset_version: 2026-04-india-v0.1
 synthetic: false
-inventory_status: partial_spec_only
-calculation_ready: false
-composition_status: SOURCE_REQUIRED
-missing_for_calculation_ready:
-- vehicle_composition
-- vehicle_product_system
-- human_source_verification
 subcategory_code: CAR_HATCHBACK
 powertrain_code: ICE_PETROL
-sub_type: null
 make: Citroen
 model: C3
 variant: Feel 1.2L PureTech 82 MT
 model_year: 2025
-kerb_weight_kg: 939.0
-battery_chemistry: null
-manufacturing_plant: Tiruvallur, Tamil Nadu
-refrigerant_type: null
-tyre_size: null
-emission_norm: BS6 Phase 2 / Zero Tailpipe
 matched_pair_group: citroen-c3-petrol-vs-ec3
 source_citation: citroen-india-specs
-locator: Citroen India C3 specs (1198cc NA, 939 kg base kerb, 19.8 km/L ARAI)
-notes: null
-specifications:
-- code: kerb_weight_kg
-  value: 939.0
-  unit: kg
-  source_citation: citroen-india-specs
-  locator: Citroen India C3 specs (1198cc NA, 939 kg base kerb, 19.8 km/L ARAI)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
-- code: engine_displacement_cc
-  value: 1198.0
-  unit: cm3
-  source_citation: citroen-india-specs
-  locator: Citroen India C3 specs (1198cc NA, 939 kg base kerb, 19.8 km/L ARAI)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
-- code: arai_fuel_efficiency_kmpl
-  value: 19.8
-  unit: km/L
-  source_citation: citroen-india-specs
-  locator: Citroen India C3 specs (1198cc NA, 939 kg base kerb, 19.8 km/L ARAI)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
+inventory_status: metadata_only_rights_hold
+calculation_ready: false
+kerb_weight_kg: null
+specifications: []
 composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: OEM-WEBSITE-SPEC

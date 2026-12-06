@@ -1,5 +1,18 @@
 # Track 3 status — 6 December 2026
 
+## Current pre-PR audit
+
+The current Track 1/3 staging disposition and disposable database counts are in
+[the pre-PR correction audit](../../audits/TRACK1_TRACK3_PREPR_20261206.md).
+The public staging bundle now has 204 physical draft candidates, 44 separate
+economic screening factors and 100 metadata-only draft vehicles. It excludes
+the 114 source-rights-held values, all 47 USLCI-derived values pending provider
+review, and all 436 OEM numerical specifications pending source permission.
+The controlled expanded draft contains 113 processes and 28 parameters; the
+separate vehicle draft contains 100 variants and zero specifications. None is
+published or calculation-ready. The historical results below describe earlier
+isolated draft runs and are not current counts for this pre-PR workflow.
+
 The source-rights review is in [LICENCE_REVIEW_20261206.md](LICENCE_REVIEW_20261206.md). The public frontend seed contains 17 permitted records and 63 licence-withheld metadata rows; held values, ranges, alternatives, locators and notes are removed. The earlier generated seed in Git history may have exposed isolated held facts; the prior push did not rewrite history.
 
 ## Final 6 December continuation

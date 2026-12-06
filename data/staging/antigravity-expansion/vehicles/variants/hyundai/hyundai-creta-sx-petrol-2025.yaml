@@ -2,55 +2,21 @@ variant_code: hyundai-creta-sx-petrol-2025
 variant_uuid: 1ceb6160-d722-5aca-96bf-9eb0b960c84e
 dataset_version: 2026-04-india-v0.1
 synthetic: false
-inventory_status: partial_spec_only
-calculation_ready: false
-composition_status: SOURCE_REQUIRED
-missing_for_calculation_ready:
-- vehicle_composition
-- vehicle_product_system
-- human_source_verification
 subcategory_code: CAR_SUV
 powertrain_code: ICE_PETROL
-sub_type: null
 make: Hyundai
 model: Creta
 variant: SX 1.5L MPi Petrol MT
 model_year: 2025
-kerb_weight_kg: null
-battery_chemistry: null
-manufacturing_plant: Sriperumbudur, Tamil Nadu
-refrigerant_type: null
-tyre_size: null
-emission_norm: BS6 Phase 2 / Zero Tailpipe
 matched_pair_group: hyundai-creta-petrol-diesel-bev
 source_citation: hyundai-india-specs
-locator: Hyundai India Creta 1.5 MPi specs (17.4 km/L)
-notes: null
-specifications:
-- code: engine_displacement_cc
-  value: 1497.0
-  unit: cm3
-  source_citation: hyundai-india-specs
-  locator: Hyundai India Creta 1.5 MPi specs (17.4 km/L)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
-- code: arai_fuel_efficiency_kmpl
-  value: 17.4
-  unit: km/L
-  source_citation: hyundai-india-specs
-  locator: Hyundai India Creta 1.5 MPi specs (17.4 km/L)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
+inventory_status: metadata_only_rights_hold
+calculation_ready: false
+kerb_weight_kg: null
+specifications: []
 composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: OEM-WEBSITE-SPEC

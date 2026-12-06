@@ -2,95 +2,21 @@ variant_code: toyota-hyryder-s-neodrive-2025
 variant_uuid: e5f13fa4-9e3d-5b3f-9084-7b5495534ec6
 dataset_version: 2026-04-india-v0.1
 synthetic: false
-inventory_status: partial_spec_only
-calculation_ready: false
-composition_status: SOURCE_REQUIRED
-missing_for_calculation_ready:
-- vehicle_composition
-- vehicle_product_system
-- human_source_verification
 subcategory_code: CAR_SUV
 powertrain_code: HEV
-sub_type: mild_hybrid
 make: Toyota
 model: Urban Cruiser Hyryder
 variant: S NeoDrive 1.5L Mild Hybrid MT
 model_year: 2025
-kerb_weight_kg: 1182.5
-battery_chemistry: null
-manufacturing_plant: Bidadi, Karnataka
-refrigerant_type: null
-tyre_size: null
-emission_norm: BS6 Phase 2 / Zero Tailpipe
 matched_pair_group: toyota-hyryder-cng-mhev-hev
 source_citation: toyota-hyryder-brochure
-locator: toyota_hyryder.pdf (1462cc K15C, 1155-1210 kg kerb, 21.12 km/L MT)
-notes: null
-specifications:
-- code: kerb_weight_kg
-  value: 1182.5
-  unit: kg
-  source_citation: toyota-hyryder-brochure
-  locator: toyota_hyryder.pdf (1462cc K15C, 1155-1210 kg kerb, 21.12 km/L MT)
-  assumption_note: 'estimated: midpoint of brochure NeoDrive kerb range 1155-1210
-    kg'
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: estimated
-    publication_status: draft
-- code: kerb_weight_min_kg
-  value: 1155.0
-  unit: kg
-  source_citation: toyota-hyryder-brochure
-  locator: toyota_hyryder.pdf (1462cc K15C, 1155-1210 kg kerb, 21.12 km/L MT)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
-- code: kerb_weight_max_kg
-  value: 1210.0
-  unit: kg
-  source_citation: toyota-hyryder-brochure
-  locator: toyota_hyryder.pdf (1462cc K15C, 1155-1210 kg kerb, 21.12 km/L MT)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
-- code: engine_displacement_cc
-  value: 1462.0
-  unit: cm3
-  source_citation: toyota-hyryder-brochure
-  locator: toyota_hyryder.pdf (1462cc K15C, 1155-1210 kg kerb, 21.12 km/L MT)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
-- code: arai_fuel_efficiency_kmpl
-  value: 21.12
-  unit: km/L
-  source_citation: toyota-hyryder-brochure
-  locator: toyota_hyryder.pdf (1462cc K15C, 1155-1210 kg kerb, 21.12 km/L MT)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
+inventory_status: metadata_only_rights_hold
+calculation_ready: false
+kerb_weight_kg: null
+specifications: []
 composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: OEM-BROCHURE-INDIA

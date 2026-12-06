@@ -2,114 +2,21 @@ variant_code: mahindra-zor-grand-ev-2025
 variant_uuid: d14d3527-d212-502a-84b6-a17827354236
 dataset_version: 2026-04-india-v0.1
 synthetic: false
-inventory_status: partial_spec_only
-calculation_ready: false
-composition_status: SOURCE_REQUIRED
-missing_for_calculation_ready:
-- vehicle_composition
-- vehicle_product_system
-- human_source_verification
 subcategory_code: 3W_GOODS
 powertrain_code: BEV
-sub_type: Li-ion_48V
 make: Mahindra
 model: Zor Grand
 variant: DV+ 10.24 kWh Electric 3W
 model_year: 2025
-kerb_weight_kg: 601.0
-battery_chemistry: Li-ion (48V)
-manufacturing_plant: Haridwar, Uttarakhand / Zaheerabad
-refrigerant_type: null
-tyre_size: null
-emission_norm: BS6 Phase 2 / Zero Tailpipe
 matched_pair_group: indian-3w-goods-ev-vs-cng
 source_citation: mahindra-auto-ev-specs
-locator: Mahindra Last Mile Mobility Zor Grand specs (592-610 kg kerb, 998 kg GVW,
-  10.24 kWh 48V Li-ion)
-notes: null
-specifications:
-- code: kerb_weight_kg
-  value: 601.0
-  unit: kg
-  source_citation: mahindra-auto-ev-specs
-  locator: Mahindra Last Mile Mobility Zor Grand specs (592-610 kg kerb, 998 kg GVW,
-    10.24 kWh 48V Li-ion)
-  assumption_note: 'estimated: midpoint of 592-610 kg Van/Pickup kerb weights'
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: estimated
-    publication_status: draft
-- code: kerb_weight_min_kg
-  value: 592.0
-  unit: kg
-  source_citation: mahindra-auto-ev-specs
-  locator: Mahindra Last Mile Mobility Zor Grand specs (592-610 kg kerb, 998 kg GVW,
-    10.24 kWh 48V Li-ion)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
-- code: kerb_weight_max_kg
-  value: 610.0
-  unit: kg
-  source_citation: mahindra-auto-ev-specs
-  locator: Mahindra Last Mile Mobility Zor Grand specs (592-610 kg kerb, 998 kg GVW,
-    10.24 kWh 48V Li-ion)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
-- code: gvw_kg
-  value: 998.0
-  unit: kg
-  source_citation: mahindra-auto-ev-specs
-  locator: Mahindra Last Mile Mobility Zor Grand specs (592-610 kg kerb, 998 kg GVW,
-    10.24 kWh 48V Li-ion)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
-- code: battery_capacity_kwh
-  value: 10.24
-  unit: kWh
-  source_citation: mahindra-auto-ev-specs
-  locator: Mahindra Last Mile Mobility Zor Grand specs (592-610 kg kerb, 998 kg GVW,
-    10.24 kWh 48V Li-ion)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
-- code: pack_voltage_v
-  value: 48.0
-  unit: V
-  source_citation: mahindra-auto-ev-specs
-  locator: Mahindra Last Mile Mobility Zor Grand specs (592-610 kg kerb, 998 kg GVW,
-    10.24 kWh 48V Li-ion)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
+inventory_status: metadata_only_rights_hold
+calculation_ready: false
+kerb_weight_kg: null
+specifications: []
 composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: OEM-WEBSITE-SPEC

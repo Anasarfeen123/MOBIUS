@@ -12,7 +12,12 @@ from app.calc.breakeven import breakeven, numerical_breakeven
 from app.calc.sensitivity import ParameterRange, tornado
 from app.engine_adapter import CalculationError
 from app.errors import MobiusError
-from app.execution import ExecutionService, calculate_isolated, get_execution
+from app.execution import (
+    ExecutionService,
+    calculate_isolated,
+    get_execution,
+    require_run_disclosure,
+)
 from app.provenance.snapshot import snapshot_hash
 from app.routers.catalog import _run_status
 from app.run_store import enqueue
@@ -135,6 +140,7 @@ def stored_result(
     db: Connection, run_id: UUID, execution: ExecutionService
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     run = stored_run(db, run_id)
+    require_run_disclosure(db, run["dataset_version_id"], run["variant_id"])
     if (
         run["engine"] != execution.adapter.kind
         or bool(run["snapshot"].get("synthetic")) != execution.adapter.synthetic
@@ -205,6 +211,7 @@ def result(run_id: UUID, execution: Execution) -> dict[str, Any]:
 def rerun(run_id: UUID, execution: Execution) -> dict[str, Any]:
     with execution.engine.begin() as db:
         run = stored_run(db, run_id)
+        require_run_disclosure(db, run["dataset_version_id"], run["variant_id"])
         snapshot = run["snapshot"]
         if snapshot_hash(snapshot) != run["snapshot_hash"]:
             raise MobiusError("SNAPSHOT_CORRUPT", "Stored snapshot hash does not match", 409)

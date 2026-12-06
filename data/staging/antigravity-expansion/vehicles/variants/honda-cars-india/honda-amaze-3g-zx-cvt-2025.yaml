@@ -2,156 +2,21 @@ variant_code: honda-amaze-3g-zx-cvt-2025
 variant_uuid: 04c9cdc2-c3e4-5248-85b8-920a98b060f4
 dataset_version: 2026-04-india-v0.1
 synthetic: false
-inventory_status: partial_spec_only
-calculation_ready: false
-composition_status: SOURCE_REQUIRED
-missing_for_calculation_ready:
-- vehicle_composition
-- vehicle_product_system
-- human_source_verification
 subcategory_code: CAR_SEDAN
 powertrain_code: ICE_PETROL
-sub_type: E20_petrol
 make: Honda Cars India
 model: Amaze 3rd Gen
 variant: ZX 1.2L i-VTEC CVT
 model_year: 2025
-kerb_weight_kg: 969.0
-battery_chemistry: null
-manufacturing_plant: Tapukara, Rajasthan
-refrigerant_type: null
-tyre_size: 185/60 R15 84H
-emission_norm: BS6 Phase 2 (E20 compliant)
 matched_pair_group: null
 source_citation: honda-amaze-3g-brochure
-locator: honda_amaze.pdf p.32 (1199cc E20, 66 kW, 110 Nm, 952-986 kg kerb, 1380 kg
-  CVT GVW, 19.46 km/L)
-notes: null
-specifications:
-- code: kerb_weight_kg
-  value: 969.0
-  unit: kg
-  source_citation: honda-amaze-3g-brochure
-  locator: honda_amaze.pdf p.32 (1199cc E20, 66 kW, 110 Nm, 952-986 kg kerb, 1380
-    kg CVT GVW, 19.46 km/L)
-  assumption_note: 'estimated: midpoint of brochure kerb range 952-986 kg'
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: estimated
-    publication_status: draft
-- code: kerb_weight_min_kg
-  value: 952.0
-  unit: kg
-  source_citation: honda-amaze-3g-brochure
-  locator: honda_amaze.pdf p.32 (1199cc E20, 66 kW, 110 Nm, 952-986 kg kerb, 1380
-    kg CVT GVW, 19.46 km/L)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
-- code: kerb_weight_max_kg
-  value: 986.0
-  unit: kg
-  source_citation: honda-amaze-3g-brochure
-  locator: honda_amaze.pdf p.32 (1199cc E20, 66 kW, 110 Nm, 952-986 kg kerb, 1380
-    kg CVT GVW, 19.46 km/L)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
-- code: gvw_kg
-  value: 1380.0
-  unit: kg
-  source_citation: honda-amaze-3g-brochure
-  locator: honda_amaze.pdf p.32 (1199cc E20, 66 kW, 110 Nm, 952-986 kg kerb, 1380
-    kg CVT GVW, 19.46 km/L)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
-- code: engine_displacement_cc
-  value: 1199.0
-  unit: cm3
-  source_citation: honda-amaze-3g-brochure
-  locator: honda_amaze.pdf p.32 (1199cc E20, 66 kW, 110 Nm, 952-986 kg kerb, 1380
-    kg CVT GVW, 19.46 km/L)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
-- code: max_power_kw
-  value: 66.0
-  unit: kW
-  source_citation: honda-amaze-3g-brochure
-  locator: honda_amaze.pdf p.32 (1199cc E20, 66 kW, 110 Nm, 952-986 kg kerb, 1380
-    kg CVT GVW, 19.46 km/L)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
-- code: max_torque_nm
-  value: 110.0
-  unit: Nm
-  source_citation: honda-amaze-3g-brochure
-  locator: honda_amaze.pdf p.32 (1199cc E20, 66 kW, 110 Nm, 952-986 kg kerb, 1380
-    kg CVT GVW, 19.46 km/L)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
-- code: fuel_tank_capacity_l
-  value: 35.0
-  unit: L
-  source_citation: honda-amaze-3g-brochure
-  locator: honda_amaze.pdf p.32 (1199cc E20, 66 kW, 110 Nm, 952-986 kg kerb, 1380
-    kg CVT GVW, 19.46 km/L)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
-- code: arai_fuel_efficiency_kmpl
-  value: 19.46
-  unit: km/L
-  source_citation: honda-amaze-3g-brochure
-  locator: honda_amaze.pdf p.32 (1199cc E20, 66 kW, 110 Nm, 952-986 kg kerb, 1380
-    kg CVT GVW, 19.46 km/L)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
+inventory_status: metadata_only_rights_hold
+calculation_ready: false
+kerb_weight_kg: null
+specifications: []
 composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: OEM-BROCHURE-INDIA

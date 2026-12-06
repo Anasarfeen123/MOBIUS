@@ -2,68 +2,21 @@ variant_code: toyota-hyryder-s-cng-2025
 variant_uuid: 2cf2c78e-e4f7-57a9-8096-4828198e5a6d
 dataset_version: 2026-04-india-v0.1
 synthetic: false
-inventory_status: partial_spec_only
-calculation_ready: false
-composition_status: SOURCE_REQUIRED
-missing_for_calculation_ready:
-- vehicle_composition
-- vehicle_product_system
-- human_source_verification
 subcategory_code: CAR_SUV
 powertrain_code: CNG
-sub_type: null
 make: Toyota
 model: Urban Cruiser Hyryder
 variant: S E-CNG 1.5L MT
 model_year: 2025
-kerb_weight_kg: 1245.0
-battery_chemistry: null
-manufacturing_plant: Bidadi, Karnataka
-refrigerant_type: null
-tyre_size: null
-emission_norm: BS6 Phase 2 / Zero Tailpipe
 matched_pair_group: toyota-hyryder-cng-mhev-hev
 source_citation: toyota-hyryder-brochure
-locator: toyota_hyryder.pdf (1245 kg kerb, 26.6 km/kg)
-notes: null
-specifications:
-- code: kerb_weight_kg
-  value: 1245.0
-  unit: kg
-  source_citation: toyota-hyryder-brochure
-  locator: toyota_hyryder.pdf (1245 kg kerb, 26.6 km/kg)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
-- code: engine_displacement_cc
-  value: 1462.0
-  unit: cm3
-  source_citation: toyota-hyryder-brochure
-  locator: toyota_hyryder.pdf (1245 kg kerb, 26.6 km/kg)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
-- code: arai_fuel_efficiency_km_per_kg
-  value: 26.6
-  unit: km/kg
-  source_citation: toyota-hyryder-brochure
-  locator: toyota_hyryder.pdf (1245 kg kerb, 26.6 km/kg)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
+inventory_status: metadata_only_rights_hold
+calculation_ready: false
+kerb_weight_kg: null
+specifications: []
 composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: OEM-BROCHURE-INDIA

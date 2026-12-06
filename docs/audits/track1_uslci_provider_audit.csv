@@ -1,0 +1,48 @@
+code,process_file,process_type,reference_flow_count,reference_unit,product_input_count,no_default_provider_count,dummy_bridge_reported,source_owner,copyright_flag,restrictions_present,outcome
+transport-barge-avg-uslci-2025,processes/099c3d09-08a3-3cac-9ffd-0558c12033b9.json,UNIT_PROCESS,1,t*km,2,0,True,ERG,False,True,quarantined_provider_and_characterisation_audit_pending
+transport-barge-diesel-uslci-2025,processes/c2300fc3-5496-3d12-9135-67dc0ef740c9.json,UNIT_PROCESS,1,t*km,1,0,True,Argonne National Laboratory,False,True,quarantined_provider_and_characterisation_audit_pending
+transport-ocean-avg-uslci-2025,processes/1e2429d8-8d91-328f-85c3-18d39bdebfa7.json,UNIT_PROCESS,1,t*km,2,0,True,ERG,False,True,quarantined_provider_and_characterisation_audit_pending
+transport-ocean-diesel-uslci-2025,processes/da0f5501-f4ab-32d1-80b7-b70d143608f6.json,UNIT_PROCESS,1,t*km,1,0,True,Argonne National Laboratory,False,True,quarantined_provider_and_characterisation_audit_pending
+transport-train-diesel-uslci-2025,processes/7de9c230-fd0f-3478-be87-f80181132faa.json,UNIT_PROCESS,1,t*km,1,0,True,Argonne National Laboratory,False,True,quarantined_provider_and_characterisation_audit_pending
+chemical-ethylene-oxide-uslci-2025,processes/136cbdd8-ef76-3834-904d-6fce42b2b660.json,LCI_RESULT,1,kg,0,0,False,American Chemistry Council,False,True,quarantined_provider_and_characterisation_audit_pending
+fuel-ng-onshore-uslci-2025,processes/f2996639-3901-4d02-8046-4e647947b7cb.json,UNIT_PROCESS,1,kg,1,0,True,National Energy Technology Laboratory ,False,True,quarantined_provider_and_characterisation_audit_pending
+fuel-ng-production-mix-uslci-2025,processes/058ef703-9452-44a8-84e6-d14551e61713.json,UNIT_PROCESS,1,kg,6,0,True,NAPCOR,False,True,quarantined_provider_and_characterisation_audit_pending
+aluminium-primary-ingot-uslci-2025,processes/99963138-ddf9-3b32-9e93-69593d76cb08.json,LCI_RESULT,1,kg,2,2,False,,True,True,quarantined_provider_and_characterisation_audit_pending
+aluminium-primary-smelt-uslci-2025,processes/4b0fe164-84c7-31e2-a3fc-ff570cd264e1.json,UNIT_PROCESS,1,kg,8,0,True,,False,True,quarantined_provider_and_characterisation_audit_pending
+aluminium-secondary-auto-scrap-uslci-2025,processes/3d53c055-f03b-381f-966e-6d61abbe88a0.json,UNIT_PROCESS,1,kg,13,8,True,,False,True,quarantined_provider_and_characterisation_audit_pending
+aluminium-secondary-cast-uslci-2025,processes/a9fd0eec-60dd-3506-8a22-6f8715f80f4e.json,UNIT_PROCESS,1,kg,14,8,True,,False,True,quarantined_provider_and_characterisation_audit_pending
+aluminium-secondary-extruded-uslci-2025,processes/eb50f56e-3104-3eb1-8d18-7add74f841e7.json,UNIT_PROCESS,1,kg,12,7,True,,False,True,quarantined_provider_and_characterisation_audit_pending
+aluminium-secondary-ingot-uslci-2025,processes/bcc68f88-debb-3fc3-93ee-5ceadcef0b14.json,UNIT_PROCESS,1,kg,4,4,False,,True,True,quarantined_provider_and_characterisation_audit_pending
+aluminium-secondary-rolled-uslci-2025,processes/3f888c9f-35e2-3162-bc14-49700cff888c.json,UNIT_PROCESS,1,kg,12,7,True,,False,True,quarantined_provider_and_characterisation_audit_pending
+steel-crc-uslci-2025,processes/cc886340-1e9e-40fc-8bae-87ea661f00c7.json,LCI_RESULT,1,kg,39,39,False,American Iron & Steel Institute,False,True,quarantined_provider_and_characterisation_audit_pending
+steel-hdg-uslci-2025,processes/dcfd311d-d8be-4c39-bd16-a5bd0dd9eec8.json,LCI_RESULT,1,kg,40,40,False,American Iron & Steel Institute,False,True,quarantined_provider_and_characterisation_audit_pending
+steel-hrc-uslci-2025,processes/a591c53f-ce67-41da-b0c1-65b6d91a1a43.json,LCI_RESULT,1,kg,35,35,False,American Iron & Steel Institute,False,True,quarantined_provider_and_characterisation_audit_pending
+steel-pickled-hrc-uslci-2025,processes/137b2f94-e29e-4870-a2c2-20dafd441f1d.json,LCI_RESULT,1,kg,37,37,False,American Iron & Steel Institute,False,True,quarantined_provider_and_characterisation_audit_pending
+steel-plate-uslci-2025,processes/f2ddc783-1192-43c8-aa84-938af62d8328.json,LCI_RESULT,1,kg,39,39,False,American Iron & Steel Institute,False,True,quarantined_provider_and_characterisation_audit_pending
+steel-sections-uslci-2025,processes/1b8709a5-5df4-4c52-85e4-dd6e7ed8deba.json,LCI_RESULT,1,kg,39,39,False,American Iron & Steel Institute,False,True,quarantined_provider_and_characterisation_audit_pending
+steel-ss304-coil-uslci-2025,processes/49f5324b-fc33-36e9-b5af-3c80d73492bd.json,UNIT_PROCESS,1,kg,2,1,False,,False,True,quarantined_provider_and_characterisation_audit_pending
+steel-ss304-plate-uslci-2025,processes/8560388b-7ea1-38b7-befc-fd25d5deb450.json,UNIT_PROCESS,1,kg,2,1,False,,False,True,quarantined_provider_and_characterisation_audit_pending
+zinc-sheet-uslci-2025,processes/7a0942f9-5fe3-3a78-aff1-9399fea7c14b.json,UNIT_PROCESS,1,kg,5,5,False,,False,True,quarantined_provider_and_characterisation_audit_pending
+zinc-shg-uslci-2025,processes/230e8d51-1f4d-3459-be47-429b0b828add.json,UNIT_PROCESS,1,kg,6,6,False,,False,True,quarantined_provider_and_characterisation_audit_pending
+polymer-abs-resin-uslci-2025,processes/0e42a306-ee2d-362e-8bc3-580000096459.json,UNIT_PROCESS,1,kg,13,0,True,American Chemistry Council,False,True,quarantined_provider_and_characterisation_audit_pending
+polymer-carbon-fiber-uslci-2025,processes/b2c2eba7-28d2-43cf-b2ef-6bb9ba114bea.json,UNIT_PROCESS,1,kg,3,0,True,National Renewable Energy Laboratory,False,True,quarantined_provider_and_characterisation_audit_pending
+polymer-cfrp-uslci-2025,processes/5b069a14-422d-4fcc-9516-3cece8a8dddd.json,UNIT_PROCESS,1,kg,5,0,True,National Renewable Energy Laboratory,False,True,quarantined_provider_and_characterisation_audit_pending
+polymer-e-glass-uslci-2025,processes/2d50471f-ae3a-337b-9e53-6ff319e39b55.json,UNIT_PROCESS,1,kg,20,6,True,,False,True,quarantined_provider_and_characterisation_audit_pending
+polymer-epoxy-resin-uslci-2025,processes/2daa9b57-fd08-4bdf-9e15-2ec7a432aa70.json,UNIT_PROCESS,1,kg,4,0,True,National Renewable Energy Laboratory,False,True,quarantined_provider_and_characterisation_audit_pending
+polymer-gfrp-uslci-2025,processes/ddfd007a-ce49-451a-8bff-d7f268ed177c.json,UNIT_PROCESS,1,kg,4,1,True,National Renewable Energy Laboratory,False,True,quarantined_provider_and_characterisation_audit_pending
+polymer-glass-fiber-uslci-2025,processes/60970f46-7a3f-47d7-ab17-e102327bed27.json,UNIT_PROCESS,1,kg,5,2,True,National Renewable Energy Laboratory,False,True,quarantined_provider_and_characterisation_audit_pending
+polymer-gpps-resin-uslci-2025,processes/13821cca-f344-37b9-a367-0467be778061.json,UNIT_PROCESS,1,kg,10,0,True,American Chemistry Council,False,True,quarantined_provider_and_characterisation_audit_pending
+polymer-hdpe-virgin-uslci-2025,processes/2712f03a-80fe-4a2b-9005-ca9ba99f7eb3.json,UNIT_PROCESS,1,kg,15,5,True,American Chemistry Council,False,True,quarantined_provider_and_characterisation_audit_pending
+polymer-hips-resin-uslci-2025,processes/d1c572b0-c244-3193-81fb-3a64bfb13e4d.json,UNIT_PROCESS,1,kg,13,0,True,American Chemistry Council,False,True,quarantined_provider_and_characterisation_audit_pending
+polymer-injection-molding-lldpe-uslci-2025,processes/9fe670f2-0846-377e-8b15-db170d54ac32.json,UNIT_PROCESS,1,kg,11,1,True,,False,True,quarantined_provider_and_characterisation_audit_pending
+polymer-injection-molding-pp-uslci-2025,processes/89a2b59a-1ca2-34f5-acc8-a8eaaa6fa870.json,UNIT_PROCESS,1,kg,11,1,True,,False,True,quarantined_provider_and_characterisation_audit_pending
+polymer-ldpe-virgin-uslci-2025,processes/6a12cba1-889d-4515-90f8-89feb8d662f2.json,UNIT_PROCESS,1,kg,9,1,True,American Chemistry Council,False,True,quarantined_provider_and_characterisation_audit_pending
+polymer-lldpe-virgin-uslci-2025,processes/1dbafde2-2bc3-405c-9726-4d92fe7d29f9.json,UNIT_PROCESS,1,kg,10,2,True,American Chemistry Council,False,True,quarantined_provider_and_characterisation_audit_pending
+polymer-melamine-uf-resin-uslci-2025,processes/c11f6f12-269d-3c4c-9ab0-6995cd5d8af2.json,LCI_RESULT,1,kg,0,0,False,,True,True,quarantined_provider_and_characterisation_audit_pending
+polymer-pet-virgin-uslci-2025,processes/2b2f738d-2044-462f-ba56-5112ee683cb6.json,UNIT_PROCESS,1,kg,13,0,True,NAPCOR,False,True,quarantined_provider_and_characterisation_audit_pending
+polymer-polyol-rigid-pu-uslci-2025,processes/1d7ac207-310f-3366-8f9c-e951b61d31ce.json,LCI_RESULT,1,kg,0,0,False,American Chemistry Council,False,True,quarantined_provider_and_characterisation_audit_pending
+polymer-pp-virgin-uslci-2025,processes/2e8facf6-46aa-4ddb-95de-a4e2a00eb2bb.json,UNIT_PROCESS,1,kg,7,1,True,American Chemistry Council,False,True,quarantined_provider_and_characterisation_audit_pending
+polymer-prf-resin-uslci-2025,processes/401862df-2017-386b-807e-5892047e02be.json,LCI_RESULT,1,kg,0,0,False,,True,True,quarantined_provider_and_characterisation_audit_pending
+polymer-pvc-virgin-uslci-2025,processes/3dbccdda-2014-4239-ad1f-4e15c034942b.json,UNIT_PROCESS,1,kg,18,2,True,Vinyl Institute,False,True,quarantined_provider_and_characterisation_audit_pending
+polymer-thermoforming-pp-uslci-2025,processes/18c37a18-0ddd-3944-b9b1-458410215233.json,UNIT_PROCESS,1,kg,10,1,True,,False,True,quarantined_provider_and_characterisation_audit_pending
+rubber-polybutadiene-uslci-2025,processes/fa60e60f-73f0-3e20-bb3a-073e4a9469cc.json,UNIT_PROCESS,1,kg,6,0,True,American Chemistry Council,False,True,quarantined_provider_and_characterisation_audit_pending

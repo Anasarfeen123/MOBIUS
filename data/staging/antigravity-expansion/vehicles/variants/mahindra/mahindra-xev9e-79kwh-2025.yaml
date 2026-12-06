@@ -2,100 +2,21 @@ variant_code: mahindra-xev9e-79kwh-2025
 variant_uuid: 851e657c-a291-5e4c-845b-ee9470d4845f
 dataset_version: 2026-04-india-v0.1
 synthetic: false
-inventory_status: partial_spec_only
-calculation_ready: false
-composition_status: SOURCE_REQUIRED
-missing_for_calculation_ready:
-- vehicle_composition
-- vehicle_product_system
-- human_source_verification
 subcategory_code: CAR_SUV
 powertrain_code: BEV
-sub_type: LFP_Blade_79kWh
 make: Mahindra
 model: XEV 9e
 variant: Pack Three 79 kWh
 model_year: 2025
-kerb_weight_kg: 2201.0
-battery_chemistry: LFP (Blade)
-manufacturing_plant: Chakan, Maharashtra
-refrigerant_type: null
-tyre_size: null
-emission_norm: BS6 Phase 2 / Zero Tailpipe
 matched_pair_group: null
 source_citation: mahindra-auto-ev-specs
-locator: Mahindra XEV 9e official specs (79 kWh Blade LFP, 656 km MIDC, 2111-2201
-  kg range)
-notes: null
-specifications:
-- code: kerb_weight_kg
-  value: 2201.0
-  unit: kg
-  source_citation: mahindra-auto-ev-specs
-  locator: Mahindra XEV 9e official specs (79 kWh Blade LFP, 656 km MIDC, 2111-2201
-    kg range)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
-- code: kerb_weight_min_kg
-  value: 2111.0
-  unit: kg
-  source_citation: mahindra-auto-ev-specs
-  locator: Mahindra XEV 9e official specs (79 kWh Blade LFP, 656 km MIDC, 2111-2201
-    kg range)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
-- code: kerb_weight_max_kg
-  value: 2201.0
-  unit: kg
-  source_citation: mahindra-auto-ev-specs
-  locator: Mahindra XEV 9e official specs (79 kWh Blade LFP, 656 km MIDC, 2111-2201
-    kg range)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
-- code: battery_capacity_kwh
-  value: 79.0
-  unit: kWh
-  source_citation: mahindra-auto-ev-specs
-  locator: Mahindra XEV 9e official specs (79 kWh Blade LFP, 656 km MIDC, 2111-2201
-    kg range)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
-- code: midc_range_km
-  value: 656.0
-  unit: km
-  source_citation: mahindra-auto-ev-specs
-  locator: Mahindra XEV 9e official specs (79 kWh Blade LFP, 656 km MIDC, 2111-2201
-    kg range)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
+inventory_status: metadata_only_rights_hold
+calculation_ready: false
+kerb_weight_kg: null
+specifications: []
 composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: OEM-WEBSITE-SPEC

@@ -175,11 +175,12 @@
   file: oem_brochures/mahindra_treo_xtra.pdf
   sha256: 312ba9a23856913c6c7b5610b66761e9435fbab0511713e989ffd40373dc80b3
 - citation_key: tata-motors-cv-specs
-  title: Tata Motors Commercial Vehicles Official Specifications Portal
+  title: Tata Motors Commercial Vehicles Official Specifications Portal (unverified
+    source candidate)
   publisher: Tata Motors Limited
   source_type: manufacturer
   edition: India 2025
-  url: https://www.tatamotors.com/
+  url: null
   doi: null
   licence: OEM-WEBSITE-SPEC
   accessed_on: '2026-12-06'
@@ -187,11 +188,11 @@
   sha256: null
 - citation_key: mahindra-auto-ev-specs
   title: Mahindra Auto & Electric Origin SUV Official Specifications (BE 6, XEV 9e,
-    XUV400, Bolero, LMM)
+    XUV400, Bolero, LMM) (unverified source candidate)
   publisher: Mahindra & Mahindra Ltd.
   source_type: manufacturer
   edition: India 2025
-  url: https://www.mahindraelectricsuv.com/
+  url: null
   doi: null
   licence: OEM-WEBSITE-SPEC
   accessed_on: '2026-12-06'
@@ -199,11 +200,11 @@
   sha256: null
 - citation_key: maruti-suzuki-india-specs
   title: Maruti Suzuki & NEXA Official Model Specifications (Swift, Baleno, Brezza,
-    Ertiga, Grand Vitara, e Vitara)
+    Ertiga, Grand Vitara, e Vitara) (unverified source candidate)
   publisher: Maruti Suzuki India Limited
   source_type: manufacturer
   edition: India 2025-2026
-  url: https://www.marutisuzuki.com/
+  url: null
   doi: null
   licence: OEM-WEBSITE-SPEC
   accessed_on: '2026-12-06'
@@ -211,22 +212,23 @@
   sha256: null
 - citation_key: hyundai-india-specs
   title: Hyundai Motor India Official Model Specifications (i20, Aura, Creta, Creta
-    Electric, Ioniq 5)
+    Electric, Ioniq 5) (unverified source candidate)
   publisher: Hyundai Motor India Ltd.
   source_type: manufacturer
   edition: India 2025
-  url: https://www.hyundai.com/in/en
+  url: null
   doi: null
   licence: OEM-WEBSITE-SPEC
   accessed_on: '2026-12-06'
   file: null
   sha256: null
 - citation_key: kia-india-specs
-  title: Kia India Official Model Specifications (Sonet, Seltos, Carens, EV6)
+  title: Kia India Official Model Specifications (Sonet, Seltos, Carens, EV6) (unverified
+    source candidate)
   publisher: Kia India Pvt. Ltd.
   source_type: manufacturer
   edition: India 2025
-  url: https://www.kia.com/in/home.html
+  url: null
   doi: null
   licence: OEM-WEBSITE-SPEC
   accessed_on: '2026-12-06'
@@ -234,11 +236,11 @@
   sha256: null
 - citation_key: toyota-bharat-specs
   title: Toyota Kirloskar Motor Official Model & Pilot Specifications (Glanza, Fortuner,
-    Mirai FCEV)
+    Mirai FCEV) (unverified source candidate)
   publisher: Toyota Kirloskar Motor Pvt. Ltd.
   source_type: manufacturer
   edition: India 2024-2025
-  url: https://www.toyotabharat.com/
+  url: null
   doi: null
   licence: OEM-WEBSITE-SPEC
   accessed_on: '2026-12-06'
@@ -246,10 +248,11 @@
   sha256: null
 - citation_key: honda-cars-india-specs
   title: Honda Cars India Official Model Specifications (City, City e:HEV, Elevate)
+    (unverified source candidate)
   publisher: Honda Cars India Ltd.
   source_type: manufacturer
   edition: India 2025
-  url: https://www.hondacarindia.com/
+  url: null
   doi: null
   licence: OEM-WEBSITE-SPEC
   accessed_on: '2026-12-06'
@@ -257,88 +260,94 @@
   sha256: null
 - citation_key: mg-motor-india-specs
   title: JSW MG Motor India Official Specifications (Comet EV, Windsor EV, ZS EV,
-    Hector)
+    Hector) (unverified source candidate)
   publisher: JSW MG Motor India Pvt. Ltd.
   source_type: manufacturer
   edition: India 2025
-  url: https://www.mgmotor.co.in/
+  url: null
   doi: null
   licence: OEM-WEBSITE-SPEC
   accessed_on: '2026-12-06'
   file: null
   sha256: null
 - citation_key: byd-india-specs
-  title: BYD India Official Specifications (Atto 3, Seal, eMAX 7)
+  title: BYD India Official Specifications (Atto 3, Seal, eMAX 7) (unverified source
+    candidate)
   publisher: BYD India Pvt. Ltd.
   source_type: manufacturer
   edition: India 2025
-  url: https://bydautoindia.com/
+  url: null
   doi: null
   licence: OEM-WEBSITE-SPEC
   accessed_on: '2026-12-06'
   file: null
   sha256: null
 - citation_key: volkswagen-india-specs
-  title: Volkswagen India Official Technical Specifications (Taigun, Virtus)
+  title: Volkswagen India Official Technical Specifications (Taigun, Virtus) (unverified
+    source candidate)
   publisher: Skoda Auto Volkswagen India Pvt. Ltd.
   source_type: manufacturer
   edition: India 2025
-  url: https://www.volkswagen.co.in/
+  url: null
   doi: null
   licence: OEM-WEBSITE-SPEC
   accessed_on: '2026-12-06'
   file: null
   sha256: null
 - citation_key: citroen-india-specs
-  title: Citroen India Official Specifications (C3, eC3, Basalt)
+  title: Citroen India Official Specifications (C3, eC3, Basalt) (unverified source
+    candidate)
   publisher: PCA Automobiles India Pvt. Ltd. (Stellantis)
   source_type: manufacturer
   edition: India 2025
-  url: https://www.citroen.in/
+  url: null
   doi: null
   licence: OEM-WEBSITE-SPEC
   accessed_on: '2026-12-06'
   file: null
   sha256: null
 - citation_key: renault-india-specs
-  title: Renault India Official Specifications (Kwid, Triber, Kiger)
+  title: Renault India Official Specifications (Kwid, Triber, Kiger) (unverified source
+    candidate)
   publisher: Renault India Pvt. Ltd.
   source_type: manufacturer
   edition: India 2025
-  url: https://www.renault.co.in/
+  url: null
   doi: null
   licence: OEM-WEBSITE-SPEC
   accessed_on: '2026-12-06'
   file: null
   sha256: null
 - citation_key: nissan-india-specs
-  title: Nissan Motor India Official Specifications (Magnite)
+  title: Nissan Motor India Official Specifications (Magnite) (unverified source candidate)
   publisher: Nissan Motor India Pvt. Ltd.
   source_type: manufacturer
   edition: India 2025
-  url: https://www.nissan.in/
+  url: null
   doi: null
   licence: OEM-WEBSITE-SPEC
   accessed_on: '2026-12-06'
   file: null
   sha256: null
 - citation_key: ather-energy-specs
-  title: Ather Energy Official Specifications (450S, 450X, Rizta)
+  title: Ather Energy Official Specifications (450S, 450X, Rizta) (unverified source
+    candidate)
   publisher: Ather Energy Ltd.
   source_type: manufacturer
   edition: India 2025
-  url: https://www.atherenergy.com/
+  url: null
   doi: null
   licence: OEM-WEBSITE-SPEC
   accessed_on: '2026-12-06'
   file: null
   sha256: null
 - citation_key: ola-electric-specs
-  title: Ola Electric Official Specifications (S1 Pro, S1 Air, Roadster X)
+  title: Ola Electric Official Specifications (S1 Pro, S1 Air, Roadster X) (unverified
+    source candidate)
   publisher: Ola Electric Mobility Ltd.
   source_type: manufacturer
   edition: India 2025
-  url: https://www.olaelectric.com/
+  url: null
   doi: null
   licence: OEM-WEBSITE-SPEC
   accessed_on: '2026-12-06'
@@ -346,11 +355,11 @@
   sha256: null
 - citation_key: tvs-motor-specs
   title: TVS Motor Company Official Specifications (iQube, Jupiter, Raider, Apache
-    RTR, King)
+    RTR, King) (unverified source candidate)
   publisher: TVS Motor Company Ltd.
   source_type: manufacturer
   edition: India 2025
-  url: https://www.tvsmotor.com/
+  url: null
   doi: null
   licence: OEM-WEBSITE-SPEC
   accessed_on: '2026-12-06'
@@ -358,11 +367,11 @@
   sha256: null
 - citation_key: bajaj-auto-specs
   title: Bajaj Auto Official Specifications (Chetak, Pulsar N160, Freedom 125, RE
-    CNG, Maxima C)
+    CNG, Maxima C) (unverified source candidate)
   publisher: Bajaj Auto Ltd.
   source_type: manufacturer
   edition: India 2025
-  url: https://www.bajajauto.com/
+  url: null
   doi: null
   licence: OEM-WEBSITE-SPEC
   accessed_on: '2026-12-06'
@@ -370,11 +379,11 @@
   sha256: null
 - citation_key: hero-motocorp-specs
   title: Hero MotoCorp & VIDA Official Specifications (Splendor+, Xtreme 125R, Vida
-    V2 Pro)
+    V2 Pro) (unverified source candidate)
   publisher: Hero MotoCorp Ltd.
   source_type: manufacturer
   edition: India 2025
-  url: https://www.heromotocorp.com/
+  url: null
   doi: null
   licence: OEM-WEBSITE-SPEC
   accessed_on: '2026-12-06'
@@ -382,11 +391,11 @@
   sha256: null
 - citation_key: hmsi-honda-specs
   title: Honda Motorcycle & Scooter India Official Specifications (Activa 6G, Shine
-    125, Activa e:, QC1)
+    125, Activa e:, QC1) (unverified source candidate)
   publisher: Honda Motorcycle & Scooter India Pvt. Ltd.
   source_type: manufacturer
   edition: India 2025
-  url: https://www.honda2wheelersindia.com/
+  url: null
   doi: null
   licence: OEM-WEBSITE-SPEC
   accessed_on: '2026-12-06'

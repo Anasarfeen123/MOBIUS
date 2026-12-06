@@ -2,81 +2,21 @@ variant_code: mahindra-thar-lxt-diesel-4wd-2025
 variant_uuid: 4ce37edf-fbbe-5a51-8e96-6afde4914abf
 dataset_version: 2026-04-india-v0.1
 synthetic: false
-inventory_status: partial_spec_only
-calculation_ready: false
-composition_status: SOURCE_REQUIRED
-missing_for_calculation_ready:
-- vehicle_composition
-- vehicle_product_system
-- human_source_verification
 subcategory_code: CAR_SUV
 powertrain_code: ICE_DIESEL
-sub_type: null
 make: Mahindra
 model: Thar
 variant: LXT 2.2L mHawk Diesel 4WD
 model_year: 2025
-kerb_weight_kg: null
-battery_chemistry: null
-manufacturing_plant: Nashik, Maharashtra
-refrigerant_type: null
-tyre_size: 255/65 R18
-emission_norm: BS6 Phase 2 / Zero Tailpipe
 matched_pair_group: null
 source_citation: mahindra-thar-brochure
-locator: mahindra_thar.pdf p.18 (2184cc, 111.9 kW, 330 Nm, 55 L fuel tank)
-notes: null
-specifications:
-- code: engine_displacement_cc
-  value: 2184.0
-  unit: cm3
-  source_citation: mahindra-thar-brochure
-  locator: mahindra_thar.pdf p.18 (2184cc, 111.9 kW, 330 Nm, 55 L fuel tank)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
-- code: max_power_kw
-  value: 111.9
-  unit: kW
-  source_citation: mahindra-thar-brochure
-  locator: mahindra_thar.pdf p.18 (2184cc, 111.9 kW, 330 Nm, 55 L fuel tank)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
-- code: max_torque_nm
-  value: 330.0
-  unit: Nm
-  source_citation: mahindra-thar-brochure
-  locator: mahindra_thar.pdf p.18 (2184cc, 111.9 kW, 330 Nm, 55 L fuel tank)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
-- code: fuel_tank_capacity_l
-  value: 55.0
-  unit: L
-  source_citation: mahindra-thar-brochure
-  locator: mahindra_thar.pdf p.18 (2184cc, 111.9 kW, 330 Nm, 55 L fuel tank)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
+inventory_status: metadata_only_rights_hold
+calculation_ready: false
+kerb_weight_kg: null
+specifications: []
 composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: OEM-BROCHURE-INDIA

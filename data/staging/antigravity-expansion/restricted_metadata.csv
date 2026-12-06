@@ -1,0 +1,162 @@
+code,group,source,licence,disposition,review_required
+logistics-air-freight-india-niti-2021,assembly-logistics,niti-freight-2021,GOI-PUBLICATION,private_rights_hold,source-specific permission
+logistics-pipeline-freight-india-niti-2021,assembly-logistics,niti-freight-2021,GOI-PUBLICATION,private_rights_hold,source-specific permission
+logistics-rail-freight-india-niti-2021,assembly-logistics,niti-freight-2021,GOI-PUBLICATION,private_rights_hold,source-specific permission
+logistics-road-freight-india-niti-2021,assembly-logistics,niti-freight-2021,GOI-PUBLICATION,private_rights_hold,source-specific permission
+logistics-waterways-freight-india-niti-2021,assembly-logistics,niti-freight-2021,GOI-PUBLICATION,private_rights_hold,source-specific permission
+transport-barge-avg-uslci-2025,assembly-logistics,uslci-fy25-q2,USLCI-PROCESS-REVIEW-PENDING,private_provider_audit,provider graph and source-specific permission
+transport-barge-diesel-uslci-2025,assembly-logistics,uslci-fy25-q2,USLCI-PROCESS-REVIEW-PENDING,private_provider_audit,provider graph and source-specific permission
+transport-ocean-avg-uslci-2025,assembly-logistics,uslci-fy25-q2,USLCI-PROCESS-REVIEW-PENDING,private_provider_audit,provider graph and source-specific permission
+transport-ocean-diesel-uslci-2025,assembly-logistics,uslci-fy25-q2,USLCI-PROCESS-REVIEW-PENDING,private_provider_audit,provider graph and source-specific permission
+transport-train-diesel-uslci-2025,assembly-logistics,uslci-fy25-q2,USLCI-PROCESS-REVIEW-PENDING,private_provider_audit,provider graph and source-specific permission
+chemical-ethylene-oxide-uslci-2025,chemicals,uslci-fy25-q2,USLCI-PROCESS-REVIEW-PENDING,private_provider_audit,provider graph and source-specific permission
+cea-v22-coal-120mw-net-ef,energy,cea-co2-v22-workbook,GOI-PUBLICATION,private_rights_hold,source-specific permission
+cea-v22-coal-200-250mw-net-ef,energy,cea-co2-v22-workbook,GOI-PUBLICATION,private_rights_hold,source-specific permission
+cea-v22-coal-300mw-net-ef,energy,cea-co2-v22-workbook,GOI-PUBLICATION,private_rights_hold,source-specific permission
+cea-v22-coal-500mw-type1-net-ef,energy,cea-co2-v22-workbook,GOI-PUBLICATION,private_rights_hold,source-specific permission
+cea-v22-coal-500mw-type2-net-ef,energy,cea-co2-v22-workbook,GOI-PUBLICATION,private_rights_hold,source-specific permission
+cea-v22-coal-600mw-net-ef,energy,cea-co2-v22-workbook,GOI-PUBLICATION,private_rights_hold,source-specific permission
+cea-v22-coal-67mw-net-ef,energy,cea-co2-v22-workbook,GOI-PUBLICATION,private_rights_hold,source-specific permission
+cea-v22-diesel-1-3mw-net-ef,energy,cea-co2-v22-workbook,GOI-PUBLICATION,private_rights_hold,source-specific permission
+cea-v22-diesel-3-10mw-net-ef,energy,cea-co2-v22-workbook,GOI-PUBLICATION,private_rights_hold,source-specific permission
+cea-v22-diesel-gt10mw-net-ef,energy,cea-co2-v22-workbook,GOI-PUBLICATION,private_rights_hold,source-specific permission
+cea-v22-diesel-small-net-ef,energy,cea-co2-v22-workbook,GOI-PUBLICATION,private_rights_hold,source-specific permission
+cea-v22-gas-large-net-ef,energy,cea-co2-v22-workbook,GOI-PUBLICATION,private_rights_hold,source-specific permission
+cea-v22-gas-medium-net-ef,energy,cea-co2-v22-workbook,GOI-PUBLICATION,private_rights_hold,source-specific permission
+cea-v22-gas-small-net-ef,energy,cea-co2-v22-workbook,GOI-PUBLICATION,private_rights_hold,source-specific permission
+cea-v22-lignite-125mw-net-ef,energy,cea-co2-v22-workbook,GOI-PUBLICATION,private_rights_hold,source-specific permission
+cea-v22-lignite-210-250mw-net-ef,energy,cea-co2-v22-workbook,GOI-PUBLICATION,private_rights_hold,source-specific permission
+cea-v22-lignite-500mw-net-ef,energy,cea-co2-v22-workbook,GOI-PUBLICATION,private_rights_hold,source-specific permission
+cea-v22-lignite-75mw-net-ef,energy,cea-co2-v22-workbook,GOI-PUBLICATION,private_rights_hold,source-specific permission
+fuel-ng-onshore-uslci-2025,fuels,uslci-fy25-q2,USLCI-PROCESS-REVIEW-PENDING,private_provider_audit,provider graph and source-specific permission
+fuel-ng-production-mix-uslci-2025,fuels,uslci-fy25-q2,USLCI-PROCESS-REVIEW-PENDING,private_provider_audit,provider graph and source-specific permission
+glass-sg-epd-document-epd-ies-0005466-002-en-pdf-sgg-planilux-8-mm-version-2-date-o,glass,sg-india-epd-collection-2025,EPD-INTERNATIONAL,private_rights_hold,source-specific permission
+glass-sg-epd-document-epd-ies-0006219-002-en-pdf-sgg-planilux-10-mm-version-2,glass,sg-india-epd-collection-2025,EPD-INTERNATIONAL,private_rights_hold,source-specific permission
+glass-sg-epd-document-epd-ies-0006299-002-en-pdf-ora-6-mm-version-2,glass,sg-india-epd-collection-2025,EPD-INTERNATIONAL,private_rights_hold,source-specific permission
+glass-sg-epd-document-epd-ies-0006878-002-en-pdf-magnetron-coated-glass-on-sgg-plan,glass,sg-india-epd-collection-2025,EPD-INTERNATIONAL,private_rights_hold,source-specific permission
+glass-sg-epd-document-epd-ies-0006879-002-en-pdf-magnetron-coated-glass-on-sgg-plan,glass,sg-india-epd-collection-2025,EPD-INTERNATIONAL,private_rights_hold,source-specific permission
+glass-sg-epd-document-epd-ies-0015184-001-en-pdf-ora-4-mm-version-2,glass,sg-india-epd-collection-2025,EPD-INTERNATIONAL,private_rights_hold,source-specific permission
+glass-sg-epd-document-epd-ies-0019897-002-en-pdf-planilaque-on-planilux-4mm,glass,sg-india-epd-collection-2025,EPD-INTERNATIONAL,private_rights_hold,source-specific permission
+glass-sg-epd-document-epd-ies-0019900-002-en-pdf-planilaque-on-planilux-6mm,glass,sg-india-epd-collection-2025,EPD-INTERNATIONAL,private_rights_hold,source-specific permission
+glass-sg-epd-document-epd-ies-0019902-002-en-pdf-mira-5mm-version-1-date-of-publica,glass,sg-india-epd-collection-2025,EPD-INTERNATIONAL,private_rights_hold,source-specific permission
+glass-sg-epd-document-epd-ies-0021776-002-en-pdf-ora-8-mm-manufacturer-saint-gobain,glass,sg-india-epd-collection-2025,EPD-INTERNATIONAL,private_rights_hold,source-specific permission
+glass-sg-epd-document-epd-ies-0022574-002-en-pdf-registration-number-epd-ies-002257,glass,sg-india-epd-collection-2025,EPD-INTERNATIONAL,private_rights_hold,source-specific permission
+glass-sg-epd-document-epd-ies-0022636-002-en-pdf-version-1-date-of-publication-2025,glass,sg-india-epd-collection-2025,EPD-INTERNATIONAL,private_rights_hold,source-specific permission
+glass-sg-epd-document-epd-ies-0023942-002-en-pdf-registration-number-epd-ies-002394,glass,sg-india-epd-collection-2025,EPD-INTERNATIONAL,private_rights_hold,source-specific permission
+glass-sg-epd-document-epd-ies-0023983-001-en-pdf-version-1-date-of-publication-2025,glass,sg-india-epd-collection-2025,EPD-INTERNATIONAL,private_rights_hold,source-specific permission
+glass-sg-epd-document-epd-ies-0023989-001-en-pdf-version-1-date-of-publication-2025,glass,sg-india-epd-collection-2025,EPD-INTERNATIONAL,private_rights_hold,source-specific permission
+glass-sg-epd-document-epd-ies-0026799-001-en-pdf-1-version-01-version-date-2026-01,glass,sg-india-epd-collection-2025,EPD-INTERNATIONAL,private_rights_hold,source-specific permission
+glass-sg-epd-document-epd-ies-0028100-001-en-pdf-1-version-01-version-date-2026-01,glass,sg-india-epd-collection-2025,EPD-INTERNATIONAL,private_rights_hold,source-specific permission
+glass-sg-epd-document-epd-ies-0028102-001-en-pdf-1-version-01-version-date-2026-01,glass,sg-india-epd-collection-2025,EPD-INTERNATIONAL,private_rights_hold,source-specific permission
+glass-sg-epd-document-epd-ies-0028103-001-en-pdf-1-version-01-version-date-2026-01,glass,sg-india-epd-collection-2025,EPD-INTERNATIONAL,private_rights_hold,source-specific permission
+glass-sg-epd-document-epd-ies-0028104-001-en-pdf-1-version-01-version-date-2026-01,glass,sg-india-epd-collection-2025,EPD-INTERNATIONAL,private_rights_hold,source-specific permission
+glass-sg-epd-document-epd-ies-0028105-001-en-pdf-1-version-01-version-date-2026-01,glass,sg-india-epd-collection-2025,EPD-INTERNATIONAL,private_rights_hold,source-specific permission
+glass-sg-epd-document-epd-ies-0028107-001-en-pdf-1-version-01-version-date-2026-01,glass,sg-india-epd-collection-2025,EPD-INTERNATIONAL,private_rights_hold,source-specific permission
+glass-sg-epd-document-epd-ies-0028269-001-en-pdf-1-version-1-version-date-2026-01-1,glass,sg-india-epd-collection-2025,EPD-INTERNATIONAL,private_rights_hold,source-specific permission
+glass-sg-epd-document-epd-ies-0028283-001-en-pdf-1-version-1-version-date-2026-01-1,glass,sg-india-epd-collection-2025,EPD-INTERNATIONAL,private_rights_hold,source-specific permission
+glass-sg-epd-document-epd-ies-0028285-001-en-pdf-1-version-1-version-date-2026-01-1,glass,sg-india-epd-collection-2025,EPD-INTERNATIONAL,private_rights_hold,source-specific permission
+glass-sg-epd-document-epd-ies-0028303-001-en-pdf-1-version-1-version-date-2026-01-1,glass,sg-india-epd-collection-2025,EPD-INTERNATIONAL,private_rights_hold,source-specific permission
+glass-sg-epd-document-epd-ies-0028304-001-en-pdf-1-version-1-version-date-2026-01-1,glass,sg-india-epd-collection-2025,EPD-INTERNATIONAL,private_rights_hold,source-specific permission
+glass-sg-epd-document-epd-ies-0028305-001-en-pdf-1-version-1-version-date-2026-01-1,glass,sg-india-epd-collection-2025,EPD-INTERNATIONAL,private_rights_hold,source-specific permission
+glass-sg-epd-document-epd-ies-0032037-001-en-pdf-1-version-1-0-version-date-2026-05,glass,sg-india-epd-collection-2025,EPD-INTERNATIONAL,private_rights_hold,source-specific permission
+glass-sg-epd-document-epd-ies-0032055-001-en-pdf-1-version-1-0-version-date-2026-05,glass,sg-india-epd-collection-2025,EPD-INTERNATIONAL,private_rights_hold,source-specific permission
+glass-sg-epd-document-epd-ies-0032059-001-en-pdf-1-version-1-0-version-date-2026-05,glass,sg-india-epd-collection-2025,EPD-INTERNATIONAL,private_rights_hold,source-specific permission
+glass-sg-epd-document-epd-ies-0035925-001-en-pdf-1-version-1-0-version-date-2026-11,glass,sg-india-epd-collection-2025,EPD-INTERNATIONAL,private_rights_hold,source-specific permission
+glass-sg-s-p-09213-sgg-planilux-6-mm-manufacturer,glass,sg-india-epd-collection-2025,EPD-INTERNATIONAL,private_rights_hold,source-specific permission
+glass-sg-s-p-09214-sgg-planilux-12-mm-version-2,glass,sg-india-epd-collection-2025,EPD-INTERNATIONAL,private_rights_hold,source-specific permission
+glass-sg-s-p-09807-magnetron-coated-glass-on-sgg-plan,glass,sg-india-epd-collection-2025,EPD-INTERNATIONAL,private_rights_hold,source-specific permission
+glass-sg-s-p-09808-magnetron-coated-glass-on-sgg-plan,glass,sg-india-epd-collection-2025,EPD-INTERNATIONAL,private_rights_hold,source-specific permission
+glass-sg-s-p-09809-magnetron-coated-glass-on-sgg-plan,glass,sg-india-epd-collection-2025,EPD-INTERNATIONAL,private_rights_hold,source-specific permission
+glass-sg-s-p-09812-magnetron-coated-glass-on-sgg-pars,glass,sg-india-epd-collection-2025,EPD-INTERNATIONAL,private_rights_hold,source-specific permission
+aluminium-primary-ingot-uslci-2025,metals,uslci-fy25-q2,USLCI-PROCESS-REVIEW-PENDING,private_provider_audit,provider graph and source-specific permission
+aluminium-primary-smelt-uslci-2025,metals,uslci-fy25-q2,USLCI-PROCESS-REVIEW-PENDING,private_provider_audit,provider graph and source-specific permission
+aluminium-primary-vedanta-fy25,metals,vedanta-esg-fy25,CORPORATE-ESG-REPORT,private_rights_hold,source-specific permission
+aluminium-restora-ultra-vedanta-spec-threshold,metals,vedanta-esg-fy25,CORPORATE-ESG-REPORT,private_rights_hold,source-specific permission
+aluminium-restora-vedanta-spec-threshold,metals,vedanta-esg-fy25,CORPORATE-ESG-REPORT,private_rights_hold,source-specific permission
+aluminium-secondary-auto-scrap-uslci-2025,metals,uslci-fy25-q2,USLCI-PROCESS-REVIEW-PENDING,private_provider_audit,provider graph and source-specific permission
+aluminium-secondary-cast-uslci-2025,metals,uslci-fy25-q2,USLCI-PROCESS-REVIEW-PENDING,private_provider_audit,provider graph and source-specific permission
+aluminium-secondary-extruded-uslci-2025,metals,uslci-fy25-q2,USLCI-PROCESS-REVIEW-PENDING,private_provider_audit,provider graph and source-specific permission
+aluminium-secondary-ingot-uslci-2025,metals,uslci-fy25-q2,USLCI-PROCESS-REVIEW-PENDING,private_provider_audit,provider graph and source-specific permission
+aluminium-secondary-rolled-uslci-2025,metals,uslci-fy25-q2,USLCI-PROCESS-REVIEW-PENDING,private_provider_audit,provider graph and source-specific permission
+steel-crc-uslci-2025,metals,uslci-fy25-q2,USLCI-PROCESS-REVIEW-PENDING,private_provider_audit,provider graph and source-specific permission
+steel-crude-india-avg-gsi-2024,metals,ministry-of-steel-gsi-2024,GOI-PUBLICATION,private_rights_hold,source-specific permission
+steel-hdg-uslci-2025,metals,uslci-fy25-q2,USLCI-PROCESS-REVIEW-PENDING,private_provider_audit,provider graph and source-specific permission
+steel-hrc-uslci-2025,metals,uslci-fy25-q2,USLCI-PROCESS-REVIEW-PENDING,private_provider_audit,provider graph and source-specific permission
+steel-pickled-hrc-uslci-2025,metals,uslci-fy25-q2,USLCI-PROCESS-REVIEW-PENDING,private_provider_audit,provider graph and source-specific permission
+steel-plate-uslci-2025,metals,uslci-fy25-q2,USLCI-PROCESS-REVIEW-PENDING,private_provider_audit,provider graph and source-specific permission
+steel-sections-uslci-2025,metals,uslci-fy25-q2,USLCI-PROCESS-REVIEW-PENDING,private_provider_audit,provider graph and source-specific permission
+steel-ss304-coil-uslci-2025,metals,uslci-fy25-q2,USLCI-PROCESS-REVIEW-PENDING,private_provider_audit,provider graph and source-specific permission
+steel-ss304-plate-uslci-2025,metals,uslci-fy25-q2,USLCI-PROCESS-REVIEW-PENDING,private_provider_audit,provider graph and source-specific permission
+zinc-sheet-uslci-2025,metals,uslci-fy25-q2,USLCI-PROCESS-REVIEW-PENDING,private_provider_audit,provider graph and source-specific permission
+zinc-shg-uslci-2025,metals,uslci-fy25-q2,USLCI-PROCESS-REVIEW-PENDING,private_provider_audit,provider graph and source-specific permission
+india_steel_bof_route_share_2024,parameters,ministry-of-steel-gsi-2024,GOI-PUBLICATION,private_rights_hold,source-specific permission
+india_steel_eaf_route_share_2024,parameters,ministry-of-steel-gsi-2024,GOI-PUBLICATION,private_rights_hold,source-specific permission
+india_steel_if_route_share_2024,parameters,ministry-of-steel-gsi-2024,GOI-PUBLICATION,private_rights_hold,source-specific permission
+nexon_ev_2026_service_interval_km,parameters,tata-nexon-ev-manual-2026,OEM-OWNER-MANUAL,private_rights_hold,source-specific permission
+nexon_ev_45_2026_battery_kwh,parameters,tata-nexon-ev-manual-2026,OEM-OWNER-MANUAL,private_rights_hold,source-specific permission
+nexon_ev_45_2026_kerb_mass_kg,parameters,tata-nexon-ev-manual-2026,OEM-OWNER-MANUAL,private_rights_hold,source-specific permission
+nexon_ev_45_2026_midc_range_km,parameters,tata-nexon-ev-manual-2026,OEM-OWNER-MANUAL,private_rights_hold,source-specific permission
+nexon_ev_45_2026_r134a_charge_kg,parameters,tata-nexon-ev-manual-2026,OEM-OWNER-MANUAL,private_rights_hold,source-specific permission
+nexon_petrol_2026_arai_fe_km_per_l,parameters,tata-nexon-ice-brochure-2026,OEM-OWNER-MANUAL,private_rights_hold,source-specific permission
+nexon_petrol_2026_kerb_mass_kg,parameters,tata-nexon-ice-manual-2026,OEM-OWNER-MANUAL,private_rights_hold,source-specific permission
+nexon_petrol_2026_r134a_charge_kg,parameters,tata-nexon-ice-manual-2026,OEM-OWNER-MANUAL,private_rights_hold,source-specific permission
+nexon_petrol_2026_service_interval_km,parameters,tata-nexon-ice-manual-2026,OEM-OWNER-MANUAL,private_rights_hold,source-specific permission
+td-loss-rbi148-all-india,parameters,rbi-hsis-2025-table148,RBI-PUBLICATION,private_rights_hold,source-specific permission
+td-loss-rbi148-andaman-nicobar-islands,parameters,rbi-hsis-2025-table148,RBI-PUBLICATION,private_rights_hold,source-specific permission
+td-loss-rbi148-andhra-pradesh,parameters,rbi-hsis-2025-table148,RBI-PUBLICATION,private_rights_hold,source-specific permission
+td-loss-rbi148-arunachal-pradesh,parameters,rbi-hsis-2025-table148,RBI-PUBLICATION,private_rights_hold,source-specific permission
+td-loss-rbi148-assam,parameters,rbi-hsis-2025-table148,RBI-PUBLICATION,private_rights_hold,source-specific permission
+td-loss-rbi148-bihar,parameters,rbi-hsis-2025-table148,RBI-PUBLICATION,private_rights_hold,source-specific permission
+td-loss-rbi148-chandigarh,parameters,rbi-hsis-2025-table148,RBI-PUBLICATION,private_rights_hold,source-specific permission
+td-loss-rbi148-chhattisgarh,parameters,rbi-hsis-2025-table148,RBI-PUBLICATION,private_rights_hold,source-specific permission
+td-loss-rbi148-delhi,parameters,rbi-hsis-2025-table148,RBI-PUBLICATION,private_rights_hold,source-specific permission
+td-loss-rbi148-goa,parameters,rbi-hsis-2025-table148,RBI-PUBLICATION,private_rights_hold,source-specific permission
+td-loss-rbi148-gujarat,parameters,rbi-hsis-2025-table148,RBI-PUBLICATION,private_rights_hold,source-specific permission
+td-loss-rbi148-haryana,parameters,rbi-hsis-2025-table148,RBI-PUBLICATION,private_rights_hold,source-specific permission
+td-loss-rbi148-himachal-pradesh,parameters,rbi-hsis-2025-table148,RBI-PUBLICATION,private_rights_hold,source-specific permission
+td-loss-rbi148-jammu-kashmir-and-ladakh,parameters,rbi-hsis-2025-table148,RBI-PUBLICATION,private_rights_hold,source-specific permission
+td-loss-rbi148-jharkhand,parameters,rbi-hsis-2025-table148,RBI-PUBLICATION,private_rights_hold,source-specific permission
+td-loss-rbi148-karnataka,parameters,rbi-hsis-2025-table148,RBI-PUBLICATION,private_rights_hold,source-specific permission
+td-loss-rbi148-kerala,parameters,rbi-hsis-2025-table148,RBI-PUBLICATION,private_rights_hold,source-specific permission
+td-loss-rbi148-lakshadweep,parameters,rbi-hsis-2025-table148,RBI-PUBLICATION,private_rights_hold,source-specific permission
+td-loss-rbi148-madhya-pradesh,parameters,rbi-hsis-2025-table148,RBI-PUBLICATION,private_rights_hold,source-specific permission
+td-loss-rbi148-maharashtra,parameters,rbi-hsis-2025-table148,RBI-PUBLICATION,private_rights_hold,source-specific permission
+td-loss-rbi148-manipur,parameters,rbi-hsis-2025-table148,RBI-PUBLICATION,private_rights_hold,source-specific permission
+td-loss-rbi148-meghalaya,parameters,rbi-hsis-2025-table148,RBI-PUBLICATION,private_rights_hold,source-specific permission
+td-loss-rbi148-mizoram,parameters,rbi-hsis-2025-table148,RBI-PUBLICATION,private_rights_hold,source-specific permission
+td-loss-rbi148-nagaland,parameters,rbi-hsis-2025-table148,RBI-PUBLICATION,private_rights_hold,source-specific permission
+td-loss-rbi148-odisha,parameters,rbi-hsis-2025-table148,RBI-PUBLICATION,private_rights_hold,source-specific permission
+td-loss-rbi148-puducherry,parameters,rbi-hsis-2025-table148,RBI-PUBLICATION,private_rights_hold,source-specific permission
+td-loss-rbi148-punjab,parameters,rbi-hsis-2025-table148,RBI-PUBLICATION,private_rights_hold,source-specific permission
+td-loss-rbi148-rajasthan,parameters,rbi-hsis-2025-table148,RBI-PUBLICATION,private_rights_hold,source-specific permission
+td-loss-rbi148-sikkim,parameters,rbi-hsis-2025-table148,RBI-PUBLICATION,private_rights_hold,source-specific permission
+td-loss-rbi148-tamil-nadu,parameters,rbi-hsis-2025-table148,RBI-PUBLICATION,private_rights_hold,source-specific permission
+td-loss-rbi148-telangana,parameters,rbi-hsis-2025-table148,RBI-PUBLICATION,private_rights_hold,source-specific permission
+td-loss-rbi148-tripura,parameters,rbi-hsis-2025-table148,RBI-PUBLICATION,private_rights_hold,source-specific permission
+td-loss-rbi148-uttar-pradesh,parameters,rbi-hsis-2025-table148,RBI-PUBLICATION,private_rights_hold,source-specific permission
+td-loss-rbi148-uttarakhand,parameters,rbi-hsis-2025-table148,RBI-PUBLICATION,private_rights_hold,source-specific permission
+td-loss-rbi148-west-bengal,parameters,rbi-hsis-2025-table148,RBI-PUBLICATION,private_rights_hold,source-specific permission
+polymer-abs-resin-uslci-2025,polymers,uslci-fy25-q2,USLCI-PROCESS-REVIEW-PENDING,private_provider_audit,provider graph and source-specific permission
+polymer-carbon-fiber-uslci-2025,polymers,uslci-fy25-q2,USLCI-PROCESS-REVIEW-PENDING,private_provider_audit,provider graph and source-specific permission
+polymer-cfrp-uslci-2025,polymers,uslci-fy25-q2,USLCI-PROCESS-REVIEW-PENDING,private_provider_audit,provider graph and source-specific permission
+polymer-e-glass-uslci-2025,polymers,uslci-fy25-q2,USLCI-PROCESS-REVIEW-PENDING,private_provider_audit,provider graph and source-specific permission
+polymer-epoxy-resin-uslci-2025,polymers,uslci-fy25-q2,USLCI-PROCESS-REVIEW-PENDING,private_provider_audit,provider graph and source-specific permission
+polymer-gfrp-uslci-2025,polymers,uslci-fy25-q2,USLCI-PROCESS-REVIEW-PENDING,private_provider_audit,provider graph and source-specific permission
+polymer-glass-fiber-uslci-2025,polymers,uslci-fy25-q2,USLCI-PROCESS-REVIEW-PENDING,private_provider_audit,provider graph and source-specific permission
+polymer-gpps-resin-uslci-2025,polymers,uslci-fy25-q2,USLCI-PROCESS-REVIEW-PENDING,private_provider_audit,provider graph and source-specific permission
+polymer-hdpe-virgin-uslci-2025,polymers,uslci-fy25-q2,USLCI-PROCESS-REVIEW-PENDING,private_provider_audit,provider graph and source-specific permission
+polymer-hips-resin-uslci-2025,polymers,uslci-fy25-q2,USLCI-PROCESS-REVIEW-PENDING,private_provider_audit,provider graph and source-specific permission
+polymer-injection-molding-lldpe-uslci-2025,polymers,uslci-fy25-q2,USLCI-PROCESS-REVIEW-PENDING,private_provider_audit,provider graph and source-specific permission
+polymer-injection-molding-pp-uslci-2025,polymers,uslci-fy25-q2,USLCI-PROCESS-REVIEW-PENDING,private_provider_audit,provider graph and source-specific permission
+polymer-ldpe-virgin-uslci-2025,polymers,uslci-fy25-q2,USLCI-PROCESS-REVIEW-PENDING,private_provider_audit,provider graph and source-specific permission
+polymer-lldpe-virgin-uslci-2025,polymers,uslci-fy25-q2,USLCI-PROCESS-REVIEW-PENDING,private_provider_audit,provider graph and source-specific permission
+polymer-melamine-uf-resin-uslci-2025,polymers,uslci-fy25-q2,USLCI-PROCESS-REVIEW-PENDING,private_provider_audit,provider graph and source-specific permission
+polymer-pet-virgin-uslci-2025,polymers,uslci-fy25-q2,USLCI-PROCESS-REVIEW-PENDING,private_provider_audit,provider graph and source-specific permission
+polymer-polyol-rigid-pu-uslci-2025,polymers,uslci-fy25-q2,USLCI-PROCESS-REVIEW-PENDING,private_provider_audit,provider graph and source-specific permission
+polymer-pp-virgin-uslci-2025,polymers,uslci-fy25-q2,USLCI-PROCESS-REVIEW-PENDING,private_provider_audit,provider graph and source-specific permission
+polymer-prf-resin-uslci-2025,polymers,uslci-fy25-q2,USLCI-PROCESS-REVIEW-PENDING,private_provider_audit,provider graph and source-specific permission
+polymer-pvc-virgin-uslci-2025,polymers,uslci-fy25-q2,USLCI-PROCESS-REVIEW-PENDING,private_provider_audit,provider graph and source-specific permission
+polymer-thermoforming-pp-uslci-2025,polymers,uslci-fy25-q2,USLCI-PROCESS-REVIEW-PENDING,private_provider_audit,provider graph and source-specific permission
+refrigerant-mac-r1234yf-lifetime-icct-india-2022,refrigerants,icct-low-gwp-mac-2022,ICCT-PUBLICATION,private_rights_hold,source-specific permission
+refrigerant-mac-r134a-lifetime-icct-india-2022,refrigerants,icct-low-gwp-mac-2022,ICCT-PUBLICATION,private_rights_hold,source-specific permission
+rubber-polybutadiene-uslci-2025,rubber-tyres,uslci-fy25-q2,USLCI-PROCESS-REVIEW-PENDING,private_provider_audit,provider graph and source-specific permission

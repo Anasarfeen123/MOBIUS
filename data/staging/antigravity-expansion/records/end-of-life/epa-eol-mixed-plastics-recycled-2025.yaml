@@ -37,5 +37,6 @@ curated_by: Antigravity Scientific Data Acquisition Team
 reviewed_by: null
 reviewed_at: null
 notes: Excludes avoided emissions credit per EPA Table 9 boundary note (recycled processing/transport/combustion).
+  Source Table 9 uses AR4 GWP; no avoided emissions credit.
 gas_basis: co2e
-gwp_set: IPCC-AR5-GWP100
+gwp_set: IPCC-AR4-GWP100

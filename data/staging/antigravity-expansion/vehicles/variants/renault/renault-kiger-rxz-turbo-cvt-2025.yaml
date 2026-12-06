@@ -2,58 +2,21 @@ variant_code: renault-kiger-rxz-turbo-cvt-2025
 variant_uuid: 56a43768-21a8-5d69-af64-9819807edd54
 dataset_version: 2026-04-india-v0.1
 synthetic: false
-inventory_status: partial_spec_only
-calculation_ready: false
-composition_status: SOURCE_REQUIRED
-missing_for_calculation_ready:
-- vehicle_composition
-- vehicle_product_system
-- human_source_verification
 subcategory_code: CAR_COMPACT_SUV
 powertrain_code: ICE_PETROL
-sub_type: null
 make: Renault
 model: Kiger
 variant: RXZ 1.0L Turbo X-Tronic CVT
 model_year: 2025
-kerb_weight_kg: null
-battery_chemistry: null
-manufacturing_plant: Oragadam, Tamil Nadu
-refrigerant_type: null
-tyre_size: null
-emission_norm: BS6 Phase 2 / Zero Tailpipe
 matched_pair_group: null
 source_citation: renault-india-specs
-locator: Renault India Kiger Turbo specs (999cc turbo, 1012-1037 kg range, 20.5-20.62
-  km/L)
-notes: null
-specifications:
-- code: engine_displacement_cc
-  value: 999.0
-  unit: cm3
-  source_citation: renault-india-specs
-  locator: Renault India Kiger Turbo specs (999cc turbo, 1012-1037 kg range, 20.5-20.62
-    km/L)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
-- code: arai_fuel_efficiency_kmpl
-  value: 20.5
-  unit: km/L
-  source_citation: renault-india-specs
-  locator: Renault India Kiger Turbo specs (999cc turbo, 1012-1037 kg range, 20.5-20.62
-    km/L)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
+inventory_status: metadata_only_rights_hold
+calculation_ready: false
+kerb_weight_kg: null
+specifications: []
 composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: OEM-WEBSITE-SPEC

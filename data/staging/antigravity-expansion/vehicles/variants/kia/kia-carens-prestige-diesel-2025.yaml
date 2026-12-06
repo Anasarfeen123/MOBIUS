@@ -2,55 +2,21 @@ variant_code: kia-carens-prestige-diesel-2025
 variant_uuid: f9265fa9-3da0-508b-8b05-a839d325515c
 dataset_version: 2026-04-india-v0.1
 synthetic: false
-inventory_status: partial_spec_only
-calculation_ready: false
-composition_status: SOURCE_REQUIRED
-missing_for_calculation_ready:
-- vehicle_composition
-- vehicle_product_system
-- human_source_verification
 subcategory_code: CAR_MUV
 powertrain_code: ICE_DIESEL
-sub_type: null
 make: Kia
 model: Carens
 variant: Prestige 1.5L CRDi Diesel 7-Seater
 model_year: 2025
-kerb_weight_kg: null
-battery_chemistry: null
-manufacturing_plant: Anantapur, Andhra Pradesh
-refrigerant_type: null
-tyre_size: null
-emission_norm: BS6 Phase 2 / Zero Tailpipe
 matched_pair_group: null
 source_citation: kia-india-specs
-locator: Kia India Carens specs (1.5L CRDi, 21.3 km/L diesel MT)
-notes: null
-specifications:
-- code: engine_displacement_cc
-  value: 1493.0
-  unit: cm3
-  source_citation: kia-india-specs
-  locator: Kia India Carens specs (1.5L CRDi, 21.3 km/L diesel MT)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
-- code: arai_fuel_efficiency_kmpl
-  value: 21.3
-  unit: km/L
-  source_citation: kia-india-specs
-  locator: Kia India Carens specs (1.5L CRDi, 21.3 km/L diesel MT)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
+inventory_status: metadata_only_rights_hold
+calculation_ready: false
+kerb_weight_kg: null
+specifications: []
 composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: OEM-WEBSITE-SPEC

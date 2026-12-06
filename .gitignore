@@ -21,6 +21,7 @@ web/dist/
 data/sources/*
 !data/sources/.gitkeep
 data/records/proposed/
+data/private/
 
 # Build / demo artefacts
 dist/

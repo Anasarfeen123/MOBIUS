@@ -2,68 +2,21 @@ variant_code: ather-450s-29kwh-2025
 variant_uuid: 40b7b8e7-246c-5595-bc13-97da6d393c7d
 dataset_version: 2026-04-india-v0.1
 synthetic: false
-inventory_status: partial_spec_only
-calculation_ready: false
-composition_status: SOURCE_REQUIRED
-missing_for_calculation_ready:
-- vehicle_composition
-- vehicle_product_system
-- human_source_verification
 subcategory_code: 2W_SCOOTER
 powertrain_code: BEV
-sub_type: 2.9kWh_NMC_2W
 make: Ather Energy
 model: 450S
 variant: 2.9 kWh Electric Scooter
 model_year: 2025
-kerb_weight_kg: 108.0
-battery_chemistry: Li-ion NMC
-manufacturing_plant: Hosur, Tamil Nadu
-refrigerant_type: null
-tyre_size: null
-emission_norm: BS6 Phase 2 / Zero Tailpipe
 matched_pair_group: null
 source_citation: ather-energy-specs
-locator: Ather Energy 450 specs (2.9 kWh, 108 kg kerb)
-notes: null
-specifications:
-- code: kerb_weight_kg
-  value: 108.0
-  unit: kg
-  source_citation: ather-energy-specs
-  locator: Ather Energy 450 specs (2.9 kWh, 108 kg kerb)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
-- code: battery_capacity_kwh
-  value: 2.9
-  unit: kWh
-  source_citation: ather-energy-specs
-  locator: Ather Energy 450 specs (2.9 kWh, 108 kg kerb)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
-- code: idc_range_km
-  value: 122.0
-  unit: km
-  source_citation: ather-energy-specs
-  locator: Ather Energy 450 specs (2.9 kWh, 108 kg kerb)
-  assumption_note: IDC certified range 115-122 km by batch
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
+inventory_status: metadata_only_rights_hold
+calculation_ready: false
+kerb_weight_kg: null
+specifications: []
 composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: OEM-WEBSITE-SPEC

@@ -2,114 +2,21 @@ variant_code: bajaj-freedom-125-ng04-cng-2025
 variant_uuid: 44bf9d7f-8b00-5b7d-aeda-a9caa008de47
 dataset_version: 2026-04-india-v0.1
 synthetic: false
-inventory_status: partial_spec_only
-calculation_ready: false
-composition_status: SOURCE_REQUIRED
-missing_for_calculation_ready:
-- vehicle_composition
-- vehicle_product_system
-- human_source_verification
 subcategory_code: 2W_MOTORCYCLE
 powertrain_code: ICE_PETROL
-sub_type: cng_petrol_bifuel
 make: Bajaj
 model: Freedom 125
 variant: NG04 Disc CNG+Petrol Bi-Fuel
 model_year: 2025
-kerb_weight_kg: 148.0
-battery_chemistry: null
-manufacturing_plant: Chakan, Maharashtra
-refrigerant_type: null
-tyre_size: null
-emission_norm: BS6 Phase 2 / Zero Tailpipe
 matched_pair_group: indian-125cc-motorcycle-comparison
 source_citation: bajaj-auto-specs
-locator: Bajaj Freedom 125 NG04 specs (147-149 kg kerb, 102 km/kg CNG + 65 km/L Petrol)
-notes: Mapped to powertrain_code=ICE_PETROL with sub_type=cng_petrol_bifuel because
-  db/seeds/0001_taxonomy.sql does not yet define ('2W_MOTORCYCLE','CNG').
-specifications:
-- code: kerb_weight_kg
-  value: 148.0
-  unit: kg
-  source_citation: bajaj-auto-specs
-  locator: Bajaj Freedom 125 NG04 specs (147-149 kg kerb, 102 km/kg CNG + 65 km/L
-    Petrol)
-  assumption_note: 'estimated: midpoint of 147-149 kg range'
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: estimated
-    publication_status: draft
-- code: kerb_weight_min_kg
-  value: 147.0
-  unit: kg
-  source_citation: bajaj-auto-specs
-  locator: Bajaj Freedom 125 NG04 specs (147-149 kg kerb, 102 km/kg CNG + 65 km/L
-    Petrol)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
-- code: kerb_weight_max_kg
-  value: 149.0
-  unit: kg
-  source_citation: bajaj-auto-specs
-  locator: Bajaj Freedom 125 NG04 specs (147-149 kg kerb, 102 km/kg CNG + 65 km/L
-    Petrol)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
-- code: engine_displacement_cc
-  value: 124.58
-  unit: cm3
-  source_citation: bajaj-auto-specs
-  locator: Bajaj Freedom 125 NG04 specs (147-149 kg kerb, 102 km/kg CNG + 65 km/L
-    Petrol)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
-- code: arai_fuel_efficiency_km_per_kg
-  value: 102.0
-  unit: km/kg
-  source_citation: bajaj-auto-specs
-  locator: Bajaj Freedom 125 NG04 specs (147-149 kg kerb, 102 km/kg CNG + 65 km/L
-    Petrol)
-  assumption_note: CNG mode official ARAI efficiency
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
-- code: arai_fuel_efficiency_kmpl
-  value: 65.0
-  unit: km/L
-  source_citation: bajaj-auto-specs
-  locator: Bajaj Freedom 125 NG04 specs (147-149 kg kerb, 102 km/kg CNG + 65 km/L
-    Petrol)
-  assumption_note: Petrol mode official efficiency
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
+inventory_status: metadata_only_rights_hold
+calculation_ready: false
+kerb_weight_kg: null
+specifications: []
 composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: OEM-WEBSITE-SPEC

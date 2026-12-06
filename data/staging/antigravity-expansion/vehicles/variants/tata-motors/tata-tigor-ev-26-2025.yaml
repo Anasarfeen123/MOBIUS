@@ -2,100 +2,21 @@ variant_code: tata-tigor-ev-26-2025
 variant_uuid: f146aa77-fcfc-5007-9c5a-f9b66751fe60
 dataset_version: 2026-04-india-v0.1
 synthetic: false
-inventory_status: partial_spec_only
-calculation_ready: false
-composition_status: SOURCE_REQUIRED
-missing_for_calculation_ready:
-- vehicle_composition
-- vehicle_product_system
-- human_source_verification
 subcategory_code: CAR_SEDAN
 powertrain_code: BEV
-sub_type: Li-ion_high_energy
 make: Tata Motors
 model: Tigor.ev
 variant: XZ+ Lux 26 kWh
 model_year: 2025
-kerb_weight_kg: null
-battery_chemistry: Li-ion (OEM unspecified cell chemistry in brochure)
-manufacturing_plant: Sanand, Gujarat
-refrigerant_type: null
-tyre_size: 175/65 R14
-emission_norm: BS6 Phase 2 / Zero Tailpipe
 matched_pair_group: null
 source_citation: tata-tigor-ev-brochure
-locator: tigor-ev-brochure.pdf pp.24-25 (26 kWh, 55 kW, 170 Nm, 315 km ARAI; kerb
-  mass omitted in brochure)
-notes: Kerb weight set to null because official Tigor.ev brochure omits kerb mass.
-specifications:
-- code: battery_capacity_kwh
-  value: 26.0
-  unit: kWh
-  source_citation: tata-tigor-ev-brochure
-  locator: tigor-ev-brochure.pdf pp.24-25 (26 kWh, 55 kW, 170 Nm, 315 km ARAI; kerb
-    mass omitted in brochure)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
-- code: max_power_kw
-  value: 55.0
-  unit: kW
-  source_citation: tata-tigor-ev-brochure
-  locator: tigor-ev-brochure.pdf pp.24-25 (26 kWh, 55 kW, 170 Nm, 315 km ARAI; kerb
-    mass omitted in brochure)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
-- code: max_torque_nm
-  value: 170.0
-  unit: Nm
-  source_citation: tata-tigor-ev-brochure
-  locator: tigor-ev-brochure.pdf pp.24-25 (26 kWh, 55 kW, 170 Nm, 315 km ARAI; kerb
-    mass omitted in brochure)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
-- code: arai_range_km
-  value: 315.0
-  unit: km
-  source_citation: tata-tigor-ev-brochure
-  locator: tigor-ev-brochure.pdf pp.24-25 (26 kWh, 55 kW, 170 Nm, 315 km ARAI; kerb
-    mass omitted in brochure)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
-- code: boot_space_l
-  value: 316.0
-  unit: L
-  source_citation: tata-tigor-ev-brochure
-  locator: tigor-ev-brochure.pdf pp.24-25 (26 kWh, 55 kW, 170 Nm, 315 km ARAI; kerb
-    mass omitted in brochure)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
+inventory_status: metadata_only_rights_hold
+calculation_ready: false
+kerb_weight_kg: null
+specifications: []
 composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: OEM-BROCHURE-INDIA

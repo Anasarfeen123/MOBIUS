@@ -2,68 +2,21 @@ variant_code: hmsi-qc1-15kwh-2025
 variant_uuid: 6a996108-793e-5db6-8efc-5c8d5a43c1bb
 dataset_version: 2026-04-india-v0.1
 synthetic: false
-inventory_status: partial_spec_only
-calculation_ready: false
-composition_status: SOURCE_REQUIRED
-missing_for_calculation_ready:
-- vehicle_composition
-- vehicle_product_system
-- human_source_verification
 subcategory_code: 2W_SCOOTER
 powertrain_code: BEV
-sub_type: 1.5kWh_fixed_LFP
 make: Honda Motorcycle and Scooter India
 model: QC1
 variant: 1.5 kWh Fixed Battery
 model_year: 2025
-kerb_weight_kg: 89.5
-battery_chemistry: LFP
-manufacturing_plant: Narsapura, Karnataka
-refrigerant_type: null
-tyre_size: null
-emission_norm: BS6 Phase 2 / Zero Tailpipe
 matched_pair_group: null
 source_citation: hmsi-honda-specs
-locator: HMSI QC1 official specs (1.5 kWh fixed LFP, 89.5 kg kerb, 80 km IDC)
-notes: null
-specifications:
-- code: kerb_weight_kg
-  value: 89.5
-  unit: kg
-  source_citation: hmsi-honda-specs
-  locator: HMSI QC1 official specs (1.5 kWh fixed LFP, 89.5 kg kerb, 80 km IDC)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
-- code: battery_capacity_kwh
-  value: 1.5
-  unit: kWh
-  source_citation: hmsi-honda-specs
-  locator: HMSI QC1 official specs (1.5 kWh fixed LFP, 89.5 kg kerb, 80 km IDC)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
-- code: idc_range_km
-  value: 80.0
-  unit: km
-  source_citation: hmsi-honda-specs
-  locator: HMSI QC1 official specs (1.5 kWh fixed LFP, 89.5 kg kerb, 80 km IDC)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
+inventory_status: metadata_only_rights_hold
+calculation_ready: false
+kerb_weight_kg: null
+specifications: []
 composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: OEM-WEBSITE-SPEC

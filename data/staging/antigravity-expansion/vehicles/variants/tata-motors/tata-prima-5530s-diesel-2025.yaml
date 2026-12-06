@@ -2,86 +2,21 @@ variant_code: tata-prima-5530s-diesel-2025
 variant_uuid: b42896bf-2df7-5991-9d91-c73f57a7f644
 dataset_version: 2026-04-india-v0.1
 synthetic: false
-inventory_status: partial_spec_only
-calculation_ready: false
-composition_status: SOURCE_REQUIRED
-missing_for_calculation_ready:
-- vehicle_composition
-- vehicle_product_system
-- human_source_verification
 subcategory_code: MHGV_TRACTOR
 powertrain_code: ICE_DIESEL
-sub_type: null
 make: Tata Motors
 model: Prima 5530.S
 variant: 6.7L Cummins Tractor 55T GCW
 model_year: 2025
-kerb_weight_kg: 15000.0
-battery_chemistry: null
-manufacturing_plant: Jamshedpur, Jharkhand
-refrigerant_type: null
-tyre_size: null
-emission_norm: BS6 Phase 2 / Zero Tailpipe
 matched_pair_group: null
 source_citation: tata-motors-cv-specs
-locator: Tata Motors Prima 5530.S specs (55000 kg GCW, ~15000 kg tractor/trailer reference
-  kerb, 300 HP / 223.7 kW)
-notes: null
-specifications:
-- code: kerb_weight_kg
-  value: 15000.0
-  unit: kg
-  source_citation: tata-motors-cv-specs
-  locator: Tata Motors Prima 5530.S specs (55000 kg GCW, ~15000 kg tractor/trailer
-    reference kerb, 300 HP / 223.7 kW)
-  assumption_note: 'estimated: approximate unladen mass cited for tractor configuration'
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: estimated
-    publication_status: draft
-- code: gcw_kg
-  value: 55000.0
-  unit: kg
-  source_citation: tata-motors-cv-specs
-  locator: Tata Motors Prima 5530.S specs (55000 kg GCW, ~15000 kg tractor/trailer
-    reference kerb, 300 HP / 223.7 kW)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
-- code: engine_displacement_cc
-  value: 6700.0
-  unit: cm3
-  source_citation: tata-motors-cv-specs
-  locator: Tata Motors Prima 5530.S specs (55000 kg GCW, ~15000 kg tractor/trailer
-    reference kerb, 300 HP / 223.7 kW)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
-- code: max_power_kw
-  value: 223.7
-  unit: kW
-  source_citation: tata-motors-cv-specs
-  locator: Tata Motors Prima 5530.S specs (55000 kg GCW, ~15000 kg tractor/trailer
-    reference kerb, 300 HP / 223.7 kW)
-  assumption_note: 300 HP converted at 0.7457 kW/HP
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
+inventory_status: metadata_only_rights_hold
+calculation_ready: false
+kerb_weight_kg: null
+specifications: []
 composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: OEM-WEBSITE-SPEC

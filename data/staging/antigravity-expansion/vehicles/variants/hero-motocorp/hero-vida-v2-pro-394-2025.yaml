@@ -2,72 +2,21 @@ variant_code: hero-vida-v2-pro-394-2025
 variant_uuid: 303c3e19-3202-5294-bd58-d67209039cc3
 dataset_version: 2026-04-india-v0.1
 synthetic: false
-inventory_status: partial_spec_only
-calculation_ready: false
-composition_status: SOURCE_REQUIRED
-missing_for_calculation_ready:
-- vehicle_composition
-- vehicle_product_system
-- human_source_verification
 subcategory_code: 2W_SCOOTER
 powertrain_code: BEV
-sub_type: 3.94kWh_NMC_removable
 make: Hero MotoCorp
 model: Vida V2 Pro
 variant: 3.94 kWh Dual-Removable Electric Scooter
 model_year: 2025
-kerb_weight_kg: 125.0
-battery_chemistry: Li-ion NMC
-manufacturing_plant: Chittoor, Andhra Pradesh
-refrigerant_type: null
-tyre_size: null
-emission_norm: BS6 Phase 2 / Zero Tailpipe
 matched_pair_group: null
 source_citation: hero-motocorp-specs
-locator: Hero Vida V2 Pro official specs (3.94 kWh 2x1.97kWh, 125 kg kerb, 165 km
-  IDC)
-notes: null
-specifications:
-- code: kerb_weight_kg
-  value: 125.0
-  unit: kg
-  source_citation: hero-motocorp-specs
-  locator: Hero Vida V2 Pro official specs (3.94 kWh 2x1.97kWh, 125 kg kerb, 165 km
-    IDC)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
-- code: battery_capacity_kwh
-  value: 3.94
-  unit: kWh
-  source_citation: hero-motocorp-specs
-  locator: Hero Vida V2 Pro official specs (3.94 kWh 2x1.97kWh, 125 kg kerb, 165 km
-    IDC)
-  assumption_note: 2 removable 1.97 kWh packs
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
-- code: idc_range_km
-  value: 165.0
-  unit: km
-  source_citation: hero-motocorp-specs
-  locator: Hero Vida V2 Pro official specs (3.94 kWh 2x1.97kWh, 125 kg kerb, 165 km
-    IDC)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
+inventory_status: metadata_only_rights_hold
+calculation_ready: false
+kerb_weight_kg: null
+specifications: []
 composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: OEM-WEBSITE-SPEC

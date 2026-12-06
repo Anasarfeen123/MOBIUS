@@ -1,5 +1,17 @@
 # Track 3 handover
 
+## Current pre-PR handover
+
+See [the Track 1/3 correction audit](../../audits/TRACK1_TRACK3_PREPR_20261206.md)
+for the current staging, licence, USLCI, vehicle and disposable PostgreSQL
+results. The two new reproducible draft paths are
+`scripts/promote_track1_draft.py` and `api/app/vehicle_partial_ingest.py`.
+Migration `0010` adds partial-vehicle provenance and status without relaxing
+the complete vehicle path. The current draft scientific version has 113
+processes and 28 parameters; the partial vehicle version has 100 metadata-only
+variants and no public numerical specifications. All are unpublished. The
+sections below are retained as historical handover notes from earlier drafts.
+
 ## Final 6 December 2026 scientific draft
 
 The current draft label is `final-lfp-20261206`. In an isolated PostgreSQL 16 database, migrations through `0009_vehicle_publication_guards.sql` and a repeated loader run yielded **44 processes, 27 parameters, 88 exchanges, 41 sources, 41 source documents and 72 publication blockers** (40 unverified, 32 redistribution holds). There are no loaded vehicle variants; do not publish this version as a production vehicle assessment. The new China LFP reference is a full modeled battery factor, whereas the India LFP and NMC532 study excludes raw material extraction. All three remain unverified drafts. See `EXTERNAL_BATTERY_RESEARCH_20261206.md` and `BATTERY_WORKBOOK_RECOVERY.md`.

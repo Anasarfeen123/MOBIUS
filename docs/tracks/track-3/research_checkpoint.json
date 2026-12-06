@@ -31,7 +31,7 @@
       "candidate_values_extracted": 2,
       "accepted_draft_records": 0,
       "pending_licence_review": true,
-      "private_extraction": "/tmp/mobius-track3-research/greet2-suv-private.json",
+      "private_extraction": "private local extraction; not available in the public repository",
       "note": "Generic ICE and EV conventional SUV donor variants extracted privately with component mass balance 1.0. ICE component mass 1680.49 kg and EV component mass 1559.69 kg exclude battery, fluids and fuel. No vehicle-specific Nexon data inferred or loadable records created."
     },
     {
@@ -346,10 +346,28 @@
     "backend_tests_passed": 158,
     "backend_tests_skipped": 7,
     "acceptance_checks_passed": 11,
-    "new_external_sources": ["hao-lfp-pack-china-2017", "verma-india-battery-manufacturing-2026"],
+    "new_external_sources": [
+      "hao-lfp-pack-china-2017",
+      "verma-india-battery-manufacturing-2026"
+    ],
     "new_loadable_records": 5,
     "note": "All five records are draft and AI-extracted. India battery study excludes raw mining. No production Nexon assessment is available."
   },
   "remaining_inventory_entries_to_inspect": 0,
-  "last_completed_document": "EV/67b42e623b87e1739861602.pdf"
+  "last_completed_document": "EV/67b42e623b87e1739861602.pdf",
+  "pre_pr_audit_20261206": {
+    "starting_commit": "a89643faf9d7398232e2c1fce9af2a30b61e8ee1",
+    "upstream_main_fetched": "a55e620e62fe94cc5c8c50a6f95524f6cfccae60",
+    "public_physical_draft_candidates": 204,
+    "economic_screening_separate": 44,
+    "source_rights_hold_private": 114,
+    "uslci_provider_audit_private": 47,
+    "partial_vehicle_metadata_loaded": 100,
+    "public_vehicle_numeric_specifications_loaded": 0,
+    "scientific_draft_processes_loaded": 113,
+    "scientific_draft_parameters_loaded": 28,
+    "published": false,
+    "production_calculation_ready_vehicles": 0,
+    "report": "docs/audits/TRACK1_TRACK3_PREPR_20261206.md"
+  }
 }

@@ -2,81 +2,21 @@ variant_code: maruti-baleno-petrol-mt-2025
 variant_uuid: 762d7392-092e-5b9e-91a5-c8e57aea4b8b
 dataset_version: 2026-04-india-v0.1
 synthetic: false
-inventory_status: partial_spec_only
-calculation_ready: false
-composition_status: SOURCE_REQUIRED
-missing_for_calculation_ready:
-- vehicle_composition
-- vehicle_product_system
-- human_source_verification
 subcategory_code: CAR_HATCHBACK
 powertrain_code: ICE_PETROL
-sub_type: null
 make: Maruti Suzuki
 model: Baleno
 variant: Zeta 1.2L K12N Petrol MT
 model_year: 2025
-kerb_weight_kg: 955.0
-battery_chemistry: null
-manufacturing_plant: Hansalpur (SMG), Gujarat
-refrigerant_type: null
-tyre_size: null
-emission_norm: BS6 Phase 2 / Zero Tailpipe
 matched_pair_group: null
 source_citation: maruti-suzuki-india-specs
-locator: Maruti Suzuki NEXA Baleno specs (925-985 kg MT kerb range)
-notes: null
-specifications:
-- code: kerb_weight_kg
-  value: 955.0
-  unit: kg
-  source_citation: maruti-suzuki-india-specs
-  locator: Maruti Suzuki NEXA Baleno specs (925-985 kg MT kerb range)
-  assumption_note: 'estimated: midpoint of 925-985 kg MT kerb range'
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: estimated
-    publication_status: draft
-- code: kerb_weight_min_kg
-  value: 925.0
-  unit: kg
-  source_citation: maruti-suzuki-india-specs
-  locator: Maruti Suzuki NEXA Baleno specs (925-985 kg MT kerb range)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
-- code: kerb_weight_max_kg
-  value: 985.0
-  unit: kg
-  source_citation: maruti-suzuki-india-specs
-  locator: Maruti Suzuki NEXA Baleno specs (925-985 kg MT kerb range)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
-- code: engine_displacement_cc
-  value: 1197.0
-  unit: cm3
-  source_citation: maruti-suzuki-india-specs
-  locator: Maruti Suzuki NEXA Baleno specs (925-985 kg MT kerb range)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
+inventory_status: metadata_only_rights_hold
+calculation_ready: false
+kerb_weight_kg: null
+specifications: []
 composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: OEM-WEBSITE-SPEC

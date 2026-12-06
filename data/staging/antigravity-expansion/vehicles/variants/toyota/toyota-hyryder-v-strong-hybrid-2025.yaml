@@ -2,114 +2,21 @@ variant_code: toyota-hyryder-v-strong-hybrid-2025
 variant_uuid: f676b7f5-673c-55e5-a30d-e8539a41c6f8
 dataset_version: 2026-04-india-v0.1
 synthetic: false
-inventory_status: partial_spec_only
-calculation_ready: false
-composition_status: SOURCE_REQUIRED
-missing_for_calculation_ready:
-- vehicle_composition
-- vehicle_product_system
-- human_source_verification
 subcategory_code: CAR_SUV
 powertrain_code: HEV
-sub_type: strong_hybrid
 make: Toyota
 model: Urban Cruiser Hyryder
 variant: V Strong Hybrid e-Drive
 model_year: 2025
-kerb_weight_kg: 1280.0
-battery_chemistry: Li-ion (177.6V HEV pack)
-manufacturing_plant: Bidadi, Karnataka
-refrigerant_type: null
-tyre_size: null
-emission_norm: BS6 Phase 2 / Zero Tailpipe
 matched_pair_group: toyota-hyryder-cng-mhev-hev
 source_citation: toyota-hyryder-brochure
-locator: toyota_hyryder.pdf (1490cc + 59 kW motor, 177.6V Li-ion, 1265-1295 kg kerb,
-  27.97 km/L)
-notes: null
-specifications:
-- code: kerb_weight_kg
-  value: 1280.0
-  unit: kg
-  source_citation: toyota-hyryder-brochure
-  locator: toyota_hyryder.pdf (1490cc + 59 kW motor, 177.6V Li-ion, 1265-1295 kg kerb,
-    27.97 km/L)
-  assumption_note: 'estimated: midpoint of brochure HEV kerb range 1265-1295 kg'
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: estimated
-    publication_status: draft
-- code: kerb_weight_min_kg
-  value: 1265.0
-  unit: kg
-  source_citation: toyota-hyryder-brochure
-  locator: toyota_hyryder.pdf (1490cc + 59 kW motor, 177.6V Li-ion, 1265-1295 kg kerb,
-    27.97 km/L)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
-- code: kerb_weight_max_kg
-  value: 1295.0
-  unit: kg
-  source_citation: toyota-hyryder-brochure
-  locator: toyota_hyryder.pdf (1490cc + 59 kW motor, 177.6V Li-ion, 1265-1295 kg kerb,
-    27.97 km/L)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
-- code: engine_displacement_cc
-  value: 1490.0
-  unit: cm3
-  source_citation: toyota-hyryder-brochure
-  locator: toyota_hyryder.pdf (1490cc + 59 kW motor, 177.6V Li-ion, 1265-1295 kg kerb,
-    27.97 km/L)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
-- code: pack_voltage_v
-  value: 177.6
-  unit: V
-  source_citation: toyota-hyryder-brochure
-  locator: toyota_hyryder.pdf (1490cc + 59 kW motor, 177.6V Li-ion, 1265-1295 kg kerb,
-    27.97 km/L)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
-- code: arai_fuel_efficiency_kmpl
-  value: 27.97
-  unit: km/L
-  source_citation: toyota-hyryder-brochure
-  locator: toyota_hyryder.pdf (1490cc + 59 kW motor, 177.6V Li-ion, 1265-1295 kg kerb,
-    27.97 km/L)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
+inventory_status: metadata_only_rights_hold
+calculation_ready: false
+kerb_weight_kg: null
+specifications: []
 composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: OEM-BROCHURE-INDIA

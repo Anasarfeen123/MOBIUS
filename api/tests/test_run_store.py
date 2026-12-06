@@ -21,7 +21,10 @@ def test_claim_success_and_immutable_snapshot(monkeypatch: pytest.MonkeyPatch) -
     with engine.connect() as db, db.begin():
         dataset_id, variant_id = uuid4(), uuid4()
         db.execute(
-            text("INSERT INTO mobius.dataset_version (id, label) VALUES (:id, :label)"),
+            text(
+                "INSERT INTO mobius.dataset_version (id, label, is_synthetic) "
+                "VALUES (:id, :label, true)"
+            ),
             {"id": dataset_id, "label": f"queue-test-{dataset_id}"},
         )
         db.execute(

@@ -8,18 +8,18 @@
   attribution: Ember (2025), Yearly Electricity Data - India, CC BY 4.0
   reviewed_on: '2026-12-06'
   notes: Open bulk dataset covering All-India and 36 States/UTs.
-- code: US-FEDERAL-PUBLIC-DOMAIN
-  original_licence: U.S. Government / NREL Open Data (Federal LCA Commons USLCI FY25
-    Q2.01), no copyright restrictions / Public Domain.
+- code: USLCI-PROCESS-REVIEW-PENDING
+  original_licence: USLCI JSON-LD process-specific terms and NREL use notice; no universal
+    public-domain conclusion established
   may_store_values: true
   may_transform_values: true
-  may_redistribute_values: true
-  may_redistribute_documents: true
+  may_redistribute_values: false
+  may_redistribute_documents: false
   attribution: NREL / Federal LCA Commons (2025), U.S. Life Cycle Inventory (USLCI)
     Database FY25 Q2.01
   reviewed_on: '2026-12-06'
-  notes: U.S. proxy dataset; do not label as Indian measurement. Matrix-solved with
-    IPCC AR6 GWP100.
+  notes: Pending process-level rights and provider-graph review. Do not publish the
+    47 derived USLCI results.
 - code: US-EPA-PUBLIC-DOMAIN-CC0
   original_licence: U.S. EPA Public Domain / CC0 1.0 Universal (Supply Chain GHG Emission
     Factors v1.3.0 & GHG Emission Factors Hub Jan 2025).
@@ -108,3 +108,25 @@
   reviewed_on: '2026-12-06'
   notes: Vehicle physical specs and service schedule facts cited for research; do
     not redistribute OEM PDFs.
+- code: OEM-BROCHURE-INDIA
+  original_licence: OEM Indian official digital sales/technical brochure; proprietary
+    copyright held by OEM with no open redistribution grant.
+  may_store_values: true
+  may_transform_values: true
+  may_redistribute_values: false
+  may_redistribute_documents: false
+  attribution: Indian OEM Official Model Brochure / Technical Specification Sheet
+  reviewed_on: '2026-12-06'
+  notes: Private draft research use of published Indian OEM specification sheets;
+    do not redistribute brochure PDFs.
+- code: OEM-WEBSITE-SPEC
+  original_licence: Publicly accessible OEM Indian specification portal or press technical
+    sheet; proprietary OEM copyright.
+  may_store_values: true
+  may_transform_values: true
+  may_redistribute_values: false
+  may_redistribute_documents: false
+  attribution: Indian OEM Official Product Specification Portal
+  reviewed_on: '2026-12-06'
+  notes: Draft factual specification metadata cited to official OEM web specification
+    pages.

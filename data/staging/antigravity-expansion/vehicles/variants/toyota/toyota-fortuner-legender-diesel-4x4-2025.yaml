@@ -2,68 +2,21 @@ variant_code: toyota-fortuner-legender-diesel-4x4-2025
 variant_uuid: f3deb5eb-4dd1-50bb-90e0-938188a4d822
 dataset_version: 2026-04-india-v0.1
 synthetic: false
-inventory_status: partial_spec_only
-calculation_ready: false
-composition_status: SOURCE_REQUIRED
-missing_for_calculation_ready:
-- vehicle_composition
-- vehicle_product_system
-- human_source_verification
 subcategory_code: CAR_SUV
 powertrain_code: ICE_DIESEL
-sub_type: null
 make: Toyota
 model: Fortuner Legender
 variant: 2.8L Diesel 4x4 AT
 model_year: 2025
-kerb_weight_kg: 2095.0
-battery_chemistry: null
-manufacturing_plant: Bidadi, Karnataka
-refrigerant_type: null
-tyre_size: null
-emission_norm: BS6 Phase 2 / Zero Tailpipe
 matched_pair_group: null
 source_citation: toyota-bharat-specs
-locator: Toyota Bharat Fortuner specs (2755cc, 2095 kg 4x4 AT kerb, 14.2 km/L)
-notes: null
-specifications:
-- code: kerb_weight_kg
-  value: 2095.0
-  unit: kg
-  source_citation: toyota-bharat-specs
-  locator: Toyota Bharat Fortuner specs (2755cc, 2095 kg 4x4 AT kerb, 14.2 km/L)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
-- code: engine_displacement_cc
-  value: 2755.0
-  unit: cm3
-  source_citation: toyota-bharat-specs
-  locator: Toyota Bharat Fortuner specs (2755cc, 2095 kg 4x4 AT kerb, 14.2 km/L)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
-- code: arai_fuel_efficiency_kmpl
-  value: 14.2
-  unit: km/L
-  source_citation: toyota-bharat-specs
-  locator: Toyota Bharat Fortuner specs (2755cc, 2095 kg 4x4 AT kerb, 14.2 km/L)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
+inventory_status: metadata_only_rights_hold
+calculation_ready: false
+kerb_weight_kg: null
+specifications: []
 composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: OEM-WEBSITE-SPEC

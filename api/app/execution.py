@@ -32,6 +32,41 @@ from app.schemas import RunResult, Scenario
 log = logging.getLogger(__name__)
 
 
+def require_run_disclosure(db: Connection, version_id: UUID, variant_id: UUID) -> None:
+    """Fail closed before exposing a stored production snapshot or derived result."""
+    restricted = db.execute(
+        text("""
+            SELECT NOT d.is_synthetic AND (
+                v.source_id IS NULL OR vl.may_redistribute_values IS DISTINCT FROM TRUE
+                OR EXISTS (
+                    SELECT 1 FROM mobius.parameter p
+                    LEFT JOIN mobius.source s ON s.id = p.source_id
+                    LEFT JOIN mobius.licence l ON l.id = s.licence_id
+                    WHERE p.dataset_version_id = d.id AND p.source_id IS NOT NULL
+                      AND l.may_redistribute_values IS DISTINCT FROM TRUE
+                )
+                OR EXISTS (
+                    SELECT 1 FROM mobius.exchange e
+                    JOIN mobius.process p ON p.id = e.process_id
+                    JOIN mobius.exchange_source es ON es.exchange_id = e.id
+                    JOIN mobius.source s ON s.id = es.source_id
+                    JOIN mobius.licence l ON l.id = s.licence_id
+                    WHERE p.dataset_version_id = d.id
+                      AND l.may_redistribute_values IS DISTINCT FROM TRUE
+                )
+            )
+            FROM mobius.vehicle_variant v
+            JOIN mobius.dataset_version d ON d.id = v.dataset_version_id
+            LEFT JOIN mobius.source vs ON vs.id = v.source_id
+            LEFT JOIN mobius.licence vl ON vl.id = vs.licence_id
+            WHERE v.id = :variant AND d.id = :version
+        """),
+        {"variant": variant_id, "version": version_id},
+    ).scalar_one_or_none()
+    if restricted is None or restricted:
+        raise MobiusError("SOURCE_REQUIRED", "Run sources do not permit numerical disclosure", 409)
+
+
 def _child_calculate(adapter: CalculationAdapter, snapshot: dict[str, Any], pipe: Any) -> None:
     try:
         pipe.send(("ok", adapter.calculate(snapshot)))
@@ -81,7 +116,8 @@ def resolve_snapshot(
             text("""
             SELECT v.id, v.dataset_version_id, v.subcategory_code, v.powertrain_code,
                    v.model, v.variant, v.make, v.model_year, v.sub_type,
-                   v.use_profile, v.kerb_weight_kg,
+                   v.use_profile, v.kerb_weight_kg, v.source_id AS vehicle_source_id,
+                   vl.may_redistribute_values AS vehicle_value_disclosure,
                    s.functional_unit, d.label, d.status, d.is_synthetic,
                    ps.engine, ps.engine_version, ps.model_ref,
                    ps.model_content_sha256, ps.boundary,
@@ -90,6 +126,8 @@ def resolve_snapshot(
             JOIN mobius.subcategory s ON s.code = v.subcategory_code
             JOIN mobius.dataset_version d ON d.id = v.dataset_version_id
             LEFT JOIN mobius.vehicle_product_system ps ON ps.variant_id = v.id
+            LEFT JOIN mobius.source vs ON vs.id = v.source_id
+            LEFT JOIN mobius.licence vl ON vl.id = vs.licence_id
             WHERE v.id = :id
         """),
             {"id": variant_id},
@@ -104,6 +142,12 @@ def resolve_snapshot(
     synthetic = bool(row["is_synthetic"])
     if synthetic != adapter.synthetic or (not synthetic and row["status"] != "published"):
         raise MobiusError("SOURCE_REQUIRED", "Dataset is not eligible for this engine", 409)
+    if not synthetic and (
+        row["vehicle_source_id"] is None or row["vehicle_value_disclosure"] is not True
+    ):
+        raise MobiusError(
+            "SOURCE_REQUIRED", "Vehicle source does not permit numerical disclosure", 409
+        )
     if row["model_ref"] is None:
         raise MobiusError("SOURCE_REQUIRED", "No validated product system is linked", 409)
     if row["model_content_sha256"] is None:

@@ -2,86 +2,21 @@ variant_code: hyundai-creta-electric-514-2025
 variant_uuid: 5889bf57-8e93-5906-9f05-a310a7e6af6d
 dataset_version: 2026-04-india-v0.1
 synthetic: false
-inventory_status: partial_spec_only
-calculation_ready: false
-composition_status: SOURCE_REQUIRED
-missing_for_calculation_ready:
-- vehicle_composition
-- vehicle_product_system
-- human_source_verification
 subcategory_code: CAR_SUV
 powertrain_code: BEV
-sub_type: NMC_51.4kWh
 make: Hyundai
 model: Creta Electric
 variant: Excellence LR 51.4 kWh
 model_year: 2025
-kerb_weight_kg: 1577.0
-battery_chemistry: null
-manufacturing_plant: Sriperumbudur, Tamil Nadu
-refrigerant_type: null
-tyre_size: null
-emission_norm: BS6 Phase 2 / Zero Tailpipe
 matched_pair_group: hyundai-creta-petrol-diesel-bev
 source_citation: hyundai-india-specs
-locator: Hyundai India Creta Electric specs (51.4 kWh, 126 kW, 473 km ARAI, ~1577
-  kg kerb)
-notes: null
-specifications:
-- code: kerb_weight_kg
-  value: 1577.0
-  unit: kg
-  source_citation: hyundai-india-specs
-  locator: Hyundai India Creta Electric specs (51.4 kWh, 126 kW, 473 km ARAI, ~1577
-    kg kerb)
-  assumption_note: 'estimated: cited LR variant kerb mass'
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: estimated
-    publication_status: draft
-- code: battery_capacity_kwh
-  value: 51.4
-  unit: kWh
-  source_citation: hyundai-india-specs
-  locator: Hyundai India Creta Electric specs (51.4 kWh, 126 kW, 473 km ARAI, ~1577
-    kg kerb)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
-- code: max_power_kw
-  value: 126.0
-  unit: kW
-  source_citation: hyundai-india-specs
-  locator: Hyundai India Creta Electric specs (51.4 kWh, 126 kW, 473 km ARAI, ~1577
-    kg kerb)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
-- code: arai_range_km
-  value: 473.0
-  unit: km
-  source_citation: hyundai-india-specs
-  locator: Hyundai India Creta Electric specs (51.4 kWh, 126 kW, 473 km ARAI, ~1577
-    kg kerb)
-  assumption_note: null
-  quality:
-    source_type: manufacturer
-    verification: unverified
-    origin: india
-    transformation: none
-    estimation_basis: measured
-    publication_status: draft
+inventory_status: metadata_only_rights_hold
+calculation_ready: false
+kerb_weight_kg: null
+specifications: []
 composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: OEM-WEBSITE-SPEC
