@@ -72,3 +72,24 @@
   color: var(--mode-illustrative); /* full strength: 4.9:1 on white, 8.4:1 on the dark chart surface */
 }
 
+
+/* Sensitivity, while the pair is re-run across every sourced range. */
+.tornado-pending .sub {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tornado-pending .spinner {
+  flex: none;
+}
+.tornado-pending-rows {
+  display: grid;
+  gap: 16px;
+  padding: 18px 20px 22px;
+}
+.tornado-pending-row {
+  display: grid;
+  grid-template-columns: minmax(0, 0.38fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+}

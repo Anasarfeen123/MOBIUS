@@ -1,5 +1,6 @@
 // Landing hero: the cover sheet of the drawing set that the stage sheets below continue.
-// The Nexon.ev (rear view, from Tata Motors' owner's manual) is revealed as a plotter would draw it;
+// The Nexon.ev (rear view, from Tata Motors' owner's manual, redrawn as a pencil sketch) is revealed
+// as a plotter would draw it;
 // numbered balloons on the car point to three drawing notes (the simulation's illustrative data);
 // the seven-stage scale sits under the drawing, and the run's facts fill the title block.
 import { useState, type ReactNode } from "react";
@@ -70,13 +71,10 @@ export function HeroSheet() {
           </div>
 
           <div className="hsheet-drawing">
-            <figure className="hsheet-art" aria-label={`Illustration of the ${PAIR[1].name} from the rear, with three numbered notes`}>
-              <motion.img
+            <figure className="hsheet-art" aria-label={`Pencil sketch of the ${PAIR[1].name} from the rear, with three numbered notes`}>
+              <motion.div
                 className="hsheet-car"
-                src="/drive/nexon-ev-rear.webp"
-                alt=""
-                width={1118}
-                height={736}
+                aria-hidden="true"
                 initial={reduce ? false : { clipPath: "inset(0 100% 0 0)" }}
                 animate={{ clipPath: "inset(0 0% 0 0)" }}
                 transition={PLOT}
@@ -152,7 +150,7 @@ export function HeroSheet() {
               ))}
             </ol>
             <span className="hero-mode">
-              <i /> Notes show illustrative data from the simulation · Illustration: Tata Motors, Nexon.ev owner's manual
+              <i /> Notes show illustrative data from the simulation · Sketch after Tata Motors' Nexon.ev owner's manual
             </span>
           </div>
         </div>

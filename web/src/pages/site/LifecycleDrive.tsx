@@ -91,7 +91,7 @@ function KeyPlan({ stage }: { stage: Stage }) {
   return (
     <figure className="keyplan" aria-hidden="true">
       <div className="keyplan-art">
-        <img className="keyplan-car" src="/drive/nexon-ev-front.webp" alt="" width={1086} height={752} />
+        <span className="keyplan-car" />
         <motion.span
           className="keyplan-mark"
           initial={false}
@@ -101,7 +101,7 @@ function KeyPlan({ stage }: { stage: Stage }) {
       </div>
       <figcaption>
         <span>Key plan</span>
-        <span>Nexon.ev · Tata Motors owner's manual</span>
+        <span>Nexon.ev · sketched from Tata Motors' owner's manual</span>
       </figcaption>
     </figure>
   );
