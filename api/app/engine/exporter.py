@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 import hashlib
@@ -65,10 +64,7 @@ def _normalize(value: Any) -> Any:
         return value.value
 
     if isinstance(value, dict):
-        return {
-            str(key): _normalize(item)
-            for key, item in value.items()
-        }
+        return {str(key): _normalize(item) for key, item in value.items()}
 
     if isinstance(value, (list, tuple)):
         return [_normalize(item) for item in value]
@@ -152,9 +148,7 @@ def _index(
         identifier = str(_required(row, key))
 
         if identifier in result:
-            raise ExportError(
-                f"Duplicate {label} identifier: {identifier}"
-            )
+            raise ExportError(f"Duplicate {label} identifier: {identifier}")
 
         result[identifier] = row
 
@@ -220,8 +214,7 @@ def build_export(
 
         if process_id not in process_index:
             raise ExportError(
-                f"Exchange {exchange.get('id')} references "
-                f"unknown process {process_id}."
+                f"Exchange {exchange.get('id')} references unknown process {process_id}."
             )
 
         exchanges_by_process[process_id].append(exchange)
@@ -259,10 +252,7 @@ def build_export(
             direction = str(_required(exchange, "direction")).lower()
 
             if direction not in {"input", "output"}:
-                raise ExportError(
-                    f"Exchange {exchange_id} has invalid direction "
-                    f"'{direction}'."
-                )
+                raise ExportError(f"Exchange {exchange_id} has invalid direction '{direction}'.")
 
             is_input = direction == "input"
             is_elementary = exchange.get("is_elementary") is True
@@ -279,20 +269,16 @@ def build_export(
 
             mapping = flow_mappings[flow_code]
 
-            mapped_type = _flow_type(
-                _required(mapping, "flow_type")
-            )
+            mapped_type = _flow_type(_required(mapping, "flow_type"))
 
             if is_elementary and mapped_type != schema.FlowType.ELEMENTARY_FLOW:
                 raise ExportError(
-                    f"Elementary exchange {exchange_id} must map "
-                    "to an elementary flow."
+                    f"Elementary exchange {exchange_id} must map to an elementary flow."
                 )
 
             if not is_elementary and mapped_type != schema.FlowType.PRODUCT_FLOW:
                 raise ExportError(
-                    f"Non-elementary exchange {exchange_id} must map "
-                    "to a product flow."
+                    f"Non-elementary exchange {exchange_id} must map to a product flow."
                 )
 
             provider_id = exchange.get("provider_id")
@@ -301,14 +287,12 @@ def build_export(
                 if is_cutoff:
                     if not exchange.get("cutoff_reason"):
                         raise ExportError(
-                            f"Cutoff exchange {exchange_id} requires "
-                            "a cutoff_reason."
+                            f"Cutoff exchange {exchange_id} requires a cutoff_reason."
                         )
 
                     if provider_id:
                         raise ExportError(
-                            f"Cutoff exchange {exchange_id} cannot "
-                            "also specify a provider."
+                            f"Cutoff exchange {exchange_id} cannot also specify a provider."
                         )
                 elif not provider_id:
                     raise ExportError(
@@ -317,23 +301,18 @@ def build_export(
                     )
 
             if is_elementary and provider_id:
-                raise ExportError(
-                    f"Elementary exchange {exchange_id} cannot "
-                    "have a provider."
-                )
+                raise ExportError(f"Elementary exchange {exchange_id} cannot have a provider.")
 
             if provider_id and str(provider_id) not in process_index:
                 raise ExportError(
-                    f"Exchange {exchange_id} references unknown "
-                    f"provider process {provider_id}."
+                    f"Exchange {exchange_id} references unknown provider process {provider_id}."
                 )
 
             unit_id = str(_required(exchange, "unit_id"))
 
             if unit_id not in unit_index:
                 raise ExportError(
-                    f"Exchange {exchange_id} references unknown "
-                    f"MOBIUS unit {unit_id}."
+                    f"Exchange {exchange_id} references unknown MOBIUS unit {unit_id}."
                 )
 
             unit = unit_index[unit_id]
@@ -392,9 +371,7 @@ def build_export(
             ]
 
             if is_cutoff:
-                description_parts.append(
-                    f"cutoff_reason={exchange['cutoff_reason']}"
-                )
+                description_parts.append(f"cutoff_reason={exchange['cutoff_reason']}")
 
             olca_exchange = schema.Exchange(
                 amount=converted_amount,
@@ -418,9 +395,7 @@ def build_export(
                     "is_elementary": is_elementary,
                     "is_reference": is_reference,
                     "is_cutoff": is_cutoff,
-                    "provider_id": (
-                        str(provider_id) if provider_id else None
-                    ),
+                    "provider_id": (str(provider_id) if provider_id else None),
                     "cutoff_reason": exchange.get("cutoff_reason"),
                     "original_amount": amount,
                     "mobius_unit_id": unit_id,
@@ -452,10 +427,7 @@ def build_export(
                 process_type=schema.ProcessType.UNIT_PROCESS,
                 location=location_ref,
                 exchanges=olca_exchanges,
-                description=(
-                    f"MOBIUS dataset={dataset_version}; "
-                    f"process_code={process_code}"
-                ),
+                description=(f"MOBIUS dataset={dataset_version}; process_code={process_code}"),
                 version="01.00.000",
             )
         )
@@ -463,10 +435,7 @@ def build_export(
     # Keep source records separate from exchanges. This preserves
     # source attribution without pretending that source rows are
     # native openLCA exchange fields.
-    normalized_sources = [
-        _normalize(source)
-        for source in exchange_sources
-    ]
+    normalized_sources = [_normalize(source) for source in exchange_sources]
 
     normalized_sources.sort(
         key=lambda source: (
@@ -479,14 +448,11 @@ def build_export(
     known_exchange_ids = set(exchange_index)
 
     for source in normalized_sources:
-        source_exchange_id = str(
-            _required(source, "exchange_id")
-        )
+        source_exchange_id = str(_required(source, "exchange_id"))
 
         if source_exchange_id not in known_exchange_ids:
             raise ExportError(
-                f"Provenance record references unknown exchange "
-                f"{source_exchange_id}."
+                f"Provenance record references unknown exchange {source_exchange_id}."
             )
 
     manifest: dict[str, Any] = {

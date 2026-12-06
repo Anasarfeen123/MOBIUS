@@ -170,40 +170,46 @@ def test_provider_link_is_preserved():
 
     provider_id = "66666666-6666-4666-8666-666666666666"
 
-    processes.append({
-        "id": provider_id,
-        "code": "raw-material",
-        "name": "Raw material supply",
-        "geography": "IN",
-    })
+    processes.append(
+        {
+            "id": provider_id,
+            "code": "raw-material",
+            "name": "Raw material supply",
+            "geography": "IN",
+        }
+    )
 
-    exchanges.append({
-        "id": "77777777-7777-4777-8777-777777777777",
-        "process_id": provider_id,
-        "direction": "output",
-        "flow_code": "raw_material",
-        "is_reference": True,
-        "is_elementary": False,
-        "is_cutoff": False,
-        "amount": 1,
-        "unit_id": "kg",
-        "provider_id": None,
-        "cutoff_reason": None,
-    })
+    exchanges.append(
+        {
+            "id": "77777777-7777-4777-8777-777777777777",
+            "process_id": provider_id,
+            "direction": "output",
+            "flow_code": "raw_material",
+            "is_reference": True,
+            "is_elementary": False,
+            "is_cutoff": False,
+            "amount": 1,
+            "unit_id": "kg",
+            "provider_id": None,
+            "cutoff_reason": None,
+        }
+    )
 
-    exchanges.append({
-        "id": "88888888-8888-4888-8888-888888888888",
-        "process_id": processes[0]["id"],
-        "direction": "input",
-        "flow_code": "raw_material",
-        "is_reference": False,
-        "is_elementary": False,
-        "is_cutoff": False,
-        "amount": 2,
-        "unit_id": "kg",
-        "provider_id": provider_id,
-        "cutoff_reason": None,
-    })
+    exchanges.append(
+        {
+            "id": "88888888-8888-4888-8888-888888888888",
+            "process_id": processes[0]["id"],
+            "direction": "input",
+            "flow_code": "raw_material",
+            "is_reference": False,
+            "is_elementary": False,
+            "is_cutoff": False,
+            "amount": 2,
+            "unit_id": "kg",
+            "provider_id": provider_id,
+            "cutoff_reason": None,
+        }
+    )
 
     mappings["raw_material"] = {
         **mappings["steel_part"],
@@ -211,17 +217,11 @@ def test_provider_link_is_preserved():
         "flow_name": "Raw material",
     }
 
-    bundle = build_export(
-        "test-v1", processes, exchanges, units, mappings, []
-    )
+    bundle = build_export("test-v1", processes, exchanges, units, mappings, [])
 
-    steel_process = next(
-        p for p in bundle.processes if p.id == processes[0]["id"]
-    )
+    steel_process = next(p for p in bundle.processes if p.id == processes[0]["id"])
 
-    input_exchange = next(
-        e for e in steel_process.exchanges if e.is_input
-    )
+    input_exchange = next(e for e in steel_process.exchanges if e.is_input)
 
     assert input_exchange.default_provider.id == provider_id
     assert input_exchange.default_provider.ref_type == schema.RefType.Process
@@ -230,27 +230,26 @@ def test_provider_link_is_preserved():
 def test_cutoff_exchange_requires_reason_and_has_no_provider():
     processes, exchanges, units, mappings = sample_data()
 
-    exchanges.append({
-        "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
-        "process_id": processes[0]["id"],
-        "direction": "input",
-        "flow_code": "steel_part",
-        "is_reference": False,
-        "is_elementary": False,
-        "is_cutoff": True,
-        "amount": 1,
-        "unit_id": "kg",
-        "provider_id": None,
-        "cutoff_reason": "Upstream dataset unavailable",
-    })
-
-    bundle = build_export(
-        "test-v1", processes, exchanges, units, mappings, []
+    exchanges.append(
+        {
+            "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+            "process_id": processes[0]["id"],
+            "direction": "input",
+            "flow_code": "steel_part",
+            "is_reference": False,
+            "is_elementary": False,
+            "is_cutoff": True,
+            "amount": 1,
+            "unit_id": "kg",
+            "provider_id": None,
+            "cutoff_reason": "Upstream dataset unavailable",
+        }
     )
 
+    bundle = build_export("test-v1", processes, exchanges, units, mappings, [])
+
     cutoff = next(
-        e for e in bundle.processes[0].exchanges
-        if "cutoff_reason=" in (e.description or "")
+        e for e in bundle.processes[0].exchanges if "cutoff_reason=" in (e.description or "")
     )
 
     assert cutoff.default_provider is None
@@ -260,24 +259,24 @@ def test_cutoff_exchange_requires_reason_and_has_no_provider():
 def test_cutoff_without_reason_is_rejected():
     processes, exchanges, units, mappings = sample_data()
 
-    exchanges.append({
-        "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
-        "process_id": processes[0]["id"],
-        "direction": "input",
-        "flow_code": "steel_part",
-        "is_reference": False,
-        "is_elementary": False,
-        "is_cutoff": True,
-        "amount": 1,
-        "unit_id": "kg",
-        "provider_id": None,
-        "cutoff_reason": None,
-    })
+    exchanges.append(
+        {
+            "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+            "process_id": processes[0]["id"],
+            "direction": "input",
+            "flow_code": "steel_part",
+            "is_reference": False,
+            "is_elementary": False,
+            "is_cutoff": True,
+            "amount": 1,
+            "unit_id": "kg",
+            "provider_id": None,
+            "cutoff_reason": None,
+        }
+    )
 
     with pytest.raises(ExportError, match="cutoff_reason"):
-        build_export(
-            "test-v1", processes, exchanges, units, mappings, []
-        )
+        build_export("test-v1", processes, exchanges, units, mappings, [])
 
 
 def test_unit_conversion_uses_both_conversion_factors():
@@ -287,9 +286,7 @@ def test_unit_conversion_uses_both_conversion_factors():
     exchanges[0]["amount"] = 2
     mappings["steel_part"]["conversion_factor"] = 1
 
-    bundle = build_export(
-        "test-v1", processes, exchanges, units, mappings, []
-    )
+    bundle = build_export("test-v1", processes, exchanges, units, mappings, [])
 
     exported_amount = bundle.processes[0].exchanges[0].amount
 
@@ -299,19 +296,19 @@ def test_unit_conversion_uses_both_conversion_factors():
 def test_manifest_preserves_exchange_source_attribution():
     processes, exchanges, units, mappings = sample_data()
 
-    sources = [{
-        "exchange_id": exchanges[0]["id"],
-        "source_id": "source-001",
-        "role": "primary",
-        "attribution_weight": 1.0,
-        "locator": "Appendix C, Table B",
-        "reported_value": 0.675,
-        "reported_unit": "tCO2/MWh",
-    }]
+    sources = [
+        {
+            "exchange_id": exchanges[0]["id"],
+            "source_id": "source-001",
+            "role": "primary",
+            "attribution_weight": 1.0,
+            "locator": "Appendix C, Table B",
+            "reported_value": 0.675,
+            "reported_unit": "tCO2/MWh",
+        }
+    ]
 
-    bundle = build_export(
-        "test-v1", processes, exchanges, units, mappings, sources
-    )
+    bundle = build_export("test-v1", processes, exchanges, units, mappings, sources)
 
     exported_source = bundle.manifest["exchange_sources"][0]
 
@@ -324,23 +321,22 @@ def test_manifest_preserves_exchange_source_attribution():
 def test_manifest_rejects_source_for_unknown_exchange():
     processes, exchanges, units, mappings = sample_data()
 
-    sources = [{
-        "exchange_id": "unknown-exchange",
-        "source_id": "source-001",
-        "role": "primary",
-    }]
+    sources = [
+        {
+            "exchange_id": "unknown-exchange",
+            "source_id": "source-001",
+            "role": "primary",
+        }
+    ]
 
     with pytest.raises(ExportError, match="unknown exchange"):
-        build_export(
-            "test-v1", processes, exchanges, units, mappings, sources
-        )
+        build_export("test-v1", processes, exchanges, units, mappings, sources)
+
 
 def test_explicit_openlca_location_mapping_is_preserved():
     processes, exchanges, units, mappings = sample_data()
 
-    processes[0]["openlca_location_id"] = (
-        "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
-    )
+    processes[0]["openlca_location_id"] = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
     processes[0]["openlca_location_name"] = "India"
 
     bundle = build_export(
@@ -359,31 +355,27 @@ def test_explicit_openlca_location_mapping_is_preserved():
     assert location.name == "India"
     assert location.ref_type == schema.RefType.Location
 
+
 def test_fixture_process_ids_follow_database_convention():
     version = "fixture-exporter-v0"
 
-    expected = mobius_uuid5(
-        "process:fixture-exporter-v0:fixture-steel-part"
-    )
+    expected = mobius_uuid5("process:fixture-exporter-v0:fixture-steel-part")
 
-    assert process_id(
-        version,
-        "fixture-steel-part",
-    ) == expected
+    assert (
+        process_id(
+            version,
+            "fixture-steel-part",
+        )
+        == expected
+    )
 
 
 def test_fixture_exchange_ids_follow_database_convention():
-    expected = mobius_uuid5(
-        "exchange:fixture-exporter-v0:fixture-steel-part:output:steel_part"
-    )
+    expected = mobius_uuid5("exchange:fixture-exporter-v0:fixture-steel-part:output:steel_part")
 
-    actual = mobius_uuid5(
-        "exchange:fixture-exporter-v0:fixture-steel-part:output:steel_part"
-    )
+    actual = mobius_uuid5("exchange:fixture-exporter-v0:fixture-steel-part:output:steel_part")
 
     assert actual == expected
-
-
 
 
 def exporter_fixture_data():
@@ -414,51 +406,118 @@ def exporter_fixture_data():
         for code, name in process_specs
     ]
 
-    process_ids = {
-        code: str(process_id(version, code))
-        for code, _ in process_specs
-    }
+    process_ids = {code: str(process_id(version, code)) for code, _ in process_specs}
 
     exchange_specs = [
-    (
-        "fixture-steel-part", "output", "steel_part",
-        True, False, 1.0, "kg", None, False, None,
-    ),
-    (
-        "fixture-steel-part", "input", "electricity_grid_in",
-        False, False, 2.0, "kWh", "fixture-grid-cea-v22", False, None,
-    ),
-    (
-        "fixture-steel-part", "input", "transport_road_freight",
-        False, False, 0.5, "t*km", "fixture-road-freight", False, None,
-    ),
-    (
-        "fixture-steel-part", "input", "steel_sheet",
-        False, False, 1.1, "kg", None, True,
-        "Upstream steel not modelled in the fixture "
-        "(SYNTHETIC cut-off for exporter testing)",
-    ),
-    (
-        "fixture-steel-part", "output", "co2_fossil_air",
-        False, True, 0.05, "kg", None, False, None,
-    ),
-    (
-        "fixture-grid-cea-v22", "output", "electricity_grid_in",
-        True, False, 1.0, "kWh", None, False, None,
-    ),
-    (
-        "fixture-grid-cea-v22", "output", "co2_fossil_air",
-        False, True, 0.675, "kg", None, False, None,
-    ),
-    (
-        "fixture-road-freight", "output", "transport_road_freight",
-        True, False, 1.0, "t*km", None, False, None,
-    ),
-    (
-        "fixture-road-freight", "output", "co2_fossil_air",
-        False, True, 0.1, "kg", None, False, None,
-    ),
-]
+        (
+            "fixture-steel-part",
+            "output",
+            "steel_part",
+            True,
+            False,
+            1.0,
+            "kg",
+            None,
+            False,
+            None,
+        ),
+        (
+            "fixture-steel-part",
+            "input",
+            "electricity_grid_in",
+            False,
+            False,
+            2.0,
+            "kWh",
+            "fixture-grid-cea-v22",
+            False,
+            None,
+        ),
+        (
+            "fixture-steel-part",
+            "input",
+            "transport_road_freight",
+            False,
+            False,
+            0.5,
+            "t*km",
+            "fixture-road-freight",
+            False,
+            None,
+        ),
+        (
+            "fixture-steel-part",
+            "input",
+            "steel_sheet",
+            False,
+            False,
+            1.1,
+            "kg",
+            None,
+            True,
+            "Upstream steel not modelled in the fixture (SYNTHETIC cut-off for exporter testing)",
+        ),
+        (
+            "fixture-steel-part",
+            "output",
+            "co2_fossil_air",
+            False,
+            True,
+            0.05,
+            "kg",
+            None,
+            False,
+            None,
+        ),
+        (
+            "fixture-grid-cea-v22",
+            "output",
+            "electricity_grid_in",
+            True,
+            False,
+            1.0,
+            "kWh",
+            None,
+            False,
+            None,
+        ),
+        (
+            "fixture-grid-cea-v22",
+            "output",
+            "co2_fossil_air",
+            False,
+            True,
+            0.675,
+            "kg",
+            None,
+            False,
+            None,
+        ),
+        (
+            "fixture-road-freight",
+            "output",
+            "transport_road_freight",
+            True,
+            False,
+            1.0,
+            "t*km",
+            None,
+            False,
+            None,
+        ),
+        (
+            "fixture-road-freight",
+            "output",
+            "co2_fossil_air",
+            False,
+            True,
+            0.1,
+            "kg",
+            None,
+            False,
+            None,
+        ),
+    ]
 
     exchanges = []
 
@@ -474,25 +533,23 @@ def exporter_fixture_data():
         is_cutoff,
         cutoff_reason,
     ) in exchange_specs:
-        exchange_id = mobius_uuid5(
-            f"exchange:{version}:{process_code}:{direction}:{flow_code}"
-        )
+        exchange_id = mobius_uuid5(f"exchange:{version}:{process_code}:{direction}:{flow_code}")
 
-        exchanges.append({
-            "id": str(exchange_id),
-            "process_id": process_ids[process_code],
-            "direction": direction,
-            "flow_code": flow_code,
-            "is_reference": is_reference,
-            "is_elementary": is_elementary,
-            "amount": amount,
-            "unit_id": unit_symbol,
-            "provider_id": (
-                process_ids[provider_code] if provider_code else None
-            ),
-            "is_cutoff": is_cutoff,
-            "cutoff_reason": cutoff_reason,
-        })
+        exchanges.append(
+            {
+                "id": str(exchange_id),
+                "process_id": process_ids[process_code],
+                "direction": direction,
+                "flow_code": flow_code,
+                "is_reference": is_reference,
+                "is_elementary": is_elementary,
+                "amount": amount,
+                "unit_id": unit_symbol,
+                "provider_id": (process_ids[provider_code] if provider_code else None),
+                "is_cutoff": is_cutoff,
+                "cutoff_reason": cutoff_reason,
+            }
+        )
 
     units = [
         {"id": "kg", "factor_to_reference": 1.0},
@@ -514,21 +571,16 @@ def exporter_fixture_data():
         flow_mappings[flow_code] = {
             "flow_id": f"00000000-0000-4000-8000-{index:012d}",
             "flow_name": flow_code,
-            "flow_category": (
-                "Elementary flows"
-                if flow_type == "elementary"
-                else "Product flows"
-            ),
+            "flow_category": ("Elementary flows" if flow_type == "elementary" else "Product flows"),
             "flow_type": flow_type,
             "flow_property_id": "10000000-0000-4000-8000-000000000001",
-            "flow_property_name": (
-                "Mass" if flow_code != "electricity_grid_in"
-                else "Energy"
-            ),
+            "flow_property_name": ("Mass" if flow_code != "electricity_grid_in" else "Energy"),
             "unit_id": f"20000000-0000-4000-8000-{index:012d}",
             "unit_name": (
-                "kg" if flow_code in {"steel_part", "steel_sheet", "co2_fossil_air"}
-                else "kWh" if flow_code == "electricity_grid_in"
+                "kg"
+                if flow_code in {"steel_part", "steel_sheet", "co2_fossil_air"}
+                else "kWh"
+                if flow_code == "electricity_grid_in"
                 else "t*km"
             ),
             "conversion_factor": 1.0,
@@ -542,23 +594,22 @@ def exporter_fixture_data():
             and exchange["flow_code"] == "co2_fossil_air"
         )
 
-        exchange_sources.append({
-            "exchange_id": exchange["id"],
-            "source_id": (
-                "cea-co2-v22" if is_cea_emission
-                else "fixture-synthetic"
-            ),
-            "role": "primary",
-            "attribution_weight": 1.0,
-            "locator": (
-                'Appendix C, Table B, row "Weighted Average Emission Rate Incl RES (2)", '
-                "column 2025-26*; printed p.28 (PDF p.33)"
-                if is_cea_emission
-                else "SYNTHETIC: fixture value, no external source"
-            ),
-            "reported_value": 0.675 if is_cea_emission else None,
-            "reported_unit": "tCO2/MWh" if is_cea_emission else None,
-        })
+        exchange_sources.append(
+            {
+                "exchange_id": exchange["id"],
+                "source_id": ("cea-co2-v22" if is_cea_emission else "fixture-synthetic"),
+                "role": "primary",
+                "attribution_weight": 1.0,
+                "locator": (
+                    'Appendix C, Table B, row "Weighted Average Emission Rate Incl RES (2)", '
+                    "column 2025-26*; printed p.28 (PDF p.33)"
+                    if is_cea_emission
+                    else "SYNTHETIC: fixture value, no external source"
+                ),
+                "reported_value": 0.675 if is_cea_emission else None,
+                "reported_unit": "tCO2/MWh" if is_cea_emission else None,
+            }
+        )
 
     return (
         version,
@@ -594,32 +645,17 @@ def test_exporter_handles_complete_mobius_fixture():
     assert bundle.manifest["exchange_count"] == 9
     assert len(bundle.manifest["exchange_sources"]) == 9
 
-    steel = next(
-        p for p in bundle.processes
-        if p.name.startswith("FIXTURE steel part")
-    )
+    steel = next(p for p in bundle.processes if p.name.startswith("FIXTURE steel part"))
 
-    steel_inputs = [
-        exchange for exchange in steel.exchanges
-        if exchange.is_input
-    ]
+    steel_inputs = [exchange for exchange in steel.exchanges if exchange.is_input]
 
     assert len(steel_inputs) == 3
 
-    electricity_input = next(
-        e for e in steel_inputs
-        if e.flow.name == "electricity_grid_in"
-    )
+    electricity_input = next(e for e in steel_inputs if e.flow.name == "electricity_grid_in")
 
-    freight_input = next(
-        e for e in steel_inputs
-        if e.flow.name == "transport_road_freight"
-    )
+    freight_input = next(e for e in steel_inputs if e.flow.name == "transport_road_freight")
 
-    cutoff_input = next(
-        e for e in steel_inputs
-        if "cutoff_reason=" in (e.description or "")
-    )
+    cutoff_input = next(e for e in steel_inputs if "cutoff_reason=" in (e.description or ""))
 
     assert electricity_input.default_provider is not None
     assert freight_input.default_provider is not None
@@ -638,7 +674,8 @@ def test_exporter_handles_complete_mobius_fixture():
     assert len(elementary_exchanges) == 3
 
     cea_source = next(
-        source for source in bundle.manifest["exchange_sources"]
+        source
+        for source in bundle.manifest["exchange_sources"]
         if source["source_id"] == "cea-co2-v22"
     )
 

@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -62,9 +61,7 @@ def import_processes(
         process_name = str(getattr(process, "name", "") or "")
 
         if not process_id:
-            failed.append(
-                FailedImport("", process_name, "Process has no ID")
-            )
+            failed.append(FailedImport("", process_name, "Process has no ID"))
             continue
 
         try:
@@ -76,16 +73,12 @@ def import_processes(
             reference_id = str(getattr(reference, "id", "") or "")
 
             if not reference_id:
-                raise RuntimeError(
-                    "openLCA IPC returned a reference without an ID"
-                )
+                raise RuntimeError("openLCA IPC returned a reference without an ID")
 
             persisted = client.get(schema.Process, uid=reference_id)
 
             if persisted is None:
-                raise RuntimeError(
-                    "Process could not be retrieved after import"
-                )
+                raise RuntimeError("Process could not be retrieved after import")
 
             imported.append(
                 ImportedProcess(

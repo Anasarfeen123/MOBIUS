@@ -1,4 +1,4 @@
-﻿import json
+import json
 from uuid import uuid4
 
 import olca_schema as schema  # type: ignore[import-untyped]

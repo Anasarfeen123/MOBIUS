@@ -1,4 +1,4 @@
-﻿"""JSON serialization helpers for openLCA schema models."""
+"""JSON serialization helpers for openLCA schema models."""
 
 from typing import cast
 

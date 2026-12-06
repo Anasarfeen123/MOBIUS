@@ -1,4 +1,3 @@
-
 import time
 from pathlib import Path
 from types import SimpleNamespace
@@ -11,9 +10,7 @@ from requests.adapters import HTTPAdapter
 from app.engine import openlca_ipc
 
 
-def test_library_versions_match_lock(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_library_versions_match_lock(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     lock_file = tmp_path / "engine.lock.toml"
     lock_file.write_text(
         '[libraries]\nolca-ipc = "2.7.0"\nolca-schema = "2.7.0"\n',
@@ -25,9 +22,7 @@ def test_library_versions_match_lock(
     openlca_ipc.check_library_versions()
 
 
-def test_library_version_mismatch_raises(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_library_version_mismatch_raises(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     lock_file = tmp_path / "engine.lock.toml"
     lock_file.write_text(
         '[libraries]\nolca-ipc = "2.7.0"\nolca-schema = "2.7.0"\n',
@@ -49,9 +44,7 @@ def test_timeout_session_applies_default_timeout(
 ) -> None:
     captured: dict[str, Any] = {}
 
-    def fake_request(
-        self: requests.Session, *args: Any, **kwargs: Any
-    ) -> requests.Response:
+    def fake_request(self: requests.Session, *args: Any, **kwargs: Any) -> requests.Response:
         captured.update(kwargs)
         return requests.Response()
 
@@ -68,9 +61,7 @@ def test_timeout_session_preserves_explicit_timeout(
 ) -> None:
     captured: dict[str, Any] = {}
 
-    def fake_request(
-        self: requests.Session, *args: Any, **kwargs: Any
-    ) -> requests.Response:
+    def fake_request(self: requests.Session, *args: Any, **kwargs: Any) -> requests.Response:
         captured.update(kwargs)
         return requests.Response()
 
@@ -276,9 +267,7 @@ def test_ping_returns_true_for_valid_rpc_response(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     class FakeClient:
-        def rpc_call(
-            self, method: str, params: dict[str, str]
-        ) -> tuple[list[Any], None]:
+        def rpc_call(self, method: str, params: dict[str, str]) -> tuple[list[Any], None]:
             assert method == "data/get/descriptors"
             assert params == {"@type": "Process"}
             return [], None
@@ -293,9 +282,7 @@ def test_ping_returns_false_for_rpc_error(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     class FakeClient:
-        def rpc_call(
-            self, method: str, params: dict[str, str]
-        ) -> tuple[None, str]:
+        def rpc_call(self, method: str, params: dict[str, str]) -> tuple[None, str]:
             return None, "RPC error"
 
     engine = openlca_ipc.OpenLcaEngine("http://localhost:8080")
@@ -308,9 +295,7 @@ def test_ping_returns_false_for_invalid_response(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     class FakeClient:
-        def rpc_call(
-            self, method: str, params: dict[str, str]
-        ) -> tuple[dict[str, Any], None]:
+        def rpc_call(self, method: str, params: dict[str, str]) -> tuple[dict[str, Any], None]:
             return {}, None
 
     engine = openlca_ipc.OpenLcaEngine("http://localhost:8080")

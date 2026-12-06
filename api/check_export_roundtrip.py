@@ -33,9 +33,7 @@ assert reconstructed.id == process.id
 assert reconstructed.name == process.name
 assert len(reconstructed.exchanges) == 1
 assert reconstructed.exchanges[0].amount == 1.0
-assert reconstructed.exchanges[0].flow.id == (
-    "00000000-0000-0000-0000-000000000002"
-)
+assert reconstructed.exchanges[0].flow.id == ("00000000-0000-0000-0000-000000000002")
 
 print("PASS: Process JSON round-trip")
 print(json.dumps(serialized, indent=2))
@@ -69,9 +67,7 @@ def test_exported_jsonld_round_trips_through_olca_schema():
     assert exported_exchange.amount == 1.0
     assert exported_exchange.is_quantitative_reference is True
     assert exported_exchange.flow.id == mappings["steel_part"]["flow_id"]
-    assert exported_exchange.flow_property.id == (
-        mappings["steel_part"]["flow_property_id"]
-    )
+    assert exported_exchange.flow_property.id == (mappings["steel_part"]["flow_property_id"])
     assert exported_exchange.unit.id == mappings["steel_part"]["unit_id"]
 
     exported = serialized[0]["exchanges"][0]
