@@ -1,0 +1,41 @@
+code: battery-pack-lfp-peiseler-2024-median
+name: Global LFP battery cell/pack cradle-to-gate carbon footprint median (Peiseler
+  et al. 2024)
+group: batteries
+stage: components
+value: 62.0
+unit: kg CO2e/kWh
+boundary: cradle_to_gate
+geography: GLO
+reference_year: 2024
+reference_period: '2024'
+import_basis: not_applicable
+source:
+  citation_key: peiseler-natcomm-2024
+  locator: 'PDF p. 1 Abstract: LFP 5th=54, 50th=62, 95th=69 kgCO2e/kWh'
+  document_sha256: 84f7011036bd09a9abf62e78c020f2d95eeeb0eb47662b4bcc7b29a5b413f4c4
+  licence: NATURE-CC-BY-4.0
+quality:
+  source_type: peer_reviewed
+  verification: unverified
+  origin: foreign_or_generic
+  origin_geography: GLO
+  origin_year: 2024
+  transformation: none
+  transformation_note: null
+  estimation_basis: estimated
+  estimation_method: Monte Carlo cost-curve mining & announced global cell manufacturing
+    grid distributions
+  publication_status: draft
+range:
+  low: 54.0
+  high: 69.0
+  distribution: 5th_median_95th
+alternatives: []
+curated_by: Antigravity Scientific Data Acquisition Team
+reviewed_by: null
+reviewed_at: null
+notes: Provides validated 5th-95th global uncertainty bounds for Nexon.ev 45 kWh LFP
+  sensitivity.
+gas_basis: co2e
+gwp_set: IPCC-AR6-GWP100

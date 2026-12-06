@@ -1,0 +1,36 @@
+code: nexon_ev_45_2026_r134a_charge_kg
+name: 2026 Tata Nexon.ev 45 kWh initial R-134a MAC refrigerant charge
+group: parameters
+stage: maintenance
+value: 0.56
+unit: kg
+boundary: gate_to_gate
+geography: IN
+reference_year: 2026
+reference_period: '2026'
+import_basis: not_applicable
+source:
+  citation_key: tata-nexon-ev-manual-2026
+  locator: 'Nexon.ev Owner''s Manual Capacities: 560 +/- 20 g R-134a (0.560 kg)'
+  document_sha256: cd1d11ef2166b2729c1d5c5248affaa229e749f71b86c86ef7419e4145d66994
+  licence: OEM-OWNER-MANUAL
+quality:
+  source_type: manufacturer
+  verification: unverified
+  origin: india
+  origin_geography: IN
+  origin_year: 2026
+  transformation: none
+  transformation_note: null
+  estimation_basis: measured
+  estimation_method: Direct published specification or parameter extraction
+  publication_status: draft
+range:
+  low: null
+  high: null
+  distribution: null
+alternatives: []
+curated_by: Antigravity Scientific Data Acquisition Team
+reviewed_by: null
+reviewed_at: null
+notes: ''

@@ -1,0 +1,36 @@
+code: nexon_petrol_2026_arai_fe_km_per_l
+name: 2026 Tata Nexon 1.2L Petrol 6MT ARAI fuel economy
+group: parameters
+stage: use
+value: 17.44
+unit: km/L
+boundary: gate_to_gate
+geography: IN
+reference_year: 2026
+reference_period: '2026'
+import_basis: not_applicable
+source:
+  citation_key: tata-nexon-ice-brochure-2026
+  locator: ARAI certified manual petrol FE benchmark 17.44 km/L (5.734 L/100 km)
+  document_sha256: d590ff0c550a3de3ae7f77683a474cc7400fb319c16bf0e10a5e0e6cd70f738f
+  licence: OEM-OWNER-MANUAL
+quality:
+  source_type: manufacturer
+  verification: unverified
+  origin: india
+  origin_geography: IN
+  origin_year: 2026
+  transformation: none
+  transformation_note: null
+  estimation_basis: measured
+  estimation_method: Direct published specification or parameter extraction
+  publication_status: draft
+range:
+  low: null
+  high: null
+  distribution: null
+alternatives: []
+curated_by: Antigravity Scientific Data Acquisition Team
+reviewed_by: null
+reviewed_at: null
+notes: ''

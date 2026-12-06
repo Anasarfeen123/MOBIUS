@@ -1,0 +1,37 @@
+code: india_steel_if_route_share_2024
+name: India crude steel Induction Furnace (IF) route production share (Ministry of
+  Steel 2024)
+group: parameters
+stage: materials
+value: 0.35
+unit: fraction
+boundary: cradle_to_gate
+geography: IN
+reference_year: 2024
+reference_period: '2024'
+import_basis: not_applicable
+source:
+  citation_key: ministry-of-steel-gsi-2024
+  locator: 'GSI Report p. 30/44: IF 35%'
+  document_sha256: feaa0b01dd65c1cc746b7773d8c4a54fa7e91b79716441cac0a876aba10e913d
+  licence: GOI-PUBLICATION
+quality:
+  source_type: government
+  verification: unverified
+  origin: india
+  origin_geography: IN
+  origin_year: 2024
+  transformation: none
+  transformation_note: null
+  estimation_basis: measured
+  estimation_method: Direct published specification or parameter extraction
+  publication_status: draft
+range:
+  low: null
+  high: null
+  distribution: null
+alternatives: []
+curated_by: Antigravity Scientific Data Acquisition Team
+reviewed_by: null
+reviewed_at: null
+notes: ''

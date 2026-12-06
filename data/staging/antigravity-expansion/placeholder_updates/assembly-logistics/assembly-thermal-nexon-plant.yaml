@@ -1,0 +1,41 @@
+code: assembly-thermal-nexon-plant
+name: Assembly thermal fuel energy per vehicle, Nexon plant (TMPVL FY26 company average
+  proxy)
+group: assembly-logistics
+stage: assembly
+value: 740.0
+unit: MJ/vehicle
+boundary: gate_to_gate
+geography: IN
+reference_year: 2026
+reference_period: FY2025-26
+import_basis: not_applicable
+source:
+  citation_key: tata-pv-annual-report-fy26
+  locator: 'TMPVL AR 2025-26 PDF p. 77: Direct specific fuel energy 0.74 GJ/vehicle
+    (471,959 GJ fuel / 640,286 vehicles)'
+  document_sha256: 88bf67991efaa3f1e5330c67fffde7c2232465f5c7af1478098babbea2af9778
+  licence: TATA-ANNUAL-REPORT
+quality:
+  source_type: manufacturer
+  verification: unverified
+  origin: india
+  origin_geography: IN
+  origin_year: 2026
+  transformation: derived
+  transformation_note: 0.74 GJ/vehicle x 1000 MJ/GJ = 740 MJ/vehicle
+  estimation_basis: estimated
+  estimation_method: Allocated TMPVL company-wide FY26 direct fuel energy per vehicle
+    as draft proxy for Nexon plant
+  publication_status: draft
+range:
+  low: null
+  high: null
+  distribution: null
+alternatives: []
+curated_by: Antigravity Scientific Data Acquisition Team
+reviewed_by: null
+reviewed_at: null
+notes: Candidate update marked record_type=parameter because MJ/vehicle is an activity
+  parameter.
+record_type: parameter

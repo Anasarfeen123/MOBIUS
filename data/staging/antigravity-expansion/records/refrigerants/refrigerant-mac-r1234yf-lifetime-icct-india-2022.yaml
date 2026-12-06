@@ -1,0 +1,40 @@
+code: refrigerant-mac-r1234yf-lifetime-icct-india-2022
+name: India passenger car MAC lifetime R-1234yf direct + embodied GHG (DX 1-point
+  480g, 15 yr)
+group: refrigerants
+stage: maintenance
+value: 28.92
+unit: kg CO2e/vehicle
+boundary: cradle_to_grave
+geography: IN
+reference_year: 2022
+reference_period: '2022'
+import_basis: not_applicable
+source:
+  citation_key: icct-low-gwp-mac-2022
+  locator: Table 1 (GWP=1), Table 3 (128 g/yr), p. 12 (max embodied 27 kg CO2e)
+  document_sha256: 799e9861e8a46f20cdddf0661845ddd5e75226418d26b9e9f56f07a52bfb627b
+  licence: ICCT-PUBLICATION
+quality:
+  source_type: industry
+  verification: unverified
+  origin: india
+  origin_geography: IN
+  origin_year: 2022
+  transformation: derived
+  transformation_note: 1.92 kg x 1 + 27 kg CO2e embodied = 28.92 kg CO2e/vehicle
+  estimation_basis: estimated
+  estimation_method: Low-GWP drop-in counterfactual scenario under ICCT India leakage
+    assumptions
+  publication_status: draft
+range:
+  low: null
+  high: null
+  distribution: null
+alternatives: []
+curated_by: Antigravity Scientific Data Acquisition Team
+reviewed_by: null
+reviewed_at: null
+notes: ''
+gas_basis: co2e
+gwp_set: IPCC-AR5-GWP100

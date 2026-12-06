@@ -1,0 +1,40 @@
+code: cea-v22-gas-large-net-ef
+name: CEA V22.0 net CO2 factor, Gas >100 MW default unit
+group: energy
+stage: use
+value: 0.42
+unit: kg CO2/kWh
+boundary: gate_to_gate
+geography: IN
+reference_year: 2026
+reference_period: FY2025-26
+import_basis: not_applicable
+source:
+  citation_key: cea-co2-v22-workbook
+  locator: Assumptions tab, Specific CO2 Emissions, Gas >100 MW, Gross HR 1970, Aux
+    3%, 0.42 tCO2/MWh
+  document_sha256: f2341efe03d2fce4177a4a7090b8a946a5ac5ae32b41d784882d0226f2eb4860
+  licence: GOI-PUBLICATION
+quality:
+  source_type: government
+  verification: unverified
+  origin: india
+  origin_geography: IN
+  origin_year: 2026
+  transformation: none
+  transformation_note: null
+  estimation_basis: estimated
+  estimation_method: CEA V22.0 default capacity-class heat rate, auxiliary power,
+    and NCV/oxidation assumptions
+  publication_status: draft
+range:
+  low: null
+  high: null
+  distribution: null
+alternatives: []
+curated_by: Antigravity Scientific Data Acquisition Team
+reviewed_by: null
+reviewed_at: null
+notes: 1 tCO2/MWh = 1 kg CO2/kWh. Used for captive/marginal plant sensitivity.
+gas_basis: co2
+gwp_set: null

@@ -1,0 +1,40 @@
+code: maintenance-tyres
+name: Replacement tyres over lifetime (India MRF BOM derived 215/60 R16 candidate)
+group: assembly-logistics
+stage: maintenance
+value: 30.03093
+unit: kg CO2e/item
+boundary: cradle_to_gate
+geography: IN
+reference_year: 2020
+reference_period: FY2020-26
+import_basis: not_applicable
+source:
+  citation_key: shanbag-manjare-2020
+  locator: d7.0260.pdf Table 1 scaled to 9.5 kg 215/60 R16 tyre
+  document_sha256: 1000c32ecbc8102d500d65f69e2cf05c23bea73e4023ec768d69a3560aaac3b8
+  licence: JSDEWES-CC-BY
+quality:
+  source_type: peer_reviewed
+  verification: unverified
+  origin: india
+  origin_geography: IN
+  origin_year: 2020
+  transformation: derived
+  transformation_note: 3.1612 kg CO2e/kg x 9.5 kg = 30.0309 kg CO2e/tyre
+  estimation_basis: estimated
+  estimation_method: Indian tyre plant BOM (Shanbag & Manjare 2020) + USLCI/CEA/GHGPI
+    EFs scaled to passenger SUV size
+  publication_status: draft
+range:
+  low: null
+  high: null
+  distribution: null
+alternatives: []
+curated_by: Antigravity Scientific Data Acquisition Team
+reviewed_by: null
+reviewed_at: null
+notes: Pair with baseline tyre_sets_lifetime=3 (or 4x3 = 12 tyres over 150,000 km;
+  EV torque wear note).
+gas_basis: co2e
+gwp_set: IPCC-AR6-GWP100

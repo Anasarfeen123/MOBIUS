@@ -1,0 +1,47 @@
+code: maintenance-fluids
+name: Engine oil, coolant and other fluids over 150,000 km (Nexon Petrol ICE baseline;
+  EV lower in notes)
+group: assembly-logistics
+stage: maintenance
+value: 66.078
+unit: kg CO2e/vehicle
+boundary: cradle_to_gate
+geography: IN
+reference_year: 2026
+reference_period: '2026'
+import_basis: not_applicable
+source:
+  citation_key: tata-nexon-ice-manual-2026
+  locator: Nexon ICE Manual fluid capacities & intervals x USLCI Ethylene oxide /
+    open lubricant screening factors
+  document_sha256: a5165935b0ac939229f1672671fe11619b22f015e7af32aef5fb1936da2406f8
+  licence: OEM-OWNER-MANUAL
+quality:
+  source_type: manufacturer
+  verification: unverified
+  origin: india
+  origin_geography: IN
+  origin_year: 2026
+  transformation: derived
+  transformation_note: 150k km ICE replacement volumes (35L 0W20, 13.75L 50:50 coolant,
+    4.6L 75W70, 2.07L DOT4) x generic fluid EFs -> 66.078 kg CO2e/vehicle. EV equivalent
+    (BCS+TCS coolant 8.2L + 0.9L gearbox oil + DOT4) = 30.683 kg CO2e/vehicle.
+  estimation_basis: estimated
+  estimation_method: Variant-specific service-schedule bottom-up volume integration
+    with open cradle-to-gate chemical EFs
+  publication_status: draft
+range:
+  low: null
+  high: null
+  distribution: null
+alternatives:
+- variant: nexon_ev_45
+  value: 30.683
+  unit: kg CO2e/vehicle
+curated_by: Antigravity Scientific Data Acquisition Team
+reviewed_by: null
+reviewed_at: null
+notes: EV differs strongly (30.683 vs ICE 66.078 kg CO2e/vehicle) because EV eliminates
+  35L lifetime motor oil.
+gas_basis: co2e
+gwp_set: IPCC-AR6-GWP100

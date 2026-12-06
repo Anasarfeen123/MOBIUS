@@ -1,0 +1,41 @@
+code: epa-eol-pet-recycled-2025
+name: US EPA Scope 3 EoL factor, PET (recycled)
+group: end-of-life
+stage: end_of_life
+value: 0.253532
+unit: kg CO2e/kg
+boundary: end_of_life
+geography: US
+reference_year: 2025
+reference_period: '2025'
+import_basis: not_applicable
+source:
+  citation_key: epa-ghg-hub-2025
+  locator: Table 9 (WARM Scope 3 Cat 5/12), Material='PET', Pathway='recycled', 0.23
+    mtCO2e/short ton
+  document_sha256: 43afb91d79b2ae765b3a447549d9e1021a144a407cec5eb804be9fcf69a668a7
+  licence: US-EPA-PUBLIC-DOMAIN-CC0
+quality:
+  source_type: government
+  verification: unverified
+  origin: foreign_or_generic
+  origin_geography: US
+  origin_year: 2025
+  transformation: derived
+  transformation_note: 0.23 mt CO2e/short ton / 0.90718474 t/short ton = 0.253532
+    kg CO2e/kg
+  estimation_basis: estimated
+  estimation_method: US EPA WARM model pathway processing emissions without avoided
+    virgin credits
+  publication_status: draft
+range:
+  low: null
+  high: null
+  distribution: null
+alternatives: []
+curated_by: Antigravity Scientific Data Acquisition Team
+reviewed_by: null
+reviewed_at: null
+notes: Excludes avoided emissions credit per EPA Table 9 boundary note (recycled processing/transport/combustion).
+gas_basis: co2e
+gwp_set: IPCC-AR5-GWP100

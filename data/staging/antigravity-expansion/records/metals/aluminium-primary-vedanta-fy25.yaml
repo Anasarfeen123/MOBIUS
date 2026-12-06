@@ -1,0 +1,40 @@
+code: aluminium-primary-vedanta-fy25
+name: Primary aluminium Scope 1+2 emission intensity, Vedanta FY2024-25 (assured)
+group: metals
+stage: materials
+value: 17010.0
+unit: kg CO2e/t
+boundary: gate_to_gate
+geography: IN
+reference_year: 2025
+reference_period: FY2024-25
+import_basis: not_applicable
+source:
+  citation_key: vedanta-esg-fy25
+  locator: 'Vedanta-Aluminium-ESG-Factbook-FY-2024-25.pdf, PDF p. 17: FY25 GHG intensity
+    Scope 1+2 = 17.01 tCO2e/t'
+  document_sha256: 04e081f114e1b55ca78637a0eb2ab86995d5bd116c58015e03d088506d3da7ff
+  licence: CORPORATE-ESG-REPORT
+quality:
+  source_type: industry
+  verification: unverified
+  origin: india
+  origin_geography: IN
+  origin_year: 2025
+  transformation: derived
+  transformation_note: 17.01 tCO2e/t x 1000 = 17010 kg CO2e/t
+  estimation_basis: measured
+  estimation_method: Third-party assured corporate Scope 1 + Scope 2 intensity per
+    tonne cast metal
+  publication_status: draft
+range:
+  low: null
+  high: null
+  distribution: null
+alternatives: []
+curated_by: Antigravity Scientific Data Acquisition Team
+reviewed_by: null
+reviewed_at: null
+notes: Captive coal-dominated smelter intensity in Odisha/Chhattisgarh.
+gas_basis: co2e
+gwp_set: IPCC-AR6-GWP100

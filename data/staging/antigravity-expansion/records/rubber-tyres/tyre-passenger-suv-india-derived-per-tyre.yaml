@@ -1,0 +1,42 @@
+code: tyre-passenger-suv-india-derived-per-tyre
+name: Indian compact SUV passenger tyre (215/60 R16 ~9.5 kg class) derived cradle-to-gate
+  EF per tyre (1 item = 1 tyre)
+group: rubber-tyres
+stage: maintenance
+value: 30.03093
+unit: kg CO2e/item
+boundary: cradle_to_gate
+geography: IN
+reference_year: 2020
+reference_period: FY2020-26
+import_basis: not_applicable
+source:
+  citation_key: shanbag-manjare-2020
+  locator: Derived from d7.0260.pdf Table 1 scaled from mass-basis to 9.5 kg 215/60
+    R16 Nexon class tyre
+  document_sha256: 1000c32ecbc8102d500d65f69e2cf05c23bea73e4023ec768d69a3560aaac3b8
+  licence: JSDEWES-CC-BY
+quality:
+  source_type: peer_reviewed
+  verification: unverified
+  origin: india
+  origin_geography: IN
+  origin_year: 2020
+  transformation: derived
+  transformation_note: 3.1612 kg CO2e/kg x 9.5 kg (215/60 R16 estimated passenger
+    tyre mass; range 8.5-11.0 kg) = 30.0309 kg CO2e/tyre
+  estimation_basis: estimated
+  estimation_method: Linear mass scaling of MRF Goa Table 1 inventory; OEM manual
+    specifies 215/60 R16 95H without publishing single-tyre weight
+  publication_status: draft
+range:
+  low: 26.87
+  high: 34.77
+  distribution: uniform_mass_8.5_11kg
+alternatives: []
+curated_by: Antigravity Scientific Data Acquisition Team
+reviewed_by: null
+reviewed_at: null
+notes: ''
+gas_basis: co2e
+gwp_set: IPCC-AR6-GWP100

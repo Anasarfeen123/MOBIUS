@@ -1,0 +1,40 @@
+code: ghgpi-road-gasoline-co2e-ef
+name: Road gasoline combustion CO2e emission factor (CO2+CH4+N2O, AR6), India GHGPI
+group: fuels
+stage: use
+value: 71157.0
+unit: kg CO2e/TJ
+boundary: combustion_only
+geography: IN
+reference_year: 2012
+reference_period: '2012'
+import_basis: not_applicable
+source:
+  citation_key: ghgpi-transport-2016
+  locator: 'GHGPI Transport Worksheet, Emission Factors tab: Gasoline CEF 69.3 tCO2/TJ
+    + CH4 33 kg/TJ + N2O 3.2 kg/TJ'
+  document_sha256: d859c54d711b6de76d70a00bbd77c51c888b2ca9868a7e3c60ae675bc56cee4f
+  licence: GHGPI-OPEN-ATTRIBUTION
+quality:
+  source_type: industry
+  verification: unverified
+  origin: india
+  origin_geography: IN
+  origin_year: 2016
+  transformation: derived
+  transformation_note: Combined GHGPI CO2, CH4 (x29.8), and N2O (x273) on AR6 GWP100
+    basis
+  estimation_basis: estimated
+  estimation_method: GHGPI national transport factors aggregated with AR6 GWP100
+  publication_status: draft
+range:
+  low: null
+  high: null
+  distribution: null
+alternatives: []
+curated_by: Antigravity Scientific Data Acquisition Team
+reviewed_by: null
+reviewed_at: null
+notes: Transport-sector non-CO2 tailpipe add-on included.
+gas_basis: co2e
+gwp_set: IPCC-AR6-GWP100

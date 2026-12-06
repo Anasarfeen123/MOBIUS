@@ -1,0 +1,39 @@
+code: grid-ember-2019-gujarat
+name: Electricity grid CO2 intensity 2019, Gujarat (Ember)
+group: energy
+stage: use
+value: 0.63108
+unit: kg CO2/kWh
+boundary: gate_to_gate
+geography: IN-GJ
+reference_year: 2019
+reference_period: '2019'
+import_basis: not_applicable
+source:
+  citation_key: ember-india-2025
+  locator: india_yearly_full_release_long_format.csv, State='Gujarat', Year=2019,
+    Value=631.08 gCO2/kWh
+  document_sha256: 747c3c05d76a45b6a95877e0484cbf214f302f18f996bc199fe2815db410d8ed
+  licence: EMBER-CC-BY-4.0
+quality:
+  source_type: industry
+  verification: unverified
+  origin: india
+  origin_geography: IN-GJ
+  origin_year: 2019
+  transformation: derived
+  transformation_note: 631.08 gCO2/kWh / 1000 = 0.631080 kg CO2/kWh
+  estimation_basis: estimated
+  estimation_method: Ember annual state-level generation emission intensity
+  publication_status: draft
+range:
+  low: null
+  high: null
+  distribution: null
+alternatives: []
+curated_by: Antigravity Scientific Data Acquisition Team
+reviewed_by: null
+reviewed_at: null
+notes: Multi-year grid trend for major EV/auto state or national benchmark (Gujarat).
+gas_basis: co2
+gwp_set: null

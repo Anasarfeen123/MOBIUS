@@ -1,0 +1,41 @@
+code: glass-sg-s-p-09213-sgg-planilux-6-mm-manufacturer
+name: 'Saint-Gobain India glass EPD S-P-09213: SGG PLANILUX® 6 mm Manufacturer:'
+group: glass
+stage: materials
+value: 1.26
+unit: kg CO2e/kg
+boundary: cradle_to_gate
+geography: IN
+reference_year: 2024
+reference_period: '2024'
+import_basis: not_applicable
+source:
+  citation_key: sg-india-epd-collection-2025
+  locator: 'Collection_Saint-Gobain Glass _ India.zip/EPD_document_S-P-09213_en.pdf:
+    A1-A3 GWP-total=18.9 kg CO2e/m2, mass=15.0 kg/m2'
+  document_sha256: 53208c74a7f6770a382337de9103ed7cd6177454b1347b7df22ba49261db9b10
+  licence: EPD-INTERNATIONAL
+quality:
+  source_type: manufacturer
+  verification: unverified
+  origin: india
+  origin_geography: IN
+  origin_year: 2024
+  transformation: derived
+  transformation_note: 18.9 kg CO2e/m2 / 15.0 kg/m2 = 1.260000 kg CO2e/kg
+  estimation_basis: measured
+  estimation_method: Third-party verified ISO 14025 / EN 15804+A2 EPD per declared
+    unit (1 m2)
+  publication_status: draft
+range:
+  low: null
+  high: null
+  distribution: null
+alternatives: []
+curated_by: Antigravity Scientific Data Acquisition Team
+reviewed_by: null
+reviewed_at: null
+notes: Excluded 4 EPDs already present in baseline (Planilux 5mm, Parsol 4/5/6mm).
+  Thickness=6 mm.
+gas_basis: co2e
+gwp_set: IPCC-AR5-GWP100

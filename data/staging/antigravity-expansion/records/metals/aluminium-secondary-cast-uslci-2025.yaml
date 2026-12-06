@@ -1,0 +1,44 @@
+code: aluminium-secondary-cast-uslci-2025
+name: 'USLCI: Aluminum, secondary, shape casted (AR6 GWP100)'
+group: metals
+stage: materials
+value: 2.184887
+unit: kg CO2e/kg
+boundary: cradle_to_gate
+geography: US
+reference_year: 2025
+reference_period: '2025'
+import_basis: not_applicable
+source:
+  citation_key: uslci-fy25-q2
+  locator: uslci_fy25_q2_01_json_ld.zip/processes/a9fd0eec-60dd-3506-8a22-6f8715f80f4e.json
+    (UNIT_PROCESS), AR6 GWP100 matrix solve
+  document_sha256: 55437502fc33d193236d50fd87a361880beea82a27139d1803be38ae0f0934b0
+  licence: US-FEDERAL-PUBLIC-DOMAIN
+quality:
+  source_type: government
+  verification: unverified
+  origin: foreign_or_generic
+  origin_geography: US
+  origin_year: 2025
+  transformation: derived
+  transformation_note: Solved (I-A)^T x = b_AR6 over USLCI JSON-LD (native=1.8926
+    + eGRID2023 Electricity_AC_120V_bridge=0.2923 = 2.1849 kg CO2e/kg).
+  estimation_basis: estimated
+  estimation_method: 'USLCI Leontief solve + EPA eGRID2023 AC-120V bridge; residual
+    unlinked trace/auxiliary inputs: Treatment salts, unspecified, at plant, Chemicals,
+    unspecified, used for wastewater treatment, Treatment gases, unspecified, at plant,
+    Silica sand, at mine, Alloying additives, at plant.'
+  publication_status: draft
+range:
+  low: null
+  high: null
+  distribution: null
+alternatives: []
+curated_by: Antigravity Scientific Data Acquisition Team
+reviewed_by: null
+reviewed_at: null
+notes: 'ProcessType=UNIT_PROCESS. Bridge dummy flows: True. Unlinked non-electricity
+  inputs: 8.'
+gas_basis: co2e
+gwp_set: IPCC-AR6-GWP100

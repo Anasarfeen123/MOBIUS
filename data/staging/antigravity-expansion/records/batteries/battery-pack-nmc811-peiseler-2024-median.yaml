@@ -1,0 +1,41 @@
+code: battery-pack-nmc811-peiseler-2024-median
+name: Global NMC811 battery cell cradle-to-gate carbon footprint median (Peiseler
+  et al. 2024)
+group: batteries
+stage: components
+value: 74.0
+unit: kg CO2e/kWh
+boundary: cradle_to_gate
+geography: GLO
+reference_year: 2024
+reference_period: '2024'
+import_basis: not_applicable
+source:
+  citation_key: peiseler-natcomm-2024
+  locator: 'PDF p. 1 Abstract: NMC811 5th=59, 50th=74, 95th=115 kgCO2e/kWh'
+  document_sha256: 84f7011036bd09a9abf62e78c020f2d95eeeb0eb47662b4bcc7b29a5b413f4c4
+  licence: NATURE-CC-BY-4.0
+quality:
+  source_type: peer_reviewed
+  verification: unverified
+  origin: foreign_or_generic
+  origin_geography: GLO
+  origin_year: 2024
+  transformation: none
+  transformation_note: null
+  estimation_basis: estimated
+  estimation_method: Monte Carlo supply-curve distribution over nickel, cobalt, lithium
+    & regional cell grids
+  publication_status: draft
+range:
+  low: 59.0
+  high: 115.0
+  distribution: 5th_median_95th
+alternatives: []
+curated_by: Antigravity Scientific Data Acquisition Team
+reviewed_by: null
+reviewed_at: null
+notes: Replaces restricted NMC811 ecoinvent workbooks with clean open CC-BY-4.0 peer-reviewed
+  distribution.
+gas_basis: co2e
+gwp_set: IPCC-AR6-GWP100
