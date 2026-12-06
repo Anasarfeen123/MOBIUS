@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import type { DataMode, PairStatus, ParameterStatus, QualityFields } from "../api/types";
 import { PAIR_STATUS_LABEL } from "../lib/labels";
 import { LABEL_MEANING, labelsFor } from "../lib/quality";
+import { BrandMark } from "./BrandMark";
 import { Icon, type IconName } from "./Icon";
 import { SkeletonRegion, SkeletonText } from "./Skeleton";
 import { useData } from "../context/DataContext";
@@ -12,7 +13,7 @@ import { useData } from "../context/DataContext";
 export function Mark({ size = 44, to = "/" }: { size?: number; to?: string }) {
   return (
     <Link className="mark" to={to} aria-label="MOBIUS home" style={{ width: size, height: size }}>
-      <img src="/brand/mark-192.png" alt="" width={size} height={size} />
+      <BrandMark size={size} />
     </Link>
   );
 }
@@ -20,7 +21,7 @@ export function Mark({ size = 44, to = "/" }: { size?: number; to?: string }) {
 export function Wordmark({ to = "/" }: { to?: string }) {
   return (
     <Link className="wordmark" to={to} aria-label="MOBIUS home">
-      <img src="/brand/mark-180.png" alt="" width={34} height={34} />
+      <BrandMark size={32} />
       <span>MOBIUS</span>
     </Link>
   );

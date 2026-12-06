@@ -431,6 +431,16 @@ One easing curve, an expo-out (`cubic-bezier(0.16, 1, 0.3, 1)`), on three steps:
 - **Don't** use raw colours in components; components use semantic tokens only.
 - **Don't** let a layout depend on blur for legibility.
 
+## Brand mark (6 Dec 2026)
+One band with a single twist, ink with a marigold segment (`web/src/components/BrandMark.tsx`, traced from `docs/design/assets/mobius_logo_2026-12-06.webp`). It is drawn inline: the ink takes `--ink` (`--sheet-ink` on the paper sheets) and the marigold is fixed at `#E3A73B`. The wordmark beside it is Hanken Grotesk 700 with 0.08em tracking. The favicon and app icons put the mark on paper `#F6F2E8`; `public/brand/mark.svg` switches its ink to cream under a dark colour scheme.
+
+## Landing hero: the cover sheet (6 Dec 2026)
+`web/src/pages/site/HeroSheet.tsx`, styled in `web/src/styles/hero.css`. The hero is sheet 00 of the same drawing set as the stage sheets: the same paper, grid and ruled frame, full-bleed under the sticky nav.
+- **Left:** the headline (accent word in Prussian blue), one paragraph and the two actions. No label above the heading.
+- **Right:** the Nexon line drawing (`public/drive/nexon-line-bold.png`, the traced line thickened by one pixel), drawn in left to right behind a marigold plotter head. Three numbered balloons on the car (sill, front wheel, roof) point to three drawing notes, which carry the simulation's illustrative grid factor, open data gap and run hash. Hovering a note or a balloon marks both in marigold. A seven-stage scale bar sits under the drawing.
+- **Title block:** subject, boundary, stage count, study distance, open gaps and sheet number, read like an engineering drawing's block. The old stats row lives here.
+- **Reduced motion:** everything is drawn at once.
+
 ## Landing page scroll story (6 Dec 2026)
 `web/src/pages/site/LifecycleDrive.tsx`, styled in `web/src/styles/drive.css`, sits after the hero.
 - **Engineering sheets:** a pinned section about six screens tall, drawn as a ruled drawing sheet on warm paper with a fine grid. Each lifecycle stage is one sheet: a title row ("Sheet 03 / 07"), the stage copy from `STAGE_TEXT`, a key plan, a photo plate and a scale strip.

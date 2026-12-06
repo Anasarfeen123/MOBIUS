@@ -2,7 +2,8 @@
    The sheets sit on warm drawing paper with a fine grid, ruled in ink; the only colour is each
    stage's hue, printed into its photograph as a duotone, plus marigold for "this part". */
 
-.sheets {
+.sheets,
+.hsheet {
   position: relative;
   --paper: #f3efe5;
   --paper-2: #e9e3d4;
@@ -13,7 +14,8 @@
   --sheet-ink-2: #4f4a3f;
   --duo-base: #f7f3ea;
 }
-[data-theme="dark"] .sheets {
+[data-theme="dark"] .sheets,
+[data-theme="dark"] .hsheet {
   --paper: #141310;
   --paper-2: #1c1a16;
   --rule: rgba(236, 228, 210, 0.75);

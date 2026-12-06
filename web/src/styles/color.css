@@ -328,3 +328,14 @@ body:has(.shell) {
   --action-ink: #15130f;
   --action-hover: #ffffff;
 }
+
+/* The brand mark: ink follows the theme, marigold stays the same in both. */
+.brand-mark-ink {
+  fill: var(--ink);
+}
+.brand-mark-marigold {
+  fill: #e3a73b;
+}
+.hsheet .brand-mark-ink {
+  fill: var(--sheet-ink);
+}
