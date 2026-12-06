@@ -536,3 +536,15 @@
   pages: 3
   sha256: 47ce85f9d252126fdc80d270342ae7ecbe1b2a83531c7e68e496ce8e52c65051
   licence: GOI-PUBLICATION
+
+- citation_key: moefcc-elv-amend-2026
+  title: "Environment Protection (End-of-Life Vehicles) Amendment Rules, 2026 (S.O. 6326(E), 20 November 2026)"
+  publisher: "Ministry of Environment, Forest and Climate Change (MoEFCC), Government of India"
+  source_type: government
+  edition: "Gazette of India, Extraordinary, No. 6086, Gazette ID CG-DL-E-24112026-278144; in force 24 Nov 2026"
+  url: "https://egazette.gov.in/WriteReadData/2026/278144.pdf"
+  accessed_on: 2026-12-06
+  file: "278144.pdf"
+  pages: 3
+  sha256: 945b61cc5aed66c1f1d0017767601ab1695152aa49e3ec0d02b848809bb30048
+  licence: GOI-PUBLICATION
