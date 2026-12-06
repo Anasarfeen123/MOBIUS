@@ -348,14 +348,19 @@ def coverage_for(
                 "unit": "kg",
             }
         )
-    required = db.execute(
-        text("""
-            SELECT required_parameters FROM mobius.category_profile
+    profile = (
+        db.execute(
+            text("""
+            SELECT required_parameters, required_specifications
+            FROM mobius.category_profile
             WHERE subcategory_code = :subcategory AND powertrain_code = :powertrain
         """),
-        {"subcategory": variant["subcategory_code"], "powertrain": variant["powertrain_code"]},
-    ).scalar_one_or_none()
-    if required is None:
+            {"subcategory": variant["subcategory_code"], "powertrain": variant["powertrain_code"]},
+        )
+        .mappings()
+        .first()
+    )
+    if profile is None:
         gaps.append(
             {
                 "code": "category_profile",
@@ -366,6 +371,7 @@ def coverage_for(
             }
         )
     else:
+        required = profile["required_parameters"]
         parameter_rows = (
             db.execute(
                 text("""
@@ -406,6 +412,40 @@ def coverage_for(
                     "assumable": False,
                 }
             )
+        specification_rows = {
+            item["code"]: item
+            for item in db.execute(
+                text("""
+                    SELECT s.code, s.source_id, s.locator,
+                           s.quality->>'verification' AS verification,
+                           l.may_store_values, l.may_redistribute_values
+                    FROM mobius.vehicle_specification s
+                    LEFT JOIN mobius.source src ON src.id = s.source_id
+                    LEFT JOIN mobius.licence l ON l.id = src.licence_id
+                    WHERE s.variant_id = :variant
+                """),
+                {"variant": variant_id},
+            ).mappings()
+        }
+        for code in sorted(set(profile["required_specifications"])):
+            item = specification_rows.get(code)
+            if (
+                item is None
+                or item["source_id"] is None
+                or not item["locator"]
+                or item["verification"] != "verified"
+                or item["may_store_values"] is not True
+                or item["may_redistribute_values"] is not True
+            ):
+                gaps.append(
+                    {
+                        "code": code,
+                        "label": code,
+                        "stage": "parameter",
+                        "reason": "Mandatory vehicle specification is absent or unverified",
+                        "assumable": False,
+                    }
+                )
     composition = (
         db.execute(
             text(

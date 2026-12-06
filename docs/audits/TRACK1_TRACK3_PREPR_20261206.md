@@ -1,5 +1,51 @@
 # Track 1 and Track 3 pre-PR correction audit — 6 December 2026
 
+## Current implementation dossier continuation
+
+After pulling upstream `ac6665e`, a new disposable PostgreSQL database was
+migrated through `0012` and loaded twice. Current baseline SQL counts are 44
+processes, 27 parameters and 88 exchanges. The 196-code recovered draft has
+232 processes, **35 parameters**, 464 exchanges and 252 publication blockers.
+The partial vehicle draft has 100 metadata-only identities, zero numerical
+specifications and 501 publication blockers. Counts and IDs were stable across
+the two loads; the earlier 36-parameter count below is a historical run.
+The private 91-row evidence ledger remains outside Git and releases zero
+numbers. Local audit found 78 document-hash matches, nine missing hashes and
+four CSV rows with shifted columns requiring private correction. The 18 public
+CEA V22 workbook-derived records match their row-14 source cells at recorded
+precision; exact newly supplied workbook numbers were not copied into public
+records. The 114 rights holds, 47 USLCI holds and eight exact placeholders
+remain unresolved.
+
+## PR #35 targeted correction run
+
+The subsequent local correction run adds one-way partial vehicle draft upgrades
+and typed six-field numerical specification quality. Source-document hashes
+must be verified and registered before a numerical specification can be
+ingested; source licence permission, source type, locator, code/unit pair,
+positive physical screening bounds and immutable existing values are checked.
+Published versions are rejected. The public 100-vehicle dataset remains
+metadata-only with zero loaded numerical specifications.
+
+Latest execution against new disposable PostgreSQL databases: fresh migrations
+through `0010` and upgrade from fetched upstream migrations through `0008`
+both passed. Baseline, 196-code recovered scientific draft, and partial vehicle
+metadata loaded twice in each database. Both returned 232 processes, 36
+parameters, 100 vehicle identities and zero vehicle specifications; the
+vehicle UUID digest was identical across the two databases. Scientific draft
+validation reported 262 publication blockers, zero boundary violations,
+duplicate process codes, or unresolved source/licence links. The latest full
+backend run was **162 passed, seven skipped**; formal acceptance remained
+**11/18**. Frontend compatibility tests were **74 passed**. Ruff, formatting,
+mypy and staging validation passed for the changed scope. These results are
+newer than the historical 159/74 and 159/67 runs recorded below.
+
+The refreshed upstream `main` at `330a30c` is ahead of PR #35's `64ec1ba`
+base. A read-only merge check found a conflict in the generated web seed.
+See [the PR #35 history and delivery audit](PR35_HISTORY_AND_DELIVERY.md) for
+the historical numerical exposure and a clean-branch plan. No remote state
+was changed by this correction run.
+
 This is a draft-data audit, not a production validation. The starting branch was
 `track3` at `a89643faf9d7398232e2c1fce9af2a30b61e8ee1`; the current upstream
 `main` fetched for comparison is `a55e620e62fe94cc5c8c50a6f95524f6cfccae60`.
