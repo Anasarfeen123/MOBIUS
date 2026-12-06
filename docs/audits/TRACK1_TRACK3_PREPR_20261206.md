@@ -69,6 +69,26 @@ A clean PR must transfer only the final approved tree changes from current
 upstream main, rather than reusing those historical commits. No branch, push,
 merge, PR, or history rewrite was performed for this recovery update.
 
+The latest locally available upstream reference is `shared/main` at
+`a55e620e62fe94cc5c8c50a6f95524f6cfccae60`. A live fetch was attempted
+on 6 December but did not complete, so this reference must be refreshed before
+any delivery. A clean delivery should begin from freshly fetched upstream main,
+apply only a reviewed final-tree patch of Track 1 and Track 3 files in a new
+branch, inspect the staged patch for values and secrets, and commit that patch
+once. Do not cherry-pick the original staging commits, which introduced held
+numbers into history. This is a proposed procedure only; no replacement branch
+was made.
+
+Current checks: 159 backend tests passed with seven existing acceptance skips
+against disposable PostgreSQL; 67 frontend tests passed with `vitest run
+--no-cache`. Ruff, formatting and mypy passed for the API and changed scripts.
+Repository-wide Ruff still reports six pre-existing findings in the unrelated
+`tools/extraction/benchmark/score.py`. `git diff --check` passed. These checks
+support draft engineering review, not scientific publication or vehicle
+calculation readiness. The independent human decisions remain the source rights,
+individual OEM specification locators and reuse basis, USLCI provider graph,
+and Nexon inventory gaps.
+
 | Class | Count | Current handling |
 | --- | ---: | --- |
 | Public physical draft candidates | 204 | Remain unverified; 69 are pinned for a separate draft load |
