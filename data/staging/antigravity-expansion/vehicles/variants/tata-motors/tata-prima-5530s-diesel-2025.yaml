@@ -1,0 +1,22 @@
+variant_code: tata-prima-5530s-diesel-2025
+variant_uuid: b42896bf-2df7-5991-9d91-c73f57a7f644
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+subcategory_code: MHGV_TRACTOR
+powertrain_code: ICE_DIESEL
+make: Tata Motors
+model: Prima 5530.S
+variant: 6.7L Cummins Tractor 55T GCW
+model_year: 2025
+matched_pair_group: null
+source_citation: tata-motors-cv-specs
+inventory_status: metadata_only_rights_hold
+calculation_ready: false
+kerb_weight_kg: null
+specifications: []
+composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: OEM-WEBSITE-SPEC

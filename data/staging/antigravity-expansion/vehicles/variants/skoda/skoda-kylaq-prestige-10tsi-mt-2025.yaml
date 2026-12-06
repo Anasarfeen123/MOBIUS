@@ -1,0 +1,22 @@
+variant_code: skoda-kylaq-prestige-10tsi-mt-2025
+variant_uuid: 165e5581-f413-5d61-afaa-978430683134
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+subcategory_code: CAR_COMPACT_SUV
+powertrain_code: ICE_PETROL
+make: Skoda
+model: Kylaq
+variant: Prestige 1.0L TSI MT
+model_year: 2025
+matched_pair_group: null
+source_citation: skoda-kylaq-brochure
+inventory_status: metadata_only_rights_hold
+calculation_ready: false
+kerb_weight_kg: null
+specifications: []
+composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: OEM-BROCHURE-INDIA

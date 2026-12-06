@@ -1,0 +1,22 @@
+variant_code: tvs-raider-125-ss-2025
+variant_uuid: ad2656ab-70b7-5b92-bde5-611ffa82b122
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+subcategory_code: 2W_MOTORCYCLE
+powertrain_code: ICE_PETROL
+make: TVS
+model: Raider 125
+variant: Single Seat 124.8cc MT
+model_year: 2025
+matched_pair_group: indian-125cc-motorcycle-comparison
+source_citation: tvs-motor-specs
+inventory_status: metadata_only_rights_hold
+calculation_ready: false
+kerb_weight_kg: null
+specifications: []
+composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: OEM-WEBSITE-SPEC

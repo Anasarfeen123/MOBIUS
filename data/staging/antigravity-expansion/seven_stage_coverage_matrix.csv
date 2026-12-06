@@ -1,0 +1,15 @@
+variant_code,stage,required_inputs,available_complete_inputs,status
+tata-nexon-petrol-12mt-2026,materials,variant kerb mass; source-linked mass-balanced material BOM; eligible material providers,0,blocked_incomplete_variant_inventory
+tata-nexon-petrol-12mt-2026,components,variant component BOM; compatible battery pack or engine inventory; pack auxiliaries for EV,0,blocked_incomplete_variant_inventory
+tata-nexon-petrol-12mt-2026,assembly,Nexon plant electricity and thermal energy per vehicle; plant-specific boundary,0,blocked_incomplete_variant_inventory
+tata-nexon-petrol-12mt-2026,distribution,variant logistics route and distance; WTW road/rail factors,0,blocked_incomplete_variant_inventory
+tata-nexon-petrol-12mt-2026,use,variant-specific certified efficiency or consumption; fuel or grid pathway; lifetime,0,blocked_incomplete_variant_inventory
+tata-nexon-petrol-12mt-2026,maintenance,operation-specific events; fluid quantities and densities; tyre mass; eligible factors,0,blocked_incomplete_variant_inventory
+tata-nexon-petrol-12mt-2026,end_of_life,variant material masses; applicable recovery and disposal routes,0,blocked_incomplete_variant_inventory
+tata-nexon-ev-45-2026,materials,variant kerb mass; source-linked mass-balanced material BOM; eligible material providers,0,blocked_incomplete_variant_inventory
+tata-nexon-ev-45-2026,components,variant component BOM; compatible battery pack or engine inventory; pack auxiliaries for EV,0,blocked_incomplete_variant_inventory
+tata-nexon-ev-45-2026,assembly,Nexon plant electricity and thermal energy per vehicle; plant-specific boundary,0,blocked_incomplete_variant_inventory
+tata-nexon-ev-45-2026,distribution,variant logistics route and distance; WTW road/rail factors,0,blocked_incomplete_variant_inventory
+tata-nexon-ev-45-2026,use,variant-specific certified efficiency or consumption; fuel or grid pathway; lifetime,0,blocked_incomplete_variant_inventory
+tata-nexon-ev-45-2026,maintenance,operation-specific events; fluid quantities and densities; tyre mass; eligible factors,0,blocked_incomplete_variant_inventory
+tata-nexon-ev-45-2026,end_of_life,variant material masses; applicable recovery and disposal routes,0,blocked_incomplete_variant_inventory

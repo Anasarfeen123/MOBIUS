@@ -1,0 +1,22 @@
+variant_code: mahindra-xuv3xo-mx1-petrol-2025
+variant_uuid: 91908941-c60b-553f-86ed-e6f815570fd9
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+subcategory_code: CAR_COMPACT_SUV
+powertrain_code: ICE_PETROL
+make: Mahindra
+model: XUV 3XO
+variant: MX1 1.2L TCMPFi 6MT
+model_year: 2025
+matched_pair_group: mahindra-xuv3xo-petrol-vs-diesel
+source_citation: mahindra-xuv3xo-brochure
+inventory_status: metadata_only_rights_hold
+calculation_ready: false
+kerb_weight_kg: null
+specifications: []
+composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: OEM-BROCHURE-INDIA

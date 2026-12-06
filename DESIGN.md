@@ -475,3 +475,8 @@ Surfaces are warm stone on light (`#EFECE6` ground, white cards) and neutral gra
 - **Who supplies the data:** parameters per publisher. Click one to search by it.
 
 The table's Sourced range column carries the same range glyph and sorts by range width.
+
+**Licence hold.** Under the 6 Dec rights review (#35) the API withholds a value whose licence does not allow redistributing it, together with its source title, publisher, link and quality labels; only the citation key and licence remain. Such a row is never shown as missing data:
+- Table and mobile list: value cell "Withheld · licence", quality cell a neutral LICENCE HOLD badge, source cell "citation key · licence".
+- Overview: the coverage bar gives held rows their own grey hatched segment ("N on licence hold"), so the shown counts add up; "Licence hold" is a quality filter and a bar in Quality labels; the publishers panel counts held rows apart.
+- Source Inspector says which details are held back. In the Simulation's Parameters step a held value is a read-only row with the reason, never an empty field.

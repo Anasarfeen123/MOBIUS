@@ -1,0 +1,10 @@
+# External battery evidence — 6 December 2026
+
+| Source | Official link and local source hash | Extracted quantity | Boundary and use |
+| --- | --- | --- | --- |
+| Hao et al. (2017), *Sustainability* 9(4), 504 | [doi:10.3390/su9040504](https://doi.org/10.3390/su9040504); PDF SHA-256 `4edeb95385a9dfb33402f59d73fe4ee835b09607684cc901ec115f041a2eefe4` | PDF p. 9 Table 6: 109.3 kg CO2e/kWh for modeled Chinese LFP battery; PDF p. 4 Table 1: 28 kWh and 230 kg, equivalent to about 122 Wh/kg. | Modeled full battery production with Chinese energy and historical BatPaC/GREET inputs. Draft proxy, not Nexon or Indian measurement. CC BY 4.0, PDF p. 12. |
+| Verma et al. (2026), *Minerals* 16(3), 247 | [doi:10.3390/min16030247](https://doi.org/10.3390/min16030247); PDF SHA-256 `ab783cbd202b8c3def71539643ce51950389f905193fda18719708df2447a493` | PDF p. 11 Table 6: 56.2 kg CO2e/kWh LFP and 72.22 kg CO2e/kWh NMC532. PDF pp. 7–8 Tables 2–3 provide component and process inventory. | Table 1 excludes raw extraction; results are modeled India-context manufacturing from imported battery-grade materials, **not** a full cradle-to-gate pack factor. CC BY 4.0, article footer. |
+
+Both PDFs were downloaded and inspected locally, then retained in gitignored `data/sources/`. The five accepted records are three process factors and two LFP physical parameters, all **draft and unverified**. The Verma factors are deliberately encoded with `gate_to_gate` as a conservative partial boundary despite the article's broad “cradle-to-gate” label. Their exact ReCiPe and GWP version needs curator confirmation. The China pack factor and India partial factors must not be summed or treated as interchangeable. No source establishes a current Nexon.ev 45 kWh pack bill of materials or factory allocation.
+
+The nine NMC811 supplement workbooks are covered separately in [BATTERY_WORKBOOK_RECOVERY.md](BATTERY_WORKBOOK_RECOVERY.md). Their numerical inventory and climate results are withheld because the worksheets depend on ecoinvent APOS and the underlying redistribution rights are unresolved. Only workbook metadata and extraction method are shared.

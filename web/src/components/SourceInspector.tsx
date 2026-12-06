@@ -48,7 +48,7 @@ function SourceBlock({ source, withheld }: { source: SourceRef | null; withheld?
   return (
     <dl className="kv">
       <dt>Source</dt>
-      <dd>{source.title}</dd>
+      <dd>{source.title || <span className="ink-3">{withheld ? "Withheld with the value (licence)" : "—"}</span>}</dd>
       {source.publisher && (
         <>
           <dt>Publisher</dt>
@@ -98,7 +98,10 @@ function Body({ t }: { t: InspectTarget }) {
           <div className="stack">
                         {p.withheld ? (
               <Banner tone="info" title="Value withheld.">
-                {withheldReason(p.withheld)}. The source, licence and quality fields are shown; open the source to read the value there.
+                {withheldReason(p.withheld)}.{" "}
+                {p.source?.title
+                  ? "The source, licence and quality fields are shown; open the source to read the value there."
+                  : "Its source details and quality labels are held back with it; the citation key and licence are below."}
               </Banner>
             ) : (
               <div className="figure">
@@ -109,7 +112,7 @@ function Body({ t }: { t: InspectTarget }) {
                 <small>{p.unit}</small>
               </div>
             )}
-            <QualityBadges quality={p.quality} userAssumption={t.userAssumption} />
+            {!(p.withheld && !p.quality) && <QualityBadges quality={p.quality} userAssumption={t.userAssumption} />}
             <p className="ink-2">{p.why}</p>
             {p.note && <p className="small ink-3">{p.note}</p>}
           </div>

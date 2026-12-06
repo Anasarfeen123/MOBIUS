@@ -1,0 +1,22 @@
+variant_code: toyota-innova-hycross-zx-hybrid-2025
+variant_uuid: 0478c1fc-c4d1-55b5-a353-5a26d3cf8bad
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+subcategory_code: CAR_MUV
+powertrain_code: HEV
+make: Toyota
+model: Innova Hycross
+variant: ZX 5th Gen Strong Hybrid
+model_year: 2025
+matched_pair_group: null
+source_citation: toyota-innova-hycross-brochure
+inventory_status: metadata_only_rights_hold
+calculation_ready: false
+kerb_weight_kg: null
+specifications: []
+composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: OEM-BROCHURE-INDIA

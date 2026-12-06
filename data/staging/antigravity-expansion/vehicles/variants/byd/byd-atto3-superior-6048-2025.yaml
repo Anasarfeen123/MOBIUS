@@ -1,0 +1,22 @@
+variant_code: byd-atto3-superior-6048-2025
+variant_uuid: 99f56197-ab41-5626-83e8-aa116099ffa7
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+subcategory_code: CAR_SUV
+powertrain_code: BEV
+make: BYD
+model: Atto 3
+variant: Superior 60.48 kWh Blade
+model_year: 2025
+matched_pair_group: null
+source_citation: byd-india-specs
+inventory_status: metadata_only_rights_hold
+calculation_ready: false
+kerb_weight_kg: null
+specifications: []
+composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: OEM-WEBSITE-SPEC

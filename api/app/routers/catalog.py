@@ -11,7 +11,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.config import get_settings
 from app.errors import MobiusError
-from app.execution import ExecutionService, get_execution, resolve_snapshot
+from app.execution import ExecutionService, get_execution, require_run_disclosure, resolve_snapshot
 from app.parameter_resolution import canonical_parameter, slider_step
 from app.run_store import enqueue
 from app.schemas import RunCreate, Scenario
@@ -57,11 +57,16 @@ def variants(
         rows = db.execute(
             text("""
                 SELECT v.id, v.subcategory_code, v.powertrain_code, v.sub_type,
-                       v.make, v.model, v.variant, v.model_year, v.kerb_weight_kg,
+                       v.make, v.model, v.variant, v.model_year,
+                       CASE WHEN d.is_synthetic OR (v.source_id IS NOT NULL
+                            AND l.may_redistribute_values IS TRUE)
+                            THEN v.kerb_weight_kg ELSE NULL END AS kerb_weight_kg,
                        s.functional_unit, d.label AS dataset_version
                 FROM mobius.vehicle_variant v
                 JOIN mobius.subcategory s ON s.code = v.subcategory_code
                 JOIN mobius.dataset_version d ON d.id = v.dataset_version_id
+                LEFT JOIN mobius.source vs ON vs.id = v.source_id
+                LEFT JOIN mobius.licence l ON l.id = vs.licence_id
                 WHERE (CAST(:subcategory AS text) IS NULL OR v.subcategory_code = :subcategory)
                   AND (CAST(:powertrain AS text) IS NULL OR v.powertrain_code = :powertrain)
                   AND d.is_synthetic = :synthetic
@@ -143,16 +148,29 @@ def parameters(
             seen.add(code)
             source = None
             if row["source_id"]:
-                source = {
-                    "id": row["source_id"],
-                    "citation_key": row["citation_key"],
-                    "title": row["title"],
-                    "publisher": row["publisher"],
-                    "edition": row["edition"],
-                    "locator": "" if withheld else (row["locator"] or ""),
-                    "licence_code": row["licence_code"],
-                    "url": row["url"],
-                }
+                source = (
+                    {
+                        "id": row["source_id"],
+                        "citation_key": row["citation_key"],
+                        "title": "",
+                        "publisher": "",
+                        "edition": "",
+                        "locator": "",
+                        "licence_code": row["licence_code"],
+                        "url": "",
+                    }
+                    if withheld
+                    else {
+                        "id": row["source_id"],
+                        "citation_key": row["citation_key"],
+                        "title": row["title"],
+                        "publisher": row["publisher"],
+                        "edition": row["edition"],
+                        "locator": row["locator"] or "",
+                        "licence_code": row["licence_code"],
+                        "url": row["url"],
+                    }
+                )
             fields = {
                 "source_type": row["source_type"],
                 "verification": row["verification"],
@@ -177,12 +195,12 @@ def parameters(
                 f"period {row['reference_period'] or 'unknown'}",
                 f"verification {row['verification']}",
             ]
-            if problem:
+            if problem and not withheld:
                 notes.append(problem)
             result.append(
                 {
                     "code": code,
-                    "label": row["label"],
+                    "label": row["code"] if withheld else row["label"],
                     "unit": normalized["unit_symbol"],
                     "base": base,
                     "low": low,
@@ -190,10 +208,12 @@ def parameters(
                     "step": slider_step(low, high),
                     "applies_to": [],
                     "status": status,
-                    "why": row["assumption_note"] or row["label"],
+                    "why": "Value withheld by source licence"
+                    if withheld
+                    else (row["assumption_note"] or row["label"]),
                     "source": source,
                     # All six fields, or none: rows loaded before migration 0008 lack four.
-                    "quality": fields if all(fields.values()) else None,
+                    "quality": fields if all(fields.values()) and not withheld else None,
                     "note": "; ".join(notes),
                     "withheld": (
                         f"Value withheld: the {row['licence_code']} licence does not allow "
@@ -346,12 +366,36 @@ def coverage_for(
             }
         )
     else:
-        available = set(
+        parameter_rows = (
             db.execute(
-                text("SELECT code FROM mobius.parameter WHERE dataset_version_id = :version"),
+                text("""
+                SELECT p.code, p.source_id, l.may_redistribute_values
+                FROM mobius.parameter p
+                LEFT JOIN mobius.source s ON s.id = p.source_id
+                LEFT JOIN mobius.licence l ON l.id = s.licence_id
+                WHERE p.dataset_version_id = :version
+            """),
                 {"version": variant["dataset_version_id"]},
-            ).scalars()
+            )
+            .mappings()
+            .all()
         )
+        available = {item["code"] for item in parameter_rows}
+        restricted = {
+            item["code"]
+            for item in parameter_rows
+            if item["source_id"] and item["may_redistribute_values"] is not True
+        }
+        for code in sorted(set(required) & restricted):
+            gaps.append(
+                {
+                    "code": code,
+                    "label": code,
+                    "stage": "parameter",
+                    "reason": "Required parameter has no permission for numerical display",
+                    "assumable": False,
+                }
+            )
         for code in sorted(set(required) - available):
             gaps.append(
                 {
@@ -556,7 +600,10 @@ def run_snapshot(run_id: UUID) -> dict[str, Any]:
     with database() as db:
         row = (
             db.execute(
-                text("SELECT snapshot, snapshot_hash FROM mobius.calc_run WHERE id = :id"),
+                text(
+                    "SELECT snapshot, snapshot_hash, dataset_version_id, variant_id "
+                    "FROM mobius.calc_run WHERE id = :id"
+                ),
                 {"id": run_id},
             )
             .mappings()
@@ -564,6 +611,7 @@ def run_snapshot(run_id: UUID) -> dict[str, Any]:
         )
         if row is None:
             raise MobiusError("NOT_AVAILABLE", "Run does not exist", 404)
+        require_run_disclosure(db, row["dataset_version_id"], row["variant_id"])
         return {
             "run_id": run_id,
             "snapshot_hash": row["snapshot_hash"],

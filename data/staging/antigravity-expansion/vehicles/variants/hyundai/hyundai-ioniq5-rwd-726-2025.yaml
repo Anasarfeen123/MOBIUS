@@ -1,0 +1,22 @@
+variant_code: hyundai-ioniq5-rwd-726-2025
+variant_uuid: c0662da2-870b-55e6-83cd-8a809ea1e126
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+subcategory_code: CAR_SUV
+powertrain_code: BEV
+make: Hyundai
+model: Ioniq 5
+variant: RWD 72.6 kWh
+model_year: 2025
+matched_pair_group: null
+source_citation: hyundai-india-specs
+inventory_status: metadata_only_rights_hold
+calculation_ready: false
+kerb_weight_kg: null
+specifications: []
+composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: OEM-WEBSITE-SPEC

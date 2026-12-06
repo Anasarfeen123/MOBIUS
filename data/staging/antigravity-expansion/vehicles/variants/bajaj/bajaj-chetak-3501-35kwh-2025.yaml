@@ -1,0 +1,22 @@
+variant_code: bajaj-chetak-3501-35kwh-2025
+variant_uuid: 9b3d70a8-05b1-5374-8371-f226f5ff6544
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+subcategory_code: 2W_SCOOTER
+powertrain_code: BEV
+make: Bajaj
+model: Chetak 3501
+variant: 3.5 kWh Electric Scooter
+model_year: 2025
+matched_pair_group: null
+source_citation: bajaj-auto-specs
+inventory_status: metadata_only_rights_hold
+calculation_ready: false
+kerb_weight_kg: null
+specifications: []
+composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: OEM-WEBSITE-SPEC

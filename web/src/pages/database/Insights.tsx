@@ -35,7 +35,7 @@ export function RangeGlyph({ p }: { p: ParameterDef }) {
   );
 }
 
-const publisherOf = (p: ParameterDef) => (p.source ? (p.source.publisher ?? p.source.title) : null);
+const publisherOf = (p: ParameterDef) => (p.source ? p.source.publisher || p.source.title || null : null);
 
 export function Insights({
   all,
@@ -139,7 +139,12 @@ export function Insights({
           ))}
         </ul>
         <p className="insight-foot small ink-3">
-          {sources.length} publisher{sources.length === 1 ? "" : "s"} · {all.filter((p) => !p.source).length} without a source
+          {sources.length} publisher{sources.length === 1 ? "" : "s"}
+          {(() => {
+            const held = all.filter((p) => p.source && !publisherOf(p)).length;
+            return held > 0 ? ` · ${held} on licence hold, publisher not shown` : "";
+          })()}{" "}
+          · {all.filter((p) => !p.source).length} without a source
         </p>
       </div>
     </section>

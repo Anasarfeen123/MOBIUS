@@ -254,6 +254,114 @@
       "file": "data/records/assembly-logistics/road-freight-diesel-12-16t-giz-2022.yaml"
     },
     {
+      "code": "battery-manufacturing-lfp-verma-india-2026",
+      "name": "Modeled Indian LFP battery manufacturing from imported battery-grade materials",
+      "group": "batteries",
+      "stage": "components",
+      "value": 56.2,
+      "withheld": null,
+      "unit": "kg CO2e/kWh",
+      "boundary": "gate_to_gate",
+      "geography": "IN",
+      "period": "2026",
+      "source": {
+        "citation_key": "verma-india-battery-manufacturing-2026",
+        "title": "Sustainable Manufacturing and Recycling of Lithium-Ion Batteries: Circular Economy Pathways for Critical Minerals",
+        "publisher": "Shalini Verma et al.; Minerals (MDPI)",
+        "edition": "2026, Minerals 16(3), 247; doi:10.3390/min16030247",
+        "url": "https://doi.org/10.3390/min16030247",
+        "locator": "PDF p. 11 Table 6, present-study LFP 56.2 kg CO2e/kWh; pp. 5-6 Table 1, raw material extraction excluded; pp. 7-8 Tables 2-3 manufacturing inventory",
+        "licence": "VERMA-MDPI-CC-BY-4.0",
+        "sha256": "ab783cbd202b8c3def71539643ce51950389f905193fda18719708df2447a493"
+      },
+      "quality": {
+        "source_type": "peer_reviewed",
+        "verification": "unverified",
+        "origin": "india",
+        "transformation": "none",
+        "estimation_basis": "estimated",
+        "publication_status": "draft"
+      },
+      "transformation_note": null,
+      "range": null,
+      "alternatives": [],
+      "curated_by": "Track 3 AI-assisted extraction",
+      "notes": "Table 1 excludes raw material extraction, so this cannot be used as a complete cradle-to-gate battery factor. The paper calls its result cradle-to-gate, but this record conservatively preserves the narrower modeled boundary. Do not add manufacturing subcomponents again. Not Nexon-specific. ReCiPe midpoint version requires curator confirmation.",
+      "file": "data/records/batteries/battery-manufacturing-lfp-verma-india-2026.yaml"
+    },
+    {
+      "code": "battery-manufacturing-nmc532-verma-india-2026",
+      "name": "Modeled Indian NMC532 battery manufacturing from imported battery-grade materials",
+      "group": "batteries",
+      "stage": "components",
+      "value": 72.22,
+      "withheld": null,
+      "unit": "kg CO2e/kWh",
+      "boundary": "gate_to_gate",
+      "geography": "IN",
+      "period": "2026",
+      "source": {
+        "citation_key": "verma-india-battery-manufacturing-2026",
+        "title": "Sustainable Manufacturing and Recycling of Lithium-Ion Batteries: Circular Economy Pathways for Critical Minerals",
+        "publisher": "Shalini Verma et al.; Minerals (MDPI)",
+        "edition": "2026, Minerals 16(3), 247; doi:10.3390/min16030247",
+        "url": "https://doi.org/10.3390/min16030247",
+        "locator": "PDF p. 11 Table 6, present-study NMC532 72.22 kg CO2e/kWh; pp. 5-6 Table 1, raw material extraction excluded; pp. 7-8 Tables 2-3 manufacturing inventory",
+        "licence": "VERMA-MDPI-CC-BY-4.0",
+        "sha256": "ab783cbd202b8c3def71539643ce51950389f905193fda18719708df2447a493"
+      },
+      "quality": {
+        "source_type": "peer_reviewed",
+        "verification": "unverified",
+        "origin": "india",
+        "transformation": "none",
+        "estimation_basis": "estimated",
+        "publication_status": "draft"
+      },
+      "transformation_note": null,
+      "range": null,
+      "alternatives": [],
+      "curated_by": "Track 3 AI-assisted extraction",
+      "notes": "Table 1 excludes raw material extraction; partial manufacturing boundary only. NMC532 chemistry differs from Nexon.ev LFP. Do not add manufacturing subcomponents again. ReCiPe midpoint version requires curator confirmation.",
+      "file": "data/records/batteries/battery-manufacturing-nmc532-verma-india-2026.yaml"
+    },
+    {
+      "code": "battery-pack-lfp-hao-china-2017",
+      "name": "Modeled Chinese LFP automotive battery, cradle to gate, per rated kWh",
+      "group": "batteries",
+      "stage": "components",
+      "value": 109.3,
+      "withheld": null,
+      "unit": "kg CO2e/kWh",
+      "boundary": "cradle_to_gate",
+      "geography": "CN",
+      "period": "2017",
+      "source": {
+        "citation_key": "hao-lfp-pack-china-2017",
+        "title": "GHG Emissions from the Production of Lithium-Ion Batteries for Electric Vehicles in China",
+        "publisher": "Han Hao, Zhexuan Mu, Shuhua Jiang, Zongwei Liu and Fuquan Zhao; Sustainability (MDPI)",
+        "edition": "2017, Sustainability 9(4), 504; doi:10.3390/su9040504",
+        "url": "https://doi.org/10.3390/su9040504",
+        "locator": "PDF p. 9 Table 6, This Study/LFP total 109.3 kg CO2e per kWh; p. 4 Table 1, 28 kWh rated capacity and 230 kg battery mass; p. 3 scope",
+        "licence": "HAO-MDPI-CC-BY-4.0",
+        "sha256": "4edeb95385a9dfb33402f59d73fe4ee835b09607684cc901ec115f041a2eefe4"
+      },
+      "quality": {
+        "source_type": "peer_reviewed",
+        "verification": "unverified",
+        "origin": "foreign_or_generic",
+        "transformation": "none",
+        "estimation_basis": "estimated",
+        "publication_status": "draft"
+      },
+      "transformation_note": null,
+      "range": null,
+      "alternatives": [],
+      "curated_by": "Track 3 AI-assisted extraction",
+      "notes": "Complete modeled LFP battery factor includes material/part production (103.8 kg CO2e/kWh) and cell production/assembly (5.5); do not add constituents again. Historical Chinese technology and grid, not direct Nexon.ev 45 kWh or Indian production evidence. Source does not quantify uncertainty. GWP characterisation version needs curator confirmation.",
+      "file": "data/records/batteries/battery-pack-lfp-hao-china-2017.yaml"
+    },
+    {
       "code": "battery-pack-nmc111-dai-2019",
       "name": "Modeled NMC111 automotive battery pack, cradle to gate, per gross kWh",
       "group": "batteries",
@@ -294,8 +402,8 @@
       "name": "BWM Rules 2022: minimum collection target, EV two-wheeler batteries, from 2026-27",
       "group": "end-of-life",
       "stage": "end_of_life",
-      "value": 0.7,
-      "withheld": null,
+      "value": null,
+      "withheld": "Value withheld: the GOI-PUBLICATION licence does not allow redistributing values",
       "unit": "fraction",
       "boundary": "end_of_life",
       "geography": "IN",
@@ -306,7 +414,7 @@
         "publisher": "Ministry of Environment, Forest and Climate Change (MoEFCC), Government of India",
         "edition": "Original 2022 rules. Four earlier amendments (S.O. 4669(E), G.S.R. 190(E), S.O. 2374(E), S.O. 5210(E)) are not in this file. S.O. 2374(E) (Second Amendment, 20 Jun 2024) was checked by Track 1 on 6 Dec 2026 for Rule 4(14) only (EV row unchanged); the other three not checked.",
         "url": "https://thc.nic.in/Central%20Governmental%20Rules/Battery%20Waste%20Management%20Rules,%202022.pdf",
-        "locator": "Schedule II (xi) EV batteries of two wheelers, row (i) 2026-27, printed p. 43 (PDF p. 17)",
+        "locator": null,
         "licence": "GOI-PUBLICATION",
         "sha256": "28445c9568feffb27e9b35e1dec16588adc2cf280f5ba81d4ac5ec938b1df6fc"
       },
@@ -318,11 +426,11 @@
         "estimation_basis": "measured",
         "publication_status": "draft"
       },
-      "transformation_note": "Per cent converted to a fraction (70 / 100 = 0.70), Track 1 convention for shares",
+      "transformation_note": null,
       "range": null,
       "alternatives": [],
       "curated_by": "Track 5 · Siddharth Jain",
-      "notes": "Original 2022 text; earlier amendments not checked. Legal MINIMUM collection target for waste EV two-wheeler batteries, on a seven-year compliance cycle. The base is an earlier year's sales: 2026-27 is 70% of batteries placed in the market in 2022-23, not of the current year's sales. 100% of the collected waste battery must be refurbished and/or recycled by the end of the seven-year cycle. File copy obtained from thc.nic.in. Value checked by Track 1 (curator) on 6 Dec 2026 against the thc.nic.in copy of the same rules, at the printed page given in the locator: matches. Amendments read on 6 Dec 2026 by Track 5 and Track 1: S.O. 4669(E) 2023, G.S.R. 190(E) 2024, S.O. 2374(E) 2024, S.O. 5210(E) 2024, S.O. 958(E) 2025. G.S.R. 190(E) changes only the carry-forward wording of Schedule II; the targets are unchanged.",
+      "notes": null,
       "file": "data/records/end-of-life/eol-bwm-ev-2w-collection-2026-27.yaml"
     },
     {
@@ -330,8 +438,8 @@
       "name": "BWM Rules 2022: minimum collection target, EV four-wheeler batteries, from 2029-30",
       "group": "end-of-life",
       "stage": "end_of_life",
-      "value": 0.7,
-      "withheld": null,
+      "value": null,
+      "withheld": "Value withheld: the GOI-PUBLICATION licence does not allow redistributing values",
       "unit": "fraction",
       "boundary": "end_of_life",
       "geography": "IN",
@@ -342,7 +450,7 @@
         "publisher": "Ministry of Environment, Forest and Climate Change (MoEFCC), Government of India",
         "edition": "Original 2022 rules. Four earlier amendments (S.O. 4669(E), G.S.R. 190(E), S.O. 2374(E), S.O. 5210(E)) are not in this file. S.O. 2374(E) (Second Amendment, 20 Jun 2024) was checked by Track 1 on 6 Dec 2026 for Rule 4(14) only (EV row unchanged); the other three not checked.",
         "url": "https://thc.nic.in/Central%20Governmental%20Rules/Battery%20Waste%20Management%20Rules,%202022.pdf",
-        "locator": "Schedule II (xii) EV batteries of four wheelers, row (i) 2029-30, printed p. 44 (PDF p. 18)",
+        "locator": null,
         "licence": "GOI-PUBLICATION",
         "sha256": "28445c9568feffb27e9b35e1dec16588adc2cf280f5ba81d4ac5ec938b1df6fc"
       },
@@ -354,11 +462,11 @@
         "estimation_basis": "measured",
         "publication_status": "draft"
       },
-      "transformation_note": "Per cent converted to a fraction (70 / 100 = 0.70), Track 1 convention for shares",
+      "transformation_note": null,
       "range": null,
       "alternatives": [],
       "curated_by": "Track 5 · Siddharth Jain",
-      "notes": "Original 2022 text; earlier amendments not checked. Legal MINIMUM collection target for waste EV four-wheeler batteries, on a fourteen-year compliance cycle. The base is an earlier year's sales: 2029-30 is 70% of batteries placed in the market in 2021-22, not of the current year's sales. 100% of the collected waste battery must be refurbished and/or recycled by the end of the cycle. The rows next to it show 70%, but the 2039-40 row prints 80% (printed p. 45, row (xi)); copied as printed, not corrected. File copy obtained from thc.nic.in. Value checked by Track 1 (curator) on 6 Dec 2026 against the thc.nic.in copy of the same rules, at the printed page given in the locator: matches. Amendments read on 6 Dec 2026 by Track 5 and Track 1: S.O. 4669(E) 2023, G.S.R. 190(E) 2024, S.O. 2374(E) 2024, S.O. 5210(E) 2024, S.O. 958(E) 2025. G.S.R. 190(E) changes only the carry-forward wording and changes '(viii)' to '(xv)' in this table; S.O. 4669(E) item 11(c), printed p. 11, changes 80 % to 70 % against Sl. No. (xi), so the 2039-40 row is 70 % as amended. The 2029-30 target is unchanged.",
+      "notes": null,
       "file": "data/records/end-of-life/eol-bwm-ev-4w-collection-2029-30.yaml"
     },
     {
@@ -366,8 +474,8 @@
       "name": "BWM Rules 2022: minimum recycled content in new EV batteries, 2030-31 onwards",
       "group": "end-of-life",
       "stage": "end_of_life",
-      "value": 0.2,
-      "withheld": null,
+      "value": null,
+      "withheld": "Value withheld: the GOI-PUBLICATION licence does not allow redistributing values",
       "unit": "fraction",
       "boundary": "end_of_life",
       "geography": "IN",
@@ -378,7 +486,7 @@
         "publisher": "Ministry of Environment, Forest and Climate Change (MoEFCC), Government of India",
         "edition": "Copy hosted by ACMA, not the egazette copy (Gazette ID CG-DL-E-20062024-254826)",
         "url": "https://acma.in/uploads/docmanager/Final_SO2374_Battery_Waste_Management_Rules_20June24.pdf",
-        "locator": "S.O. 2374(E), para 2, substituted Table of Rule 4(14), row 2 Electric Vehicle, column 2030-31 and onwards, p. 2",
+        "locator": null,
         "licence": "GOI-PUBLICATION",
         "sha256": "2d4089926c0008339abc4b9cd800a2df97e831e858b4468b81939b1d5e202219"
       },
@@ -390,11 +498,11 @@
         "estimation_basis": "measured",
         "publication_status": "draft"
       },
-      "transformation_note": "Per cent converted to a fraction (20 / 100 = 0.20), Track 1 convention for shares",
+      "transformation_note": null,
       "range": null,
       "alternatives": [],
       "curated_by": "Track 5 · Siddharth Jain",
-      "notes": "Original 2022 text; the four earlier amendments are not in this file and were not checked. Legal MINIMUM share of domestically recycled materials in NEW EV batteries, measured against the total dry weight of the battery. The EV row reads 5 (2027-28), 10 (2028-29), 15 (2029-30), 20 (2030-31 and onwards). For imported batteries the producer may meet it through recycled materials used by other businesses or by exporting that quantity. Relevant to check V17: recycled content and end-of-life credit must not both count at full value. File copy obtained from thc.nic.in. Value checked by Track 1 (curator) on 6 Dec 2026 against the thc.nic.in copy of the same rules, at the printed page given in the locator: matches. The Battery Waste Management (Second Amendment) Rules, 2024 (S.O. 2374(E), 20 Jun 2024) replaced the Rule 4(14) table; its EV row is the same, 5/10/15/20% for 2027-28 to 2030-31 onwards, so the value stands. Citation moved on 6 Dec 2026 to S.O. 2374(E), which replaced the Rule 4(14) table; the EV row (5/10/15/20 %) is the same as in the 2022 text.",
+      "notes": null,
       "file": "data/records/end-of-life/eol-bwm-ev-recycled-content-2030-31.yaml"
     },
     {
@@ -402,8 +510,8 @@
       "name": "ELV Rules 2025: minimum steel scrapping target, non-transport vehicles, FY 2025-26",
       "group": "end-of-life",
       "stage": "end_of_life",
-      "value": 0.08,
-      "withheld": null,
+      "value": null,
+      "withheld": "Value withheld: the GOI-PUBLICATION licence does not allow redistributing values",
       "unit": "fraction",
       "boundary": "end_of_life",
       "geography": "IN",
@@ -414,7 +522,7 @@
         "publisher": "Ministry of Environment, Forest and Climate Change (MoEFCC), Government of India",
         "edition": "Original notification as published 6 Jan 2025; later amendments not checked",
         "url": "https://thc.nic.in/Central%20Governmental%20Rules/Environment%20Protection%20(End%20of%20Life%20Vehicles)%20Rules,%202025.pdf",
-        "locator": "Schedule, Table (i) non-transport vehicles, row 2025-26, printed p. 30 (PDF p. 30)",
+        "locator": null,
         "licence": "GOI-PUBLICATION",
         "sha256": "13774bfd2c3d67f6b8fe727981447da6f604c7ca7b34c9593e58f0b3c3425b0d"
       },
@@ -426,11 +534,11 @@
         "estimation_basis": "measured",
         "publication_status": "draft"
       },
-      "transformation_note": "Per cent converted to a fraction (8 / 100 = 0.08), Track 1 convention for shares",
+      "transformation_note": null,
       "range": null,
       "alternatives": [],
       "curated_by": "Track 5 · Siddharth Jain",
-      "notes": "Original text as notified 6 Jan 2025, S.O. 98(E). Later amendments not checked. This is a legal minimum target on STEEL ONLY: 8% of the steel used in non-transport vehicles in 2005-06. It is not a recycling rate or yield, and says nothing about other materials. 30% of any year's target may be carried forward for four years (Note under Table (i)). The same table has printed typos that were not corrected: row 2031-32 is cut off at '2011-', and '2023-34' is printed where 2033-34 is meant. Batteries are excluded and covered by the Battery Waste Management Rules, 2022 (Rule 2(1)(a)(i), Schedule para 4). File copy obtained from thc.nic.in. Value checked by Track 1 (curator) on 6 Dec 2026 against the thc.nic.in copy of the same rules, at the printed page given in the locator: matches. Amendment checked 6 Dec 2026 (Track 1) from the egazette copy (citation_key moefcc-elv-amend-2026): S.O. 6326(E) of 20 Nov 2026, in force 24 Nov 2026, only inserts provisos in Rule 4(6) (producers that permanently cease operations) and omits words from Rule 9(2) (other automobile steel scrap at RVSFs). It does not amend the Schedule, so this target stands. It is the final form of draft S.O. 1619(E) of 27 Mar 2026.",
+      "notes": null,
       "file": "data/records/end-of-life/eol-elv-nontransport-fy2025-26.yaml"
     },
     {
@@ -438,8 +546,8 @@
       "name": "ELV Rules 2025: minimum steel scrapping target, transport vehicles, FY 2025-26",
       "group": "end-of-life",
       "stage": "end_of_life",
-      "value": 0.08,
-      "withheld": null,
+      "value": null,
+      "withheld": "Value withheld: the GOI-PUBLICATION licence does not allow redistributing values",
       "unit": "fraction",
       "boundary": "end_of_life",
       "geography": "IN",
@@ -450,7 +558,7 @@
         "publisher": "Ministry of Environment, Forest and Climate Change (MoEFCC), Government of India",
         "edition": "Original notification as published 6 Jan 2025; later amendments not checked",
         "url": "https://thc.nic.in/Central%20Governmental%20Rules/Environment%20Protection%20(End%20of%20Life%20Vehicles)%20Rules,%202025.pdf",
-        "locator": "Schedule, Table (ii) transport vehicles, row 2025-26, printed p. 31 (PDF p. 31)",
+        "locator": null,
         "licence": "GOI-PUBLICATION",
         "sha256": "13774bfd2c3d67f6b8fe727981447da6f604c7ca7b34c9593e58f0b3c3425b0d"
       },
@@ -462,11 +570,11 @@
         "estimation_basis": "measured",
         "publication_status": "draft"
       },
-      "transformation_note": "Per cent converted to a fraction (8 / 100 = 0.08), Track 1 convention for shares",
+      "transformation_note": null,
       "range": null,
       "alternatives": [],
       "curated_by": "Track 5 · Siddharth Jain",
-      "notes": "Original text as notified 6 Jan 2025, S.O. 98(E). Later amendments not checked. Legal minimum target on STEEL ONLY: 8% of the steel used in transport vehicles in 2010-11. Not a recycling rate or yield, and says nothing about other materials. 30% of any year's target may be carried forward for four years (Note under the table). The table prints '2023-34' where 2033-34 is meant; copied as printed. Batteries are excluded and covered by the Battery Waste Management Rules, 2022. File copy obtained from thc.nic.in. Value checked by Track 1 (curator) on 6 Dec 2026 against the thc.nic.in copy of the same rules, at the printed page given in the locator: matches. Amendment checked 6 Dec 2026 (Track 1) from the egazette copy (citation_key moefcc-elv-amend-2026): S.O. 6326(E) of 20 Nov 2026, in force 24 Nov 2026, only inserts provisos in Rule 4(6) (producers that permanently cease operations) and omits words from Rule 9(2) (other automobile steel scrap at RVSFs). It does not amend the Schedule, so this target stands. It is the final form of draft S.O. 1619(E) of 27 Mar 2026.",
+      "notes": null,
       "file": "data/records/end-of-life/eol-elv-transport-fy2025-26.yaml"
     },
     {
@@ -474,8 +582,8 @@
       "name": "Electricity, all-India grid, weighted average incl. RES and captive, incl. cross-border transfers, FY 2023-24 (CEA V20.0)",
       "group": "energy",
       "stage": "use",
-      "value": 0.727,
-      "withheld": null,
+      "value": null,
+      "withheld": "Value withheld: the GOI-PUBLICATION licence does not allow redistributing values",
       "unit": "kg CO2/kWh",
       "boundary": "combustion_only",
       "geography": "IN",
@@ -486,7 +594,7 @@
         "publisher": "Central Electricity Authority (CEA), Ministry of Power, Government of India",
         "edition": "Version 20.0, December 2024 (data up to FY 2023-24)",
         "url": "https://cea.nic.in/api/cdm-report-version/view-pdf/en/76",
-        "locator": "Appendix C, Table B \"Values for FY 2019-20 to 2023-24, including cross-border electricity transfers\", row \"Weighted Average Emission Rate Incl RES (2)\", column 2023-24*; printed page 28 (PDF page 31). Same value in Table S, printed page 1 (PDF page 4).",
+        "locator": null,
         "licence": "GOI-PUBLICATION",
         "sha256": "b881c258f58fd77c8faeb36479ccd1ed8bd111c45e708196df8a66ff7b29afc6"
       },
@@ -498,17 +606,11 @@
         "estimation_basis": "measured",
         "publication_status": "draft"
       },
-      "transformation_note": "Unit relabel only (tCO2/MWh to kg CO2/kWh, factor 1).",
+      "transformation_note": null,
       "range": null,
-      "alternatives": [
-        {
-          "value": 0.729,
-          "unit": "kg CO2/kWh",
-          "reason": "Same version and year EXCLUDING cross-border transfers (Appendix C, Table A, printed page 28 / PDF page 31)."
-        }
-      ],
+      "alternatives": [],
       "curated_by": "Track 1 · Susnata Mandal",
-      "notes": "Earlier-version scenario. This is the 0.727 value of corrections register C-001 (first published in V20.0, which used provisional captive data). V22.0's revision history (PDF page 3) says V21.0 revised FY 2022-23 and 2023-24 with actual captive data; V22.0 Appendix C Table B (printed page 28, PDF page 33) still reports 0.727 for FY 2023-24, so the revision did not change it at two decimals.",
+      "notes": null,
       "file": "data/records/energy/grid-cea-v20-fy2023-24.yaml"
     },
     {
@@ -516,8 +618,8 @@
       "name": "Electricity, all-India weighted average incl. RES and captive, excl imports, FY 2016-17",
       "group": "energy",
       "stage": "use",
-      "value": 0.769321,
-      "withheld": null,
+      "value": null,
+      "withheld": "Value withheld: the GOI-PUBLICATION licence does not allow redistributing values",
       "unit": "kg CO2/kWh",
       "boundary": "combustion_only",
       "geography": "IN",
@@ -528,7 +630,7 @@
         "publisher": "Central Electricity Authority (CEA), Ministry of Power, Government of India",
         "edition": "Version 22.0, August 2026",
         "url": null,
-        "locator": "Results!F14; year Results!F12; row 14 weighted average incl. RES and captive; unit Results!C12/Q12 tCO2/MWh",
+        "locator": null,
         "licence": "GOI-PUBLICATION",
         "sha256": "f2341efe03d2fce4177a4a7090b8a946a5ac5ae32b41d784882d0226f2eb4860"
       },
@@ -540,11 +642,11 @@
         "estimation_basis": "measured",
         "publication_status": "draft"
       },
-      "transformation_note": "Unit relabel: 1 tCO2/MWh = 1 kg CO2/kWh; rounded to six decimals.",
+      "transformation_note": null,
       "range": null,
       "alternatives": [],
       "curated_by": "Track 3 AI-assisted extraction",
-      "notes": "Historical CEA workbook factor. Excludes upstream and transmission/distribution losses. Human verification pending.",
+      "notes": null,
       "file": "data/records/energy/grid-cea-v22-fy2016-17-excl-imports.yaml"
     },
     {
@@ -552,8 +654,8 @@
       "name": "Electricity, all-India weighted average incl. RES and captive, incl imports, FY 2016-17",
       "group": "energy",
       "stage": "use",
-      "value": 0.765612,
-      "withheld": null,
+      "value": null,
+      "withheld": "Value withheld: the GOI-PUBLICATION licence does not allow redistributing values",
       "unit": "kg CO2/kWh",
       "boundary": "combustion_only",
       "geography": "IN",
@@ -564,7 +666,7 @@
         "publisher": "Central Electricity Authority (CEA), Ministry of Power, Government of India",
         "edition": "Version 22.0, August 2026",
         "url": null,
-        "locator": "Results!R14; year Results!R12; row 14 weighted average incl. RES and captive; unit Results!C12/Q12 tCO2/MWh",
+        "locator": null,
         "licence": "GOI-PUBLICATION",
         "sha256": "f2341efe03d2fce4177a4a7090b8a946a5ac5ae32b41d784882d0226f2eb4860"
       },
@@ -576,11 +678,11 @@
         "estimation_basis": "measured",
         "publication_status": "draft"
       },
-      "transformation_note": "Unit relabel: 1 tCO2/MWh = 1 kg CO2/kWh; rounded to six decimals.",
+      "transformation_note": null,
       "range": null,
       "alternatives": [],
       "curated_by": "Track 3 AI-assisted extraction",
-      "notes": "Historical CEA workbook factor. Excludes upstream and transmission/distribution losses. Human verification pending.",
+      "notes": null,
       "file": "data/records/energy/grid-cea-v22-fy2016-17-incl-imports.yaml"
     },
     {
@@ -588,8 +690,8 @@
       "name": "Electricity, all-India weighted average incl. RES and captive, excl imports, FY 2017-18",
       "group": "energy",
       "stage": "use",
-      "value": 0.753481,
-      "withheld": null,
+      "value": null,
+      "withheld": "Value withheld: the GOI-PUBLICATION licence does not allow redistributing values",
       "unit": "kg CO2/kWh",
       "boundary": "combustion_only",
       "geography": "IN",
@@ -600,7 +702,7 @@
         "publisher": "Central Electricity Authority (CEA), Ministry of Power, Government of India",
         "edition": "Version 22.0, August 2026",
         "url": null,
-        "locator": "Results!G14; year Results!G12; row 14 weighted average incl. RES and captive; unit Results!C12/Q12 tCO2/MWh",
+        "locator": null,
         "licence": "GOI-PUBLICATION",
         "sha256": "f2341efe03d2fce4177a4a7090b8a946a5ac5ae32b41d784882d0226f2eb4860"
       },
@@ -612,11 +714,11 @@
         "estimation_basis": "measured",
         "publication_status": "draft"
       },
-      "transformation_note": "Unit relabel: 1 tCO2/MWh = 1 kg CO2/kWh; rounded to six decimals.",
+      "transformation_note": null,
       "range": null,
       "alternatives": [],
       "curated_by": "Track 3 AI-assisted extraction",
-      "notes": "Historical CEA workbook factor. Excludes upstream and transmission/distribution losses. Human verification pending.",
+      "notes": null,
       "file": "data/records/energy/grid-cea-v22-fy2017-18-excl-imports.yaml"
     },
     {
@@ -624,8 +726,8 @@
       "name": "Electricity, all-India weighted average incl. RES and captive, incl imports, FY 2017-18",
       "group": "energy",
       "stage": "use",
-      "value": 0.750042,
-      "withheld": null,
+      "value": null,
+      "withheld": "Value withheld: the GOI-PUBLICATION licence does not allow redistributing values",
       "unit": "kg CO2/kWh",
       "boundary": "combustion_only",
       "geography": "IN",
@@ -636,7 +738,7 @@
         "publisher": "Central Electricity Authority (CEA), Ministry of Power, Government of India",
         "edition": "Version 22.0, August 2026",
         "url": null,
-        "locator": "Results!S14; year Results!S12; row 14 weighted average incl. RES and captive; unit Results!C12/Q12 tCO2/MWh",
+        "locator": null,
         "licence": "GOI-PUBLICATION",
         "sha256": "f2341efe03d2fce4177a4a7090b8a946a5ac5ae32b41d784882d0226f2eb4860"
       },
@@ -648,11 +750,11 @@
         "estimation_basis": "measured",
         "publication_status": "draft"
       },
-      "transformation_note": "Unit relabel: 1 tCO2/MWh = 1 kg CO2/kWh; rounded to six decimals.",
+      "transformation_note": null,
       "range": null,
       "alternatives": [],
       "curated_by": "Track 3 AI-assisted extraction",
-      "notes": "Historical CEA workbook factor. Excludes upstream and transmission/distribution losses. Human verification pending.",
+      "notes": null,
       "file": "data/records/energy/grid-cea-v22-fy2017-18-incl-imports.yaml"
     },
     {
@@ -660,8 +762,8 @@
       "name": "Electricity, all-India weighted average incl. RES and captive, excl imports, FY 2018-19",
       "group": "energy",
       "stage": "use",
-      "value": 0.743775,
-      "withheld": null,
+      "value": null,
+      "withheld": "Value withheld: the GOI-PUBLICATION licence does not allow redistributing values",
       "unit": "kg CO2/kWh",
       "boundary": "combustion_only",
       "geography": "IN",
@@ -672,7 +774,7 @@
         "publisher": "Central Electricity Authority (CEA), Ministry of Power, Government of India",
         "edition": "Version 22.0, August 2026",
         "url": null,
-        "locator": "Results!H14; year Results!H12; row 14 weighted average incl. RES and captive; unit Results!C12/Q12 tCO2/MWh",
+        "locator": null,
         "licence": "GOI-PUBLICATION",
         "sha256": "f2341efe03d2fce4177a4a7090b8a946a5ac5ae32b41d784882d0226f2eb4860"
       },
@@ -684,11 +786,11 @@
         "estimation_basis": "measured",
         "publication_status": "draft"
       },
-      "transformation_note": "Unit relabel: 1 tCO2/MWh = 1 kg CO2/kWh; rounded to six decimals.",
+      "transformation_note": null,
       "range": null,
       "alternatives": [],
       "curated_by": "Track 3 AI-assisted extraction",
-      "notes": "Historical CEA workbook factor. Excludes upstream and transmission/distribution losses. Human verification pending.",
+      "notes": null,
       "file": "data/records/energy/grid-cea-v22-fy2018-19-excl-imports.yaml"
     },
     {
@@ -696,8 +798,8 @@
       "name": "Electricity, all-India weighted average incl. RES and captive, incl imports, FY 2018-19",
       "group": "energy",
       "stage": "use",
-      "value": 0.741104,
-      "withheld": null,
+      "value": null,
+      "withheld": "Value withheld: the GOI-PUBLICATION licence does not allow redistributing values",
       "unit": "kg CO2/kWh",
       "boundary": "combustion_only",
       "geography": "IN",
@@ -708,7 +810,7 @@
         "publisher": "Central Electricity Authority (CEA), Ministry of Power, Government of India",
         "edition": "Version 22.0, August 2026",
         "url": null,
-        "locator": "Results!T14; year Results!T12; row 14 weighted average incl. RES and captive; unit Results!C12/Q12 tCO2/MWh",
+        "locator": null,
         "licence": "GOI-PUBLICATION",
         "sha256": "f2341efe03d2fce4177a4a7090b8a946a5ac5ae32b41d784882d0226f2eb4860"
       },
@@ -720,11 +822,11 @@
         "estimation_basis": "measured",
         "publication_status": "draft"
       },
-      "transformation_note": "Unit relabel: 1 tCO2/MWh = 1 kg CO2/kWh; rounded to six decimals.",
+      "transformation_note": null,
       "range": null,
       "alternatives": [],
       "curated_by": "Track 3 AI-assisted extraction",
-      "notes": "Historical CEA workbook factor. Excludes upstream and transmission/distribution losses. Human verification pending.",
+      "notes": null,
       "file": "data/records/energy/grid-cea-v22-fy2018-19-incl-imports.yaml"
     },
     {
@@ -732,8 +834,8 @@
       "name": "Electricity, all-India weighted average incl. RES and captive, excl imports, FY 2019-20",
       "group": "energy",
       "stage": "use",
-      "value": 0.712142,
-      "withheld": null,
+      "value": null,
+      "withheld": "Value withheld: the GOI-PUBLICATION licence does not allow redistributing values",
       "unit": "kg CO2/kWh",
       "boundary": "combustion_only",
       "geography": "IN",
@@ -744,7 +846,7 @@
         "publisher": "Central Electricity Authority (CEA), Ministry of Power, Government of India",
         "edition": "Version 22.0, August 2026",
         "url": null,
-        "locator": "Results!I14; year Results!I12; row 14 weighted average incl. RES and captive; unit Results!C12/Q12 tCO2/MWh",
+        "locator": null,
         "licence": "GOI-PUBLICATION",
         "sha256": "f2341efe03d2fce4177a4a7090b8a946a5ac5ae32b41d784882d0226f2eb4860"
       },
@@ -756,11 +858,11 @@
         "estimation_basis": "measured",
         "publication_status": "draft"
       },
-      "transformation_note": "Unit relabel: 1 tCO2/MWh = 1 kg CO2/kWh; rounded to six decimals.",
+      "transformation_note": null,
       "range": null,
       "alternatives": [],
       "curated_by": "Track 3 AI-assisted extraction",
-      "notes": "Historical CEA workbook factor. Excludes upstream and transmission/distribution losses. Human verification pending.",
+      "notes": null,
       "file": "data/records/energy/grid-cea-v22-fy2019-20-excl-imports.yaml"
     },
     {
@@ -768,8 +870,8 @@
       "name": "Electricity, all-India weighted average incl. RES and captive, incl imports, FY 2019-20",
       "group": "energy",
       "stage": "use",
-      "value": 0.708705,
-      "withheld": null,
+      "value": null,
+      "withheld": "Value withheld: the GOI-PUBLICATION licence does not allow redistributing values",
       "unit": "kg CO2/kWh",
       "boundary": "combustion_only",
       "geography": "IN",
@@ -780,7 +882,7 @@
         "publisher": "Central Electricity Authority (CEA), Ministry of Power, Government of India",
         "edition": "Version 22.0, August 2026",
         "url": null,
-        "locator": "Results!U14; year Results!U12; row 14 weighted average incl. RES and captive; unit Results!C12/Q12 tCO2/MWh",
+        "locator": null,
         "licence": "GOI-PUBLICATION",
         "sha256": "f2341efe03d2fce4177a4a7090b8a946a5ac5ae32b41d784882d0226f2eb4860"
       },
@@ -792,11 +894,11 @@
         "estimation_basis": "measured",
         "publication_status": "draft"
       },
-      "transformation_note": "Unit relabel: 1 tCO2/MWh = 1 kg CO2/kWh; rounded to six decimals.",
+      "transformation_note": null,
       "range": null,
       "alternatives": [],
       "curated_by": "Track 3 AI-assisted extraction",
-      "notes": "Historical CEA workbook factor. Excludes upstream and transmission/distribution losses. Human verification pending.",
+      "notes": null,
       "file": "data/records/energy/grid-cea-v22-fy2019-20-incl-imports.yaml"
     },
     {
@@ -804,8 +906,8 @@
       "name": "Electricity, all-India weighted average incl. RES and captive, excl imports, FY 2020-21",
       "group": "energy",
       "stage": "use",
-      "value": 0.702559,
-      "withheld": null,
+      "value": null,
+      "withheld": "Value withheld: the GOI-PUBLICATION licence does not allow redistributing values",
       "unit": "kg CO2/kWh",
       "boundary": "combustion_only",
       "geography": "IN",
@@ -816,7 +918,7 @@
         "publisher": "Central Electricity Authority (CEA), Ministry of Power, Government of India",
         "edition": "Version 22.0, August 2026",
         "url": null,
-        "locator": "Results!J14; year Results!J12; row 14 weighted average incl. RES and captive; unit Results!C12/Q12 tCO2/MWh",
+        "locator": null,
         "licence": "GOI-PUBLICATION",
         "sha256": "f2341efe03d2fce4177a4a7090b8a946a5ac5ae32b41d784882d0226f2eb4860"
       },
@@ -828,11 +930,11 @@
         "estimation_basis": "measured",
         "publication_status": "draft"
       },
-      "transformation_note": "Unit relabel: 1 tCO2/MWh = 1 kg CO2/kWh; rounded to six decimals.",
+      "transformation_note": null,
       "range": null,
       "alternatives": [],
       "curated_by": "Track 3 AI-assisted extraction",
-      "notes": "Historical CEA workbook factor. Excludes upstream and transmission/distribution losses. Human verification pending.",
+      "notes": null,
       "file": "data/records/energy/grid-cea-v22-fy2020-21-excl-imports.yaml"
     },
     {
@@ -840,8 +942,8 @@
       "name": "Electricity, all-India weighted average incl. RES and captive, incl imports, FY 2020-21",
       "group": "energy",
       "stage": "use",
-      "value": 0.697539,
-      "withheld": null,
+      "value": null,
+      "withheld": "Value withheld: the GOI-PUBLICATION licence does not allow redistributing values",
       "unit": "kg CO2/kWh",
       "boundary": "combustion_only",
       "geography": "IN",
@@ -852,7 +954,7 @@
         "publisher": "Central Electricity Authority (CEA), Ministry of Power, Government of India",
         "edition": "Version 22.0, August 2026",
         "url": null,
-        "locator": "Results!V14; year Results!V12; row 14 weighted average incl. RES and captive; unit Results!C12/Q12 tCO2/MWh",
+        "locator": null,
         "licence": "GOI-PUBLICATION",
         "sha256": "f2341efe03d2fce4177a4a7090b8a946a5ac5ae32b41d784882d0226f2eb4860"
       },
@@ -864,11 +966,11 @@
         "estimation_basis": "measured",
         "publication_status": "draft"
       },
-      "transformation_note": "Unit relabel: 1 tCO2/MWh = 1 kg CO2/kWh; rounded to six decimals.",
+      "transformation_note": null,
       "range": null,
       "alternatives": [],
       "curated_by": "Track 3 AI-assisted extraction",
-      "notes": "Historical CEA workbook factor. Excludes upstream and transmission/distribution losses. Human verification pending.",
+      "notes": null,
       "file": "data/records/energy/grid-cea-v22-fy2020-21-incl-imports.yaml"
     },
     {
@@ -876,8 +978,8 @@
       "name": "Electricity, all-India weighted average incl. RES and captive, excl imports, FY 2021-22",
       "group": "energy",
       "stage": "use",
-      "value": 0.715207,
-      "withheld": null,
+      "value": null,
+      "withheld": "Value withheld: the GOI-PUBLICATION licence does not allow redistributing values",
       "unit": "kg CO2/kWh",
       "boundary": "combustion_only",
       "geography": "IN",
@@ -888,7 +990,7 @@
         "publisher": "Central Electricity Authority (CEA), Ministry of Power, Government of India",
         "edition": "Version 22.0, August 2026",
         "url": null,
-        "locator": "Results!K14; year Results!K12; row 14 weighted average incl. RES and captive; unit Results!C12/Q12 tCO2/MWh",
+        "locator": null,
         "licence": "GOI-PUBLICATION",
         "sha256": "f2341efe03d2fce4177a4a7090b8a946a5ac5ae32b41d784882d0226f2eb4860"
       },
@@ -900,11 +1002,11 @@
         "estimation_basis": "measured",
         "publication_status": "draft"
       },
-      "transformation_note": "Unit relabel: 1 tCO2/MWh = 1 kg CO2/kWh; rounded to six decimals.",
+      "transformation_note": null,
       "range": null,
       "alternatives": [],
       "curated_by": "Track 3 AI-assisted extraction",
-      "notes": "Historical CEA workbook factor. Excludes upstream and transmission/distribution losses. Human verification pending.",
+      "notes": null,
       "file": "data/records/energy/grid-cea-v22-fy2021-22-excl-imports.yaml"
     },
     {
@@ -912,8 +1014,8 @@
       "name": "Electricity, all-India weighted average incl. RES and captive, incl imports, FY 2021-22",
       "group": "energy",
       "stage": "use",
-      "value": 0.71135,
-      "withheld": null,
+      "value": null,
+      "withheld": "Value withheld: the GOI-PUBLICATION licence does not allow redistributing values",
       "unit": "kg CO2/kWh",
       "boundary": "combustion_only",
       "geography": "IN",
@@ -924,7 +1026,7 @@
         "publisher": "Central Electricity Authority (CEA), Ministry of Power, Government of India",
         "edition": "Version 22.0, August 2026",
         "url": null,
-        "locator": "Results!W14; year Results!W12; row 14 weighted average incl. RES and captive; unit Results!C12/Q12 tCO2/MWh",
+        "locator": null,
         "licence": "GOI-PUBLICATION",
         "sha256": "f2341efe03d2fce4177a4a7090b8a946a5ac5ae32b41d784882d0226f2eb4860"
       },
@@ -936,11 +1038,11 @@
         "estimation_basis": "measured",
         "publication_status": "draft"
       },
-      "transformation_note": "Unit relabel: 1 tCO2/MWh = 1 kg CO2/kWh; rounded to six decimals.",
+      "transformation_note": null,
       "range": null,
       "alternatives": [],
       "curated_by": "Track 3 AI-assisted extraction",
-      "notes": "Historical CEA workbook factor. Excludes upstream and transmission/distribution losses. Human verification pending.",
+      "notes": null,
       "file": "data/records/energy/grid-cea-v22-fy2021-22-incl-imports.yaml"
     },
     {
@@ -948,8 +1050,8 @@
       "name": "Electricity, all-India weighted average incl. RES and captive, excl imports, FY 2022-23",
       "group": "energy",
       "stage": "use",
-      "value": 0.719131,
-      "withheld": null,
+      "value": null,
+      "withheld": "Value withheld: the GOI-PUBLICATION licence does not allow redistributing values",
       "unit": "kg CO2/kWh",
       "boundary": "combustion_only",
       "geography": "IN",
@@ -960,7 +1062,7 @@
         "publisher": "Central Electricity Authority (CEA), Ministry of Power, Government of India",
         "edition": "Version 22.0, August 2026",
         "url": null,
-        "locator": "Results!L14; year Results!L12; row 14 weighted average incl. RES and captive; unit Results!C12/Q12 tCO2/MWh",
+        "locator": null,
         "licence": "GOI-PUBLICATION",
         "sha256": "f2341efe03d2fce4177a4a7090b8a946a5ac5ae32b41d784882d0226f2eb4860"
       },
@@ -972,11 +1074,11 @@
         "estimation_basis": "measured",
         "publication_status": "draft"
       },
-      "transformation_note": "Unit relabel: 1 tCO2/MWh = 1 kg CO2/kWh; rounded to six decimals.",
+      "transformation_note": null,
       "range": null,
       "alternatives": [],
       "curated_by": "Track 3 AI-assisted extraction",
-      "notes": "Historical CEA workbook factor. Excludes upstream and transmission/distribution losses. Human verification pending.",
+      "notes": null,
       "file": "data/records/energy/grid-cea-v22-fy2022-23-excl-imports.yaml"
     },
     {
@@ -984,8 +1086,8 @@
       "name": "Electricity, all-India weighted average incl. RES and captive, incl imports, FY 2022-23",
       "group": "energy",
       "stage": "use",
-      "value": 0.716003,
-      "withheld": null,
+      "value": null,
+      "withheld": "Value withheld: the GOI-PUBLICATION licence does not allow redistributing values",
       "unit": "kg CO2/kWh",
       "boundary": "combustion_only",
       "geography": "IN",
@@ -996,7 +1098,7 @@
         "publisher": "Central Electricity Authority (CEA), Ministry of Power, Government of India",
         "edition": "Version 22.0, August 2026",
         "url": null,
-        "locator": "Results!X14; year Results!X12; row 14 weighted average incl. RES and captive; unit Results!C12/Q12 tCO2/MWh",
+        "locator": null,
         "licence": "GOI-PUBLICATION",
         "sha256": "f2341efe03d2fce4177a4a7090b8a946a5ac5ae32b41d784882d0226f2eb4860"
       },
@@ -1008,11 +1110,11 @@
         "estimation_basis": "measured",
         "publication_status": "draft"
       },
-      "transformation_note": "Unit relabel: 1 tCO2/MWh = 1 kg CO2/kWh; rounded to six decimals.",
+      "transformation_note": null,
       "range": null,
       "alternatives": [],
       "curated_by": "Track 3 AI-assisted extraction",
-      "notes": "Historical CEA workbook factor. Excludes upstream and transmission/distribution losses. Human verification pending.",
+      "notes": null,
       "file": "data/records/energy/grid-cea-v22-fy2022-23-incl-imports.yaml"
     },
     {
@@ -1020,8 +1122,8 @@
       "name": "Electricity, all-India weighted average incl. RES and captive, excl imports, FY 2023-24",
       "group": "energy",
       "stage": "use",
-      "value": 0.728862,
-      "withheld": null,
+      "value": null,
+      "withheld": "Value withheld: the GOI-PUBLICATION licence does not allow redistributing values",
       "unit": "kg CO2/kWh",
       "boundary": "combustion_only",
       "geography": "IN",
@@ -1032,7 +1134,7 @@
         "publisher": "Central Electricity Authority (CEA), Ministry of Power, Government of India",
         "edition": "Version 22.0, August 2026",
         "url": null,
-        "locator": "Results!M14; year Results!M12; row 14 weighted average incl. RES and captive; unit Results!C12/Q12 tCO2/MWh",
+        "locator": null,
         "licence": "GOI-PUBLICATION",
         "sha256": "f2341efe03d2fce4177a4a7090b8a946a5ac5ae32b41d784882d0226f2eb4860"
       },
@@ -1044,11 +1146,11 @@
         "estimation_basis": "measured",
         "publication_status": "draft"
       },
-      "transformation_note": "Unit relabel: 1 tCO2/MWh = 1 kg CO2/kWh; rounded to six decimals.",
+      "transformation_note": null,
       "range": null,
       "alternatives": [],
       "curated_by": "Track 3 AI-assisted extraction",
-      "notes": "Historical CEA workbook factor. Excludes upstream and transmission/distribution losses. Human verification pending.",
+      "notes": null,
       "file": "data/records/energy/grid-cea-v22-fy2023-24-excl-imports.yaml"
     },
     {
@@ -1056,8 +1158,8 @@
       "name": "Electricity, all-India weighted average incl. RES and captive, incl imports, FY 2023-24",
       "group": "energy",
       "stage": "use",
-      "value": 0.72716,
-      "withheld": null,
+      "value": null,
+      "withheld": "Value withheld: the GOI-PUBLICATION licence does not allow redistributing values",
       "unit": "kg CO2/kWh",
       "boundary": "combustion_only",
       "geography": "IN",
@@ -1068,7 +1170,7 @@
         "publisher": "Central Electricity Authority (CEA), Ministry of Power, Government of India",
         "edition": "Version 22.0, August 2026",
         "url": null,
-        "locator": "Results!Y14; year Results!Y12; row 14 weighted average incl. RES and captive; unit Results!C12/Q12 tCO2/MWh",
+        "locator": null,
         "licence": "GOI-PUBLICATION",
         "sha256": "f2341efe03d2fce4177a4a7090b8a946a5ac5ae32b41d784882d0226f2eb4860"
       },
@@ -1080,11 +1182,11 @@
         "estimation_basis": "measured",
         "publication_status": "draft"
       },
-      "transformation_note": "Unit relabel: 1 tCO2/MWh = 1 kg CO2/kWh; rounded to six decimals.",
+      "transformation_note": null,
       "range": null,
       "alternatives": [],
       "curated_by": "Track 3 AI-assisted extraction",
-      "notes": "Historical CEA workbook factor. Excludes upstream and transmission/distribution losses. Human verification pending.",
+      "notes": null,
       "file": "data/records/energy/grid-cea-v22-fy2023-24-incl-imports.yaml"
     },
     {
@@ -1092,8 +1194,8 @@
       "name": "Electricity, all-India grid, weighted average incl. RES and captive, incl. cross-border transfers, FY 2024-25 (as revised in CEA V22.0)",
       "group": "energy",
       "stage": "use",
-      "value": 0.71,
-      "withheld": null,
+      "value": null,
+      "withheld": "Value withheld: the GOI-PUBLICATION licence does not allow redistributing values",
       "unit": "kg CO2/kWh",
       "boundary": "combustion_only",
       "geography": "IN",
@@ -1104,7 +1206,7 @@
         "publisher": "Central Electricity Authority (CEA), Ministry of Power, Government of India",
         "edition": "Version 22.0, August 2026 (data up to FY 2025-26)",
         "url": "https://cea.nic.in/api/cdm-report-version/view-pdf/en/82",
-        "locator": "Appendix C, Table B \"Values for FY 2021-22 to 2025-26, including cross-border electricity transfers\", row \"Weighted Average Emission Rate Incl RES (2)\", column 2024-25*; printed page 28 (PDF page 33).",
+        "locator": null,
         "licence": "GOI-PUBLICATION",
         "sha256": "723331b2add30754b8794d57dc05126218b3489f9f87ce3e570d5659bdc9d3b0"
       },
@@ -1116,17 +1218,11 @@
         "estimation_basis": "measured",
         "publication_status": "draft"
       },
-      "transformation_note": "Unit relabel only (tCO2/MWh to kg CO2/kWh, factor 1).",
+      "transformation_note": null,
       "range": null,
-      "alternatives": [
-        {
-          "value": 0.712,
-          "unit": "kg CO2/kWh",
-          "reason": "Same version and year EXCLUDING cross-border transfers (Appendix C, Table A, printed page 28 / PDF page 33)."
-        }
-      ],
+      "alternatives": [],
       "curated_by": "Track 1 · Susnata Mandal",
-      "notes": "Scenario input (year-by-year grid factor), not the base case. V22.0's revision history says FY 2024-25 results were revised retroactively with actual captive data, so this V22.0 value may differ from the value first published in V21.0 (November 2025), which was not obtained.",
+      "notes": null,
       "file": "data/records/energy/grid-cea-v22-fy2024-25.yaml"
     },
     {
@@ -1134,8 +1230,8 @@
       "name": "Electricity, all-India weighted average incl. RES and captive, excl imports, FY 2024-25",
       "group": "energy",
       "stage": "use",
-      "value": 0.71214,
-      "withheld": null,
+      "value": null,
+      "withheld": "Value withheld: the GOI-PUBLICATION licence does not allow redistributing values",
       "unit": "kg CO2/kWh",
       "boundary": "combustion_only",
       "geography": "IN",
@@ -1146,7 +1242,7 @@
         "publisher": "Central Electricity Authority (CEA), Ministry of Power, Government of India",
         "edition": "Version 22.0, August 2026",
         "url": null,
-        "locator": "Results!N14; year Results!N12; row 14 weighted average incl. RES and captive; unit Results!C12/Q12 tCO2/MWh",
+        "locator": null,
         "licence": "GOI-PUBLICATION",
         "sha256": "f2341efe03d2fce4177a4a7090b8a946a5ac5ae32b41d784882d0226f2eb4860"
       },
@@ -1158,11 +1254,11 @@
         "estimation_basis": "measured",
         "publication_status": "draft"
       },
-      "transformation_note": "Unit relabel: 1 tCO2/MWh = 1 kg CO2/kWh; rounded to six decimals.",
+      "transformation_note": null,
       "range": null,
       "alternatives": [],
       "curated_by": "Track 3 AI-assisted extraction",
-      "notes": "Historical CEA workbook factor. Excludes upstream and transmission/distribution losses. Human verification pending.",
+      "notes": null,
       "file": "data/records/energy/grid-cea-v22-fy2024-25-excl-imports.yaml"
     },
     {
@@ -1170,8 +1266,8 @@
       "name": "Electricity, all-India grid, weighted average incl. RES and captive, incl. cross-border transfers, FY 2025-26 (CEA V22.0)",
       "group": "energy",
       "stage": "use",
-      "value": 0.675,
-      "withheld": null,
+      "value": null,
+      "withheld": "Value withheld: the GOI-PUBLICATION licence does not allow redistributing values",
       "unit": "kg CO2/kWh",
       "boundary": "combustion_only",
       "geography": "IN",
@@ -1182,7 +1278,7 @@
         "publisher": "Central Electricity Authority (CEA), Ministry of Power, Government of India",
         "edition": "Version 22.0, August 2026 (data up to FY 2025-26)",
         "url": "https://cea.nic.in/api/cdm-report-version/view-pdf/en/82",
-        "locator": "Appendix C, Table B \"Values for FY 2021-22 to 2025-26, including cross-border electricity transfers\", row \"Weighted Average Emission Rate Incl RES (2)\", column 2025-26*; printed page 28 (PDF page 33). Same value in Table S, printed page 1 (PDF page 6).",
+        "locator": null,
         "licence": "GOI-PUBLICATION",
         "sha256": "723331b2add30754b8794d57dc05126218b3489f9f87ce3e570d5659bdc9d3b0"
       },
@@ -1194,17 +1290,11 @@
         "estimation_basis": "measured",
         "publication_status": "draft"
       },
-      "transformation_note": "Unit relabel only (tCO2/MWh to kg CO2/kWh, factor 1).",
+      "transformation_note": null,
       "range": null,
-      "alternatives": [
-        {
-          "value": 0.678,
-          "unit": "kg CO2/kWh",
-          "reason": "Same version and year EXCLUDING cross-border transfers (Appendix C, Table A, printed page 28 / PDF page 33; also Table 4, PDF page 19). Not the base case: the abstract specifies incl. imports."
-        }
-      ],
+      "alternatives": [],
       "curated_by": "Track 1 · Susnata Mandal",
-      "notes": "Base case (abstract: latest CEA version held constant). CEA's worked example (printed page 13, PDF page 18): 1189.04 Mt CO2 / 1761.28 BU = 0.675 tCO2/MWh. Table B footnote (2): imports from other countries are assigned an emission factor of zero. CEA rounds to two decimals in the User Guide; more decimals exist only in the Excel database (not used here).",
+      "notes": null,
       "file": "data/records/energy/grid-cea-v22-fy2025-26.yaml"
     },
     {
@@ -1212,8 +1302,8 @@
       "name": "Electricity, all-India weighted average incl. RES and captive, excl imports, FY 2025-26",
       "group": "energy",
       "stage": "use",
-      "value": 0.678033,
-      "withheld": null,
+      "value": null,
+      "withheld": "Value withheld: the GOI-PUBLICATION licence does not allow redistributing values",
       "unit": "kg CO2/kWh",
       "boundary": "combustion_only",
       "geography": "IN",
@@ -1224,7 +1314,7 @@
         "publisher": "Central Electricity Authority (CEA), Ministry of Power, Government of India",
         "edition": "Version 22.0, August 2026",
         "url": null,
-        "locator": "Results!O14; year Results!O12; row 14 weighted average incl. RES and captive; unit Results!C12/Q12 tCO2/MWh",
+        "locator": null,
         "licence": "GOI-PUBLICATION",
         "sha256": "f2341efe03d2fce4177a4a7090b8a946a5ac5ae32b41d784882d0226f2eb4860"
       },
@@ -1236,11 +1326,11 @@
         "estimation_basis": "measured",
         "publication_status": "draft"
       },
-      "transformation_note": "Unit relabel: 1 tCO2/MWh = 1 kg CO2/kWh; rounded to six decimals.",
+      "transformation_note": null,
       "range": null,
       "alternatives": [],
       "curated_by": "Track 3 AI-assisted extraction",
-      "notes": "Historical CEA workbook factor. Excludes upstream and transmission/distribution losses. Human verification pending.",
+      "notes": null,
       "file": "data/records/energy/grid-cea-v22-fy2025-26-excl-imports.yaml"
     },
     {
@@ -1248,8 +1338,8 @@
       "name": "Clear float glass (SGG PLANILUX 5 mm), Saint-Gobain India, per kg",
       "group": "glass",
       "stage": "materials",
-      "value": 1.288,
-      "withheld": null,
+      "value": null,
+      "withheld": "Value withheld: the EPD-INTERNATIONAL licence does not allow redistributing values",
       "unit": "kg CO2e/kg",
       "boundary": "cradle_to_gate",
       "geography": "IN",
@@ -1260,7 +1350,7 @@
         "publisher": "Saint-Gobain India Pvt Ltd - Glass Business; The International EPD System",
         "edition": "EN 15804+A2",
         "url": null,
-        "locator": "Climate Change, column A1/A2/A3 = 16.1 kg CO2e/m2; PDF pages 11-12. Mass 12.5 kg/m2 from product composition table (silica 50-60% = 6.25-7.5 kg/m2)",
+        "locator": null,
         "licence": "EPD-INTERNATIONAL",
         "sha256": "99cae7858d48987fa82f6d3fd5b382263ce38c1d981acee723fe0e4e039f9a23"
       },
@@ -1272,14 +1362,11 @@
         "estimation_basis": "measured",
         "publication_status": "draft"
       },
-      "transformation_note": "16.1 kg CO2e/m2 divided by 12.5 kg/m2 (mass from the EPD composition table)",
-      "range": {
-        "low": 1.26,
-        "high": 1.3
-      },
+      "transformation_note": null,
+      "range": null,
       "alternatives": [],
       "curated_by": "Track 1 · Susnata Mandal (materials entered on team agreement, 5 Dec 2026)",
-      "notes": "Building float glass used as PROXY for car glass. Other thicknesses give 1.26-1.30 kg CO2e/kg.",
+      "notes": null,
       "file": "data/records/glass/glass-float-planilux.yaml"
     },
     {
@@ -1287,8 +1374,8 @@
       "name": "Body-tinted PARSOL 4 mm float glass, Saint-Gobain Chennai, per kg",
       "group": "glass",
       "stage": "materials",
-      "value": 1.36,
-      "withheld": null,
+      "value": null,
+      "withheld": "Value withheld: the EPD-INTERNATIONAL licence does not allow redistributing values",
       "unit": "kg CO2e/kg",
       "boundary": "cradle_to_gate",
       "geography": "IN",
@@ -1299,7 +1386,7 @@
         "publisher": "Saint-Gobain India Private Limited / The International EPD System",
         "edition": "Version 1, 15 June 2023",
         "url": null,
-        "locator": "PDF p. 12, Environmental Impacts, Climate Change A1/A2/A3 = 13.6 kg CO2e/m2; PDF p. 4, 10 kg glass/m2 and 4 mm thickness; PDF p. 5, product and system boundaries",
+        "locator": null,
         "licence": "EPD-INTERNATIONAL",
         "sha256": "b10e35250b0ee9e975df153c31ef06278a4944b89a51bfe842cac3bb12ad558c"
       },
@@ -1311,11 +1398,11 @@
         "estimation_basis": "measured",
         "publication_status": "draft"
       },
-      "transformation_note": "13.6 kg CO2e/m2 divided by 10 kg/m2 = 1.36 kg CO2e/kg",
+      "transformation_note": null,
       "range": null,
       "alternatives": [],
       "curated_by": "Track 3 AI-assisted extraction",
-      "notes": "Plant data Aug 2021–Aug 2022. Building body-tinted float glass, not finished automotive glazing. EPD p. 4 has a stray 'to 6 mm' sentence, while its title, functional unit and thickness table consistently say 4 mm. Track 1 curator check 6 Dec 2026: value matches the source at the locator. 13.6 / 10 = 1.36 confirmed (p. 12 row 'Climate Change', p. 4 10 kg/m2, 4 mm).",
+      "notes": null,
       "file": "data/records/glass/glass-parsol-4mm-sg.yaml"
     },
     {
@@ -1323,8 +1410,8 @@
       "name": "Body-tinted PARSOL 5 mm float glass, Saint-Gobain Chennai, per kg",
       "group": "glass",
       "stage": "materials",
-      "value": 1.48,
-      "withheld": null,
+      "value": null,
+      "withheld": "Value withheld: the EPD-INTERNATIONAL licence does not allow redistributing values",
       "unit": "kg CO2e/kg",
       "boundary": "cradle_to_gate",
       "geography": "IN",
@@ -1335,7 +1422,7 @@
         "publisher": "Saint-Gobain India Private Limited / The International EPD System",
         "edition": "Version 1, 4 June 2025",
         "url": null,
-        "locator": "PDF p. 15, Environmental Impacts, Climate Change - total, A1/A2/A3 = 18.5 kg CO2e/m2; PDF p. 6, quantity of glass = 12.5 kg/m2; PDF p. 7, product and system boundaries",
+        "locator": null,
         "licence": "EPD-INTERNATIONAL",
         "sha256": "fed4b23287d811c0f30a5ac2ccd879e4c14a1b22208073c49438b6e957b1a224"
       },
@@ -1347,11 +1434,11 @@
         "estimation_basis": "measured",
         "publication_status": "draft"
       },
-      "transformation_note": "18.5 kg CO2e/m2 divided by 12.5 kg/m2 = 1.48 kg CO2e/kg",
+      "transformation_note": null,
       "range": null,
       "alternatives": [],
       "curated_by": "Track 3 AI-assisted extraction",
-      "notes": "Plant data cover Aug 2021–Aug 2022. Building body-tinted float glass. Not a finished automotive windscreen; lamination, tempering, shaping and vehicle-specific composition are excluded. Track 1 curator check 6 Dec 2026: value matches the source at the locator. 18.5 / 12.5 = 1.48 confirmed.",
+      "notes": null,
       "file": "data/records/glass/glass-parsol-5mm-sg.yaml"
     },
     {
@@ -1359,8 +1446,8 @@
       "name": "Body-tinted PARSOL 6 mm float glass, Saint-Gobain Chennai, per kg",
       "group": "glass",
       "stage": "materials",
-      "value": 1.366667,
-      "withheld": null,
+      "value": null,
+      "withheld": "Value withheld: the EPD-INTERNATIONAL licence does not allow redistributing values",
       "unit": "kg CO2e/kg",
       "boundary": "cradle_to_gate",
       "geography": "IN",
@@ -1371,7 +1458,7 @@
         "publisher": "Saint-Gobain India Private Limited / The International EPD System",
         "edition": "Version 2, revised 12 November 2025",
         "url": null,
-        "locator": "PDF p. 14, Environmental Impacts, Climate Change A1/A2/A3 = 20.5 kg CO2e/m2; PDF p. 4, 15 kg glass/m2 and 6 mm thickness; PDF p. 5, product and system boundaries",
+        "locator": null,
         "licence": "EPD-INTERNATIONAL",
         "sha256": "8c9af760399c420c8ed024e3a2537cc28931ca479a9892b3dc88266d8549a5e8"
       },
@@ -1383,11 +1470,11 @@
         "estimation_basis": "measured",
         "publication_status": "draft"
       },
-      "transformation_note": "20.5 kg CO2e/m2 divided by 15 kg/m2 = 1.3666667 kg CO2e/kg, rounded to six decimals",
+      "transformation_note": null,
       "range": null,
       "alternatives": [],
       "curated_by": "Track 3 AI-assisted extraction",
-      "notes": "Plant data Aug 2021–Aug 2022. Building body-tinted float glass, not finished automotive glazing. Module D credit excluded. Track 1 curator check 6 Dec 2026: value matches the source at the locator. 20.5 / 15 = 1.3667 confirmed.",
+      "notes": null,
       "file": "data/records/glass/glass-parsol-6mm-sg.yaml"
     },
     {
@@ -1395,8 +1482,8 @@
       "name": "Primary aluminium, India national average",
       "group": "metals",
       "stage": "materials",
-      "value": 20500,
-      "withheld": null,
+      "value": null,
+      "withheld": "Value withheld: the GOI-PUBLICATION licence does not allow redistributing values",
       "unit": "kg CO2e/t",
       "boundary": "cradle_to_gate",
       "geography": "IN",
@@ -1407,7 +1494,7 @@
         "publisher": "NITI Aayog, Government of India",
         "edition": "96 pages",
         "url": null,
-        "locator": "Text and Figure 10 (\"roughly around 20-21 tCO2/t\"); PDF page 22 area",
+        "locator": null,
         "licence": "GOI-PUBLICATION",
         "sha256": "2f63108be41a31e02ca9155bd929fd21125590cbcefb79590739e7496985d6c6"
       },
@@ -1419,14 +1506,11 @@
         "estimation_basis": "estimated",
         "publication_status": "draft"
       },
-      "transformation_note": "Midpoint of the stated range 20-21 t CO2/t, converted to kg",
-      "range": {
-        "low": 20000,
-        "high": 21000
-      },
+      "transformation_note": null,
+      "range": null,
       "alternatives": [],
       "curated_by": "Track 1 · Susnata Mandal (materials entered on team agreement, 5 Dec 2026)",
-      "notes": "National average for coal-powered smelting. ASSUMPTION: midpoint of 20-21 t as base.",
+      "notes": null,
       "file": "data/records/metals/aluminium-primary-india.yaml"
     },
     {
@@ -1434,8 +1518,8 @@
       "name": "Low-carbon aluminium (Restora), Vedanta, A1-A3",
       "group": "metals",
       "stage": "materials",
-      "value": 5840,
-      "withheld": null,
+      "value": null,
+      "withheld": "Value withheld: the EPD-INTERNATIONAL licence does not allow redistributing values",
       "unit": "kg CO2e/t",
       "boundary": "cradle_to_gate",
       "geography": "IN",
@@ -1446,7 +1530,7 @@
         "publisher": "Vedanta Aluminium; The International EPD System (EPD India)",
         "edition": "EF 3.1; data Apr 2024-Mar 2025; valid to 2030-11-10",
         "url": null,
-        "locator": "Environmental impacts for 1 tonne of average Restora product, GWP-total, A1-A3; PDF page 10",
+        "locator": null,
         "licence": "EPD-INTERNATIONAL",
         "sha256": "1f1ba1d1aa5bf3fa066cf88fb89d84a49e565a8ae77b0f4bcc271999170d4af7"
       },
@@ -1462,7 +1546,7 @@
       "range": null,
       "alternatives": [],
       "curated_by": "Track 1 · Susnata Mandal (materials entered on team agreement, 5 Dec 2026)",
-      "notes": "Module D (recycling credit, reported separately, never netted): -18700 kg CO2e/t. SCENARIO ONLY: premium low-carbon product, not the Indian average (see aluminium-primary-india).",
+      "notes": null,
       "file": "data/records/metals/aluminium-restora-vedanta.yaml"
     },
     {
@@ -1470,8 +1554,8 @@
       "name": "Secondary (recycled) aluminium, India",
       "group": "metals",
       "stage": "materials",
-      "value": 500,
-      "withheld": null,
+      "value": null,
+      "withheld": "Value withheld: the GOI-PUBLICATION licence does not allow redistributing values",
       "unit": "kg CO2e/t",
       "boundary": "cradle_to_gate",
       "geography": "IN",
@@ -1482,7 +1566,7 @@
         "publisher": "NITI Aayog, Government of India",
         "edition": "96 pages",
         "url": null,
-        "locator": "Text: \"only 0.4-0.6 tCO2/t\"; PDF page 22 area",
+        "locator": null,
         "licence": "GOI-PUBLICATION",
         "sha256": "2f63108be41a31e02ca9155bd929fd21125590cbcefb79590739e7496985d6c6"
       },
@@ -1494,14 +1578,11 @@
         "estimation_basis": "estimated",
         "publication_status": "draft"
       },
-      "transformation_note": "Midpoint of the stated range, converted to kg",
-      "range": {
-        "low": 400,
-        "high": 600
-      },
+      "transformation_note": null,
+      "range": null,
       "alternatives": [],
       "curated_by": "Track 1 · Susnata Mandal (materials entered on team agreement, 5 Dec 2026)",
-      "notes": "ASSUMPTION: midpoint of 0.4-0.6 t as base.",
+      "notes": null,
       "file": "data/records/metals/aluminium-secondary-india.yaml"
     },
     {
@@ -1509,8 +1590,8 @@
       "name": "Copper cathode 99.99%, global average",
       "group": "metals",
       "stage": "materials",
-      "value": 3965,
-      "withheld": null,
+      "value": null,
+      "withheld": "Value withheld: the ICA-PUBLICATION licence does not allow redistributing values",
       "unit": "kg CO2e/t",
       "boundary": "cradle_to_gate",
       "geography": "GLO",
@@ -1521,7 +1602,7 @@
         "publisher": "International Copper Association",
         "edition": "May 2023; EF 3.0",
         "url": null,
-        "locator": "Table 4, results per tonne of copper cathode, Climate Change; PDF page 9",
+        "locator": null,
         "licence": "ICA-PUBLICATION",
         "sha256": "828eee137de1c99280b46b1a3e3cd6e10a60ffbd819340e51466850e70434738"
       },
@@ -1537,7 +1618,7 @@
       "range": null,
       "alternatives": [],
       "curated_by": "Track 1 · Susnata Mandal (materials entered on team agreement, 5 Dec 2026)",
-      "notes": "GLOBAL proxy (no Indian copper LCA found). EF 3.0.",
+      "notes": null,
       "file": "data/records/metals/copper-cathode-global.yaml"
     },
     {
@@ -1545,8 +1626,8 @@
       "name": "CRCA / cold rolled full hard steel, AM/NS India average, A1-A3",
       "group": "metals",
       "stage": "materials",
-      "value": 2790,
-      "withheld": null,
+      "value": null,
+      "withheld": "Value withheld: the EPD-INTERNATIONAL licence does not allow redistributing values",
       "unit": "kg CO2e/t",
       "boundary": "cradle_to_gate",
       "geography": "IN",
@@ -1557,7 +1638,7 @@
         "publisher": "AM/NS India; The International EPD System",
         "edition": "EN 15804+A2, EF 3.1; data 2022",
         "url": null,
-        "locator": "Results table, GWP-total, A1-A3; PDF page 11",
+        "locator": null,
         "licence": "EPD-INTERNATIONAL",
         "sha256": "082bd57f2c6e1d3f7f21ad37e51416bb57de49be03d54e49d979722c47e145a7"
       },
@@ -1573,7 +1654,7 @@
       "range": null,
       "alternatives": [],
       "curated_by": "Track 1 · Susnata Mandal (materials entered on team agreement, 5 Dec 2026)",
-      "notes": "Module D (recycling credit, reported separately, never netted): -1500 kg CO2e/t.",
+      "notes": null,
       "file": "data/records/metals/steel-crca-amns.yaml"
     },
     {
@@ -1581,8 +1662,8 @@
       "name": "Cold rolled closed annealed coils, JSW Steel, A1-A3",
       "group": "metals",
       "stage": "materials",
-      "value": 3020,
-      "withheld": null,
+      "value": null,
+      "withheld": "Value withheld: the EPD-INTERNATIONAL licence does not allow redistributing values",
       "unit": "kg CO2e/t",
       "boundary": "cradle_to_gate",
       "geography": "IN",
@@ -1593,7 +1674,7 @@
         "publisher": "JSW Steel Limited; The International EPD System (EPD India)",
         "edition": "EF 3.1; data Apr 2021-Mar 2022; valid to 2031-03-12",
         "url": null,
-        "locator": "Results per 1 tonne CRCA coils, GWP-total, A1-A3; PDF page 11",
+        "locator": null,
         "licence": "EPD-INTERNATIONAL",
         "sha256": "095c01f90471e0b9ec6e28e91e762d4fad669f866d8f3a7f169087e602251757"
       },
@@ -1609,7 +1690,7 @@
       "range": null,
       "alternatives": [],
       "curated_by": "Track 1 · Susnata Mandal (materials entered on team agreement, 5 Dec 2026)",
-      "notes": "Module D (recycling credit, reported separately, never netted): -1320 kg CO2e/t. EPD INCONSISTENCY: another table gives GWP-GHG 3210 although GWP-biogenic is 0; main table value used.",
+      "notes": null,
       "file": "data/records/metals/steel-crca-jsw.yaml"
     },
     {
@@ -1617,8 +1698,8 @@
       "name": "Cold rolled closed annealed steel (CRCA), Tata Steel average, A1-A3",
       "group": "metals",
       "stage": "materials",
-      "value": 3250,
-      "withheld": null,
+      "value": null,
+      "withheld": "Value withheld: the EPD-INTERNATIONAL licence does not allow redistributing values",
       "unit": "kg CO2e/t",
       "boundary": "cradle_to_gate",
       "geography": "IN",
@@ -1629,7 +1710,7 @@
         "publisher": "Tata Steel Limited; The International EPD System (EPD India)",
         "edition": "EN 15804+A2, EF 3.1; valid to 2030-05-25",
         "url": null,
-        "locator": "Results table, GWP-total, A1-A3; PDF pages 10-11",
+        "locator": null,
         "licence": "EPD-INTERNATIONAL",
         "sha256": "3fdc01e45ccb55d82c04d91ba45da96a64c46b9a5c147ad3e0c5cfb871b2ebb5"
       },
@@ -1642,24 +1723,10 @@
         "publication_status": "draft"
       },
       "transformation_note": null,
-      "range": {
-        "low": 2790,
-        "high": 3250
-      },
-      "alternatives": [
-        {
-          "value": 2790,
-          "unit": "kg CO2e/t",
-          "reason": "other Indian producer"
-        },
-        {
-          "value": 3020,
-          "unit": "kg CO2e/t",
-          "reason": "other Indian producer"
-        }
-      ],
+      "range": null,
+      "alternatives": [],
       "curated_by": "Track 1 · Susnata Mandal (materials entered on team agreement, 5 Dec 2026)",
-      "notes": "Module D (recycling credit, reported separately, never netted): -1450 kg CO2e/t. Car body sheet. Indian CRCA range 2790-3250 across three producers. Which producer is the base case is a TEAM DECISION.",
+      "notes": null,
       "file": "data/records/metals/steel-crca-tata.yaml"
     },
     {
@@ -1667,8 +1734,8 @@
       "name": "Galvanized iron wire, Tata Steel, A1-A3",
       "group": "metals",
       "stage": "materials",
-      "value": 2680,
-      "withheld": null,
+      "value": null,
+      "withheld": "Value withheld: the EPD-INTERNATIONAL licence does not allow redistributing values",
       "unit": "kg CO2e/t",
       "boundary": "cradle_to_gate",
       "geography": "IN",
@@ -1679,7 +1746,7 @@
         "publisher": "Tata Steel Limited; The International EPD System (EPD India)",
         "edition": "data year 2023",
         "url": null,
-        "locator": "Results table, GWP-total, A1-A3; PDF pages 8-9",
+        "locator": null,
         "licence": "EPD-INTERNATIONAL",
         "sha256": "67c501a46bbb85c93225b4ef1bafad7951ffa14a7df7f5e3e788dde4a078582a"
       },
@@ -1695,7 +1762,7 @@
       "range": null,
       "alternatives": [],
       "curated_by": "Track 1 · Susnata Mandal (materials entered on team agreement, 5 Dec 2026)",
-      "notes": "Module D 489 reported in this EPD as a separate column; check column order before use.",
+      "notes": null,
       "file": "data/records/metals/steel-gi-wire-tata.yaml"
     },
     {
@@ -1703,8 +1770,8 @@
       "name": "Steel hot rolled coils, AM/NS India, A1-A3",
       "group": "metals",
       "stage": "materials",
-      "value": 2580,
-      "withheld": null,
+      "value": null,
+      "withheld": "Value withheld: the EPD-INTERNATIONAL licence does not allow redistributing values",
       "unit": "kg CO2e/t",
       "boundary": "cradle_to_gate",
       "geography": "IN",
@@ -1715,7 +1782,7 @@
         "publisher": "AM/NS India; The International EPD System",
         "edition": "EF 3.1; data 2022; valid to 2029-08-08",
         "url": null,
-        "locator": "Results table, GWP-total, A1-A3; PDF page 10",
+        "locator": null,
         "licence": "EPD-INTERNATIONAL",
         "sha256": "420aa3370c06a4fc711ddcdcb241ae48d0809afa6727da9c796b341505e8357f"
       },
@@ -1731,7 +1798,7 @@
       "range": null,
       "alternatives": [],
       "curated_by": "Track 1 · Susnata Mandal (materials entered on team agreement, 5 Dec 2026)",
-      "notes": "Module D (recycling credit, reported separately, never netted): -1500 kg CO2e/t.",
+      "notes": null,
       "file": "data/records/metals/steel-hrc-amns.yaml"
     },
     {
@@ -1739,8 +1806,8 @@
       "name": "Hot rolled coils, JSW Steel, A1-A3",
       "group": "metals",
       "stage": "materials",
-      "value": 2690,
-      "withheld": null,
+      "value": null,
+      "withheld": "Value withheld: the EPD-INTERNATIONAL licence does not allow redistributing values",
       "unit": "kg CO2e/t",
       "boundary": "cradle_to_gate",
       "geography": "IN",
@@ -1751,7 +1818,7 @@
         "publisher": "JSW Steel Limited; The International EPD System (EPD India)",
         "edition": "data Apr 2021-Mar 2022; valid to 2031-03-12",
         "url": null,
-        "locator": "Results table, GWP-total, A1-A3; PDF page 11",
+        "locator": null,
         "licence": "EPD-INTERNATIONAL",
         "sha256": "6e8391ef879bcf05bebedd1fee6f08ccc87c9f8221cede257f30e2acca925bc9"
       },
@@ -1767,7 +1834,7 @@
       "range": null,
       "alternatives": [],
       "curated_by": "Track 1 · Susnata Mandal (materials entered on team agreement, 5 Dec 2026)",
-      "notes": "Module D (recycling credit, reported separately, never netted): -1320 kg CO2e/t.",
+      "notes": null,
       "file": "data/records/metals/steel-hrc-jsw.yaml"
     },
     {
@@ -1775,8 +1842,8 @@
       "name": "Steel hot rolled coil, Tata Steel, A1+A2+A3",
       "group": "metals",
       "stage": "materials",
-      "value": 2859.6,
-      "withheld": null,
+      "value": null,
+      "withheld": "Value withheld: the EPD-INTERNATIONAL licence does not allow redistributing values",
       "unit": "kg CO2e/t",
       "boundary": "cradle_to_gate",
       "geography": "IN",
@@ -1787,7 +1854,7 @@
         "publisher": "Tata Steel Limited; The International EPD System",
         "edition": "published 2023-02-10, valid to 2028-02-10",
         "url": null,
-        "locator": "Table 11, GWP-total, columns A1 324 + A2 95.6 + A3 2440; PDF page 10",
+        "locator": null,
         "licence": "EPD-INTERNATIONAL",
         "sha256": "f45ea62ad2654ca55e6df3acafc020017167c09d271ec797695e41592be1cac3"
       },
@@ -1799,11 +1866,11 @@
         "estimation_basis": "measured",
         "publication_status": "draft"
       },
-      "transformation_note": "Sum of modules A1 (324), A2 (95.6) and A3 (2440) reported separately in the EPD",
+      "transformation_note": null,
       "range": null,
       "alternatives": [],
       "curated_by": "Track 1 · Susnata Mandal (materials entered on team agreement, 5 Dec 2026)",
-      "notes": "Module D (recycling credit, reported separately, never netted): -1480 kg CO2e/t.",
+      "notes": null,
       "file": "data/records/metals/steel-hrc-tata.yaml"
     },
     {
@@ -1811,8 +1878,8 @@
       "name": "Hot rolled pickled and oiled steel, AM/NS India average, A1-A3",
       "group": "metals",
       "stage": "materials",
-      "value": 2680,
-      "withheld": null,
+      "value": null,
+      "withheld": "Value withheld: the EPD-INTERNATIONAL licence does not allow redistributing values",
       "unit": "kg CO2e/t",
       "boundary": "cradle_to_gate",
       "geography": "IN",
@@ -1823,7 +1890,7 @@
         "publisher": "AM/NS India; The International EPD System",
         "edition": "EF 3.1; valid to 2029-08-08",
         "url": null,
-        "locator": "Results table, GWP-total, A1-A3; PDF page 11",
+        "locator": null,
         "licence": "EPD-INTERNATIONAL",
         "sha256": "1311ffccc7bad1640689304ec65870e06e0c53d1eddb5d2e25a1183de00f2d32"
       },
@@ -1839,7 +1906,7 @@
       "range": null,
       "alternatives": [],
       "curated_by": "Track 1 · Susnata Mandal (materials entered on team agreement, 5 Dec 2026)",
-      "notes": "Module D (recycling credit, reported separately, never netted): -1500 kg CO2e/t.",
+      "notes": null,
       "file": "data/records/metals/steel-hrpo-amns.yaml"
     },
     {
@@ -1847,8 +1914,8 @@
       "name": "Steel slab, Tata Steel average, production stage A1-A3",
       "group": "metals",
       "stage": "materials",
-      "value": 2450,
-      "withheld": null,
+      "value": null,
+      "withheld": "Value withheld: the EPD-INTERNATIONAL licence does not allow redistributing values",
       "unit": "kg CO2e/t",
       "boundary": "cradle_to_gate",
       "geography": "IN",
@@ -1859,7 +1926,7 @@
         "publisher": "Tata Steel Limited; The International EPD System (EPD India)",
         "edition": "EN 15804+A2, EF 3.1",
         "url": null,
-        "locator": "Results table, GWP-total, column A1-A3; PDF pages 10-11",
+        "locator": null,
         "licence": "EPD-INTERNATIONAL",
         "sha256": "96a1963f16ab043ec03eb579beb70e77ad2bf1135c1c1747fc96ecbef43d3a5e"
       },
@@ -1875,7 +1942,7 @@
       "range": null,
       "alternatives": [],
       "curated_by": "Track 1 · Susnata Mandal (materials entered on team agreement, 5 Dec 2026)",
-      "notes": "Module D (recycling credit, reported separately, never netted): -1450 kg CO2e/t.",
+      "notes": null,
       "file": "data/records/metals/steel-slab-tata.yaml"
     },
     {
@@ -1883,8 +1950,8 @@
       "name": "Average JSW finished wire rod, Indian FY2019-20 production, per kg",
       "group": "metals",
       "stage": "materials",
-      "value": 2.59,
-      "withheld": null,
+      "value": null,
+      "withheld": "Value withheld: the EPD-INTERNATIONAL licence does not allow redistributing values",
       "unit": "kg CO2e/kg",
       "boundary": "cradle_to_gate",
       "geography": "IN",
@@ -1895,7 +1962,7 @@
         "publisher": "JSW Steel Limited / The International EPD System",
         "edition": "Published 21 October 2021; historical primary data FY2019-20",
         "url": null,
-        "locator": "PDF p. 16, Table 15, Wire Rod GWP-total A1-A3 = 2.59E+03 kg CO2e per tonne; PDF p. 4, primary-data reference FY2019-20; PDF p. 5, wire-rod grades",
+        "locator": null,
         "licence": "EPD-INTERNATIONAL",
         "sha256": "6d2d1e77901b8b2a6426e4eff0d6b492a9ee9ed821f84dde6d5dd8a0ae4eeed4"
       },
@@ -1907,11 +1974,11 @@
         "estimation_basis": "measured",
         "publication_status": "draft"
       },
-      "transformation_note": "2.59E+03 kg CO2e/tonne divided by 1,000 kg/tonne = 2.59 kg CO2e/kg",
+      "transformation_note": null,
       "range": null,
       "alternatives": [],
       "curated_by": "Track 3 AI-assisted extraction",
-      "notes": "Historical average of finished wire-rod products and grades, not automotive sheet steel. EPD validity expired 20 October 2026; use only as a historical draft factor pending source and applicability review. Module D recycling credit excluded. Track 1 curator check 6 Dec 2026: value matches the source at the locator. Table 15, GWP-total A1-A3 = 2.59E+03 confirmed; module D (-1.36E+03) excluded as stated.",
+      "notes": null,
       "file": "data/records/metals/steel-wire-rod-jsw-2021.yaml"
     },
     {
@@ -1987,6 +2054,78 @@
       "file": "data/records/parameters/battery-cell-manufacturing-gas-nmc811-model.yaml"
     },
     {
+      "code": "battery-pack-mass-lfp-hao-2017",
+      "name": "Modeled Chinese 28 kWh LFP automotive battery mass",
+      "group": "parameters",
+      "stage": "components",
+      "value": 230,
+      "withheld": null,
+      "unit": "kg",
+      "boundary": "gate_to_gate",
+      "geography": "CN",
+      "period": "2017",
+      "source": {
+        "citation_key": "hao-lfp-pack-china-2017",
+        "title": "GHG Emissions from the Production of Lithium-Ion Batteries for Electric Vehicles in China",
+        "publisher": "Han Hao, Zhexuan Mu, Shuhua Jiang, Zongwei Liu and Fuquan Zhao; Sustainability (MDPI)",
+        "edition": "2017, Sustainability 9(4), 504; doi:10.3390/su9040504",
+        "url": "https://doi.org/10.3390/su9040504",
+        "locator": "PDF p. 4 Table 1, LFP battery weight 230 kg for 28 kWh rated capacity",
+        "licence": "HAO-MDPI-CC-BY-4.0",
+        "sha256": "4edeb95385a9dfb33402f59d73fe4ee835b09607684cc901ec115f041a2eefe4"
+      },
+      "quality": {
+        "source_type": "peer_reviewed",
+        "verification": "unverified",
+        "origin": "foreign_or_generic",
+        "transformation": "none",
+        "estimation_basis": "estimated",
+        "publication_status": "draft"
+      },
+      "transformation_note": null,
+      "range": null,
+      "alternatives": [],
+      "curated_by": "Track 3 AI-assisted extraction",
+      "notes": "Model reference mass only; do not scale to Nexon.ev without matched pack design and gross/usable capacity evidence.",
+      "file": "data/records/parameters/battery-pack-mass-lfp-hao-2017.yaml"
+    },
+    {
+      "code": "battery-pack-specific-energy-lfp-hao-2017",
+      "name": "Modeled Chinese LFP battery rated specific energy",
+      "group": "parameters",
+      "stage": "components",
+      "value": 122,
+      "withheld": null,
+      "unit": "Wh/kg",
+      "boundary": "gate_to_gate",
+      "geography": "CN",
+      "period": "2017",
+      "source": {
+        "citation_key": "hao-lfp-pack-china-2017",
+        "title": "GHG Emissions from the Production of Lithium-Ion Batteries for Electric Vehicles in China",
+        "publisher": "Han Hao, Zhexuan Mu, Shuhua Jiang, Zongwei Liu and Fuquan Zhao; Sustainability (MDPI)",
+        "edition": "2017, Sustainability 9(4), 504; doi:10.3390/su9040504",
+        "url": "https://doi.org/10.3390/su9040504",
+        "locator": "PDF p. 4 Table 1, LFP: 28 kWh rated capacity, 230 kg battery weight, stated 122 Wh/kg",
+        "licence": "HAO-MDPI-CC-BY-4.0",
+        "sha256": "4edeb95385a9dfb33402f59d73fe4ee835b09607684cc901ec115f041a2eefe4"
+      },
+      "quality": {
+        "source_type": "peer_reviewed",
+        "verification": "unverified",
+        "origin": "foreign_or_generic",
+        "transformation": "none",
+        "estimation_basis": "estimated",
+        "publication_status": "draft"
+      },
+      "transformation_note": null,
+      "range": null,
+      "alternatives": [],
+      "curated_by": "Track 3 AI-assisted extraction",
+      "notes": "Complete battery specific energy; not a measured cell-specific figure or current Nexon.ev pack mass.",
+      "file": "data/records/parameters/battery-pack-specific-energy-lfp-hao-2017.yaml"
+    },
+    {
       "code": "battery-pack-specific-energy-nmc111-dai-2019",
       "name": "Reference NMC111 automotive pack gross specific energy",
       "group": "parameters",
@@ -2027,8 +2166,8 @@
       "name": "EV charging efficiency, battery-side energy / wall-side energy, AC charging",
       "group": "parameters",
       "stage": null,
-      "value": 0.87,
-      "withheld": null,
+      "value": null,
+      "withheld": "Value withheld: the ICCT-PUBLICATION licence does not allow redistributing values",
       "unit": "fraction",
       "boundary": null,
       "geography": null,
@@ -2039,7 +2178,7 @@
         "publisher": "International Council on Clean Transportation (ICCT); author Georg Bieker",
         "edition": "White paper, July 2021",
         "url": null,
-        "locator": "India appendix, 'additional charging losses of 15%'; PDF page 76. Recomputed: battery-side x 1.15 reproduces the reported wall-side 15.9 (Nexon) and 19.2 (e-Verito) kWh/100 km",
+        "locator": null,
         "licence": "ICCT-PUBLICATION",
         "sha256": "c09ab087882f193282f786b08cb9aa919749c1d0ddd1b1a625b114dd3fc7af40"
       },
@@ -2051,25 +2190,11 @@
         "estimation_basis": "estimated",
         "publication_status": "draft"
       },
-      "transformation_note": "ICCT applies wall = battery x 1.15; efficiency = 1 / 1.15 = 0.8696",
-      "range": {
-        "low": 0.8,
-        "high": 0.95
-      },
-      "alternatives": [
-        {
-          "value": 0.87,
-          "unit": "fraction",
-          "reason": "Same 15% assumption as ICCT, so not an independent confirmation"
-        },
-        {
-          "value": 0.85,
-          "unit": "fraction",
-          "reason": "Team's first proposal (divide by 0.85). Does not reproduce the ICCT figures (gives 16.27 instead of 15.9 for Nexon); kept inside the sensitivity range only"
-        }
-      ],
+      "transformation_note": null,
+      "range": null,
+      "alternatives": [],
       "curated_by": "Track 1 · Susnata Mandal",
-      "notes": "Abstract equation (2): wall-side energy = battery-side energy / charging efficiency. Record the charging level (AC home wallbox vs DC) and voltage of each tested figure; the Nexon.ev case is Indian 230 V single-phase AC. Base value 0.870 follows ICCT and TERI. The US measurement candidates above have not been read; an Indian 230 V measurement would replace this assumption.",
+      "notes": null,
       "file": "data/records/parameters/charging_efficiency.yaml"
     },
     {
@@ -2077,8 +2202,8 @@
       "name": "Fugitive CH4 from Indian coal mining, per MWh of coal power (upstream sensitivity)",
       "group": "parameters",
       "stage": null,
-      "value": 38.6,
-      "withheld": null,
+      "value": null,
+      "withheld": "Value withheld: the JOURNAL-ARTICLE-COPYRIGHT licence does not allow redistributing values",
       "unit": "kg CO2e/MWh",
       "boundary": null,
       "geography": null,
@@ -2089,7 +2214,7 @@
         "publisher": "Environmental Science & Technology (Just Accepted Manuscript, 29 Nov 2018); cite the final published version",
         "edition": null,
         "url": null,
-        "locator": "Results, manuscript line 282 (65% of upstream), PDF page 20",
+        "locator": null,
         "licence": "JOURNAL-ARTICLE-COPYRIGHT",
         "sha256": "9873ec42f5a5c8cb4dd45585a06473321baa90bf407fbaf9c51f050b00a7e49e"
       },
@@ -2105,7 +2230,7 @@
       "range": null,
       "alternatives": [],
       "curated_by": "Track 1 · Susnata Mandal",
-      "notes": "Coal plants only, not the grid mix. For a 'combustion only vs life cycle' sensitivity. Just Accepted version; cite the final ES&T paper.",
+      "notes": null,
       "file": "data/records/parameters/coal_mining_ch4_per_mwh.yaml"
     },
     {
@@ -2113,8 +2238,8 @@
       "name": "Coal transportation GHG, per MWh of Indian coal power (upstream sensitivity)",
       "group": "parameters",
       "stage": null,
-      "value": 14,
-      "withheld": null,
+      "value": null,
+      "withheld": "Value withheld: the JOURNAL-ARTICLE-COPYRIGHT licence does not allow redistributing values",
       "unit": "kg CO2e/MWh",
       "boundary": null,
       "geography": null,
@@ -2125,7 +2250,7 @@
         "publisher": "Environmental Science & Technology (Just Accepted Manuscript, 29 Nov 2018); cite the final published version",
         "edition": null,
         "url": null,
-        "locator": "Results, manuscript lines 289-290 (1.3% of life cycle), PDF page 20",
+        "locator": null,
         "licence": "JOURNAL-ARTICLE-COPYRIGHT",
         "sha256": "9873ec42f5a5c8cb4dd45585a06473321baa90bf407fbaf9c51f050b00a7e49e"
       },
@@ -2141,7 +2266,7 @@
       "range": null,
       "alternatives": [],
       "curated_by": "Track 1 · Susnata Mandal",
-      "notes": "Coal plants only. Life cycle total 951-1231 kg CO2e/MWh (80% CI, abstract, PDF page 3).",
+      "notes": null,
       "file": "data/records/parameters/coal_transport_per_mwh.yaml"
     },
     {
@@ -2185,8 +2310,8 @@
       "name": "Ethanol share of E20 reference-scenario petrol blend, by volume",
       "group": "parameters",
       "stage": null,
-      "value": 0.2,
-      "withheld": null,
+      "value": null,
+      "withheld": "Value withheld: the GOI-PUBLICATION licence does not allow redistributing values",
       "unit": "fraction (v/v)",
       "boundary": null,
       "geography": null,
@@ -2197,7 +2322,7 @@
         "publisher": "Gazette of India, Extraordinary, Part II Sec. 3(ii), No. 820; ID CG-DL-E-18022026-270265",
         "edition": "Dated 17 Feb 2026, digitally signed 18 Feb 2026, in force 1 Apr 2026",
         "url": null,
-        "locator": "S.O. 860(E), MoPNG, 17 Feb 2026, English text, page 2: oil companies \"shall sell Ethanol Blended Motor Spirit with percentage of Ethanol up to twenty per cent as per the Bureau of Indian Standards specifications and having minimum Research Octane Number (RON) of 95\"; para 2: in force from 1 Apr 2026. Supersedes S.O. 2133(E) of 2 Jun 2021.",
+        "locator": null,
         "licence": "GOI-PUBLICATION",
         "sha256": "008d98a665b1a2d0c8006134283b69f44b86e5ffad12e394ebe59d99070a5e8d"
       },
@@ -2210,13 +2335,10 @@
         "publication_status": "draft"
       },
       "transformation_note": null,
-      "range": {
-        "low": null,
-        "high": 0.2
-      },
+      "range": null,
       "alternatives": [],
       "curated_by": "Track 1 · Susnata Mandal",
-      "notes": "The Gazette sets an upper limit (\"up to twenty per cent\"); it does not say what share is actually sold. Using 0.20 as the base case is therefore an ASSUMPTION to be agreed by the team and labelled as such (done 5 Dec 2026). The proviso allows other ethanol-blended petrol in special circumstances for specified periods and regions. Ethanol density and NCV are further parameters, not yet sourced.",
+      "notes": null,
       "file": "data/records/parameters/e20_ethanol_share.yaml"
     },
     {
@@ -2224,8 +2346,8 @@
       "name": "Fuel-efficiency loss on E20 for 4-wheelers designed for E0 and calibrated for E10",
       "group": "parameters",
       "stage": null,
-      "value": 0.065,
-      "withheld": null,
+      "value": null,
+      "withheld": "Value withheld: the GOI-PUBLICATION licence does not allow redistributing values",
       "unit": "fraction",
       "boundary": null,
       "geography": null,
@@ -2236,7 +2358,7 @@
         "publisher": "NITI Aayog and Ministry of Petroleum and Natural Gas, Government of India",
         "edition": "June 2021; 72 pages",
         "url": null,
-        "locator": "Section on vehicle compatibility, sentence beginning 'When using E20'; PDF page 12",
+        "locator": null,
         "licence": "GOI-PUBLICATION",
         "sha256": "af6b6d9dc0f2cfe5d6afa7121e6852561f14f1fe095fafada09e3bcc806eaedb"
       },
@@ -2248,14 +2370,11 @@
         "estimation_basis": "estimated",
         "publication_status": "draft"
       },
-      "transformation_note": "Midpoint of the published range 6-7%",
-      "range": {
-        "low": 0.06,
-        "high": 0.07
-      },
+      "transformation_note": null,
+      "range": null,
       "alternatives": [],
       "curated_by": "Track 1 · Susnata Mandal",
-      "notes": "Applies to older (E10-tuned) petrol cars on E20. ASSUMPTION: midpoint as base.",
+      "notes": null,
       "file": "data/records/parameters/e20_fe_penalty_e10_tuned.yaml"
     },
     {
@@ -2263,8 +2382,8 @@
       "name": "Fuel-efficiency loss on E20 for 4-wheelers designed for E10 and calibrated for E20",
       "group": "parameters",
       "stage": null,
-      "value": 0.015,
-      "withheld": null,
+      "value": null,
+      "withheld": "Value withheld: the GOI-PUBLICATION licence does not allow redistributing values",
       "unit": "fraction",
       "boundary": null,
       "geography": null,
@@ -2275,7 +2394,7 @@
         "publisher": "NITI Aayog and Ministry of Petroleum and Natural Gas, Government of India",
         "edition": "June 2021; 72 pages",
         "url": null,
-        "locator": "Section on vehicle compatibility, sentence beginning 'When using E20'; PDF page 12",
+        "locator": null,
         "licence": "GOI-PUBLICATION",
         "sha256": "af6b6d9dc0f2cfe5d6afa7121e6852561f14f1fe095fafada09e3bcc806eaedb"
       },
@@ -2287,14 +2406,11 @@
         "estimation_basis": "estimated",
         "publication_status": "draft"
       },
-      "transformation_note": "Midpoint of the published range 1-2%",
-      "range": {
-        "low": 0.01,
-        "high": 0.02
-      },
+      "transformation_note": null,
+      "range": null,
       "alternatives": [],
       "curated_by": "Track 1 · Susnata Mandal",
-      "notes": "Applies to E20-calibrated cars (likely the 2026 Nexon). ASSUMPTION: midpoint as base.",
+      "notes": null,
       "file": "data/records/parameters/e20_fe_penalty_e20_tuned.yaml"
     },
     {
@@ -2302,8 +2418,8 @@
       "name": "CH4 emitted per kWh of Indian grid electricity (for CO2 -> CO2e)",
       "group": "parameters",
       "stage": null,
-      "value": 1.15,
-      "withheld": null,
+      "value": null,
+      "withheld": "Value withheld: the TERI-PUBLICATION licence does not allow redistributing values",
       "unit": "g CH4/kWh",
       "boundary": null,
       "geography": null,
@@ -2314,7 +2430,7 @@
         "publisher": "The Energy and Resources Institute (TERI), New Delhi",
         "edition": "2026; 92 pages",
         "url": null,
-        "locator": "Sec 5.2 grid emission factor paragraph, PDF page 59 (adjusted from Shet and Moholkar 2025)",
+        "locator": null,
         "licence": "TERI-PUBLICATION",
         "sha256": "2b95c18b7a3de3a19b80032235ad12b0ad917251aab855f9e54a65c9fc916f98"
       },
@@ -2326,11 +2442,11 @@
         "estimation_basis": "estimated",
         "publication_status": "draft"
       },
-      "transformation_note": "TERI scaled Shet and Moholkar (2025) factors in proportion to the CEA CO2 factor 0.71",
+      "transformation_note": null,
       "range": null,
       "alternatives": [],
       "curated_by": "Track 1 · Susnata Mandal",
-      "notes": "With GWP 29.8 adds 0.0343 kg CO2e/kWh. Check: 0.71 + 0.00115*29.8 + 0.00001672*273 = 0.7488 (TERI 0.748). SECONDARY: get Shet and Moholkar (2025). Shet and Moholkar original (as reported by the team, thesis PDF p94, not yet read by the curator): 1.41 g CH4/kWh at 0.87 kg CO2/kWh; 1.41 x 0.71 / 0.87 = 1.1507, matching TERI 1.15.",
+      "notes": null,
       "file": "data/records/parameters/grid_ch4_per_kwh.yaml"
     },
     {
@@ -2338,8 +2454,8 @@
       "name": "N2O emitted per kWh of Indian grid electricity (for CO2 -> CO2e)",
       "group": "parameters",
       "stage": null,
-      "value": 16.72,
-      "withheld": null,
+      "value": null,
+      "withheld": "Value withheld: the TERI-PUBLICATION licence does not allow redistributing values",
       "unit": "mg N2O/kWh",
       "boundary": null,
       "geography": null,
@@ -2350,7 +2466,7 @@
         "publisher": "The Energy and Resources Institute (TERI), New Delhi",
         "edition": "2026; 92 pages",
         "url": null,
-        "locator": "Sec 5.2 grid emission factor paragraph, PDF page 59 (adjusted from Shet and Moholkar 2025)",
+        "locator": null,
         "licence": "TERI-PUBLICATION",
         "sha256": "2b95c18b7a3de3a19b80032235ad12b0ad917251aab855f9e54a65c9fc916f98"
       },
@@ -2362,11 +2478,11 @@
         "estimation_basis": "estimated",
         "publication_status": "draft"
       },
-      "transformation_note": "TERI scaled Shet and Moholkar (2025) factors in proportion to the CEA CO2 factor 0.71",
+      "transformation_note": null,
       "range": null,
       "alternatives": [],
       "curated_by": "Track 1 · Susnata Mandal",
-      "notes": "With GWP 273 adds 0.0046 kg CO2e/kWh. SECONDARY: get Shet and Moholkar (2025). Shet and Moholkar original (as reported by the team, thesis PDF p94, not yet read by the curator): 20.49 mg N2O/kWh at 0.87 kg CO2/kWh; 20.49 x 0.71 / 0.87 = 16.722, matching TERI 16.72.",
+      "notes": null,
       "file": "data/records/parameters/grid_n2o_per_kwh.yaml"
     },
     {
@@ -2374,8 +2490,8 @@
       "name": "Vehicle lifetime distance for the use phase (functional unit)",
       "group": "parameters",
       "stage": null,
-      "value": 150000,
-      "withheld": null,
+      "value": null,
+      "withheld": "Value withheld: the TERI-PUBLICATION licence does not allow redistributing values",
       "unit": "km",
       "boundary": null,
       "geography": null,
@@ -2386,7 +2502,7 @@
         "publisher": "The Energy and Resources Institute (TERI), New Delhi",
         "edition": "2026; 92 pages",
         "url": null,
-        "locator": "Maintenance assumptions paragraph: 'lifetime of 150,000 km or 15 years' (used for tyre replacements); PDF page 59",
+        "locator": null,
         "licence": "TERI-PUBLICATION",
         "sha256": "2b95c18b7a3de3a19b80032235ad12b0ad917251aab855f9e54a65c9fc916f98"
       },
@@ -2399,13 +2515,10 @@
         "publication_status": "draft"
       },
       "transformation_note": null,
-      "range": {
-        "low": 150000,
-        "high": 200000
-      },
+      "range": null,
       "alternatives": [],
       "curated_by": "Track 1 · Susnata Mandal",
-      "notes": "Round 1 commitment: 150,000 km over 15 years. TERI states both figures on the same page; 10,000 km a year is INFERENCE (150,000 / 15). Context: Guttikunda reports national high-survival service lives of 16 years for regular cars and 15 for SUVs; not recorded as a separate parameter yet.",
+      "notes": null,
       "file": "data/records/parameters/lifetime_km.yaml"
     },
     {
@@ -2413,8 +2526,8 @@
       "name": "Effective CO2 emission factor for combustion of motor gasoline, IPCC 2006 default",
       "group": "parameters",
       "stage": null,
-      "value": 69300,
-      "withheld": null,
+      "value": null,
+      "withheld": "Value withheld: the IPCC-GUIDELINES licence does not allow redistributing values",
       "unit": "kg CO2/TJ",
       "boundary": null,
       "geography": null,
@@ -2425,7 +2538,7 @@
         "publisher": "Intergovernmental Panel on Climate Change (IPCC), National Greenhouse Gas Inventories Programme",
         "edition": "2006",
         "url": "https://www.ipcc-nggip.iges.or.jp/public/2006gl/pdf/2_Volume2/V2_1_Ch1_Introduction.pdf",
-        "locator": "Table 1.4 \"Default CO2 emission factors for combustion\", row \"Gasoline – Motor Gasoline\", column \"Effective CO2 emission factor (kg/TJ), Default value\"; printed page 1.23 (PDF page 23).",
+        "locator": null,
         "licence": "IPCC-GUIDELINES",
         "sha256": "e391cd4676d0891cd77f67d3bd76e0e6775386b468ce5ce7ebe2311a6ea1ac45"
       },
@@ -2438,13 +2551,10 @@
         "publication_status": "draft"
       },
       "transformation_note": null,
-      "range": {
-        "low": 67500,
-        "high": 73000
-      },
+      "range": null,
       "alternatives": [],
       "curated_by": "Track 1 · Susnata Mandal",
-      "notes": "Table 1.4 builds it as default carbon content 18.9 kg C/GJ x oxidation factor 1 x 44/12 = 69.3 kg CO2/GJ (checked: 18.9 x 44/12 = 69.3). Combustion CO2 only; CH4 and N2O are not included (full-chain scenario only, per the abstract).",
+      "notes": null,
       "file": "data/records/parameters/petrol_co2_ef.yaml"
     },
     {
@@ -2452,8 +2562,8 @@
       "name": "Density of motor gasoline (petrol, E0) at 15 °C, Indian specification limits",
       "group": "parameters",
       "stage": null,
-      "value": 747.5,
-      "withheld": null,
+      "value": null,
+      "withheld": "Value withheld: the OMC-PRODUCT-SPEC licence does not allow redistributing values",
       "unit": "kg/m3",
       "boundary": null,
       "geography": null,
@@ -2464,7 +2574,7 @@
         "publisher": "Bharat Petroleum Corporation Limited (BPCL)",
         "edition": "undated product specification sheet; states requirements of IS 2796:2017",
         "url": "https://www.bharatpetroleum.in/images/files/motor%20gasoline.pdf",
-        "locator": "\"MS IS 2796: 2017 Requirements\", Sl. No. 3 \"Density @ 15°C, kg/m3\", RON 91 and RON 95 columns \"720 - 775\"; page 1 (PDF page 1).",
+        "locator": null,
         "licence": "OMC-PRODUCT-SPEC",
         "sha256": "3d5711b476e303ba3de2d0a820d22aa1e4c14a3a23546df1dbf80e5fc555ec1f"
       },
@@ -2476,20 +2586,11 @@
         "estimation_basis": "estimated",
         "publication_status": "draft"
       },
-      "transformation_note": "Midpoint (720 + 775) / 2 = 747.5",
-      "range": {
-        "low": 720,
-        "high": 775
-      },
-      "alternatives": [
-        {
-          "value": null,
-          "unit": "kg/m3",
-          "reason": "Cross-check only: HPCL \"MS-BS-VI Specifications\" (page 1, PDF page 1) gives the same limits, Min 720.0 / Max 775.0 kg/m³, Density at 15°C, ISO 12185, and states conformity to IS 2796:2017."
-        }
-      ],
+      "transformation_note": null,
+      "range": null,
+      "alternatives": [],
       "curated_by": "Track 1 · Susnata Mandal",
-      "notes": "720–775 kg/m3 is the legal specification band, not a typical value. Options for the base value (team chose (a) on 5 Dec 2026): (a) midpoint 747.5 kg/m3 as an ESTIMATED value with the band as its range; (b) a measured typical value from a further source (e.g. PPAC), not yet found. For information only: with petrol_ncv 44.3 MJ/kg and petrol_co2_ef 69,300 kg CO2/TJ, 720 / 747.5 / 775 kg/m3 give 2.2104 / 2.2948 / 2.3792 kg CO2 per litre of E0 (abstract: 2.21–2.38). The HPCL sheet also prints a figure of 739.0 beside the density rows, which appears to be a test result for one sample; it is not labelled clearly enough to use and is not used as a base value.",
+      "notes": null,
       "file": "data/records/parameters/petrol_density.yaml"
     },
     {
@@ -2497,8 +2598,8 @@
       "name": "Net calorific value of motor gasoline (petrol, fossil component), IPCC 2006 default",
       "group": "parameters",
       "stage": null,
-      "value": 44.3,
-      "withheld": null,
+      "value": null,
+      "withheld": "Value withheld: the IPCC-GUIDELINES licence does not allow redistributing values",
       "unit": "MJ/kg",
       "boundary": null,
       "geography": null,
@@ -2509,7 +2610,7 @@
         "publisher": "Intergovernmental Panel on Climate Change (IPCC), National Greenhouse Gas Inventories Programme",
         "edition": "2006",
         "url": "https://www.ipcc-nggip.iges.or.jp/public/2006gl/pdf/2_Volume2/V2_1_Ch1_Introduction.pdf",
-        "locator": "Table 1.2 \"Default net calorific values (NCVs) and lower and upper limits of the 95% confidence intervals\", row \"Gasoline – Motor Gasoline\"; printed page 1.18 (PDF page 18).",
+        "locator": null,
         "licence": "IPCC-GUIDELINES",
         "sha256": "e391cd4676d0891cd77f67d3bd76e0e6775386b468ce5ce7ebe2311a6ea1ac45"
       },
@@ -2521,14 +2622,11 @@
         "estimation_basis": "measured",
         "publication_status": "draft"
       },
-      "transformation_note": "Unit relabel only (TJ/Gg to MJ/kg, factor 1).",
-      "range": {
-        "low": 42.5,
-        "high": 44.8
-      },
+      "transformation_note": null,
+      "range": null,
       "alternatives": [],
       "curated_by": "Track 1 · Susnata Mandal",
-      "notes": "Used with petrol_co2_ef and petrol_density to derive fossil tailpipe CO2 per litre (abstract equation; tailpipe CO2 is derived, never hard-coded). This is the NCV of the petrol component only; ethanol's NCV is a separate parameter (not yet sourced).",
+      "notes": null,
       "file": "data/records/parameters/petrol_ncv.yaml"
     },
     {
@@ -2536,8 +2634,8 @@
       "name": "Well-to-tank (fuel production) GHG of the Indian petrol blend, per litre",
       "group": "parameters",
       "stage": null,
-      "value": 0.64,
-      "withheld": null,
+      "value": null,
+      "withheld": "Value withheld: the ICCT-PUBLICATION licence does not allow redistributing values",
       "unit": "kg CO2e/L",
       "boundary": null,
       "geography": null,
@@ -2548,7 +2646,7 @@
         "publisher": "International Council on Clean Transportation (ICCT); author Georg Bieker",
         "edition": "White paper, July 2021",
         "url": null,
-        "locator": "Table A.9, India, Gasoline, Fuel production (WTT), 2021 cars; PDF page 76. Same in g/MJ: Table A.10 = 20.5",
+        "locator": null,
         "licence": "ICCT-PUBLICATION",
         "sha256": "c09ab087882f193282f786b08cb9aa919749c1d0ddd1b1a625b114dd3fc7af40"
       },
@@ -2562,20 +2660,9 @@
       },
       "transformation_note": null,
       "range": null,
-      "alternatives": [
-        {
-          "value": 0.781,
-          "unit": "kg CO2e/L",
-          "reason": "E20 blend from ecoinvent 3.11 (licensed database); kept as sensitivity"
-        },
-        {
-          "value": "0.14-0.38",
-          "unit": "kg CO2e/kg",
-          "reason": "2010-era data, well-to-storage; about 0.10-0.28 kg/L at 0.7475 kg/L, 3-8x lower than ICCT and TERI: outlier"
-        }
-      ],
+      "alternatives": [],
       "curated_by": "Track 1 · Susnata Mandal",
-      "notes": "PROPOSED base value: two independent sources (ICCT 0.64, TERI 0.781) agree within about 20%; Garg 2013 is the outlier. Team may change the base. Not added to tailpipe CO2 unless the scenario's boundary is well_to_wheel.",
+      "notes": null,
       "file": "data/records/parameters/petrol_wtt_upstream.yaml"
     },
     {
@@ -2691,8 +2778,8 @@
       "name": "All-India transmission and distribution (T&D) loss share, FY 2023-24 (CEA General Review 2025)",
       "group": "parameters",
       "stage": null,
-      "value": 0.1763,
-      "withheld": null,
+      "value": null,
+      "withheld": "Value withheld: the GOI-PUBLICATION licence does not allow redistributing values",
       "unit": "fraction",
       "boundary": null,
       "geography": null,
@@ -2703,7 +2790,7 @@
         "publisher": "Central Electricity Authority (CEA), Ministry of Power, Government of India",
         "edition": "General Review 2025; 198 pages",
         "url": null,
-        "locator": "Table 6.1 \"All India Electrical Energy Generated, Purchased, Sold and Losses, Utilities, 2023-24\", Sl. No. 12 \"Energy loss in transformation, transmission and distribution and unaccounted for (10-11)\", 288884.97 GWh = 17.63 % of Sl. No. 10 (net energy available for supply, 1638976.96 GWh); PDF page 103. Same figure in the chapter summary text, PDF page 102.",
+        "locator": null,
         "licence": "GOI-PUBLICATION",
         "sha256": "843e17ef0fead03dadea76bdc445e6d987e51c2e755565b80d23e8eeccd6eb3b"
       },
@@ -2715,17 +2802,11 @@
         "estimation_basis": "measured",
         "publication_status": "draft"
       },
-      "transformation_note": "Per cent converted to a fraction (17.63 / 100 = 0.1763). Recomputed: 288884.97 / 1638976.96 = 17.626 %.",
+      "transformation_note": null,
       "range": null,
-      "alternatives": [
-        {
-          "value": 0.1768,
-          "unit": null,
-          "reason": null
-        }
-      ],
+      "alternatives": [],
       "curated_by": "Track 1 · Susnata Mandal",
-      "notes": "Replaces the earlier RBI fallback (FY 2022-23, 0.177). YEAR GAP: grid factor base case is FY 2025-26, this T&D share is FY 2023-24 (2 years); the abstract requires the gap to be shown on results. Denominator check: the printed 17.63 % equals loss / Sl. 10 (energy available after exports), not loss / Sl. 7 (which gives 17.51 %), although the summary text says \"of the total available electricity\". Includes \"unaccounted for\" energy, as CEA defines T&D loss. This is not AT&C loss. Cross-check: CEA \"Growth of Electricity Sector in India from 1947-2025\", Chart 29 data, PDF page 58, also shows 17.63 for 2023-24.",
+      "notes": null,
       "file": "data/records/parameters/td_loss_share.yaml"
     },
     {
@@ -2733,8 +2814,8 @@
       "name": "Tyre sets replaced over lifetime",
       "group": "parameters",
       "stage": null,
-      "value": 3,
-      "withheld": null,
+      "value": null,
+      "withheld": "Value withheld: the TERI-PUBLICATION licence does not allow redistributing values",
       "unit": "count",
       "boundary": null,
       "geography": null,
@@ -2745,7 +2826,7 @@
         "publisher": "The Energy and Resources Institute (TERI), New Delhi",
         "edition": "2026; 92 pages",
         "url": null,
-        "locator": "Sec. \"Maintenance Emissions\", PDF page 59: \"Tire replacement is assumed to occur every 50,000 km or five years, whichever comes first. Over a vehicle lifetime of 150,000 km or 15 years, this results in three complete replacements of all four tires.\"",
+        "locator": null,
         "licence": "TERI-PUBLICATION",
         "sha256": "2b95c18b7a3de3a19b80032235ad12b0ad917251aab855f9e54a65c9fc916f98"
       },
@@ -2761,7 +2842,7 @@
       "range": null,
       "alternatives": [],
       "curated_by": "Track 4 · Anas Arfeen",
-      "notes": "Consistent with lifetime_km = 150,000 (same page). Range still needed for OAT sensitivity; no source for it yet. TERI counts 3 sets as replacements; whether the original fitted set is in the materials stage (not maintenance) must match how Track 2 builds the bill of materials.",
+      "notes": null,
       "file": "data/records/parameters/tyre_sets_lifetime.yaml"
     }
   ],
@@ -2917,6 +2998,12 @@
       "url": null
     },
     {
+      "citation_key": "hao-lfp-pack-china-2017",
+      "title": "GHG Emissions from the Production of Lithium-Ion Batteries for Electric Vehicles in China",
+      "publisher": "Han Hao, Zhexuan Mu, Shuhua Jiang, Zongwei Liu and Fuquan Zhao; Sustainability (MDPI)",
+      "url": "https://doi.org/10.3390/su9040504"
+    },
+    {
       "citation_key": "hpcl-ms-hsd-bs6-specs",
       "title": "MS-BS-VI Specifications (MS_HSD_BS-VI_SPECS)",
       "publisher": "Hindustan Petroleum Corporation Limited (HPCL)",
@@ -3029,6 +3116,12 @@
       "title": "Life Cycle Assessment Based Rating Framework for Four-Wheeler Passenger Vehicles",
       "publisher": "The Energy and Resources Institute (TERI), New Delhi",
       "url": null
+    },
+    {
+      "citation_key": "verma-india-battery-manufacturing-2026",
+      "title": "Sustainable Manufacturing and Recycling of Lithium-Ion Batteries: Circular Economy Pathways for Critical Minerals",
+      "publisher": "Shalini Verma et al.; Minerals (MDPI)",
+      "url": "https://doi.org/10.3390/min16030247"
     }
   ]
 }

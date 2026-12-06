@@ -1,0 +1,22 @@
+variant_code: tata-intra-v30-diesel-2025
+variant_uuid: 58627a70-035c-58c2-9e09-a8ce8f08ee4b
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+subcategory_code: LGV_PICKUP
+powertrain_code: ICE_DIESEL
+make: Tata Motors
+model: Intra V30
+variant: 1.5L DI Diesel Pickup
+model_year: 2025
+matched_pair_group: null
+source_citation: tata-motors-cv-specs
+inventory_status: metadata_only_rights_hold
+calculation_ready: false
+kerb_weight_kg: null
+specifications: []
+composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: OEM-WEBSITE-SPEC

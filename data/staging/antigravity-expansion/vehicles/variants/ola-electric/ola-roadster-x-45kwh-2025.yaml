@@ -1,0 +1,22 @@
+variant_code: ola-roadster-x-45kwh-2025
+variant_uuid: fb6016d6-efb9-5db9-9d83-1c35c5b9d9a8
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+subcategory_code: 2W_MOTORCYCLE
+powertrain_code: BEV
+make: Ola Electric
+model: Roadster X
+variant: 4.5 kWh Electric Motorcycle
+model_year: 2025
+matched_pair_group: null
+source_citation: ola-electric-specs
+inventory_status: metadata_only_rights_hold
+calculation_ready: false
+kerb_weight_kg: null
+specifications: []
+composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: OEM-WEBSITE-SPEC

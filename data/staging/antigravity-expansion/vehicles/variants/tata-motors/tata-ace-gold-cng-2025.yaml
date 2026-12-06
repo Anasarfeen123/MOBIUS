@@ -1,0 +1,22 @@
+variant_code: tata-ace-gold-cng-2025
+variant_uuid: 2ca28338-5734-5233-82f0-de82e2956663
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+subcategory_code: LGV_PICKUP
+powertrain_code: CNG
+make: Tata Motors
+model: Ace Gold
+variant: CNG 275 MPFI
+model_year: 2025
+matched_pair_group: tata-ace-ev-vs-cng
+source_citation: tata-motors-cv-specs
+inventory_status: metadata_only_rights_hold
+calculation_ready: false
+kerb_weight_kg: null
+specifications: []
+composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: OEM-WEBSITE-SPEC

@@ -1,0 +1,36 @@
+code: cng_ncv_india_ghgpi
+name: Indian CNG Net Calorific Value (GHGPI)
+group: parameters
+stage: use
+value: 48.0
+unit: MJ/kg
+boundary: gate_to_gate
+geography: IN
+reference_year: 2016
+reference_period: '2016'
+import_basis: not_applicable
+source:
+  citation_key: ghgpi-transport-2016
+  locator: 'Transport EF tab: CNG NCV = 48 TJ/kt (48 MJ/kg)'
+  document_sha256: d859c54d711b6de76d70a00bbd77c51c888b2ca9868a7e3c60ae675bc56cee4f
+  licence: GHGPI-OPEN-ATTRIBUTION
+quality:
+  source_type: industry
+  verification: unverified
+  origin: india
+  origin_geography: IN
+  origin_year: 2016
+  transformation: none
+  transformation_note: null
+  estimation_basis: measured
+  estimation_method: Direct published specification or parameter extraction
+  publication_status: draft
+range:
+  low: null
+  high: null
+  distribution: null
+alternatives: []
+curated_by: Antigravity Scientific Data Acquisition Team
+reviewed_by: null
+reviewed_at: null
+notes: ''

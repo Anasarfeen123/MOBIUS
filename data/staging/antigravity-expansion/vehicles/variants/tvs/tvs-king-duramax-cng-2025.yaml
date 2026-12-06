@@ -1,0 +1,22 @@
+variant_code: tvs-king-duramax-cng-2025
+variant_uuid: 8107f5b6-5a22-54ff-a2f0-92b86f25c678
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+subcategory_code: 3W_PASSENGER
+powertrain_code: CNG
+make: TVS
+model: King Duramax
+variant: 225.8cc Passenger CNG 3W
+model_year: 2025
+matched_pair_group: indian-3w-passenger-ev-vs-cng
+source_citation: tvs-motor-specs
+inventory_status: metadata_only_rights_hold
+calculation_ready: false
+kerb_weight_kg: null
+specifications: []
+composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: OEM-WEBSITE-SPEC

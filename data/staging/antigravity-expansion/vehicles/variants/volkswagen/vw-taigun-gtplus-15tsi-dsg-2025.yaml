@@ -1,0 +1,22 @@
+variant_code: vw-taigun-gtplus-15tsi-dsg-2025
+variant_uuid: efd3edab-32ec-5b0b-8a4c-da7f8ed705c0
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+subcategory_code: CAR_SUV
+powertrain_code: ICE_PETROL
+make: Volkswagen
+model: Taigun
+variant: GT Plus 1.5L TSI DSG
+model_year: 2025
+matched_pair_group: null
+source_citation: volkswagen-india-specs
+inventory_status: metadata_only_rights_hold
+calculation_ready: false
+kerb_weight_kg: null
+specifications: []
+composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: OEM-WEBSITE-SPEC

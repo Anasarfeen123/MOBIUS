@@ -1,0 +1,22 @@
+variant_code: hmsi-activa-6g-std-2025
+variant_uuid: 1e72335e-f666-51b9-97ea-e3bbfa91c2f1
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+subcategory_code: 2W_SCOOTER
+powertrain_code: ICE_PETROL
+make: Honda Motorcycle and Scooter India
+model: Activa 6G
+variant: STD 109.5cc OBD2B
+model_year: 2025
+matched_pair_group: hmsi-activa-petrol-vs-bev
+source_citation: hmsi-honda-specs
+inventory_status: metadata_only_rights_hold
+calculation_ready: false
+kerb_weight_kg: null
+specifications: []
+composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: OEM-WEBSITE-SPEC

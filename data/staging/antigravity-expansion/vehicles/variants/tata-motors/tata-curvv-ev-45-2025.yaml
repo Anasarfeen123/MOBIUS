@@ -1,0 +1,22 @@
+variant_code: tata-curvv-ev-45-2025
+variant_uuid: 7bd63f92-b2c3-5c71-a049-9e3fd90eae56
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+subcategory_code: CAR_COMPACT_SUV
+powertrain_code: BEV
+make: Tata Motors
+model: Curvv.ev
+variant: 45 kWh LFP
+model_year: 2025
+matched_pair_group: null
+source_citation: tata-curvv-ev-manual
+inventory_status: metadata_only_rights_hold
+calculation_ready: false
+kerb_weight_kg: null
+specifications: []
+composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: OEM-OWNER-MANUAL

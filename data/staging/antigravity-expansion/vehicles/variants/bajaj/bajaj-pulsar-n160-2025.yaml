@@ -1,0 +1,22 @@
+variant_code: bajaj-pulsar-n160-2025
+variant_uuid: 8e7146ed-c082-5dee-83d6-19165caabd9d
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+subcategory_code: 2W_MOTORCYCLE
+powertrain_code: ICE_PETROL
+make: Bajaj
+model: Pulsar N160
+variant: Dual-Channel ABS 164.8cc MT
+model_year: 2025
+matched_pair_group: null
+source_citation: bajaj-auto-specs
+inventory_status: metadata_only_rights_hold
+calculation_ready: false
+kerb_weight_kg: null
+specifications: []
+composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: OEM-WEBSITE-SPEC

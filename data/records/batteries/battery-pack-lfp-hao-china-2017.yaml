@@ -1,0 +1,34 @@
+code: battery-pack-lfp-hao-china-2017
+name: Modeled Chinese LFP automotive battery, cradle to gate, per rated kWh
+group: batteries
+stage: components
+value: 109.3
+unit: kg CO2e/kWh
+boundary: cradle_to_gate
+gas_basis: co2e
+gwp_set: study-reported-GWP100-method-unconfirmed
+geography: CN
+reference_year: 2017
+reference_period: "2017"
+source:
+  citation_key: hao-lfp-pack-china-2017
+  locator: "PDF p. 9 Table 6, This Study/LFP total 109.3 kg CO2e per kWh; p. 4 Table 1, 28 kWh rated capacity and 230 kg battery mass; p. 3 scope"
+  document_sha256: 4edeb95385a9dfb33402f59d73fe4ee835b09607684cc901ec115f041a2eefe4
+  licence: HAO-MDPI-CC-BY-4.0
+quality:
+  source_type: peer_reviewed
+  verification: unverified
+  origin: foreign_or_generic
+  origin_geography: CN
+  origin_year: 2017
+  transformation: none
+  transformation_note: null
+  estimation_basis: estimated
+  estimation_method: "BatPaC/GREET-2015 battery composition with localized Chinese energy factors; cell production and battery assembly included"
+  publication_status: draft
+range: { low: null, high: null, distribution: null }
+alternatives: []
+curated_by: Track 3 AI-assisted extraction
+reviewed_by: null
+reviewed_at: null
+notes: "Complete modeled LFP battery factor includes material/part production (103.8 kg CO2e/kWh) and cell production/assembly (5.5); do not add constituents again. Historical Chinese technology and grid, not direct Nexon.ev 45 kWh or Indian production evidence. Source does not quantify uncertainty. GWP characterisation version needs curator confirmation."

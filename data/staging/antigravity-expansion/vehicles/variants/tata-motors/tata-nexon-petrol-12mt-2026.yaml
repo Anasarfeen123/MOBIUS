@@ -1,0 +1,22 @@
+variant_code: tata-nexon-petrol-12mt-2026
+variant_uuid: 06571303-4a0b-5a79-b751-efb1aad853b2
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+subcategory_code: CAR_COMPACT_SUV
+powertrain_code: ICE_PETROL
+make: Tata Motors
+model: Nexon
+variant: 1.2L Revotron 6MT
+model_year: 2026
+matched_pair_group: tata-nexon-2026-ev45-vs-petrol-12mt
+source_citation: tata-nexon-ice-manual-2026
+inventory_status: metadata_only_rights_hold
+calculation_ready: false
+kerb_weight_kg: null
+specifications: []
+composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: OEM-OWNER-MANUAL

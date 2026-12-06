@@ -1,0 +1,41 @@
+code: ghgpi-fuel-kerosene-co2-ef
+name: Other Kerosene combustion CO2 emission factor, India GHGPI
+group: fuels
+stage: use
+value: 71900.0
+unit: kg CO2/TJ
+boundary: combustion_only
+geography: IN
+reference_year: 2012
+reference_period: '2012'
+import_basis: not_applicable
+source:
+  citation_key: ghgpi-fuel-combustion-2016
+  locator: GHGPI-PhaseI-Energy-Fuel-Combustion-Jul2016.xlsx, CO2 EF / Transport EF
+    tab, NCV=43.8 TJ/kt
+  document_sha256: af115e72e9dae796d650380b7bcbfc0a59c05db3c900be33f3517ddcca157a93
+  licence: GHGPI-OPEN-ATTRIBUTION
+quality:
+  source_type: industry
+  verification: unverified
+  origin: india
+  origin_geography: IN
+  origin_year: 2016
+  transformation: none
+  transformation_note: null
+  estimation_basis: estimated
+  estimation_method: India national inventory IPCC-aligned net calorific emission
+    factor
+  publication_status: draft
+range:
+  low: null
+  high: null
+  distribution: null
+alternatives: []
+curated_by: Antigravity Scientific Data Acquisition Team
+reviewed_by: null
+reviewed_at: null
+notes: Petrol CO2 EF (69300 kg CO2/TJ) already present in baseline parameters; NCV=43.8
+  TJ/kt.
+gas_basis: co2
+gwp_set: null

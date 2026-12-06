@@ -1,0 +1,22 @@
+variant_code: tvs-apache-rtr160-2v-2025
+variant_uuid: 314b34ac-2828-5d64-b6e1-016f9c7fd5a7
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+subcategory_code: 2W_MOTORCYCLE
+powertrain_code: ICE_PETROL
+make: TVS
+model: Apache RTR 160
+variant: 2V 159.7cc Disc MT
+model_year: 2025
+matched_pair_group: null
+source_citation: tvs-motor-specs
+inventory_status: metadata_only_rights_hold
+calculation_ready: false
+kerb_weight_kg: null
+specifications: []
+composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: OEM-WEBSITE-SPEC

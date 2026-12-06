@@ -1,0 +1,22 @@
+variant_code: tata-starbus-h2-fcev-12m-2025
+variant_uuid: a1a40e1f-be1c-54a9-864e-58fb9110f96b
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+subcategory_code: BUS_CITY
+powertrain_code: FCEV
+make: Tata Motors
+model: Starbus H2 FCEV
+variant: 12m Hydrogen PEM Fuel Cell
+model_year: 2025
+matched_pair_group: tata-starbus-ev-vs-h2-fcev
+source_citation: tata-motors-cv-specs
+inventory_status: metadata_only_rights_hold
+calculation_ready: false
+kerb_weight_kg: null
+specifications: []
+composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: OEM-WEBSITE-SPEC

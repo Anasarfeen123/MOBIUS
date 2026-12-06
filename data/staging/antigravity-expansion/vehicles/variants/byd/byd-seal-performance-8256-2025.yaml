@@ -1,0 +1,22 @@
+variant_code: byd-seal-performance-8256-2025
+variant_uuid: 8631ea92-468c-5ac2-8982-e6abd7176a45
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+subcategory_code: CAR_SEDAN
+powertrain_code: BEV
+make: BYD
+model: Seal
+variant: Performance AWD 82.56 kWh
+model_year: 2025
+matched_pair_group: null
+source_citation: byd-india-specs
+inventory_status: metadata_only_rights_hold
+calculation_ready: false
+kerb_weight_kg: null
+specifications: []
+composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: OEM-WEBSITE-SPEC

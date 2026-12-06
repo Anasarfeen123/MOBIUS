@@ -1,0 +1,43 @@
+code: tyre-manufacturing-india-shanbag-per-kg
+name: India tyre cradle-to-gate EF per kg (Shanbag & Manjare 2020 MRF BOM + India/USLCI
+  factors)
+group: rubber-tyres
+stage: maintenance
+value: 3.161151
+unit: kg CO2e/kg
+boundary: cradle_to_gate
+geography: IN
+reference_year: 2020
+reference_period: FY2019-20
+import_basis: not_applicable
+source:
+  citation_key: shanbag-manjare-2020
+  locator: d7.0260.pdf, Table 1 p. 27 (MRF Goa Usgao plant per 1 Mt / 50 kg tyre material
+    & utility inventory)
+  document_sha256: 1000c32ecbc8102d500d65f69e2cf05c23bea73e4023ec768d69a3560aaac3b8
+  licence: JSDEWES-CC-BY
+quality:
+  source_type: peer_reviewed
+  verification: unverified
+  origin: india
+  origin_geography: IN
+  origin_year: 2020
+  transformation: derived
+  transformation_note: 'Per kg tyre: BOM (0.462 rubber x2.20 + 0.1694 CB x2.62 + 0.040
+    wire x1.57 + 0.144 chem x2.0 + 0.1386 fabric x3.0 = 2.2267) + MRF utilities (0.7579
+    kWh x0.675 + 0.1301 L FO x3.11 + 0.0068 L HSD x2.68 = 0.9345) = 3.1612 kg CO2e/kg'
+  estimation_basis: estimated
+  estimation_method: Bottom-up LCI synthesis combining Indian tyre factory Table 1
+    mass/energy with open MOBIUS EFs (generic textile/chemical screening weights noted)
+  publication_status: draft
+range:
+  low: null
+  high: null
+  distribution: null
+alternatives: []
+curated_by: Antigravity Scientific Data Acquisition Team
+reviewed_by: null
+reviewed_at: null
+notes: Explicit open-source Indian tyre synthesis replacing missing GREET tyre proxy.
+gas_basis: co2e
+gwp_set: IPCC-AR6-GWP100

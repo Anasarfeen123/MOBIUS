@@ -1,0 +1,22 @@
+variant_code: hyundai-aura-sx-cng-2025
+variant_uuid: f8c06874-afdc-534c-9009-9f58f5eff474
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+subcategory_code: CAR_SEDAN
+powertrain_code: CNG
+make: Hyundai
+model: Aura
+variant: SX 1.2L Bi-Fuel Hy-CNG Duo
+model_year: 2025
+matched_pair_group: null
+source_citation: hyundai-india-specs
+inventory_status: metadata_only_rights_hold
+calculation_ready: false
+kerb_weight_kg: null
+specifications: []
+composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: OEM-WEBSITE-SPEC

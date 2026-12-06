@@ -1,0 +1,39 @@
+code: grid-ember-2023-haryana
+name: Electricity grid CO2 intensity 2023, Haryana (Ember)
+group: energy
+stage: use
+value: 0.78266
+unit: kg CO2/kWh
+boundary: gate_to_gate
+geography: IN-HR
+reference_year: 2023
+reference_period: '2023'
+import_basis: not_applicable
+source:
+  citation_key: ember-india-2025
+  locator: india_yearly_full_release_long_format.csv, State='Haryana', Year=2023,
+    Value=782.66 gCO2/kWh
+  document_sha256: 747c3c05d76a45b6a95877e0484cbf214f302f18f996bc199fe2815db410d8ed
+  licence: EMBER-CC-BY-4.0
+quality:
+  source_type: industry
+  verification: unverified
+  origin: india
+  origin_geography: IN-HR
+  origin_year: 2023
+  transformation: derived
+  transformation_note: 782.66 gCO2/kWh / 1000 = 0.782660 kg CO2/kWh
+  estimation_basis: estimated
+  estimation_method: Ember annual state-level generation emission intensity
+  publication_status: draft
+range:
+  low: null
+  high: null
+  distribution: null
+alternatives: []
+curated_by: Antigravity Scientific Data Acquisition Team
+reviewed_by: null
+reviewed_at: null
+notes: Multi-year grid trend for major EV/auto state or national benchmark (Haryana).
+gas_basis: co2
+gwp_set: null

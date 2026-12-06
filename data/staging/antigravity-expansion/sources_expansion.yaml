@@ -1,0 +1,334 @@
+- citation_key: ember-india-2025
+  title: India Yearly Electricity Data (State-wise Generation & Power Sector Carbon
+    Intensity, 2019-2024)
+  publisher: Ember
+  source_type: industry
+  edition: '2025'
+  url: https://ember-energy.org/data/india-electricity-data/
+  accessed_on: '2026-12-06'
+  file: india_yearly_full_release_long_format.csv
+  pages: null
+  sha256: 747c3c05d76a45b6a95877e0484cbf214f302f18f996bc199fe2815db410d8ed
+  licence: EMBER-CC-BY-4.0
+- citation_key: uslci-fy25-q2
+  title: U.S. Life Cycle Inventory (USLCI) Database FY25 Q2.01 (JSON-LD)
+  publisher: National Renewable Energy Laboratory (NREL) / Federal LCA Commons
+  source_type: government
+  edition: '2025'
+  url: https://github.com/FLCAC-admin/uslci-content
+  accessed_on: '2026-12-06'
+  file: uslci_fy25_q2_01_json_ld.zip
+  pages: null
+  sha256: 55437502fc33d193236d50fd87a361880beea82a27139d1803be38ae0f0934b0
+  licence: USLCI-PROCESS-REVIEW-PENDING
+- citation_key: epa-ghg-hub-2025
+  title: US EPA GHG Emission Factors Hub (January 2025 Release)
+  publisher: U.S. Environmental Protection Agency
+  source_type: government
+  edition: '2025'
+  url: https://www.epa.gov/climateleadership/ghg-emission-factors-hub
+  accessed_on: '2026-12-06'
+  file: ghg-emission-factors-hub-2025.xlsx
+  pages: null
+  sha256: 43afb91d79b2ae765b3a447549d9e1021a144a407cec5eb804be9fcf69a668a7
+  licence: US-EPA-PUBLIC-DOMAIN-CC0
+- citation_key: epa-useeio-v130
+  title: Supply Chain Greenhouse Gas Emission Factors v1.3.0 by NAICS-6 (2022 USD)
+  publisher: U.S. Environmental Protection Agency (Ingwersen et al., 2024)
+  source_type: government
+  edition: '2024'
+  url: https://doi.org/10.23719/1531143
+  accessed_on: '2026-12-06'
+  file: SupplyChainGHGEmissionFactors_v1.3.0_NAICS_CO2e_USD2022.csv
+  pages: null
+  sha256: 6025a14c4fe16675735efba1683030e4d36011e3973f3c4261f8231aa69c002f
+  licence: US-EPA-PUBLIC-DOMAIN-CC0
+- citation_key: ghgpi-fuel-combustion-2016
+  title: 'GHG Platform India Phase I: Energy - Fuel Combustion Emission Estimates
+    (2007-2012)'
+  publisher: GHG Platform India / CSTEP
+  source_type: industry
+  edition: '2016'
+  url: null
+  accessed_on: '2026-12-06'
+  file: GHGPI-PhaseI-Emission-Estimates-Energy-Fuel-Combustion-Jul2016.xlsx
+  pages: null
+  sha256: af115e72e9dae796d650380b7bcbfc0a59c05db3c900be33f3517ddcca157a93
+  licence: GHGPI-OPEN-ATTRIBUTION
+- citation_key: ghgpi-transport-2016
+  title: 'GHG Platform India Phase I: Energy - Transport Worksheet & Emission Factors'
+  publisher: GHG Platform India / CSTEP
+  source_type: industry
+  edition: '2016'
+  url: null
+  accessed_on: '2026-12-06'
+  file: GHGPI-PhaseI-Emission-Estimates-Energy-Transport-Jul2016_Worksheet.xlsx
+  pages: null
+  sha256: d859c54d711b6de76d70a00bbd77c51c888b2ca9868a7e3c60ae675bc56cee4f
+  licence: GHGPI-OPEN-ATTRIBUTION
+- citation_key: ghgpi-fugitive-2016
+  title: 'GHG Platform India Phase I: Energy - Fugitive Emissions (Coal & Oil/Gas)'
+  publisher: GHG Platform India / CSTEP
+  source_type: industry
+  edition: '2016'
+  url: null
+  accessed_on: '2026-12-06'
+  file: GHGPI-PhaseI-Emission-Estimates-Energy-Fugitive-Emissions-Jul2016.xlsx
+  pages: null
+  sha256: 8c736a4ccd0b0ec85bf677cadbb575113c939738a7b8fed5cc2cfdbfc23f1d60
+  licence: GHGPI-OPEN-ATTRIBUTION
+- citation_key: ghgpi-ippu-2016
+  title: 'GHG Platform India Phase I: Industry - IPPU Emission Estimates'
+  publisher: GHG Platform India / CEEW
+  source_type: industry
+  edition: '2016'
+  url: null
+  accessed_on: '2026-12-06'
+  file: GHGPI-PhaseI-Emission-Estimates-Industry-IPPU-Nov2016.xlsx
+  pages: null
+  sha256: a52293f0733b6b537243aec0bc7e8261a96a1b05a4593b7684c5becaa5505722
+  licence: GHGPI-OPEN-ATTRIBUTION
+- citation_key: ministry-of-steel-gsi-2024
+  title: 'Greening the Steel Sector in India: Roadmap and Action Plan'
+  publisher: Government of India, Ministry of Steel
+  source_type: government
+  edition: '2024'
+  url: null
+  accessed_on: '2026-12-06'
+  file: GSI Report.pdf
+  pages: null
+  sha256: feaa0b01dd65c1cc746b7773d8c4a54fa7e91b79716441cac0a876aba10e913d
+  licence: GOI-PUBLICATION
+- citation_key: vedanta-esg-fy25
+  title: Vedanta Aluminium ESG Factbook FY 2024-25
+  publisher: Vedanta Aluminium
+  source_type: industry
+  edition: '2025'
+  url: null
+  accessed_on: '2026-12-06'
+  file: Vedanta-Aluminium-ESG-Factbook-FY-2024-25.pdf
+  pages: null
+  sha256: 04e081f114e1b55ca78637a0eb2ab86995d5bd116c58015e03d088506d3da7ff
+  licence: CORPORATE-ESG-REPORT
+- citation_key: sg-india-epd-collection-2025
+  title: Saint-Gobain India Pvt. Ltd. ISO 14025 / EN 15804+A2 EPD Collection (45 Flat/Processed
+    Glass Products)
+  publisher: Saint-Gobain India / The International EPD System
+  source_type: manufacturer
+  edition: '2025'
+  url: null
+  accessed_on: '2026-12-06'
+  file: Collection_Saint-Gobain Glass _ India.zip
+  pages: null
+  sha256: 53208c74a7f6770a382337de9103ed7cd6177454b1347b7df22ba49261db9b10
+  licence: EPD-INTERNATIONAL
+- citation_key: peiseler-natcomm-2024
+  title: Carbon footprint distributions of lithium-ion batteries and their materials
+  publisher: Peiseler, Schenker, Schatzmann, Pfister, Wood & Schmidt (Nature Communications
+    15)
+  source_type: peer_reviewed
+  edition: '2024'
+  url: https://doi.org/10.1038/s41467-024-54634-y
+  accessed_on: '2026-12-06'
+  file: s41467-024-54634-y.pdf
+  pages: null
+  sha256: 84f7011036bd09a9abf62e78c020f2d95eeeb0eb47662b4bcc7b29a5b413f4c4
+  licence: NATURE-CC-BY-4.0
+- citation_key: abdul-manan-natcomm-2022
+  title: Electrifying passenger road transport in India requires near-term electricity
+    grid decarbonisation
+  publisher: Abdul-Manan, Gordillo Zavaleta, Agarwal, Kalghatgi & Amer (Nature Communications
+    13:2095)
+  source_type: peer_reviewed
+  edition: '2022'
+  url: https://doi.org/10.1038/s41467-022-29620-x
+  accessed_on: '2026-12-06'
+  file: s41467-022-29620-x.pdf
+  pages: null
+  sha256: 83d7f69a72e0354c03a71822fc47d14db009197981bc6a091f6c941a38672aa4
+  licence: NATURE-CC-BY-4.0
+- citation_key: shanbag-manjare-2020
+  title: Life Cycle Assessment of Tyre Manufacturing Process
+  publisher: Shanbag A. & Manjare S. (JSDEWES 8(1), pp 22-34)
+  source_type: peer_reviewed
+  edition: '2020'
+  url: null
+  accessed_on: '2026-12-06'
+  file: d7.0260.pdf
+  pages: null
+  sha256: 1000c32ecbc8102d500d65f69e2cf05c23bea73e4023ec768d69a3560aaac3b8
+  licence: JSDEWES-CC-BY
+- citation_key: molla-scirep-2023
+  title: Evaluation of end-of-life vehicle recycling system in India in responding
+    to the sustainability paradigm
+  publisher: Molla, Shams, Harun, Kasim, Nallapaneni & Ab Rahman (Scientific Reports
+    13:4169)
+  source_type: peer_reviewed
+  edition: '2023'
+  url: https://doi.org/10.1038/s41598-023-30964-7
+  accessed_on: '2026-12-06'
+  file: s41598-023-30964-7.pdf
+  pages: null
+  sha256: bd8eac493cdc509c87db7187a6485d3c98291df18fd31ba555a79a398461ec2c
+  licence: NATURE-CC-BY-4.0
+- citation_key: chauhan-esd-2024
+  title: 'Energy storage potential of used electric vehicle batteries for a circular
+    economy: An Indian case study'
+  publisher: Chauhan et al. (Energy for Sustainable Development 81, 101513)
+  source_type: peer_reviewed
+  edition: '2024'
+  url: null
+  accessed_on: '2026-12-06'
+  file: RAZ_Chauhan_Rajat_2024.pdf
+  pages: null
+  sha256: b790474e9f41e5cf8dcf2e8e1556f18736ca8fac2881aa6e3bf7dcafc9d2e9aa
+  licence: ELSEVIER-CC-BY-4.0
+- citation_key: icct-low-gwp-mac-2022
+  title: Integrating Refrigerants with Low Global Warming Potential into India's Light
+    Vehicle Fuel Efficiency Standards
+  publisher: Deo, German & Callahan (ICCT White Paper, Oct 2022)
+  source_type: industry
+  edition: '2022'
+  url: null
+  accessed_on: '2026-12-06'
+  file: Low-GWP-MAC-India_final.pdf
+  pages: null
+  sha256: 799e9861e8a46f20cdddf0661845ddd5e75226418d26b9e9f56f07a52bfb627b
+  licence: ICCT-PUBLICATION
+- citation_key: niti-freight-2021
+  title: 'Fast Tracking Freight in India: A Roadmap for Clean and Cost-Effective Goods
+    Transport'
+  publisher: NITI Aayog, RMI and RMI India
+  source_type: government
+  edition: '2021'
+  url: null
+  accessed_on: '2026-12-06'
+  file: NITI-FreightReportNationalLevel.pdf
+  pages: null
+  sha256: 8371e901195d3c897a7f30bef8012ad5a3cc4f4f2f303a5ea61b65247c099693
+  licence: GOI-PUBLICATION
+- citation_key: goi-elv-rules-2025
+  title: Environment Protection (End-of-Life Vehicles) Rules, 2025 (S.O. 98(E), 6
+    Jan 2025)
+  publisher: Government of India, Ministry of Environment, Forest and Climate Change
+  source_type: government
+  edition: '2025'
+  url: null
+  accessed_on: '2026-12-06'
+  file: 259977.pdf
+  pages: null
+  sha256: 13774bfd2c3d67f6b8fe727981447da6f604c7ca7b34c9593e58f0b3c3425b0d
+  licence: GOI-GAZETTE-STATUTORY
+- citation_key: goi-e20-ron95-2026
+  title: Ethanol Blended Motor Spirit up to 20% / Minimum RON 95 Direction (S.O. 860(E),
+    17 Feb 2026)
+  publisher: Government of India, Ministry of Petroleum and Natural Gas
+  source_type: government
+  edition: '2026'
+  url: null
+  accessed_on: '2026-12-06'
+  file: 270265.pdf
+  pages: null
+  sha256: 008d98a665b1a2d0c8006134283b69f44b86e5ffad12e394ebe59d99070a5e8d
+  licence: GOI-GAZETTE-STATUTORY
+- citation_key: goi-bwm-amendment-2025
+  title: Battery Waste Management (Amendment) Rules, 2025
+  publisher: Government of India, MoEFCC
+  source_type: government
+  edition: '2025'
+  url: null
+  accessed_on: '2026-12-06'
+  file: Battery_Waste_Management_(Amendment)_Rules,_2025.pdf
+  pages: null
+  sha256: 417aa4475d7785bc651b1fb7a636ea93fa4f8eeebfb36d0fe493c9ca941223ed
+  licence: GOI-GAZETTE-STATUTORY
+- citation_key: tata-nexon-ev-manual-2026
+  title: Tata Nexon.ev Owner's Manual (45 kWh / 30 kWh Technical Specifications &
+    Service Schedule)
+  publisher: Tata Motors Passenger Vehicles Limited
+  source_type: manufacturer
+  edition: '2026'
+  url: null
+  accessed_on: '2026-12-06'
+  file: nexon-ev-new-owners-manual.pdf
+  pages: null
+  sha256: cd1d11ef2166b2729c1d5c5248affaa229e749f71b86c86ef7419e4145d66994
+  licence: OEM-OWNER-MANUAL
+- citation_key: tata-nexon-ice-manual-2026
+  title: Tata Nexon Owner's Manual (1.2L Revotron Petrol / 1.5L Diesel Specs & Service
+    Schedule)
+  publisher: Tata Motors Passenger Vehicles Limited
+  source_type: manufacturer
+  edition: '2026'
+  url: null
+  accessed_on: '2026-12-06'
+  file: nexon-owners-manual-2026.pdf
+  pages: null
+  sha256: a5165935b0ac939229f1672671fe11619b22f015e7af32aef5fb1936da2406f8
+  licence: OEM-OWNER-MANUAL
+- citation_key: tata-nexon-ice-brochure-2026
+  title: Tata Nexon May 2026 Official Brochure (Variants & Feature Specifications)
+  publisher: Tata Motors Passenger Vehicles Limited
+  source_type: manufacturer
+  edition: '2026'
+  url: null
+  accessed_on: '2026-12-06'
+  file: nexon-ice-brochure-may-2026.pdf
+  pages: null
+  sha256: d590ff0c550a3de3ae7f77683a474cc7400fb319c16bf0e10a5e0e6cd70f738f
+  licence: OEM-OWNER-MANUAL
+- citation_key: tata-tiago-ev-manual
+  title: Tata Tiago.ev Owner's Manual
+  publisher: Tata Motors Passenger Vehicles Limited
+  source_type: manufacturer
+  edition: '2025'
+  url: null
+  accessed_on: '2026-12-06'
+  file: tiago-ev-mce-2.pdf
+  pages: null
+  sha256: c377f92a0b533b1d6012c178e357ecbda6dbdc78212702343b1d8eb949180df1
+  licence: OEM-OWNER-MANUAL
+- citation_key: tata-punch-ev-manual
+  title: Tata Punch.ev Owner's Manual
+  publisher: Tata Motors Passenger Vehicles Limited
+  source_type: manufacturer
+  edition: '2026'
+  url: null
+  accessed_on: '2026-12-06'
+  file: punch-ev-mce-546858409904-rev00-14-10-26-web.pdf
+  pages: null
+  sha256: dab69e2a9ab3bde58e549deaf5b87eb49891479a693154599e58c2593973e973
+  licence: OEM-OWNER-MANUAL
+- citation_key: tata-curvv-ev-manual
+  title: Tata Curvv.ev Owner's Manual
+  publisher: Tata Motors Passenger Vehicles Limited
+  source_type: manufacturer
+  edition: '2025'
+  url: null
+  accessed_on: '2026-12-06'
+  file: curvv-ev-owners-manual.pdf
+  pages: null
+  sha256: c860324003cb622732fb6e2e45b3e85d1339538d70b17e0a91e8405a310da165
+  licence: OEM-OWNER-MANUAL
+- citation_key: tata-harrier-ev-manual
+  title: Tata Harrier.ev Owner's Manual
+  publisher: Tata Motors Passenger Vehicles Limited
+  source_type: manufacturer
+  edition: '2026'
+  url: null
+  accessed_on: '2026-12-06'
+  file: harrier-ev-onwers-manual.pdf
+  pages: null
+  sha256: 880258f7d7b91a1f688408c10cefb31d12131b76477c0e926aa3afc22d8c06a9
+  licence: OEM-OWNER-MANUAL
+- citation_key: tata-sierra-ev-manual
+  title: Tata Sierra.ev Owner's Manual
+  publisher: Tata Motors Passenger Vehicles Limited
+  source_type: manufacturer
+  edition: '2026'
+  url: null
+  accessed_on: '2026-12-06'
+  file: sierra-ev.pdf
+  pages: null
+  sha256: 938349ca185451d893bf5a2150e6bf98fb7dbe60ec721cdf6f360fdfafc4fc93
+  licence: OEM-OWNER-MANUAL

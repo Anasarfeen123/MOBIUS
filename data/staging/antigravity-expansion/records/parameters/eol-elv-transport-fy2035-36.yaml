@@ -1,0 +1,37 @@
+code: eol-elv-transport-fy2035-36
+name: India ELV Rules 2025 EPR steel target, transport vehicles (FY2035-36)
+group: parameters
+stage: end_of_life
+value: 0.18
+unit: fraction
+boundary: end_of_life
+geography: IN
+reference_year: 2036
+reference_period: FY2035-36
+import_basis: not_applicable
+source:
+  citation_key: goi-elv-rules-2025
+  locator: 'Gazette 259977.pdf (S.O. 98(E)), PDF p. 30-31 Table (transport): 18% EPR
+    target'
+  document_sha256: 13774bfd2c3d67f6b8fe727981447da6f604c7ca7b34c9593e58f0b3c3425b0d
+  licence: GOI-GAZETTE-STATUTORY
+quality:
+  source_type: government
+  verification: unverified
+  origin: india
+  origin_geography: IN
+  origin_year: 2025
+  transformation: derived
+  transformation_note: Percentage converted to fraction (18% -> 0.18)
+  estimation_basis: measured
+  estimation_method: Statutory Indian MoEFCC target
+  publication_status: draft
+range:
+  low: null
+  high: null
+  distribution: null
+alternatives: []
+curated_by: Antigravity Scientific Data Acquisition Team
+reviewed_by: null
+reviewed_at: null
+notes: ''

@@ -1,0 +1,41 @@
+code: epa-freight-rail-2025
+name: US EPA freight emission factor, Rail (per t*km)
+group: assembly-logistics
+stage: distribution
+value: 0.01451
+unit: kg CO2e/t*km
+boundary: combustion_only
+geography: US
+reference_year: 2025
+reference_period: '2025'
+import_basis: not_applicable
+source:
+  citation_key: epa-ghg-hub-2025
+  locator: 'Table 8 (Scope 3 Cat 4/9), ''Rail (short ton-mile)'': 0.021 kg CO2, 0.0016
+    g CH4, 0.0005 g N2O per short ton-mile'
+  document_sha256: 43afb91d79b2ae765b3a447549d9e1021a144a407cec5eb804be9fcf69a668a7
+  licence: US-EPA-PUBLIC-DOMAIN-CC0
+quality:
+  source_type: government
+  verification: unverified
+  origin: foreign_or_generic
+  origin_geography: US
+  origin_year: 2025
+  transformation: derived
+  transformation_note: 0.021184 kg CO2e/short ton-mi / 1.459972 t*km/short ton-mi
+    = 0.014510 kg CO2e/t*km (AR6)
+  estimation_basis: estimated
+  estimation_method: EPA national freight mode average conversion from short ton-mile
+    to metric t*km
+  publication_status: draft
+range:
+  low: null
+  high: null
+  distribution: null
+alternatives: []
+curated_by: Antigravity Scientific Data Acquisition Team
+reviewed_by: null
+reviewed_at: null
+notes: U.S. modal benchmark.
+gas_basis: co2e
+gwp_set: IPCC-AR6-GWP100

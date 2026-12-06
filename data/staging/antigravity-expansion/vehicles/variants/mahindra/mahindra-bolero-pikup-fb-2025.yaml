@@ -1,0 +1,22 @@
+variant_code: mahindra-bolero-pikup-fb-2025
+variant_uuid: 379b7695-31be-58ee-a4a6-1891ca8bc915
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+subcategory_code: LGV_PICKUP
+powertrain_code: ICE_DIESEL
+make: Mahindra
+model: Bolero Pik-Up
+variant: ExtraLong FB 1.7T Diesel
+model_year: 2025
+matched_pair_group: null
+source_citation: mahindra-auto-ev-specs
+inventory_status: metadata_only_rights_hold
+calculation_ready: false
+kerb_weight_kg: null
+specifications: []
+composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: OEM-WEBSITE-SPEC

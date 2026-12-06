@@ -5,7 +5,10 @@ import { QualityBadges } from "../../components/ui";
 import seed from "../../data/seedRecords.generated.json";
 import { num } from "../../lib/format";
 
-type SeedRecord = (typeof seed.records)[number];
+type SeedRecord = Omit<(typeof seed.records)[number], "range" | "alternatives"> & {
+  range: { low: number | null; high: number | null } | null;
+  alternatives: { value: number | null; unit: string | null; reason: string | null }[];
+};
 
 const GROUP_LABEL: Record<string, string> = {
   energy: "Grid electricity",

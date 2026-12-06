@@ -1,7 +1,7 @@
 {
   "date": "2026-12-06",
   "starting_commit": "5f691bcd87ea5a375dfb54f862e9a8eba8b01102",
-  "working_branch": "track3/backend-sensitivity",
+  "working_branch": "track3",
   "research_inventory_entries_at_start": 194,
   "local_ev_directory_files": 156,
   "completed_batches": [
@@ -31,7 +31,7 @@
       "candidate_values_extracted": 2,
       "accepted_draft_records": 0,
       "pending_licence_review": true,
-      "private_extraction": "/tmp/mobius-track3-research/greet2-suv-private.json",
+      "private_extraction": "private local extraction; not available in the public repository",
       "note": "Generic ICE and EV conventional SUV donor variants extracted privately with component mass balance 1.0. ICE component mass 1680.49 kg and EV component mass 1559.69 kg exclude battery, fluids and fuel. No vehicle-specific Nexon data inferred or loadable records created."
     },
     {
@@ -260,6 +260,24 @@
       ],
       "accepted_draft_records": 0,
       "note": "Ministry of Mines annual report cover visually reviewed; its 324 image-only pages lack machine-readable text, so numerical contents remain unverified. Archive member lists and DOCX opening text reviewed."
+    },
+    {
+      "name": "nine-nmc811-workbook-recovery-20261206",
+      "documents": [
+        "EV/SuplementaryInfomation_Vinit2025_lca.zip!/SuplementaryInfomation_Vinit2025_lca/LCA-typA-Combined Electricity.xlsx",
+        "EV/SuplementaryInfomation_Vinit2025_lca.zip!/SuplementaryInfomation_Vinit2025_lca/LCA-Type A -Actual electricity mix tamilnadu.xlsx",
+        "EV/SuplementaryInfomation_Vinit2025_lca.zip!/SuplementaryInfomation_Vinit2025_lca/LCA-Type A-Coal(Indian Average).xlsx",
+        "EV/SuplementaryInfomation_Vinit2025_lca.zip!/SuplementaryInfomation_Vinit2025_lca/LCA-Type B -Hard Coal.xlsx",
+        "EV/SuplementaryInfomation_Vinit2025_lca.zip!/SuplementaryInfomation_Vinit2025_lca/LCA-type B Combined-Electricity.xlsx",
+        "EV/SuplementaryInfomation_Vinit2025_lca.zip!/SuplementaryInfomation_Vinit2025_lca/LCA-typeA-Hard Coal Electricity.xlsx",
+        "EV/SuplementaryInfomation_Vinit2025_lca.zip!/SuplementaryInfomation_Vinit2025_lca/LCA-typeA-Hydro Power.xlsx",
+        "EV/SuplementaryInfomation_Vinit2025_lca.zip!/SuplementaryInfomation_Vinit2025_lca/LCA-typeA-Nuclear Energy.xlsx",
+        "EV/SuplementaryInfomation_Vinit2025_lca.zip!/SuplementaryInfomation_Vinit2025_lca/LCA_typeA-Wind_1_3MW Electricity.xlsx"
+      ],
+      "numeric_climate_cells_recovered": 9,
+      "loadable_records": 0,
+      "private_extract": "/tmp/mobius-battery-workbook-recovery-private.json",
+      "note": "Worksheet XML falsely declares A1 dimensions. reset_dimensions recovers NMC811 modeled LCIA and cumulative inventory data. All nine climate scores are held from public DB pending ecoinvent-derived dynamic redistribution review; see BATTERY_WORKBOOK_RECOVERY.md."
     }
   ],
   "null_record_codes": [
@@ -312,6 +330,44 @@
     "process_code_id_digest_before_after_reload": "f87dc4bd66218d6ba21a18a7ebb2f790"
   },
   "next_batch": [],
+  "final_20261206": {
+    "draft_version": "final-lfp-20261206",
+    "processes": 44,
+    "parameters": 27,
+    "exchanges": 88,
+    "sources": 41,
+    "source_documents": 41,
+    "publication_blockers": 72,
+    "unverified_blockers": 40,
+    "redistribution_blockers": 32,
+    "vehicle_variants": 0,
+    "unresolved_null_placeholders": 9,
+    "boundary_violations": 0,
+    "backend_tests_passed": 158,
+    "backend_tests_skipped": 7,
+    "acceptance_checks_passed": 11,
+    "new_external_sources": [
+      "hao-lfp-pack-china-2017",
+      "verma-india-battery-manufacturing-2026"
+    ],
+    "new_loadable_records": 5,
+    "note": "All five records are draft and AI-extracted. India battery study excludes raw mining. No production Nexon assessment is available."
+  },
   "remaining_inventory_entries_to_inspect": 0,
-  "last_completed_document": "EV/67b42e623b87e1739861602.pdf"
+  "last_completed_document": "EV/67b42e623b87e1739861602.pdf",
+  "pre_pr_audit_20261206": {
+    "starting_commit": "a89643faf9d7398232e2c1fce9af2a30b61e8ee1",
+    "upstream_main_fetched": "a55e620e62fe94cc5c8c50a6f95524f6cfccae60",
+    "public_physical_draft_candidates": 204,
+    "economic_screening_separate": 44,
+    "source_rights_hold_private": 114,
+    "uslci_provider_audit_private": 47,
+    "partial_vehicle_metadata_loaded": 100,
+    "public_vehicle_numeric_specifications_loaded": 0,
+    "scientific_draft_processes_loaded": 113,
+    "scientific_draft_parameters_loaded": 28,
+    "published": false,
+    "production_calculation_ready_vehicles": 0,
+    "report": "docs/audits/TRACK1_TRACK3_PREPR_20261206.md"
+  }
 }

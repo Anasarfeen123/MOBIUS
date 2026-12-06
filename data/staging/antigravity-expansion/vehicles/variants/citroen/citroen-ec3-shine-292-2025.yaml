@@ -1,0 +1,22 @@
+variant_code: citroen-ec3-shine-292-2025
+variant_uuid: 63b7ac7f-426f-593f-b802-65c62a370b7f
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+subcategory_code: CAR_HATCHBACK
+powertrain_code: BEV
+make: Citroen
+model: eC3
+variant: Shine 29.2 kWh LFP
+model_year: 2025
+matched_pair_group: citroen-c3-petrol-vs-ec3
+source_citation: citroen-india-specs
+inventory_status: metadata_only_rights_hold
+calculation_ready: false
+kerb_weight_kg: null
+specifications: []
+composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: OEM-WEBSITE-SPEC
