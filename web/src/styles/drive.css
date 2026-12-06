@@ -1,302 +1,391 @@
-/* Landing page scroll story (pages/site/LifecycleDrive.tsx): the lifecycle drive and the pair reveal. */
+/* Landing page scroll story (pages/site/LifecycleDrive.tsx): engineering sheets and the pair reveal.
+   The sheets sit on warm drawing paper with a fine grid, ruled in ink; the only colour is each
+   stage's hue, printed into its photograph as a duotone, plus marigold for "this part". */
 
-.drive {
+.sheets {
   position: relative;
-  margin: 24px 0 0;
-  --sky-top: #dfe9df;
-  --sky-bottom: #f3efe2;
-  --far: rgba(46, 94, 69, 0.14);
-  --road: #1c2a22;
-  --road-dash: rgba(246, 205, 106, 0.85);
-  --car-body: #2a6b49;
-  --car-edge: #0f2a1c;
-  --car-glass: #bcd9e6;
-  --car-tyre: #141a17;
-  --car-hub: #c9d3cc;
-  --prop-fill: 18%;
-  --prop-soft: 9%;
+  --paper: #f3efe5;
+  --paper-2: #e9e3d4;
+  --rule: rgba(40, 36, 28, 0.85);
+  --rule-soft: rgba(40, 36, 28, 0.16);
+  --grid: rgba(40, 36, 28, 0.055);
+  --sheet-ink: #1d1a14;
+  --sheet-ink-2: #4f4a3f;
+  --duo-base: #f7f3ea;
 }
-[data-theme="dark"] .drive {
-  --sky-top: #050c08;
-  --sky-bottom: #0f2018;
-  --far: rgba(120, 200, 150, 0.08);
-  --road: #0a120e;
-  --road-dash: rgba(242, 189, 69, 0.7);
-  --car-body: #3f8f60;
-  --car-edge: #b9e3c7;
-  --car-glass: #2a4a58;
-  --car-tyre: #050806;
-  --car-hub: #6f8275;
-  --prop-fill: 26%;
-  --prop-soft: 12%;
+[data-theme="dark"] .sheets {
+  --paper: #141310;
+  --paper-2: #1c1a16;
+  --rule: rgba(236, 228, 210, 0.75);
+  --rule-soft: rgba(236, 228, 210, 0.14);
+  --grid: rgba(236, 228, 210, 0.045);
+  --sheet-ink: #efe8d8;
+  --sheet-ink-2: #b8af9c;
+  --duo-base: #0f0e0b;
 }
 
-.drive-pin {
+.sheets-pin {
   position: sticky;
   top: 0;
   height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: 84px clamp(12px, 2.4vw, 32px) 18px;
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px),
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+  color: var(--sheet-ink);
   overflow: hidden;
-  display: grid;
-  grid-template-rows: 1fr auto;
-}
-.drive-scene {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.sky-top {
-  stop-color: var(--sky-top);
-}
-.sky-bottom {
-  stop-color: var(--sky-bottom);
-}
-.sun-core {
-  stop-color: var(--spark);
-  stop-opacity: 0.55;
-}
-.sun-edge {
-  stop-color: var(--spark);
-  stop-opacity: 0;
-}
-.far path {
-  fill: var(--far);
-}
-.road {
-  fill: var(--road);
-}
-.road-dash {
-  stroke: var(--road-dash);
-  stroke-width: 5;
-  stroke-dasharray: 46 54;
 }
 
-/* stage props: outlined and washed in their stage hue */
-.prop .ps {
-  fill: none;
-  stroke: var(--c);
-  stroke-width: 3.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.prop .ps.thick {
-  stroke-width: 9;
-}
-.prop .pf {
-  fill: color-mix(in srgb, var(--c) var(--prop-fill), transparent);
-}
-.prop .pf.soft {
-  fill: color-mix(in srgb, var(--c) var(--prop-soft), transparent);
-}
-.prop .ps.pf {
-  fill: color-mix(in srgb, var(--c) var(--prop-fill), transparent);
-}
-
-/* the car */
-.car-shadow {
-  fill: rgba(0, 0, 0, 0.28);
-}
-.car-body {
-  fill: var(--car-body);
-  stroke: var(--car-edge);
-  stroke-width: 2.5;
-  stroke-linejoin: round;
-}
-.car-line {
-  fill: none;
-  stroke: var(--car-edge);
-  stroke-width: 2;
-  stroke-linecap: round;
-  opacity: 0.7;
-}
-.car-glass {
-  fill: var(--car-glass);
-}
-.car-light {
-  fill: var(--spark);
-  filter: drop-shadow(0 0 10px var(--spark));
-}
-.car-tail {
-  fill: #e5484d;
-}
-.car-battery rect:first-child {
-  fill: color-mix(in srgb, var(--stage-components) 22%, var(--road));
-  stroke: var(--stage-components);
-  stroke-width: 2;
-}
-.car-battery .cell {
-  fill: color-mix(in srgb, var(--stage-components) 25%, transparent);
-  transition: fill 200ms var(--ease);
-}
-.car-battery .cell.on {
-  fill: var(--stage-components);
-}
-.car-tyre {
-  fill: var(--car-tyre);
-}
-.car-rim {
-  fill: none;
-  stroke: color-mix(in srgb, var(--car-hub) 45%, transparent);
-  stroke-width: 2;
-}
-.car-hub {
-  fill: var(--car-hub);
-}
-.car-cap {
-  fill: var(--spark);
-}
-.car-spoke {
-  stroke: var(--car-tyre);
-  stroke-width: 3;
-  stroke-linecap: round;
-}
-.loop {
-  fill: none;
-  stroke: var(--stage-end_of_life);
-  stroke-width: 14;
-  stroke-linecap: round;
-  filter: drop-shadow(0 6px 18px color-mix(in srgb, var(--stage-end_of_life) 50%, transparent));
-}
-
-/* copy over the sky */
-.drive-copy {
+/* the sheet: an inked border with a title row and a scale strip */
+.sheet {
   position: relative;
-  z-index: 1;
-  width: min(1240px, 100%);
-  margin: 0 auto;
-  padding: clamp(84px, 12vh, 132px) clamp(20px, 4vw, 48px) 0;
+  width: min(1320px, 100%);
+  height: 100%;
   display: grid;
-  grid-template-columns: minmax(0, 520px);
-  align-content: start;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  border: 1.5px solid var(--rule);
+  outline: 1px solid var(--rule-soft);
+  outline-offset: 5px;
+}
+.sheet::before,
+.sheet::after {
+  /* registration ticks at two corners */
+  content: "";
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border: 0 solid var(--rule);
+}
+.sheet::before {
+  left: -14px;
+  top: -14px;
+  border-left-width: 1px;
+  border-top-width: 1px;
+}
+.sheet::after {
+  right: -14px;
+  bottom: -14px;
+  border-right-width: 1px;
+  border-bottom-width: 1px;
+}
+
+.sheet-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 22px;
+  border-bottom: 1px solid var(--rule);
+}
+.sheet-head h2 {
+  font-size: clamp(1.5rem, 2.6vw, 2.25rem);
+  letter-spacing: -0.025em;
+  line-height: 1.05;
+  color: var(--sheet-ink);
+}
+.sheet-no {
+  font-size: var(--t-12);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--sheet-ink-2);
+  white-space: nowrap;
+}
+
+.sheet-body {
+  display: grid;
+  grid-template-columns: minmax(280px, 0.8fr) minmax(0, 1.5fr);
+  min-height: 0;
+}
+.sheet-copy {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
   gap: 18px;
+  padding: clamp(18px, 2.4vw, 32px) clamp(18px, 2.4vw, 30px);
+  border-right: 1px solid var(--rule);
+  min-height: 0;
 }
-.drive-copy h2 {
-  font-size: clamp(2rem, 4.2vw, 3.4rem);
-  line-height: 1.02;
-  letter-spacing: -0.03em;
-  color: var(--ink);
-  text-wrap: balance;
-}
-.drive-captions {
+.sheet-captions {
   display: grid;
+  align-content: start;
+  min-height: 0;
 }
-.drive-caption {
+.sheet-caption {
   grid-area: 1 / 1;
   display: grid;
-  gap: 8px;
-  max-width: 46ch;
+  align-content: start;
+  gap: 12px;
 }
-.drive-count {
-  display: inline-flex;
+.sheet-caption h3 {
+  display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: var(--t-12);
-  font-weight: 650;
-  color: var(--ink-2);
+  gap: 12px;
+  font-size: clamp(1.6rem, 2.8vw, 2.4rem);
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  color: var(--sheet-ink);
 }
-.drive-count::before {
+.sheet-caption h3::before {
   content: "";
-  width: 10px;
-  height: 10px;
-  border-radius: 3px;
+  flex: none;
+  width: 14px;
+  height: 14px;
   background: var(--c);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 22%, transparent);
+  border: 1px solid var(--rule);
 }
-.drive-caption h3 {
-  font-size: clamp(1.4rem, 2.4vw, 2rem);
-  letter-spacing: -0.02em;
-  color: var(--ink);
-}
-.drive-caption p {
-  color: var(--ink-2);
+.sheet-caption p {
   font-size: var(--t-16);
   line-height: 1.55;
+  color: var(--sheet-ink-2);
+  max-width: 44ch;
+}
+.sheet-focus {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  margin-top: 4px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--rule-soft);
+  font-size: var(--t-13, 0.8125rem);
+}
+.sheet-focus dt {
+  color: var(--sheet-ink-2);
+}
+.sheet-focus dd {
+  margin: 0;
+  font-weight: 600;
+  color: var(--sheet-ink);
 }
 
-/* the ribbon fills stage by stage */
-.drive-ribbon {
+/* key plan: the traced Nexon with a marigold ring on the part in question */
+.keyplan {
+  margin: 0;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+}
+.keyplan-art {
   position: relative;
-  z-index: 1;
-  grid-row: 2;
+  overflow: hidden;
+  aspect-ratio: 1200 / 664;
+  margin: 10px 12px 4px;
+}
+.keyplan-line {
+  position: absolute;
+  inset: 0;
+  background: var(--sheet-ink);
+  -webkit-mask: url("/drive/nexon-line.png") center / contain no-repeat;
+  mask: url("/drive/nexon-line.png") center / contain no-repeat;
+  opacity: 0.85;
+}
+.keyplan-mark {
+  position: absolute;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  border: 2px solid var(--spark);
+  background: color-mix(in srgb, var(--spark) 14%, transparent);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--spark) 12%, transparent);
+  max-width: 96%;
+}
+.keyplan figcaption {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 12px;
+  border-top: 1px solid var(--rule-soft);
+  font-size: var(--t-11);
+  color: var(--sheet-ink-2);
+}
+
+/* the plate: stacked photographs, each a duotone in its stage hue */
+.plate {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 8px;
+  padding: clamp(14px, 2vw, 24px);
+  min-height: 0;
+}
+.plate-frame {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  background: var(--duo-base);
+}
+.plate-photo {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  overflow: hidden;
+  background: var(--duo-base);
+  isolation: isolate;
+}
+.plate-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  filter: grayscale(1) contrast(1.08) brightness(1.18);
+}
+.plate-photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--c);
+  mix-blend-mode: multiply;
+  opacity: 0.78;
+  pointer-events: none;
+}
+[data-theme="dark"] .plate-photo img {
+  filter: grayscale(1) contrast(1.15) brightness(0.92);
+}
+[data-theme="dark"] .plate-photo::after {
+  mix-blend-mode: multiply;
+  opacity: 0.85;
+}
+.plate-tag {
+  position: absolute;
+  z-index: 20;
+  left: 0;
+  top: 0;
+  padding: 6px 10px;
+  font-size: var(--t-11);
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  color: var(--sheet-ink);
+  background: var(--paper);
+  border-right: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+}
+.plate-credit {
+  font-size: var(--t-11);
+  color: var(--sheet-ink-2);
+  text-decoration: none;
+  justify-self: end;
+}
+.plate-credit:hover {
+  color: var(--sheet-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* scale strip: seven numbered segments that fill in their stage hue */
+.sheet-scale {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 6px;
-  width: min(1240px, calc(100% - 32px));
-  margin: 0 auto 26px;
-  padding: 12px 14px;
+  margin: 0;
+  padding: 0;
   list-style: none;
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--bg) 78%, transparent);
-  backdrop-filter: blur(10px);
-  border: 1px solid var(--edge);
+  border-top: 1px solid var(--rule);
 }
-.drive-ribbon li {
+.sheet-scale li {
   display: grid;
-  gap: 7px;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 9px 12px 10px;
   min-width: 0;
 }
-.drive-ribbon li::before {
-  content: "";
-  grid-area: 1 / 1;
-  height: 8px;
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--c) 20%, transparent);
+.sheet-scale li + li {
+  border-left: 1px solid var(--rule-soft);
 }
-.drive-ribbon i {
-  grid-area: 1 / 1;
-  height: 8px;
-  border-radius: 4px;
+.sheet-scale .num {
+  font-size: var(--t-11);
+  font-weight: 650;
+  color: var(--sheet-ink-2);
+}
+.sheet-scale i {
+  display: block;
+  height: 6px;
+  background: color-mix(in srgb, var(--c) 18%, transparent);
+  outline: 1px solid color-mix(in srgb, var(--c) 40%, transparent);
+}
+.sheet-scale b {
+  display: block;
+  height: 100%;
   background: var(--c);
   transform-origin: left center;
 }
-.drive-ribbon span {
+.sheet-scale em {
+  grid-column: 1 / -1;
+  font-style: normal;
   font-size: var(--t-11);
   font-weight: 600;
-  color: var(--ink-2);
+  color: var(--sheet-ink-2);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.sheet-scale li[data-on] em,
+.sheet-scale li[data-on] .num {
+  color: var(--sheet-ink);
+}
 
-/* reduced motion: the same story as a list */
-.drive-static {
-  max-width: 1080px;
+/* reduced motion: the sheets as a list of cards */
+.sheets-static {
+  max-width: 1200px;
   margin: 64px auto;
   padding: 0 24px;
 }
-.drive-static h2 {
+.sheets-static h2 {
   font-size: clamp(2rem, 4vw, 3rem);
   margin-bottom: 24px;
 }
-.drive-static ol {
+.sheets-static ol {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
   list-style: none;
   padding: 0;
 }
-.drive-static li {
+.sheets-static li {
   display: grid;
-  gap: 6px;
-  padding: 18px;
-  border-radius: 16px;
-  border: 1px solid color-mix(in srgb, var(--c) 40%, var(--edge));
-  background: color-mix(in srgb, var(--c) 7%, var(--panel-solid));
+  gap: 8px;
+  padding: 12px 12px 16px;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  color: var(--sheet-ink);
+}
+.sheets-static .plate-photo {
+  position: relative;
+  aspect-ratio: 16 / 10;
 }
 
-@media (max-width: 760px) {
-  .drive-copy {
-    padding-top: 76px;
+@media (max-width: 860px) {
+  .sheets-pin {
+    padding: 76px 10px 10px;
   }
-  .drive-caption p {
+  .sheet-body {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .sheet-copy {
+    border-right: 0;
+    border-bottom: 1px solid var(--rule);
+    grid-template-rows: auto;
+    padding: 14px 16px;
+  }
+  .keyplan,
+  .sheet-focus {
+    display: none;
+  }
+  .sheet-caption p {
     font-size: var(--t-14);
   }
-  .drive-ribbon {
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-    padding: 10px;
+  .sheet-scale li {
+    padding: 8px 6px;
   }
-  .drive-ribbon span {
+  .sheet-scale em {
     display: none;
+  }
+  .sheet-head {
+    padding: 10px 14px;
   }
 }
 

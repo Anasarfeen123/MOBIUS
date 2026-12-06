@@ -433,6 +433,25 @@ One easing curve, an expo-out (`cubic-bezier(0.16, 1, 0.3, 1)`), on three steps:
 
 ## Landing page scroll story (6 Dec 2026)
 `web/src/pages/site/LifecycleDrive.tsx`, styled in `web/src/styles/drive.css`, sits after the hero.
-- **Lifecycle drive:** a pinned section about seven screens tall. An original SVG car stays in frame while the world scrolls past it. Materials draws its outline, components lights its battery cells, assembly fills the body and glass, use and maintenance drive it past each stage's scenery, and end of life pulls the panels apart into a loop. Each stage's caption crossfades in, and the ribbon along the bottom fills in the stage hues. Copy comes from `STAGE_TEXT`, with no numbers.
-- **Pair reveal:** the two Nexon reference photos slide in from either side with a clip-path opening and a slow zoom-out, meeting at a marigold "vs". Credits stay on each photo.
-- **Reduced motion:** the drive becomes a static list of seven stage cards, and the pair shows without movement.
+- **Engineering sheets:** a pinned section about six screens tall, drawn as a ruled drawing sheet on warm paper with a fine grid. Each lifecycle stage is one sheet: a title row ("Sheet 03 / 07"), the stage copy from `STAGE_TEXT`, a key plan, a photo plate and a scale strip.
+- **Photo plates:** real, openly licensed photos from Wikimedia Commons (an Indian iron ore mine, a battery pack, Tata's Pune plant, an Indian port, Pune traffic, a roadside tyre shop, a scrapyard), printed as a duotone in the stage hue. Each new plate wipes in from the right and settles from a slight zoom. Credits are on every plate and in `web/public/drive/ATTRIBUTION.md`.
+- **Key plan:** a line drawing edge-traced from a public-domain Nexon photo, recoloured per theme through a CSS mask. A marigold ring moves to the part of the car the stage concerns.
+- **Pair reveal:** the two Nexon reference photos slide in from either side, meeting at a marigold "vs".
+- **Reduced motion:** the sheets become a static grid of seven cards with their photos.
+- **Never:** clip-art scenery, glowing blobs, or invented vehicles. Every image is a real photo or traced from one.
+
+## Neutral ground (6 Dec 2026)
+Surfaces are warm stone on light (`#EFECE6` ground, white cards) and neutral graphite on dark (`#0D0E10` ground, `#18191D` cards), for both the site and the app (`web/src/styles/color.css`). The only colour in the ground is faint light in blue, marigold and rose. The site's animated dither background uses blue, marigold, terracotta, rose and slate (`components/AmbientField.tsx`), and the hero print is ink, Prussian blue, marigold and paper. On the site, the emphasis colour is Prussian blue (`#284A7E`, dark `#9DB8EC`) and the primary button is ink, or paper on dark. Green appears only inside the app, as the action colour.
+
+## Scenario: where it is driven (6 Dec 2026)
+`web/src/pages/cockpit/StateMap.tsx`, styled in `web/src/styles/statemap.css`: a clickable map of India's 28 states and 8 union territories (DataMeet boundaries, CC BY 4.0, generated into `web/src/data/indiaStates.ts`), with a select beside it as the keyboard path.
+- **Shading:** each region is tinted by its regional power grid: Northern blue, Western terracotta, Southern teal, Eastern violet, North-Eastern rose. The two island territories are hatched as off-grid. The selected state is marigold.
+- **No invented numbers:** no state grid factor is sourced, so the side card says "State factor: Not sourced yet" and the grid factor stays all-India. The choice lives in the assessment state as `region`, not in the API scenario, so it changes no run and never makes results stale. The summary shows it.
+
+## Database analysis (6 Dec 2026)
+`web/src/pages/database/Insights.tsx`, styled in `web/src/styles/insights.css`: three read-outs between the overview and the table, all computed from the parameters on screen.
+- **Quality labels:** count per label, coloured by badge. Click a label to filter.
+- **Widest sourced ranges:** range width as a share of the base value, with a tick where the base sits. Click a row to open its record.
+- **Who supplies the data:** parameters per publisher. Click one to search by it.
+
+The table's Sourced range column carries the same range glyph and sorts by range width.

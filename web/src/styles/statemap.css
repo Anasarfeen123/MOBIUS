@@ -1,0 +1,220 @@
+/* Scenario step: the India state map (pages/cockpit/StateMap.tsx).
+   Regions are tinted by regional power grid, each a quiet tone of its own; the selected state is
+   marigold, the "you are here" colour. Island territories, off the national grid, are hatched. */
+
+.statemap {
+  --g-northern: #4f7cc4;
+  --g-western: #c0703f;
+  --g-southern: #2f9688;
+  --g-eastern: #8a63b8;
+  --g-north_eastern: #c25683;
+  --g-islands: #7d776c;
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(260px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+[data-theme="dark"] .statemap {
+  --g-northern: #7ea6ea;
+  --g-western: #e3976a;
+  --g-southern: #5cc2b2;
+  --g-eastern: #b392dd;
+  --g-north_eastern: #e283ab;
+  --g-islands: #a9a294;
+}
+[data-grid="northern"] { --g: var(--g-northern); }
+[data-grid="western"] { --g: var(--g-western); }
+[data-grid="southern"] { --g: var(--g-southern); }
+[data-grid="eastern"] { --g: var(--g-eastern); }
+[data-grid="north_eastern"] { --g: var(--g-north_eastern); }
+[data-grid="islands"] { --g: var(--g-islands); }
+
+.statemap-map {
+  position: relative;
+  margin: 0;
+  padding: 14px;
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  background: var(--layer-inner, var(--inset-bg));
+}
+.statemap-map svg {
+  display: block;
+  width: 100%;
+  max-height: 520px;
+}
+.statemap-region {
+  fill: color-mix(in srgb, var(--g) 26%, var(--layer-card, var(--panel-solid)));
+  stroke: var(--layer-card, var(--panel-solid));
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+  cursor: pointer;
+  transition: fill 160ms var(--ease);
+}
+.statemap-region[data-grid="islands"] {
+  fill: url(#statemap-hatch);
+  stroke: color-mix(in srgb, var(--g) 70%, transparent);
+  stroke-width: 1;
+}
+.statemap-hatch-bg {
+  fill: color-mix(in srgb, var(--g-islands) 18%, var(--layer-card, var(--panel-solid)));
+}
+.statemap-hatch-line {
+  stroke: var(--g-islands);
+  stroke-width: 2;
+}
+.statemap-region[data-hover] {
+  fill: color-mix(in srgb, var(--g) 48%, var(--layer-card, var(--panel-solid)));
+}
+.statemap-region[data-on] {
+  fill: var(--spark);
+  stroke: var(--spark-ink);
+  stroke-width: 2.4;
+  filter: drop-shadow(0 4px 10px color-mix(in srgb, var(--spark) 45%, transparent));
+}
+
+.statemap-hover {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  display: grid;
+  gap: 1px;
+  padding: 7px 11px;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  background: var(--layer-card, var(--panel-solid));
+  font-size: var(--t-12);
+  color: var(--ink-2);
+  pointer-events: none;
+  max-width: 60%;
+}
+.statemap-hover strong {
+  font-size: var(--t-14);
+  color: var(--ink);
+}
+
+.statemap-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--t-11);
+  color: var(--ink-2);
+}
+.statemap-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.statemap-legend i {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--g) 55%, var(--layer-card, var(--panel-solid)));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--g) 70%, transparent);
+}
+.statemap-legend li[data-grid="islands"] i {
+  background: repeating-linear-gradient(45deg, var(--g-islands) 0 2px, transparent 2px 4px);
+}
+
+.statemap-side {
+  display: grid;
+  gap: 12px;
+}
+.statemap-select {
+  display: grid;
+  gap: 6px;
+  font-size: var(--t-12);
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.statemap-select select {
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--edge-strong);
+  border-radius: 10px;
+  background: var(--control-bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--t-14);
+  font-weight: 500;
+}
+.statemap-card {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  background: var(--layer-card, var(--panel-solid));
+}
+.statemap-card[data-grid] {
+  border-color: color-mix(in srgb, var(--g) 45%, var(--edge));
+  background-image: linear-gradient(160deg, color-mix(in srgb, var(--g) 8%, transparent), transparent 55%);
+}
+.statemap-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+.statemap-card-head strong {
+  font-size: var(--t-18, 1.125rem);
+  letter-spacing: -0.01em;
+}
+.statemap-facts {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+.statemap-facts > div {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 10px;
+  align-items: baseline;
+  font-size: var(--t-13, 0.8125rem);
+}
+.statemap-facts dt {
+  color: var(--ink-3);
+}
+.statemap-facts dd {
+  margin: 0;
+  color: var(--ink);
+  font-weight: 550;
+}
+.statemap-would ul {
+  display: grid;
+  gap: 6px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--t-13, 0.8125rem);
+}
+.statemap-would li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.statemap-would svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+.statemap-card .btn {
+  justify-self: start;
+}
+
+@media (max-width: 900px) {
+  .statemap {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* The map needs the full width of the panel: its decision stacks the label above it. */
+.decision:has(.statemap) {
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 14px;
+}
+.statemap {
+  min-width: 0;
+}
