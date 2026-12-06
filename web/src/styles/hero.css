@@ -1,0 +1,443 @@
+/* Landing hero (pages/site/HeroSheet.tsx): the cover sheet of the drawing set. Same paper, grid and
+   ruling as the stage sheets below (variables shared with .sheets in drive.css). Ink does the
+   drawing; marigold marks the plotter head and the note being read; the headline's accent word
+   takes the site's Prussian blue. */
+
+/* Full-bleed under the sticky nav (16px top padding + 60px bar), and the stage sheets after it too,
+   so the paper runs on without the page gutter. */
+.hsheet,
+.sheets {
+  margin-inline: -16px;
+}
+.hsheet {
+  min-height: 100svh;
+  display: grid;
+  margin-top: -76px;
+  padding: 92px clamp(12px, 2.4vw, 32px) 20px;
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px),
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+  color: var(--sheet-ink);
+}
+.hsheet ::selection {
+  background: color-mix(in srgb, var(--spark) 45%, transparent);
+  color: var(--sheet-ink);
+}
+
+.hsheet-frame {
+  position: relative;
+  width: min(1320px, 100%);
+  margin: 0 auto;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  border: 1.5px solid var(--rule);
+  outline: 1px solid var(--rule-soft);
+  outline-offset: 5px;
+}
+.hsheet-frame::before,
+.hsheet-frame::after {
+  content: "";
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border: 0 solid var(--rule);
+}
+.hsheet-frame::before {
+  left: -14px;
+  top: -14px;
+  border-left-width: 1px;
+  border-top-width: 1px;
+}
+.hsheet-frame::after {
+  right: -14px;
+  bottom: -14px;
+  border-right-width: 1px;
+  border-bottom-width: 1px;
+}
+
+.hsheet-body {
+  display: grid;
+  grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.25fr);
+  min-height: 0;
+}
+
+/* copy */
+.hsheet-copy {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 26px;
+  padding: clamp(28px, 4vw, 64px) clamp(22px, 3.4vw, 52px);
+  border-right: 1px solid var(--rule);
+}
+.hsheet-copy h1 {
+  margin: 0;
+  font-size: clamp(2.6rem, 4.7vw, 4.6rem);
+  font-weight: 620;
+  letter-spacing: -0.04em;
+  line-height: 0.98;
+  max-width: 12.5ch;
+  text-wrap: balance;
+  color: var(--sheet-ink);
+}
+.hsheet-copy h1 em {
+  color: var(--accent);
+}
+.hsheet-copy > p {
+  margin: 0;
+  max-width: 38ch;
+  font-size: var(--t-18);
+  line-height: 1.55;
+  color: var(--sheet-ink-2);
+  text-wrap: pretty;
+}
+
+/* drawing column */
+.hsheet-drawing {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto auto auto;
+  gap: 14px;
+  min-width: 0;
+  padding: clamp(16px, 2vw, 28px) clamp(16px, 2.4vw, 34px) 14px;
+}
+.hsheet-art {
+  position: relative;
+  align-self: center;
+  width: min(calc(100% - 60px), calc(48svh * 1118 / 736));
+  margin: 14px auto 30px;
+  aspect-ratio: 1118 / 736;
+}
+.hsheet-car {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 18px 18px rgba(20, 16, 10, 0.16));
+}
+.hsheet-head {
+  position: absolute;
+  top: -8%;
+  bottom: -8%;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--spark);
+}
+.hsheet-head::before,
+.hsheet-head::after {
+  content: "";
+  position: absolute;
+  left: -4px;
+  width: 10px;
+  height: 2px;
+  background: var(--spark);
+}
+.hsheet-head::before {
+  top: 0;
+}
+.hsheet-head::after {
+  bottom: 0;
+}
+
+.hsheet-balloons {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.hsheet-balloon path {
+  fill: none;
+  stroke: var(--sheet-ink);
+  stroke-width: 2;
+}
+.hsheet-dot {
+  fill: var(--sheet-ink);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.hsheet-ball {
+  fill: var(--paper);
+  stroke: var(--sheet-ink);
+  stroke-width: 2.6;
+  transition: fill 160ms var(--ease);
+}
+.hsheet-balloon text {
+  font-family: var(--font);
+  font-size: 27px;
+  font-weight: 650;
+  text-anchor: middle;
+  fill: var(--sheet-ink);
+  pointer-events: none;
+}
+.hsheet-balloon[data-on] .hsheet-ball {
+  fill: var(--spark);
+}
+.hsheet-balloon[data-on] .hsheet-dot {
+  fill: var(--spark-ink, var(--sheet-ink));
+}
+
+/* scale: the seven stages in order, cradle to grave */
+.hsheet-scale {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule-soft);
+}
+.hsheet-scale li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 5px 6px;
+  padding: 8px 7px 9px;
+  min-width: 0;
+}
+.hsheet-scale li + li {
+  border-left: 1px solid var(--rule-soft);
+}
+.hsheet-scale i {
+  grid-column: 2;
+  grid-row: 1;
+  display: block;
+  height: 6px;
+  background: color-mix(in srgb, var(--c) 18%, transparent);
+  outline: 1px solid color-mix(in srgb, var(--c) 40%, transparent);
+}
+.hsheet-scale b {
+  display: block;
+  height: 100%;
+  background: var(--c);
+  transform-origin: left center;
+}
+.hsheet-scale .num {
+  grid-column: 1;
+  grid-row: 1;
+  font-size: var(--t-11);
+  font-weight: 650;
+  color: var(--sheet-ink-2);
+}
+.hsheet-scale em {
+  grid-column: 1 / -1;
+  font-style: normal;
+  font-size: var(--t-11);
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--sheet-ink);
+}
+
+/* notes: what each balloon points at */
+.hsheet-notes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--rule);
+  background: color-mix(in srgb, var(--paper) 70%, transparent);
+}
+.hsheet-notes > li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  padding: 12px 14px 13px;
+  transition: background-color 160ms var(--ease);
+}
+.hsheet-notes > li + li {
+  border-left: 1px solid var(--rule-soft);
+}
+.hsheet-notes > li[data-on] {
+  background: color-mix(in srgb, var(--spark) 13%, transparent);
+}
+.hsheet-note-n {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1.5px solid var(--sheet-ink);
+  border-radius: 50%;
+  font-size: var(--t-12);
+  font-weight: 650;
+  color: var(--sheet-ink);
+  background: var(--paper);
+  transition: background-color 160ms var(--ease);
+}
+.hsheet-notes > li[data-on] .hsheet-note-n {
+  background: var(--spark);
+}
+.hsheet-note {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+}
+.hsheet-note .tile-head {
+  color: var(--sheet-ink-2);
+}
+.hsheet-note .icon-chip {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border-color: var(--rule-soft);
+  background: transparent;
+  color: var(--sheet-ink-2);
+}
+.hsheet-note .icon-chip svg {
+  width: 13px;
+  height: 13px;
+}
+.hsheet-note .tile-figure {
+  font-size: var(--t-22, 1.375rem);
+  color: var(--sheet-ink);
+}
+.hsheet-note .tile-title,
+.hsheet-note .tile-hash-value {
+  color: var(--sheet-ink);
+}
+.hsheet-note .tile-hash-value {
+  overflow-wrap: anywhere;
+}
+.hsheet-note .tile-note,
+.hsheet-note .tile-figure small {
+  color: var(--sheet-ink-2);
+}
+.hsheet-drawing .hero-mode {
+  color: var(--sheet-ink-2);
+}
+
+/* title block: the run's facts, read like a drawing's block */
+.hsheet-block {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  border-top: 1.5px solid var(--rule);
+}
+.hsheet-block-id {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 20px;
+  border-right: 1px solid var(--rule);
+}
+.hsheet-block-id img {
+  border-radius: 7px;
+}
+.hsheet-block-id span {
+  display: grid;
+  font-size: var(--t-11);
+  color: var(--sheet-ink-2);
+}
+.hsheet-block-id b {
+  font-size: var(--t-14);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--sheet-ink);
+}
+.hsheet-block dl {
+  display: grid;
+  grid-template-columns: 1.35fr 1.35fr 0.85fr 1fr 1fr 0.7fr;
+  margin: 0;
+}
+.hsheet-block dl > div {
+  display: grid;
+  align-content: center;
+  gap: 2px;
+  padding: 8px 14px;
+  min-width: 0;
+}
+.hsheet-block dl > div + div {
+  border-left: 1px solid var(--rule-soft);
+}
+.hsheet-block dt {
+  font-size: var(--t-11);
+  color: var(--sheet-ink-2);
+}
+.hsheet-block dd {
+  margin: 0;
+  font-size: var(--t-14);
+  font-weight: 620;
+  color: var(--sheet-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 1100px) {
+  .hsheet-body {
+    grid-template-columns: 1fr;
+  }
+  .hsheet-copy {
+    border-right: 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  .hsheet-block {
+    grid-template-columns: 1fr;
+  }
+  .hsheet-block-id {
+    border-right: 0;
+    border-bottom: 1px solid var(--rule-soft);
+  }
+  .hsheet-block dl {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .hsheet-block dl > div:nth-child(3n + 1) {
+    border-left: 0;
+  }
+  .hsheet-block dl > div:nth-child(n + 4) {
+    border-top: 1px solid var(--rule-soft);
+  }
+}
+@media (max-width: 700px) {
+  .hsheet {
+    padding: 84px 10px 10px;
+  }
+  .hsheet-copy {
+    gap: 20px;
+    padding: 26px 18px 24px;
+  }
+  .hsheet-copy > p {
+    font-size: var(--t-16);
+  }
+  .hsheet-drawing {
+    padding: 8px 12px 12px;
+  }
+  .hsheet-art {
+    width: calc(100% - 36px);
+    margin: 18px auto 30px;
+  }
+  .hsheet-scale em {
+    display: none;
+  }
+  .hsheet-block dd {
+    white-space: normal;
+  }
+  .hsheet-scale li {
+    padding: 7px 5px;
+  }
+  .hsheet-notes {
+    grid-template-columns: 1fr;
+  }
+  .hsheet-notes > li + li {
+    border-left: 0;
+    border-top: 1px solid var(--rule-soft);
+  }
+  .hsheet-block dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .hsheet-block dl > div:nth-child(n) {
+    border-left: 0;
+    border-top: 1px solid var(--rule-soft);
+  }
+  .hsheet-block dl > div:nth-child(2n) {
+    border-left: 1px solid var(--rule-soft);
+  }
+  .hsheet-block dl > div:nth-child(-n + 2) {
+    border-top: 0;
+  }
+}

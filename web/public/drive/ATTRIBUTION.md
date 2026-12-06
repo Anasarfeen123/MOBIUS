@@ -1,6 +1,8 @@
 # Landing page lifecycle sheets: image credits
 
-All photos are from Wikimedia Commons, used under the licence shown. They are resized and converted to WebP; on the page they are shown in a duotone of the stage colour. `nexon-line.png` is an edge-traced line drawing made from a public-domain photo, with the number plate removed.
+The stage photos are from Wikimedia Commons, used under the licence shown. They are resized and converted to WebP; on the page they are shown in a duotone of the stage colour.
+
+The two Nexon.ev illustrations come from the vehicle-overview pages of Tata Motors' Nexon.ev owner's manual. They are not openly licensed; the team chose to use them. The manual's numbered balloons and leader lines were removed, the background was cut away and each image was upscaled 2×. The page credits Tata Motors under the hero and on the key plan.
 
 | File | Original | Author | Licence |
 |---|---|---|---|
@@ -11,6 +13,7 @@ All photos are from Wikimedia Commons, used under the licence shown. They are re
 | use.webp | [Mix of traffic on Pune roads.jpg](https://commons.wikimedia.org/wiki/File:Mix_of_traffic_on_Pune_roads.jpg) | Ganesh Dhamodkar | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | maintenance.webp | [PunctureRepairWorkshop.JPG](https://commons.wikimedia.org/wiki/File:PunctureRepairWorkshop.JPG) | Arne Hückelheim | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
 | end_of_life.webp | [Auto scrapyard 1.jpg](https://commons.wikimedia.org/wiki/File:Auto_scrapyard_1.jpg) | IFCAR | Public domain |
-| nexon-line.png | [Tata Nexon Blue Dual Tone.jpg](https://commons.wikimedia.org/wiki/File:Tata_Nexon_Blue_Dual_Tone.jpg) | Keithkberger | Public domain |
+| nexon-ev-rear.webp (landing hero) | Nexon.ev owner's manual, vehicle overview (rear) | Tata Motors | © Tata Motors, used with the team's go-ahead |
+| nexon-ev-front.webp (key plan) | Nexon.ev owner's manual, vehicle overview (front) | Tata Motors | © Tata Motors, used with the team's go-ahead |
 
 The India state map in the Simulation uses [India state boundaries](https://github.com/datameet/maps/tree/master/States) by the [DataMeet India community](http://datameet.org/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), simplified.
