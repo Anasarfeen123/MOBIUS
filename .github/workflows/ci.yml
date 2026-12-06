@@ -41,7 +41,7 @@ jobs:
             echo "→ $f"
             psql -h localhost -U mobius -d mobius -v ON_ERROR_STOP=1 -q -f "$f"
           done
-      - run: uv sync
+      - run: uv sync --extra engine
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run mypy app
