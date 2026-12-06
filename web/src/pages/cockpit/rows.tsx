@@ -6,7 +6,7 @@ import { useAssessment } from "../../context/AssessmentContext";
 import { useInspector } from "../../context/InspectorContext";
 import { num } from "../../lib/format";
 import { STAGE_LABEL } from "../../lib/labels";
-import { validate } from "./params";
+import { rangeError, validate } from "./params";
 
 // ------------------------------------------------------------------ parameter row
 export function ParamRow({ p, hint }: { p: ParameterDef; hint?: string }) {
@@ -24,9 +24,9 @@ export function ParamRow({ p, hint }: { p: ParameterDef; hint?: string }) {
   const value = draft === "" ? NaN : Number(draft.replace(/,/g, ""));
   // Large numbers read with grouping (150,000) except while the field is being edited.
   const shown = !focused && Number.isFinite(value) && Math.abs(value) >= 10_000 ? value.toLocaleString("en-GB") : draft;
-  const error = draft === "" ? (required ? null : "Enter a number.") : validate(value, p.unit, p.code);
+  const error =
+    draft === "" ? (required ? null : "Enter a number.") : (validate(value, p.unit, p.code) ?? (required ? null : rangeError(p, value)));
   const ranged = p.low !== null && p.high !== null && p.low !== p.high;
-  const outside = !error && ranged && (value < p.low! || value > p.high!);
   const changed = !required && p.base !== null && Number.isFinite(value) && value !== p.base;
   const filled = required && draft !== "" && !error;
   const id = `p-${p.code}`;
@@ -37,7 +37,7 @@ export function ParamRow({ p, hint }: { p: ParameterDef; hint?: string }) {
     // An empty required field clears the assumption. An empty or invalid sourced field keeps the
     // last good value until a valid number is typed: nothing the API would refuse is ever sent.
     if (required && raw === "") return setAssumption(p.code, null);
-    if (validate(v, p.unit, p.code)) return;
+    if (validate(v, p.unit, p.code) || (!required && rangeError(p, v))) return;
     if (required) return setAssumption(p.code, v);
     if (p.code === "lifetime_km") return updateScenario({ lifetime_km: v });
     setOverride(p.code, v === p.base ? null : v);
@@ -99,7 +99,6 @@ export function ParamRow({ p, hint }: { p: ParameterDef; hint?: string }) {
           {error}
         </span>
       )}
-      {outside && <span className="field-help">Outside the sourced range: allowed, flagged on the result.</span>}
       {required && (
         <span className="why">
           {p.why}

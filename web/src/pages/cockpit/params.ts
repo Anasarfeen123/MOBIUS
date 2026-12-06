@@ -46,6 +46,19 @@ export function validate(value: number, unit: string, code?: string): string | n
   return null;
 }
 
+/**
+ * The calculation refuses an adjusted sourced value outside its sourced range
+ * (api/app/execution.py, "Override outside source range"). Lifetime is a scenario setting, not checked.
+ */
+export function rangeError(p: { code: string; low: number | null; high: number | null; unit: string }, value: number): string | null {
+  if (p.code === "lifetime_km" || !Number.isFinite(value)) return null;
+  const below = p.low !== null && value < p.low;
+  const above = p.high !== null && value > p.high;
+  if (!below && !above) return null;
+  if (p.low !== null && p.high !== null) return `Must be within the sourced range, ${num(p.low)} to ${num(p.high)} ${p.unit}.`;
+  return below ? `Must be at least ${num(p.low!)} ${p.unit}, the sourced low.` : `Must be at most ${num(p.high!)} ${p.unit}, the sourced high.`;
+}
+
 export function useCoverage(variantIds: string[]) {
   const source = useSource();
   const { state } = useAssessment();
