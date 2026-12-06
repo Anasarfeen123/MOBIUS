@@ -1,0 +1,24 @@
+{
+  "status": "COMPLETED_SCIENTIFIC_AND_VEHICLE_DATABASE",
+  "baseline_records": 80,
+  "baseline_nulls": 8,
+  "new_records_emitted": 409,
+  "placeholder_updates_emitted": 8,
+  "vehicle_variants_emitted": 100,
+  "vehicle_oems_covered": 20,
+  "vehicle_subcategories_covered": 14,
+  "vehicle_powertrains_covered": 6,
+  "vehicle_specifications_emitted": 436,
+  "vehicle_calculation_ready": 0,
+  "vehicle_partial_spec_only": 100,
+  "workstreams_completed": [
+    "A_vehicles_multi_oem_100_variants",
+    "B_batteries_electronics",
+    "C_metals_polymers_glass_rubber",
+    "D_energy_fuels",
+    "E_assembly_logistics",
+    "F_maintenance_refrigerants",
+    "G_end_of_life",
+    "H_open_databases_licences"
+  ]
+}

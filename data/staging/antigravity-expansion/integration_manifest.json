@@ -1,0 +1,164 @@
+{
+  "manifest_version": "1.0",
+  "generated_by": "Antigravity Scientific Data Acquisition Team",
+  "branch": "data/antigravity-scientific-expansion",
+  "base_commit": "9c8ce9051db9fb7c4f2ab2ccd4b05cf9024dfcd6",
+  "staging_root": "data/staging/antigravity-expansion",
+  "counts": {
+    "new_records_total": 409,
+    "new_processes": 306,
+    "new_parameters": 103,
+    "placeholder_updates_staged": 8,
+    "new_sources": 29,
+    "new_licences": 10,
+    "india_origin_records": 228,
+    "redistributable_records": 295,
+    "withheld_restricted_sources": 10,
+    "vehicle_specifications": 9,
+    "benchmark_scenarios": 6
+  },
+  "counts_by_group": {
+    "assembly-logistics": 14,
+    "batteries": 2,
+    "chemicals": 15,
+    "end-of-life": 49,
+    "energy": 113,
+    "fuels": 25,
+    "glass": 38,
+    "metals": 24,
+    "parameters": 103,
+    "polymers": 21,
+    "refrigerants": 2,
+    "rubber-tyres": 3
+  },
+  "counts_by_stage": {
+    "use": {
+      "total_new": 179,
+      "processes": 134,
+      "parameters": 45,
+      "india_origin": 144,
+      "redistributable": 124
+    },
+    "distribution": {
+      "total_new": 14,
+      "processes": 14,
+      "parameters": 0,
+      "india_origin": 5,
+      "redistributable": 9
+    },
+    "end_of_life": {
+      "total_new": 53,
+      "processes": 49,
+      "parameters": 4,
+      "india_origin": 4,
+      "redistributable": 53
+    },
+    "materials": {
+      "total_new": 121,
+      "processes": 100,
+      "parameters": 21,
+      "india_origin": 66,
+      "redistributable": 74
+    },
+    "components": {
+      "total_new": 32,
+      "processes": 5,
+      "parameters": 27,
+      "india_origin": 1,
+      "redistributable": 31
+    },
+    "maintenance": {
+      "total_new": 8,
+      "processes": 4,
+      "parameters": 4,
+      "india_origin": 8,
+      "redistributable": 2
+    },
+    "assembly": {
+      "total_new": 2,
+      "processes": 0,
+      "parameters": 2,
+      "india_origin": 0,
+      "redistributable": 2
+    }
+  },
+  "integration_paths": {
+    "new_records_dir": "data/staging/antigravity-expansion/records",
+    "placeholder_updates_dir": "data/staging/antigravity-expansion/placeholder_updates",
+    "sources_merged": "data/staging/antigravity-expansion/sources_merged.yaml",
+    "licences_merged": "data/staging/antigravity-expansion/licences_merged.yaml",
+    "vehicles_yaml": "data/staging/antigravity-expansion/vehicles/tata_ev_fleet_specs.yaml",
+    "matched_pair_yaml": "data/staging/antigravity-expansion/vehicles/tata_nexon_matched_pair.yaml"
+  },
+  "governance_guarantees": {
+    "all_new_records_unverified": true,
+    "all_new_records_draft": true,
+    "zero_duplicate_codes_vs_baseline": true,
+    "ecoinvent_excluded_from_numerical_records": true
+  },
+  "vehicle_database": {
+    "dataset_version": "2026-04-india-v0.1",
+    "total_variants": 100,
+    "partial_spec_only_variants": 100,
+    "calculation_ready_variants": 0,
+    "distinct_oems": 20,
+    "oem_breakdown": {
+      "Ather Energy": 3,
+      "BYD": 3,
+      "Bajaj": 5,
+      "Citroen": 3,
+      "Hero MotoCorp": 3,
+      "Honda Cars India": 4,
+      "Honda Motorcycle and Scooter India": 4,
+      "Hyundai": 6,
+      "Kia": 4,
+      "MG Motor": 5,
+      "Mahindra": 10,
+      "Maruti Suzuki": 8,
+      "Nissan": 2,
+      "Ola Electric": 2,
+      "Renault": 3,
+      "Skoda": 3,
+      "TVS": 5,
+      "Tata Motors": 18,
+      "Toyota": 7,
+      "Volkswagen": 2
+    },
+    "subcategory_breakdown": {
+      "2W_MOTORCYCLE": 8,
+      "2W_SCOOTER": 11,
+      "3W_GOODS": 2,
+      "3W_PASSENGER": 3,
+      "BUS_CITY": 2,
+      "CAR_COMPACT_SUV": 18,
+      "CAR_HATCHBACK": 10,
+      "CAR_MUV": 5,
+      "CAR_SEDAN": 9,
+      "CAR_SUV": 26,
+      "LGV_ECARGO": 1,
+      "LGV_PICKUP": 3,
+      "MHGV_RIGID": 1,
+      "MHGV_TRACTOR": 1
+    },
+    "powertrain_breakdown": {
+      "BEV": 39,
+      "CNG": 8,
+      "FCEV": 2,
+      "HEV": 6,
+      "ICE_DIESEL": 12,
+      "ICE_PETROL": 33
+    },
+    "total_specifications": 436,
+    "sources_added": 0,
+    "total_sources_merged": 105,
+    "total_licences_merged": 27,
+    "artifacts": [
+      "vehicles/vehicles_catalog.yaml",
+      "vehicles/vehicles_catalog.json",
+      "vehicles/vehicle_specifications.csv",
+      "vehicles/vehicle_coverage_matrix.csv",
+      "vehicles/vehicle_sources_expansion.yaml",
+      "vehicles/variants/<oem>/<variant_code>.yaml"
+    ]
+  }
+}

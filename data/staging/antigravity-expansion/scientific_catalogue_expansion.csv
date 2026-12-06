@@ -1,0 +1,410 @@
+code,group,stage,record_type,value,unit,boundary,geography,origin,citation_key,licence
+grid-ember-2024-andaman-and-nicobar,energy,use,process,0.6297,kg CO2/kWh,gate_to_gate,IN-AN,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2024-andhra-pradesh,energy,use,process,0.6548,kg CO2/kWh,gate_to_gate,IN-AP,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2024-arunachal-pradesh,energy,use,process,0.02401,kg CO2/kWh,gate_to_gate,IN-AR,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2024-assam,energy,use,process,0.58655,kg CO2/kWh,gate_to_gate,IN-AS,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2024-bihar,energy,use,process,0.81514,kg CO2/kWh,gate_to_gate,IN-BR,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2024-chandigarh,energy,use,process,0.04839,kg CO2/kWh,gate_to_gate,IN-CH,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2024-chhattisgarh,energy,use,process,0.80601,kg CO2/kWh,gate_to_gate,IN-CT,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2024-dadra-and-nagar-haveli-and-daman-and-diu,energy,use,process,0.129,kg CO2/kWh,gate_to_gate,IN-DH,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2024-delhi,energy,use,process,0.42104,kg CO2/kWh,gate_to_gate,IN-DL,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2024-goa,energy,use,process,0.04674,kg CO2/kWh,gate_to_gate,IN-GA,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2024-gujarat,energy,use,process,0.49212,kg CO2/kWh,gate_to_gate,IN-GJ,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2024-haryana,energy,use,process,0.76988,kg CO2/kWh,gate_to_gate,IN-HR,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2024-himachal-pradesh,energy,use,process,0.02405,kg CO2/kWh,gate_to_gate,IN-HP,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2024-india-total,energy,use,process,0.6211,kg CO2/kWh,gate_to_gate,IN-IN,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2024-jammu-and-kashmir,energy,use,process,0.024,kg CO2/kWh,gate_to_gate,IN-JK,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2024-jharkhand,energy,use,process,0.81458,kg CO2/kWh,gate_to_gate,IN-JH,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2024-karnataka,energy,use,process,0.39441,kg CO2/kWh,gate_to_gate,IN-KA,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2024-kerala,energy,use,process,0.02892,kg CO2/kWh,gate_to_gate,IN-KL,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2024-ladakh,energy,use,process,0.024,kg CO2/kWh,gate_to_gate,IN-LA,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2024-lakshadweep,energy,use,process,0.81884,kg CO2/kWh,gate_to_gate,IN-LD,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2024-madhya-pradesh,energy,use,process,0.72991,kg CO2/kWh,gate_to_gate,IN-MP,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2024-maharashtra,energy,use,process,0.65897,kg CO2/kWh,gate_to_gate,IN-MH,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2024-manipur,energy,use,process,0.02432,kg CO2/kWh,gate_to_gate,IN-MN,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2024-meghalaya,energy,use,process,0.024,kg CO2/kWh,gate_to_gate,IN-ML,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2024-mizoram,energy,use,process,0.02522,kg CO2/kWh,gate_to_gate,IN-MZ,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2024-nagaland,energy,use,process,0.02399,kg CO2/kWh,gate_to_gate,IN-NL,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2024-odisha,energy,use,process,0.73971,kg CO2/kWh,gate_to_gate,IN-OR,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2024-puducherry,energy,use,process,0.46507,kg CO2/kWh,gate_to_gate,IN-PY,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2024-punjab,energy,use,process,0.68513,kg CO2/kWh,gate_to_gate,IN-PB,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2024-rajasthan,energy,use,process,0.43799,kg CO2/kWh,gate_to_gate,IN-RJ,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2024-sikkim,energy,use,process,0.024,kg CO2/kWh,gate_to_gate,IN-SK,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2024-tamil-nadu,energy,use,process,0.49319,kg CO2/kWh,gate_to_gate,IN-TN,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2024-telangana,energy,use,process,0.67988,kg CO2/kWh,gate_to_gate,IN-TG,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2024-tripura,energy,use,process,0.4895,kg CO2/kWh,gate_to_gate,IN-TR,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2024-uttar-pradesh,energy,use,process,0.76486,kg CO2/kWh,gate_to_gate,IN-UP,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2024-uttarakhand,energy,use,process,0.05763,kg CO2/kWh,gate_to_gate,IN-UT,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2024-west-bengal,energy,use,process,0.78295,kg CO2/kWh,gate_to_gate,IN-WB,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2019-delhi,energy,use,process,0.46029,kg CO2/kWh,gate_to_gate,IN-DL,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2021-delhi,energy,use,process,0.4545,kg CO2/kWh,gate_to_gate,IN-DL,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2023-delhi,energy,use,process,0.41771,kg CO2/kWh,gate_to_gate,IN-DL,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2019-gujarat,energy,use,process,0.63108,kg CO2/kWh,gate_to_gate,IN-GJ,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2021-gujarat,energy,use,process,0.54292,kg CO2/kWh,gate_to_gate,IN-GJ,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2023-gujarat,energy,use,process,0.48767,kg CO2/kWh,gate_to_gate,IN-GJ,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2019-haryana,energy,use,process,0.78413,kg CO2/kWh,gate_to_gate,IN-HR,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2021-haryana,energy,use,process,0.78372,kg CO2/kWh,gate_to_gate,IN-HR,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2023-haryana,energy,use,process,0.78266,kg CO2/kWh,gate_to_gate,IN-HR,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2019-karnataka,energy,use,process,0.31237,kg CO2/kWh,gate_to_gate,IN-KA,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2021-karnataka,energy,use,process,0.34057,kg CO2/kWh,gate_to_gate,IN-KA,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2023-karnataka,energy,use,process,0.40566,kg CO2/kWh,gate_to_gate,IN-KA,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2019-maharashtra,energy,use,process,0.63437,kg CO2/kWh,gate_to_gate,IN-MH,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2021-maharashtra,energy,use,process,0.65656,kg CO2/kWh,gate_to_gate,IN-MH,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2023-maharashtra,energy,use,process,0.66323,kg CO2/kWh,gate_to_gate,IN-MH,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2019-odisha,energy,use,process,0.69514,kg CO2/kWh,gate_to_gate,IN-OR,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2021-odisha,energy,use,process,0.74023,kg CO2/kWh,gate_to_gate,IN-OR,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2023-odisha,energy,use,process,0.74264,kg CO2/kWh,gate_to_gate,IN-OR,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2019-tamil-nadu,energy,use,process,0.53301,kg CO2/kWh,gate_to_gate,IN-TN,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2021-tamil-nadu,energy,use,process,0.48615,kg CO2/kWh,gate_to_gate,IN-TN,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2023-tamil-nadu,energy,use,process,0.48965,kg CO2/kWh,gate_to_gate,IN-TN,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2019-telangana,energy,use,process,0.67591,kg CO2/kWh,gate_to_gate,IN-TG,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2021-telangana,energy,use,process,0.66101,kg CO2/kWh,gate_to_gate,IN-TG,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2023-telangana,energy,use,process,0.71049,kg CO2/kWh,gate_to_gate,IN-TG,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2019-uttar-pradesh,energy,use,process,0.76031,kg CO2/kWh,gate_to_gate,IN-UP,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2021-uttar-pradesh,energy,use,process,0.76101,kg CO2/kWh,gate_to_gate,IN-UP,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2023-uttar-pradesh,energy,use,process,0.76631,kg CO2/kWh,gate_to_gate,IN-UP,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2019-west-bengal,energy,use,process,0.77822,kg CO2/kWh,gate_to_gate,IN-WB,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2021-west-bengal,energy,use,process,0.77463,kg CO2/kWh,gate_to_gate,IN-WB,india,ember-india-2025,EMBER-CC-BY-4.0
+grid-ember-2023-west-bengal,energy,use,process,0.78,kg CO2/kWh,gate_to_gate,IN-WB,india,ember-india-2025,EMBER-CC-BY-4.0
+cea-v22-coal-67mw-net-ef,energy,use,process,1.19,kg CO2/kWh,gate_to_gate,IN,india,cea-co2-v22-workbook,GOI-PUBLICATION
+cea-v22-coal-120mw-net-ef,energy,use,process,1.05,kg CO2/kWh,gate_to_gate,IN,india,cea-co2-v22-workbook,GOI-PUBLICATION
+cea-v22-coal-200-250mw-net-ef,energy,use,process,1.05,kg CO2/kWh,gate_to_gate,IN,india,cea-co2-v22-workbook,GOI-PUBLICATION
+cea-v22-coal-300mw-net-ef,energy,use,process,0.99,kg CO2/kWh,gate_to_gate,IN,india,cea-co2-v22-workbook,GOI-PUBLICATION
+cea-v22-coal-500mw-type1-net-ef,energy,use,process,1.0,kg CO2/kWh,gate_to_gate,IN,india,cea-co2-v22-workbook,GOI-PUBLICATION
+cea-v22-coal-500mw-type2-net-ef,energy,use,process,0.97,kg CO2/kWh,gate_to_gate,IN,india,cea-co2-v22-workbook,GOI-PUBLICATION
+cea-v22-coal-600mw-net-ef,energy,use,process,0.97,kg CO2/kWh,gate_to_gate,IN,india,cea-co2-v22-workbook,GOI-PUBLICATION
+cea-v22-lignite-75mw-net-ef,energy,use,process,1.32,kg CO2/kWh,gate_to_gate,IN,india,cea-co2-v22-workbook,GOI-PUBLICATION
+cea-v22-lignite-125mw-net-ef,energy,use,process,1.23,kg CO2/kWh,gate_to_gate,IN,india,cea-co2-v22-workbook,GOI-PUBLICATION
+cea-v22-lignite-210-250mw-net-ef,energy,use,process,1.28,kg CO2/kWh,gate_to_gate,IN,india,cea-co2-v22-workbook,GOI-PUBLICATION
+cea-v22-lignite-500mw-net-ef,energy,use,process,1.25,kg CO2/kWh,gate_to_gate,IN,india,cea-co2-v22-workbook,GOI-PUBLICATION
+cea-v22-gas-small-net-ef,energy,use,process,0.42,kg CO2/kWh,gate_to_gate,IN,india,cea-co2-v22-workbook,GOI-PUBLICATION
+cea-v22-gas-medium-net-ef,energy,use,process,0.41,kg CO2/kWh,gate_to_gate,IN,india,cea-co2-v22-workbook,GOI-PUBLICATION
+cea-v22-gas-large-net-ef,energy,use,process,0.42,kg CO2/kWh,gate_to_gate,IN,india,cea-co2-v22-workbook,GOI-PUBLICATION
+cea-v22-diesel-small-net-ef,energy,use,process,0.7,kg CO2/kWh,gate_to_gate,IN,india,cea-co2-v22-workbook,GOI-PUBLICATION
+cea-v22-diesel-1-3mw-net-ef,energy,use,process,0.67,kg CO2/kWh,gate_to_gate,IN,india,cea-co2-v22-workbook,GOI-PUBLICATION
+cea-v22-diesel-3-10mw-net-ef,energy,use,process,0.63,kg CO2/kWh,gate_to_gate,IN,india,cea-co2-v22-workbook,GOI-PUBLICATION
+cea-v22-diesel-gt10mw-net-ef,energy,use,process,0.59,kg CO2/kWh,gate_to_gate,IN,india,cea-co2-v22-workbook,GOI-PUBLICATION
+grid-epa-egrid2023-akgd,energy,use,process,410.429337,kg CO2e/MWh,gate_to_gate,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+grid-epa-egrid2023-akms,energy,use,process,236.463055,kg CO2e/MWh,gate_to_gate,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+grid-epa-egrid2023-aznm,energy,use,process,337.322947,kg CO2e/MWh,gate_to_gate,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+grid-epa-egrid2023-camx,energy,use,process,198.772795,kg CO2e/MWh,gate_to_gate,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+grid-epa-egrid2023-erct,energy,use,process,336.092623,kg CO2e/MWh,gate_to_gate,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+grid-epa-egrid2023-frcc,energy,use,process,364.918509,kg CO2e/MWh,gate_to_gate,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+grid-epa-egrid2023-hims,energy,use,process,513.681475,kg CO2e/MWh,gate_to_gate,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+grid-epa-egrid2023-hioa,energy,use,process,679.974969,kg CO2e/MWh,gate_to_gate,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+grid-epa-egrid2023-mroe,energy,use,process,639.611871,kg CO2e/MWh,gate_to_gate,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+grid-epa-egrid2023-mrow,energy,use,process,420.359744,kg CO2e/MWh,gate_to_gate,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+grid-epa-egrid2023-newe,energy,use,process,245.531546,kg CO2e/MWh,gate_to_gate,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+grid-epa-egrid2023-nwpp,energy,use,process,288.257135,kg CO2e/MWh,gate_to_gate,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+grid-epa-egrid2023-nycw,energy,use,process,442.805943,kg CO2e/MWh,gate_to_gate,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+grid-epa-egrid2023-nyli,energy,use,process,539.667873,kg CO2e/MWh,gate_to_gate,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+grid-epa-egrid2023-nyup,energy,use,process,109.583744,kg CO2e/MWh,gate_to_gate,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+grid-epa-egrid2023-prms,energy,use,process,702.398036,kg CO2e/MWh,gate_to_gate,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+grid-epa-egrid2023-rfce,energy,use,process,270.875294,kg CO2e/MWh,gate_to_gate,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+grid-epa-egrid2023-rfcm,energy,use,process,438.864498,kg CO2e/MWh,gate_to_gate,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+grid-epa-egrid2023-rfcw,energy,use,process,415.56627,kg CO2e/MWh,gate_to_gate,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+grid-epa-egrid2023-rmpa,energy,use,process,472.757555,kg CO2e/MWh,gate_to_gate,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+grid-epa-egrid2023-spno,energy,use,process,393.624556,kg CO2e/MWh,gate_to_gate,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+grid-epa-egrid2023-spso,energy,use,process,405.931605,kg CO2e/MWh,gate_to_gate,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+grid-epa-egrid2023-srmv,energy,use,process,336.320871,kg CO2e/MWh,gate_to_gate,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+grid-epa-egrid2023-srmw,energy,use,process,565.825456,kg CO2e/MWh,gate_to_gate,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+grid-epa-egrid2023-srso,energy,use,process,383.156732,kg CO2e/MWh,gate_to_gate,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+grid-epa-egrid2023-srtv,energy,use,process,408.709496,kg CO2e/MWh,gate_to_gate,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+grid-epa-egrid2023-srvc,energy,use,process,269.074623,kg CO2e/MWh,gate_to_gate,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+grid-epa-egrid2023-us-average,energy,use,process,351.718064,kg CO2e/MWh,gate_to_gate,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+epa-freight-medium-heavy-truck-2025,assembly-logistics,distribution,process,0.128442,kg CO2e/t*km,combustion_only,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+epa-freight-rail-2025,assembly-logistics,distribution,process,0.01451,kg CO2e/t*km,combustion_only,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+epa-freight-waterborne-2025,assembly-logistics,distribution,process,0.053747,kg CO2e/t*km,combustion_only,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+epa-freight-aircraft-2025,assembly-logistics,distribution,process,0.750095,kg CO2e/t*km,combustion_only,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+epa-eol-aluminum-cans-recycled-2025,end-of-life,end_of_life,process,0.066139,kg CO2e/kg,end_of_life,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+epa-eol-aluminum-cans-landfilled-2025,end-of-life,end_of_life,process,0.022046,kg CO2e/kg,end_of_life,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+epa-eol-aluminum-cans-combusted-2025,end-of-life,end_of_life,process,0.011023,kg CO2e/kg,end_of_life,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+epa-eol-aluminum-ingot-recycled-2025,end-of-life,end_of_life,process,0.044092,kg CO2e/kg,end_of_life,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+epa-eol-aluminum-ingot-landfilled-2025,end-of-life,end_of_life,process,0.022046,kg CO2e/kg,end_of_life,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+epa-eol-aluminum-ingot-combusted-2025,end-of-life,end_of_life,process,0.011023,kg CO2e/kg,end_of_life,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+epa-eol-steel-cans-recycled-2025,end-of-life,end_of_life,process,0.35274,kg CO2e/kg,end_of_life,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+epa-eol-steel-cans-landfilled-2025,end-of-life,end_of_life,process,0.022046,kg CO2e/kg,end_of_life,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+epa-eol-steel-cans-combusted-2025,end-of-life,end_of_life,process,0.011023,kg CO2e/kg,end_of_life,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+epa-eol-copper-wire-recycled-2025,end-of-life,end_of_life,process,0.198416,kg CO2e/kg,end_of_life,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+epa-eol-copper-wire-landfilled-2025,end-of-life,end_of_life,process,0.022046,kg CO2e/kg,end_of_life,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+epa-eol-copper-wire-combusted-2025,end-of-life,end_of_life,process,0.011023,kg CO2e/kg,end_of_life,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+epa-eol-glass-recycled-2025,end-of-life,end_of_life,process,0.055116,kg CO2e/kg,end_of_life,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+epa-eol-glass-landfilled-2025,end-of-life,end_of_life,process,0.022046,kg CO2e/kg,end_of_life,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+epa-eol-glass-combusted-2025,end-of-life,end_of_life,process,0.011023,kg CO2e/kg,end_of_life,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+epa-eol-hdpe-recycled-2025,end-of-life,end_of_life,process,0.231485,kg CO2e/kg,end_of_life,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+epa-eol-hdpe-landfilled-2025,end-of-life,end_of_life,process,0.022046,kg CO2e/kg,end_of_life,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+epa-eol-hdpe-combusted-2025,end-of-life,end_of_life,process,3.086472,kg CO2e/kg,end_of_life,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+epa-eol-ldpe-landfilled-2025,end-of-life,end_of_life,process,0.022046,kg CO2e/kg,end_of_life,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+epa-eol-ldpe-combusted-2025,end-of-life,end_of_life,process,3.086472,kg CO2e/kg,end_of_life,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+epa-eol-pet-recycled-2025,end-of-life,end_of_life,process,0.253532,kg CO2e/kg,end_of_life,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+epa-eol-pet-landfilled-2025,end-of-life,end_of_life,process,0.022046,kg CO2e/kg,end_of_life,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+epa-eol-pet-combusted-2025,end-of-life,end_of_life,process,2.259738,kg CO2e/kg,end_of_life,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+epa-eol-lldpe-landfilled-2025,end-of-life,end_of_life,process,0.022046,kg CO2e/kg,end_of_life,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+epa-eol-lldpe-combusted-2025,end-of-life,end_of_life,process,3.086472,kg CO2e/kg,end_of_life,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+epa-eol-pp-recycled-2025,end-of-life,end_of_life,process,0.220462,kg CO2e/kg,end_of_life,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+epa-eol-pp-landfilled-2025,end-of-life,end_of_life,process,0.022046,kg CO2e/kg,end_of_life,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+epa-eol-pp-combusted-2025,end-of-life,end_of_life,process,3.086472,kg CO2e/kg,end_of_life,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+epa-eol-ps-landfilled-2025,end-of-life,end_of_life,process,0.022046,kg CO2e/kg,end_of_life,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+epa-eol-ps-combusted-2025,end-of-life,end_of_life,process,3.32898,kg CO2e/kg,end_of_life,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+epa-eol-pvc-landfilled-2025,end-of-life,end_of_life,process,0.022046,kg CO2e/kg,end_of_life,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+epa-eol-pvc-combusted-2025,end-of-life,end_of_life,process,1.388912,kg CO2e/kg,end_of_life,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+epa-eol-mixed-metals-recycled-2025,end-of-life,end_of_life,process,0.253532,kg CO2e/kg,end_of_life,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+epa-eol-mixed-metals-landfilled-2025,end-of-life,end_of_life,process,0.022046,kg CO2e/kg,end_of_life,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+epa-eol-mixed-metals-combusted-2025,end-of-life,end_of_life,process,0.011023,kg CO2e/kg,end_of_life,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+epa-eol-mixed-plastics-recycled-2025,end-of-life,end_of_life,process,0.242508,kg CO2e/kg,end_of_life,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+epa-eol-mixed-plastics-landfilled-2025,end-of-life,end_of_life,process,0.022046,kg CO2e/kg,end_of_life,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+epa-eol-mixed-plastics-combusted-2025,end-of-life,end_of_life,process,2.579408,kg CO2e/kg,end_of_life,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+epa-eol-flat-panel-displays-recycled-2025,end-of-life,end_of_life,process,0.022046,kg CO2e/kg,end_of_life,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+epa-eol-flat-panel-displays-landfilled-2025,end-of-life,end_of_life,process,0.022046,kg CO2e/kg,end_of_life,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+epa-eol-flat-panel-displays-combusted-2025,end-of-life,end_of_life,process,0.81571,kg CO2e/kg,end_of_life,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+epa-eol-mixed-electronics-recycled-2025,end-of-life,end_of_life,process,0.022046,kg CO2e/kg,end_of_life,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+epa-eol-mixed-electronics-landfilled-2025,end-of-life,end_of_life,process,0.022046,kg CO2e/kg,end_of_life,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+epa-eol-mixed-electronics-combusted-2025,end-of-life,end_of_life,process,1.058219,kg CO2e/kg,end_of_life,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+epa-eol-tires-recycled-2025,end-of-life,end_of_life,process,0.110231,kg CO2e/kg,end_of_life,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+epa-eol-tires-landfilled-2025,end-of-life,end_of_life,process,0.022046,kg CO2e/kg,end_of_life,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+epa-eol-tires-combusted-2025,end-of-life,end_of_life,process,2.436108,kg CO2e/kg,end_of_life,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+epa-eol-structural-steel-recycled-2025,end-of-life,end_of_life,process,0.044092,kg CO2e/kg,end_of_life,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+epa-eol-structural-steel-landfilled-2025,end-of-life,end_of_life,process,0.022046,kg CO2e/kg,end_of_life,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+epa-fuel-motor-gasoline-2025,fuels,use,process,2.319431,kg CO2/L,combustion_only,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+epa-fuel-diesel-no2-2025,fuels,use,process,2.697197,kg CO2/L,combustion_only,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+epa-fuel-lpg-2025,fuels,use,process,1.500497,kg CO2/L,combustion_only,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+epa-fuel-ethanol-e100-biogenic-2025,fuels,use,process,1.518989,kg CO2/L,combustion_only,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+epa-fuel-biodiesel-b100-biogenic-2025,fuels,use,process,2.496426,kg CO2/L,combustion_only,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+epa-fuel-residual-oil-no6-2025,fuels,use,process,2.977219,kg CO2/L,combustion_only,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+epa-fuel-lubricants-2025,fuels,use,process,2.823999,kg CO2/L,combustion_only,US,foreign_or_generic,epa-ghg-hub-2025,US-EPA-PUBLIC-DOMAIN-CC0
+ghgpi-fuel-diesel-co2-ef,fuels,use,process,74100.0,kg CO2/TJ,combustion_only,IN,india,ghgpi-fuel-combustion-2016,GHGPI-OPEN-ATTRIBUTION
+ghgpi-fuel-cng-co2-ef,fuels,use,process,56100.0,kg CO2/TJ,combustion_only,IN,india,ghgpi-fuel-combustion-2016,GHGPI-OPEN-ATTRIBUTION
+ghgpi-fuel-lpg-co2-ef,fuels,use,process,63100.0,kg CO2/TJ,combustion_only,IN,india,ghgpi-fuel-combustion-2016,GHGPI-OPEN-ATTRIBUTION
+ghgpi-fuel-atf-co2-ef,fuels,use,process,70000.0,kg CO2/TJ,combustion_only,IN,india,ghgpi-fuel-combustion-2016,GHGPI-OPEN-ATTRIBUTION
+ghgpi-fuel-kerosene-co2-ef,fuels,use,process,71900.0,kg CO2/TJ,combustion_only,IN,india,ghgpi-fuel-combustion-2016,GHGPI-OPEN-ATTRIBUTION
+ghgpi-fuel-lshs-co2-ef,fuels,use,process,74680.0,kg CO2/TJ,combustion_only,IN,india,ghgpi-fuel-combustion-2016,GHGPI-OPEN-ATTRIBUTION
+ghgpi-fuel-noncoking-coal-co2-ef,fuels,use,process,96000.0,kg CO2/TJ,combustion_only,IN,india,ghgpi-fuel-combustion-2016,GHGPI-OPEN-ATTRIBUTION
+ghgpi-fuel-ldo-co2-ef,fuels,use,process,74100.0,kg CO2/TJ,combustion_only,IN,india,ghgpi-fuel-combustion-2016,GHGPI-OPEN-ATTRIBUTION
+ghgpi-fuel-residual-oil-co2-ef,fuels,use,process,77400.0,kg CO2/TJ,combustion_only,IN,india,ghgpi-fuel-combustion-2016,GHGPI-OPEN-ATTRIBUTION
+ghgpi-road-gasoline-co2e-ef,fuels,use,process,71157.0,kg CO2e/TJ,combustion_only,IN,india,ghgpi-transport-2016,GHGPI-OPEN-ATTRIBUTION
+ghgpi-road-diesel-co2e-ef,fuels,use,process,75280.92,kg CO2e/TJ,combustion_only,IN,india,ghgpi-transport-2016,GHGPI-OPEN-ATTRIBUTION
+ghgpi-road-cng-co2e-ef,fuels,use,process,59660.6,kg CO2e/TJ,combustion_only,IN,india,ghgpi-transport-2016,GHGPI-OPEN-ATTRIBUTION
+ghgpi-road-lpg-co2e-ef,fuels,use,process,65002.2,kg CO2e/TJ,combustion_only,IN,india,ghgpi-transport-2016,GHGPI-OPEN-ATTRIBUTION
+ghgpi-rail-diesel-co2e-ef,fuels,use,process,82031.47,kg CO2e/TJ,combustion_only,IN,india,ghgpi-transport-2016,GHGPI-OPEN-ATTRIBUTION
+abdul-manan-india-gasoline-wtt,fuels,materials,process,17300.0,kg CO2e/TJ,well_to_tank,IN,india,abdul-manan-natcomm-2022,NATURE-CC-BY-4.0
+abdul-manan-india-diesel-wtt,fuels,materials,process,16400.0,kg CO2e/TJ,well_to_tank,IN,india,abdul-manan-natcomm-2022,NATURE-CC-BY-4.0
+ghgpi-ippu-aluminium-process-co2,metals,materials,process,1650.0,kg CO2/t,gate_to_gate,IN,india,ghgpi-ippu-2016,GHGPI-OPEN-ATTRIBUTION
+ghgpi-ippu-lead-process-co2,metals,materials,process,520.0,kg CO2/t,gate_to_gate,IN,india,ghgpi-ippu-2016,GHGPI-OPEN-ATTRIBUTION
+ghgpi-ippu-zinc-process-co2,metals,materials,process,530.0,kg CO2/t,gate_to_gate,IN,india,ghgpi-ippu-2016,GHGPI-OPEN-ATTRIBUTION
+ghgpi-ippu-ammonia-process-co2,chemicals,materials,process,1767.15,kg CO2/t,gate_to_gate,IN,india,ghgpi-ippu-2016,GHGPI-OPEN-ATTRIBUTION
+ghgpi-ippu-ethylene-process-co2e,chemicals,materials,process,1819.4,kg CO2e/t,gate_to_gate,IN,india,ghgpi-ippu-2016,GHGPI-OPEN-ATTRIBUTION
+ghgpi-ippu-carbon-black-process-co2,chemicals,materials,process,2620.0,kg CO2/t,gate_to_gate,IN,india,ghgpi-ippu-2016,GHGPI-OPEN-ATTRIBUTION
+ghgpi-ippu-methanol-process-co2e,chemicals,materials,process,1355.4,kg CO2e/t,gate_to_gate,IN,india,ghgpi-ippu-2016,GHGPI-OPEN-ATTRIBUTION
+ghgpi-ippu-ethylene-oxide-process-co2,chemicals,materials,process,863.0,kg CO2/t,gate_to_gate,IN,india,ghgpi-ippu-2016,GHGPI-OPEN-ATTRIBUTION
+ghgpi-ippu-vcm-process-co2e,chemicals,materials,process,537.348,kg CO2e/t,gate_to_gate,IN,india,ghgpi-ippu-2016,GHGPI-OPEN-ATTRIBUTION
+ghgpi-ippu-edc-process-co2,chemicals,materials,process,296.0,kg CO2/t,gate_to_gate,IN,india,ghgpi-ippu-2016,GHGPI-OPEN-ATTRIBUTION
+ghgpi-ippu-acrylonitrile-process-co2,chemicals,materials,process,1000.0,kg CO2/t,gate_to_gate,IN,india,ghgpi-ippu-2016,GHGPI-OPEN-ATTRIBUTION
+ghgpi-ippu-tio2-process-co2,chemicals,materials,process,1385.0,kg CO2/t,gate_to_gate,IN,india,ghgpi-ippu-2016,GHGPI-OPEN-ATTRIBUTION
+ghgpi-ippu-soda-ash-process-co2,chemicals,materials,process,138.0,kg CO2/t,gate_to_gate,IN,india,ghgpi-ippu-2016,GHGPI-OPEN-ATTRIBUTION
+ghgpi-ippu-calcium-carbide-process-co2,chemicals,materials,process,1100.0,kg CO2/t,gate_to_gate,IN,india,ghgpi-ippu-2016,GHGPI-OPEN-ATTRIBUTION
+ghgpi-ippu-cement-clinker-process-co2,chemicals,materials,process,537.0,kg CO2/t,gate_to_gate,IN,india,ghgpi-ippu-2016,GHGPI-OPEN-ATTRIBUTION
+ghgpi-ippu-caprolactam-process-co2e,chemicals,materials,process,2457.0,kg CO2e/t,gate_to_gate,IN,india,ghgpi-ippu-2016,GHGPI-OPEN-ATTRIBUTION
+ghgpi-ippu-nitric-acid-process-co2e,chemicals,materials,process,1365.0,kg CO2e/t,gate_to_gate,IN,india,ghgpi-ippu-2016,GHGPI-OPEN-ATTRIBUTION
+steel-crude-india-avg-gsi-2024,metals,materials,process,2540.0,kg CO2/t,cradle_to_gate,IN,india,ministry-of-steel-gsi-2024,GOI-PUBLICATION
+aluminium-primary-vedanta-fy25,metals,materials,process,17010.0,kg CO2e/t,gate_to_gate,IN,india,vedanta-esg-fy25,CORPORATE-ESG-REPORT
+aluminium-restora-vedanta-spec-threshold,metals,materials,process,4000.0,kg CO2e/t,cradle_to_gate,IN,india,vedanta-esg-fy25,CORPORATE-ESG-REPORT
+aluminium-restora-ultra-vedanta-spec-threshold,metals,materials,process,1000.0,kg CO2e/t,cradle_to_gate,IN,india,vedanta-esg-fy25,CORPORATE-ESG-REPORT
+glass-sg-s-p-09807-magnetron-coated-glass-on-sgg-plan,glass,materials,process,1.406667,kg CO2e/kg,cradle_to_gate,IN,india,sg-india-epd-collection-2025,EPD-INTERNATIONAL
+glass-sg-s-p-09808-magnetron-coated-glass-on-sgg-plan,glass,materials,process,1.38,kg CO2e/kg,cradle_to_gate,IN,india,sg-india-epd-collection-2025,EPD-INTERNATIONAL
+glass-sg-s-p-09809-magnetron-coated-glass-on-sgg-plan,glass,materials,process,1.343333,kg CO2e/kg,cradle_to_gate,IN,india,sg-india-epd-collection-2025,EPD-INTERNATIONAL
+glass-sg-s-p-09812-magnetron-coated-glass-on-sgg-pars,glass,materials,process,1.48,kg CO2e/kg,cradle_to_gate,IN,india,sg-india-epd-collection-2025,EPD-INTERNATIONAL
+glass-sg-s-p-09213-sgg-planilux-6-mm-manufacturer,glass,materials,process,1.26,kg CO2e/kg,cradle_to_gate,IN,india,sg-india-epd-collection-2025,EPD-INTERNATIONAL
+glass-sg-s-p-09214-sgg-planilux-12-mm-version-2,glass,materials,process,1.266667,kg CO2e/kg,cradle_to_gate,IN,india,sg-india-epd-collection-2025,EPD-INTERNATIONAL
+glass-sg-epd-document-epd-ies-0015184-001-en-pdf-ora-4-mm-version-2,glass,materials,process,0.524,kg CO2e/kg,cradle_to_gate,IN,india,sg-india-epd-collection-2025,EPD-INTERNATIONAL
+glass-sg-epd-document-epd-ies-0006299-002-en-pdf-ora-6-mm-version-2,glass,materials,process,0.530667,kg CO2e/kg,cradle_to_gate,IN,india,sg-india-epd-collection-2025,EPD-INTERNATIONAL
+glass-sg-epd-document-epd-ies-0005466-002-en-pdf-sgg-planilux-8-mm-version-2-date-o,glass,materials,process,1.295,kg CO2e/kg,cradle_to_gate,IN,india,sg-india-epd-collection-2025,EPD-INTERNATIONAL
+glass-sg-epd-document-epd-ies-0006219-002-en-pdf-sgg-planilux-10-mm-version-2,glass,materials,process,1.296,kg CO2e/kg,cradle_to_gate,IN,india,sg-india-epd-collection-2025,EPD-INTERNATIONAL
+glass-sg-epd-document-epd-ies-0006878-002-en-pdf-magnetron-coated-glass-on-sgg-plan,glass,materials,process,1.392,kg CO2e/kg,cradle_to_gate,IN,india,sg-india-epd-collection-2025,EPD-INTERNATIONAL
+glass-sg-epd-document-epd-ies-0006879-002-en-pdf-magnetron-coated-glass-on-sgg-plan,glass,materials,process,1.348,kg CO2e/kg,cradle_to_gate,IN,india,sg-india-epd-collection-2025,EPD-INTERNATIONAL
+glass-sg-epd-document-epd-ies-0019897-002-en-pdf-planilaque-on-planilux-4mm,glass,materials,process,1.35,kg CO2e/kg,cradle_to_gate,IN,india,sg-india-epd-collection-2025,EPD-INTERNATIONAL
+glass-sg-epd-document-epd-ies-0019902-002-en-pdf-mira-5mm-version-1-date-of-publica,glass,materials,process,1.568,kg CO2e/kg,cradle_to_gate,IN,india,sg-india-epd-collection-2025,EPD-INTERNATIONAL
+glass-sg-epd-document-epd-ies-0019900-002-en-pdf-planilaque-on-planilux-6mm,glass,materials,process,1.346667,kg CO2e/kg,cradle_to_gate,IN,india,sg-india-epd-collection-2025,EPD-INTERNATIONAL
+glass-sg-epd-document-epd-ies-0022636-002-en-pdf-version-1-date-of-publication-2025,glass,materials,process,1.28,kg CO2e/kg,cradle_to_gate,IN,india,sg-india-epd-collection-2025,EPD-INTERNATIONAL
+glass-sg-epd-document-epd-ies-0023983-001-en-pdf-version-1-date-of-publication-2025,glass,materials,process,1.48,kg CO2e/kg,cradle_to_gate,IN,india,sg-india-epd-collection-2025,EPD-INTERNATIONAL
+glass-sg-epd-document-epd-ies-0023989-001-en-pdf-version-1-date-of-publication-2025,glass,materials,process,1.485,kg CO2e/kg,cradle_to_gate,IN,india,sg-india-epd-collection-2025,EPD-INTERNATIONAL
+glass-sg-epd-document-epd-ies-0021776-002-en-pdf-ora-8-mm-manufacturer-saint-gobain,glass,materials,process,0.535,kg CO2e/kg,cradle_to_gate,IN,india,sg-india-epd-collection-2025,EPD-INTERNATIONAL
+glass-sg-epd-document-epd-ies-0022574-002-en-pdf-registration-number-epd-ies-002257,glass,materials,process,0.647333,kg CO2e/kg,cradle_to_gate,IN,india,sg-india-epd-collection-2025,EPD-INTERNATIONAL
+glass-sg-epd-document-epd-ies-0023942-002-en-pdf-registration-number-epd-ies-002394,glass,materials,process,0.615,kg CO2e/kg,cradle_to_gate,IN,india,sg-india-epd-collection-2025,EPD-INTERNATIONAL
+glass-sg-epd-document-epd-ies-0028105-001-en-pdf-1-version-01-version-date-2026-01,glass,materials,process,1.871429,kg CO2e/kg,cradle_to_gate,IN,india,sg-india-epd-collection-2025,EPD-INTERNATIONAL
+glass-sg-epd-document-epd-ies-0028104-001-en-pdf-1-version-01-version-date-2026-01,glass,materials,process,1.614286,kg CO2e/kg,cradle_to_gate,IN,india,sg-india-epd-collection-2025,EPD-INTERNATIONAL
+glass-sg-epd-document-epd-ies-0028107-001-en-pdf-1-version-01-version-date-2026-01,glass,materials,process,2.428571,kg CO2e/kg,cradle_to_gate,IN,india,sg-india-epd-collection-2025,EPD-INTERNATIONAL
+glass-sg-epd-document-epd-ies-0028103-001-en-pdf-1-version-01-version-date-2026-01,glass,materials,process,3.2,kg CO2e/kg,cradle_to_gate,IN,india,sg-india-epd-collection-2025,EPD-INTERNATIONAL
+glass-sg-epd-document-epd-ies-0028100-001-en-pdf-1-version-01-version-date-2026-01,glass,materials,process,1.957143,kg CO2e/kg,cradle_to_gate,IN,india,sg-india-epd-collection-2025,EPD-INTERNATIONAL
+glass-sg-epd-document-epd-ies-0026799-001-en-pdf-1-version-01-version-date-2026-01,glass,materials,process,2.242857,kg CO2e/kg,cradle_to_gate,IN,india,sg-india-epd-collection-2025,EPD-INTERNATIONAL
+glass-sg-epd-document-epd-ies-0028102-001-en-pdf-1-version-01-version-date-2026-01,glass,materials,process,2.757143,kg CO2e/kg,cradle_to_gate,IN,india,sg-india-epd-collection-2025,EPD-INTERNATIONAL
+glass-sg-epd-document-epd-ies-0028269-001-en-pdf-1-version-1-version-date-2026-01-1,glass,materials,process,1.61,kg CO2e/kg,cradle_to_gate,IN,india,sg-india-epd-collection-2025,EPD-INTERNATIONAL
+glass-sg-epd-document-epd-ies-0028285-001-en-pdf-1-version-1-version-date-2026-01-1,glass,materials,process,1.513333,kg CO2e/kg,cradle_to_gate,IN,india,sg-india-epd-collection-2025,EPD-INTERNATIONAL
+glass-sg-epd-document-epd-ies-0028283-001-en-pdf-1-version-1-version-date-2026-01-1,glass,materials,process,1.56,kg CO2e/kg,cradle_to_gate,IN,india,sg-india-epd-collection-2025,EPD-INTERNATIONAL
+glass-sg-epd-document-epd-ies-0028303-001-en-pdf-1-version-1-version-date-2026-01-1,glass,materials,process,2.19,kg CO2e/kg,cradle_to_gate,IN,india,sg-india-epd-collection-2025,EPD-INTERNATIONAL
+glass-sg-epd-document-epd-ies-0028304-001-en-pdf-1-version-1-version-date-2026-01-1,glass,materials,process,1.944,kg CO2e/kg,cradle_to_gate,IN,india,sg-india-epd-collection-2025,EPD-INTERNATIONAL
+glass-sg-epd-document-epd-ies-0028305-001-en-pdf-1-version-1-version-date-2026-01-1,glass,materials,process,1.96,kg CO2e/kg,cradle_to_gate,IN,india,sg-india-epd-collection-2025,EPD-INTERNATIONAL
+glass-sg-epd-document-epd-ies-0032037-001-en-pdf-1-version-1-0-version-date-2026-05,glass,materials,process,1.37,kg CO2e/kg,cradle_to_gate,IN,india,sg-india-epd-collection-2025,EPD-INTERNATIONAL
+glass-sg-epd-document-epd-ies-0032055-001-en-pdf-1-version-1-0-version-date-2026-05,glass,materials,process,1.36,kg CO2e/kg,cradle_to_gate,IN,india,sg-india-epd-collection-2025,EPD-INTERNATIONAL
+glass-sg-epd-document-epd-ies-0032059-001-en-pdf-1-version-1-0-version-date-2026-05,glass,materials,process,1.306667,kg CO2e/kg,cradle_to_gate,IN,india,sg-india-epd-collection-2025,EPD-INTERNATIONAL
+glass-sg-epd-document-epd-ies-0035925-001-en-pdf-1-version-1-0-version-date-2026-11,glass,materials,process,1.624,kg CO2e/kg,cradle_to_gate,IN,india,sg-india-epd-collection-2025,EPD-INTERNATIONAL
+battery-pack-lfp-peiseler-2024-median,batteries,components,process,62.0,kg CO2e/kWh,cradle_to_gate,GLO,foreign_or_generic,peiseler-natcomm-2024,NATURE-CC-BY-4.0
+battery-pack-nmc811-peiseler-2024-median,batteries,components,process,74.0,kg CO2e/kWh,cradle_to_gate,GLO,foreign_or_generic,peiseler-natcomm-2024,NATURE-CC-BY-4.0
+fuel-ng-production-mix-uslci-2025,fuels,materials,process,0.25868,kg CO2e/kg,cradle_to_gate,US,foreign_or_generic,uslci-fy25-q2,US-FEDERAL-PUBLIC-DOMAIN
+transport-barge-avg-uslci-2025,assembly-logistics,distribution,process,0.04219,kg CO2e/t*km,cradle_to_gate,US,foreign_or_generic,uslci-fy25-q2,US-FEDERAL-PUBLIC-DOMAIN
+polymer-abs-resin-uslci-2025,polymers,materials,process,2.73069,kg CO2e/kg,cradle_to_gate,US,foreign_or_generic,uslci-fy25-q2,US-FEDERAL-PUBLIC-DOMAIN
+chemical-ethylene-oxide-uslci-2025,chemicals,materials,process,1.832735,kg CO2e/kg,cradle_to_gate,US,foreign_or_generic,uslci-fy25-q2,US-FEDERAL-PUBLIC-DOMAIN
+steel-pickled-hrc-uslci-2025,metals,materials,process,1.807098,kg CO2e/kg,cradle_to_gate,US,foreign_or_generic,uslci-fy25-q2,US-FEDERAL-PUBLIC-DOMAIN
+polymer-gpps-resin-uslci-2025,polymers,materials,process,2.545175,kg CO2e/kg,cradle_to_gate,US,foreign_or_generic,uslci-fy25-q2,US-FEDERAL-PUBLIC-DOMAIN
+polymer-thermoforming-pp-uslci-2025,polymers,components,process,3.910858,kg CO2e/kg,cradle_to_gate,US,foreign_or_generic,uslci-fy25-q2,US-FEDERAL-PUBLIC-DOMAIN
+steel-sections-uslci-2025,metals,materials,process,1.020622,kg CO2e/kg,cradle_to_gate,US,foreign_or_generic,uslci-fy25-q2,US-FEDERAL-PUBLIC-DOMAIN
+polymer-polyol-rigid-pu-uslci-2025,polymers,materials,process,2.945356,kg CO2e/kg,cradle_to_gate,US,foreign_or_generic,uslci-fy25-q2,US-FEDERAL-PUBLIC-DOMAIN
+polymer-lldpe-virgin-uslci-2025,polymers,materials,process,2.094643,kg CO2e/kg,cradle_to_gate,US,foreign_or_generic,uslci-fy25-q2,US-FEDERAL-PUBLIC-DOMAIN
+transport-ocean-avg-uslci-2025,assembly-logistics,distribution,process,0.020162,kg CO2e/t*km,cradle_to_gate,US,foreign_or_generic,uslci-fy25-q2,US-FEDERAL-PUBLIC-DOMAIN
+zinc-shg-uslci-2025,metals,materials,process,3.19582,kg CO2e/kg,cradle_to_gate,US,foreign_or_generic,uslci-fy25-q2,US-FEDERAL-PUBLIC-DOMAIN
+polymer-hdpe-virgin-uslci-2025,polymers,materials,process,2.185656,kg CO2e/kg,cradle_to_gate,US,foreign_or_generic,uslci-fy25-q2,US-FEDERAL-PUBLIC-DOMAIN
+polymer-pet-virgin-uslci-2025,polymers,materials,process,1.725569,kg CO2e/kg,cradle_to_gate,US,foreign_or_generic,uslci-fy25-q2,US-FEDERAL-PUBLIC-DOMAIN
+polymer-e-glass-uslci-2025,polymers,materials,process,1.108614,kg CO2e/kg,cradle_to_gate,US,foreign_or_generic,uslci-fy25-q2,US-FEDERAL-PUBLIC-DOMAIN
+polymer-epoxy-resin-uslci-2025,polymers,materials,process,6.816996,kg CO2e/kg,cradle_to_gate,US,foreign_or_generic,uslci-fy25-q2,US-FEDERAL-PUBLIC-DOMAIN
+polymer-pp-virgin-uslci-2025,polymers,materials,process,2.164079,kg CO2e/kg,cradle_to_gate,US,foreign_or_generic,uslci-fy25-q2,US-FEDERAL-PUBLIC-DOMAIN
+aluminium-secondary-auto-scrap-uslci-2025,metals,materials,process,0.748773,kg CO2e/kg,cradle_to_gate,US,foreign_or_generic,uslci-fy25-q2,US-FEDERAL-PUBLIC-DOMAIN
+polymer-pvc-virgin-uslci-2025,polymers,materials,process,2.606798,kg CO2e/kg,cradle_to_gate,US,foreign_or_generic,uslci-fy25-q2,US-FEDERAL-PUBLIC-DOMAIN
+aluminium-secondary-rolled-uslci-2025,metals,materials,process,1.894695,kg CO2e/kg,cradle_to_gate,US,foreign_or_generic,uslci-fy25-q2,US-FEDERAL-PUBLIC-DOMAIN
+polymer-prf-resin-uslci-2025,polymers,materials,process,3.773074,kg CO2e/kg,cradle_to_gate,US,foreign_or_generic,uslci-fy25-q2,US-FEDERAL-PUBLIC-DOMAIN
+steel-ss304-coil-uslci-2025,metals,materials,process,7.865623,kg CO2e/kg,cradle_to_gate,US,foreign_or_generic,uslci-fy25-q2,US-FEDERAL-PUBLIC-DOMAIN
+aluminium-primary-smelt-uslci-2025,metals,materials,process,14.606789,kg CO2e/kg,cradle_to_gate,US,foreign_or_generic,uslci-fy25-q2,US-FEDERAL-PUBLIC-DOMAIN
+polymer-cfrp-uslci-2025,polymers,materials,process,22.957861,kg CO2e/kg,cradle_to_gate,US,foreign_or_generic,uslci-fy25-q2,US-FEDERAL-PUBLIC-DOMAIN
+polymer-glass-fiber-uslci-2025,polymers,materials,process,1.014043,kg CO2e/kg,cradle_to_gate,US,foreign_or_generic,uslci-fy25-q2,US-FEDERAL-PUBLIC-DOMAIN
+polymer-ldpe-virgin-uslci-2025,polymers,materials,process,2.477431,kg CO2e/kg,cradle_to_gate,US,foreign_or_generic,uslci-fy25-q2,US-FEDERAL-PUBLIC-DOMAIN
+zinc-sheet-uslci-2025,metals,materials,process,3.370604,kg CO2e/kg,cradle_to_gate,US,foreign_or_generic,uslci-fy25-q2,US-FEDERAL-PUBLIC-DOMAIN
+transport-train-diesel-uslci-2025,assembly-logistics,distribution,process,0.035533,kg CO2e/t*km,cradle_to_gate,US,foreign_or_generic,uslci-fy25-q2,US-FEDERAL-PUBLIC-DOMAIN
+steel-ss304-plate-uslci-2025,metals,materials,process,7.274833,kg CO2e/kg,cradle_to_gate,US,foreign_or_generic,uslci-fy25-q2,US-FEDERAL-PUBLIC-DOMAIN
+polymer-injection-molding-pp-uslci-2025,polymers,components,process,3.155843,kg CO2e/kg,cradle_to_gate,US,foreign_or_generic,uslci-fy25-q2,US-FEDERAL-PUBLIC-DOMAIN
+aluminium-primary-ingot-uslci-2025,metals,materials,process,8.999806,kg CO2e/kg,cradle_to_gate,US,foreign_or_generic,uslci-fy25-q2,US-FEDERAL-PUBLIC-DOMAIN
+polymer-injection-molding-lldpe-uslci-2025,polymers,components,process,3.084046,kg CO2e/kg,cradle_to_gate,US,foreign_or_generic,uslci-fy25-q2,US-FEDERAL-PUBLIC-DOMAIN
+steel-hrc-uslci-2025,metals,materials,process,1.569692,kg CO2e/kg,cradle_to_gate,US,foreign_or_generic,uslci-fy25-q2,US-FEDERAL-PUBLIC-DOMAIN
+aluminium-secondary-cast-uslci-2025,metals,materials,process,2.184887,kg CO2e/kg,cradle_to_gate,US,foreign_or_generic,uslci-fy25-q2,US-FEDERAL-PUBLIC-DOMAIN
+polymer-carbon-fiber-uslci-2025,polymers,materials,process,26.288723,kg CO2e/kg,cradle_to_gate,US,foreign_or_generic,uslci-fy25-q2,US-FEDERAL-PUBLIC-DOMAIN
+aluminium-secondary-ingot-uslci-2025,metals,materials,process,0.677678,kg CO2e/kg,cradle_to_gate,US,foreign_or_generic,uslci-fy25-q2,US-FEDERAL-PUBLIC-DOMAIN
+polymer-melamine-uf-resin-uslci-2025,polymers,materials,process,1.645322,kg CO2e/kg,cradle_to_gate,US,foreign_or_generic,uslci-fy25-q2,US-FEDERAL-PUBLIC-DOMAIN
+transport-barge-diesel-uslci-2025,assembly-logistics,distribution,process,0.042298,kg CO2e/t*km,cradle_to_gate,US,foreign_or_generic,uslci-fy25-q2,US-FEDERAL-PUBLIC-DOMAIN
+steel-crc-uslci-2025,metals,materials,process,1.994081,kg CO2e/kg,cradle_to_gate,US,foreign_or_generic,uslci-fy25-q2,US-FEDERAL-PUBLIC-DOMAIN
+polymer-hips-resin-uslci-2025,polymers,materials,process,2.600667,kg CO2e/kg,cradle_to_gate,US,foreign_or_generic,uslci-fy25-q2,US-FEDERAL-PUBLIC-DOMAIN
+transport-ocean-diesel-uslci-2025,assembly-logistics,distribution,process,0.019035,kg CO2e/t*km,cradle_to_gate,US,foreign_or_generic,uslci-fy25-q2,US-FEDERAL-PUBLIC-DOMAIN
+steel-hdg-uslci-2025,metals,materials,process,2.23804,kg CO2e/kg,cradle_to_gate,US,foreign_or_generic,uslci-fy25-q2,US-FEDERAL-PUBLIC-DOMAIN
+polymer-gfrp-uslci-2025,polymers,materials,process,2.673634,kg CO2e/kg,cradle_to_gate,US,foreign_or_generic,uslci-fy25-q2,US-FEDERAL-PUBLIC-DOMAIN
+aluminium-secondary-extruded-uslci-2025,metals,materials,process,1.899738,kg CO2e/kg,cradle_to_gate,US,foreign_or_generic,uslci-fy25-q2,US-FEDERAL-PUBLIC-DOMAIN
+fuel-ng-onshore-uslci-2025,fuels,materials,process,0.281812,kg CO2e/kg,cradle_to_gate,US,foreign_or_generic,uslci-fy25-q2,US-FEDERAL-PUBLIC-DOMAIN
+steel-plate-uslci-2025,metals,materials,process,1.497646,kg CO2e/kg,cradle_to_gate,US,foreign_or_generic,uslci-fy25-q2,US-FEDERAL-PUBLIC-DOMAIN
+rubber-polybutadiene-uslci-2025,rubber-tyres,materials,process,2.306117,kg CO2e/kg,cradle_to_gate,US,foreign_or_generic,uslci-fy25-q2,US-FEDERAL-PUBLIC-DOMAIN
+logistics-rail-freight-india-niti-2021,assembly-logistics,distribution,process,0.0115,kg CO2/t*km,combustion_only,IN,india,niti-freight-2021,GOI-PUBLICATION
+logistics-road-freight-india-niti-2021,assembly-logistics,distribution,process,0.101,kg CO2/t*km,combustion_only,IN,india,niti-freight-2021,GOI-PUBLICATION
+logistics-waterways-freight-india-niti-2021,assembly-logistics,distribution,process,0.011,kg CO2/t*km,combustion_only,IN,india,niti-freight-2021,GOI-PUBLICATION
+logistics-pipeline-freight-india-niti-2021,assembly-logistics,distribution,process,0.008,kg CO2/t*km,combustion_only,IN,india,niti-freight-2021,GOI-PUBLICATION
+logistics-air-freight-india-niti-2021,assembly-logistics,distribution,process,0.63,kg CO2/t*km,combustion_only,IN,india,niti-freight-2021,GOI-PUBLICATION
+refrigerant-mac-r134a-lifetime-icct-india-2022,refrigerants,maintenance,process,2945.1,kg CO2e/vehicle,cradle_to_grave,IN,india,icct-low-gwp-mac-2022,ICCT-PUBLICATION
+refrigerant-mac-r1234yf-lifetime-icct-india-2022,refrigerants,maintenance,process,28.92,kg CO2e/vehicle,cradle_to_grave,IN,india,icct-low-gwp-mac-2022,ICCT-PUBLICATION
+tyre-manufacturing-india-shanbag-per-kg,rubber-tyres,maintenance,process,3.161151,kg CO2e/kg,cradle_to_gate,IN,india,shanbag-manjare-2020,JSDEWES-CC-BY
+tyre-passenger-suv-india-derived-per-tyre,rubber-tyres,maintenance,process,30.03093,kg CO2e/item,cradle_to_gate,IN,india,shanbag-manjare-2020,JSDEWES-CC-BY
+eol-elv-nontransport-fy2030-31,parameters,end_of_life,parameter,0.13,fraction,end_of_life,IN,india,goi-elv-rules-2025,GOI-GAZETTE-STATUTORY
+eol-elv-transport-fy2030-31,parameters,end_of_life,parameter,0.13,fraction,end_of_life,IN,india,goi-elv-rules-2025,GOI-GAZETTE-STATUTORY
+eol-elv-nontransport-fy2035-36,parameters,end_of_life,parameter,0.18,fraction,end_of_life,IN,india,goi-elv-rules-2025,GOI-GAZETTE-STATUTORY
+eol-elv-transport-fy2035-36,parameters,end_of_life,parameter,0.18,fraction,end_of_life,IN,india,goi-elv-rules-2025,GOI-GAZETTE-STATUTORY
+td-loss-rbi148-andaman-nicobar-islands,parameters,use,parameter,0.252,fraction,gate_to_gate,IN-ANDAMAN-NICO,india,rbi-hsis-2025-table148,RBI-PUBLICATION
+td-loss-rbi148-andhra-pradesh,parameters,use,parameter,0.142,fraction,gate_to_gate,IN-ANDHRA-PRADE,india,rbi-hsis-2025-table148,RBI-PUBLICATION
+td-loss-rbi148-arunachal-pradesh,parameters,use,parameter,0.43,fraction,gate_to_gate,IN-ARUNACHAL-PR,india,rbi-hsis-2025-table148,RBI-PUBLICATION
+td-loss-rbi148-assam,parameters,use,parameter,0.176,fraction,gate_to_gate,IN-ASSAM,india,rbi-hsis-2025-table148,RBI-PUBLICATION
+td-loss-rbi148-bihar,parameters,use,parameter,0.258,fraction,gate_to_gate,IN-BIHAR,india,rbi-hsis-2025-table148,RBI-PUBLICATION
+td-loss-rbi148-chandigarh,parameters,use,parameter,0.16,fraction,gate_to_gate,IN-CHANDIGARH,india,rbi-hsis-2025-table148,RBI-PUBLICATION
+td-loss-rbi148-chhattisgarh,parameters,use,parameter,0.222,fraction,gate_to_gate,IN-CHHATTISGARH,india,rbi-hsis-2025-table148,RBI-PUBLICATION
+td-loss-rbi148-delhi,parameters,use,parameter,0.116,fraction,gate_to_gate,IN-DELHI,india,rbi-hsis-2025-table148,RBI-PUBLICATION
+td-loss-rbi148-goa,parameters,use,parameter,0.071,fraction,gate_to_gate,IN-GOA,india,rbi-hsis-2025-table148,RBI-PUBLICATION
+td-loss-rbi148-gujarat,parameters,use,parameter,0.149,fraction,gate_to_gate,IN-GUJARAT,india,rbi-hsis-2025-table148,RBI-PUBLICATION
+td-loss-rbi148-haryana,parameters,use,parameter,0.188,fraction,gate_to_gate,IN-HARYANA,india,rbi-hsis-2025-table148,RBI-PUBLICATION
+td-loss-rbi148-himachal-pradesh,parameters,use,parameter,0.142,fraction,gate_to_gate,IN-HIMACHAL-PRA,india,rbi-hsis-2025-table148,RBI-PUBLICATION
+td-loss-rbi148-jammu-kashmir-and-ladakh,parameters,use,parameter,0.509,fraction,gate_to_gate,IN-JAMMU-KASHMI,india,rbi-hsis-2025-table148,RBI-PUBLICATION
+td-loss-rbi148-jharkhand,parameters,use,parameter,0.23,fraction,gate_to_gate,IN-JHARKHAND,india,rbi-hsis-2025-table148,RBI-PUBLICATION
+td-loss-rbi148-karnataka,parameters,use,parameter,0.163,fraction,gate_to_gate,IN-KARNATAKA,india,rbi-hsis-2025-table148,RBI-PUBLICATION
+td-loss-rbi148-kerala,parameters,use,parameter,0.135,fraction,gate_to_gate,IN-KERALA,india,rbi-hsis-2025-table148,RBI-PUBLICATION
+td-loss-rbi148-lakshadweep,parameters,use,parameter,0.14,fraction,gate_to_gate,IN-LAKSHADWEEP,india,rbi-hsis-2025-table148,RBI-PUBLICATION
+td-loss-rbi148-madhya-pradesh,parameters,use,parameter,0.224,fraction,gate_to_gate,IN-MADHYA-PRADE,india,rbi-hsis-2025-table148,RBI-PUBLICATION
+td-loss-rbi148-maharashtra,parameters,use,parameter,0.148,fraction,gate_to_gate,IN-MAHARASHTRA,india,rbi-hsis-2025-table148,RBI-PUBLICATION
+td-loss-rbi148-manipur,parameters,use,parameter,0.214,fraction,gate_to_gate,IN-MANIPUR,india,rbi-hsis-2025-table148,RBI-PUBLICATION
+td-loss-rbi148-meghalaya,parameters,use,parameter,0.221,fraction,gate_to_gate,IN-MEGHALAYA,india,rbi-hsis-2025-table148,RBI-PUBLICATION
+td-loss-rbi148-mizoram,parameters,use,parameter,0.187,fraction,gate_to_gate,IN-MIZORAM,india,rbi-hsis-2025-table148,RBI-PUBLICATION
+td-loss-rbi148-nagaland,parameters,use,parameter,0.205,fraction,gate_to_gate,IN-NAGALAND,india,rbi-hsis-2025-table148,RBI-PUBLICATION
+td-loss-rbi148-odisha,parameters,use,parameter,0.213,fraction,gate_to_gate,IN-ODISHA,india,rbi-hsis-2025-table148,RBI-PUBLICATION
+td-loss-rbi148-puducherry,parameters,use,parameter,0.146,fraction,gate_to_gate,IN-PUDUCHERRY,india,rbi-hsis-2025-table148,RBI-PUBLICATION
+td-loss-rbi148-punjab,parameters,use,parameter,0.142,fraction,gate_to_gate,IN-PUNJAB,india,rbi-hsis-2025-table148,RBI-PUBLICATION
+td-loss-rbi148-rajasthan,parameters,use,parameter,0.203,fraction,gate_to_gate,IN-RAJASTHAN,india,rbi-hsis-2025-table148,RBI-PUBLICATION
+td-loss-rbi148-sikkim,parameters,use,parameter,0.277,fraction,gate_to_gate,IN-SIKKIM,india,rbi-hsis-2025-table148,RBI-PUBLICATION
+td-loss-rbi148-tamil-nadu,parameters,use,parameter,0.153,fraction,gate_to_gate,IN-TAMIL-NADU,india,rbi-hsis-2025-table148,RBI-PUBLICATION
+td-loss-rbi148-telangana,parameters,use,parameter,0.122,fraction,gate_to_gate,IN-TELANGANA,india,rbi-hsis-2025-table148,RBI-PUBLICATION
+td-loss-rbi148-tripura,parameters,use,parameter,0.288,fraction,gate_to_gate,IN-TRIPURA,india,rbi-hsis-2025-table148,RBI-PUBLICATION
+td-loss-rbi148-uttar-pradesh,parameters,use,parameter,0.209,fraction,gate_to_gate,IN-UTTAR-PRADES,india,rbi-hsis-2025-table148,RBI-PUBLICATION
+td-loss-rbi148-uttarakhand,parameters,use,parameter,0.184,fraction,gate_to_gate,IN-UTTARAKHAND,india,rbi-hsis-2025-table148,RBI-PUBLICATION
+td-loss-rbi148-west-bengal,parameters,use,parameter,0.182,fraction,gate_to_gate,IN-WEST-BENGAL,india,rbi-hsis-2025-table148,RBI-PUBLICATION
+td-loss-rbi148-all-india,parameters,use,parameter,0.177,fraction,gate_to_gate,IN,india,rbi-hsis-2025-table148,RBI-PUBLICATION
+abdul_manan_real_world_penalty_ice,parameters,use,parameter,0.2,fraction,gate_to_gate,IN,india,abdul-manan-natcomm-2022,NATURE-CC-BY-4.0
+abdul_manan_real_world_penalty_bev,parameters,use,parameter,0.4,fraction,gate_to_gate,IN,india,abdul-manan-natcomm-2022,NATURE-CC-BY-4.0
+abdul_manan_ambient_temp_penalty_ice,parameters,use,parameter,0.04,fraction,gate_to_gate,IN,india,abdul-manan-natcomm-2022,NATURE-CC-BY-4.0
+abdul_manan_ambient_temp_penalty_bev,parameters,use,parameter,0.06,fraction,gate_to_gate,IN,india,abdul-manan-natcomm-2022,NATURE-CC-BY-4.0
+e20_min_ron_statutory_india_2026,parameters,use,parameter,95.0,RON,gate_to_gate,IN,india,goi-e20-ron95-2026,GOI-GAZETTE-STATUTORY
+india_steel_bof_route_share_2024,parameters,materials,parameter,0.43,fraction,cradle_to_gate,IN,india,ministry-of-steel-gsi-2024,GOI-PUBLICATION
+india_steel_eaf_route_share_2024,parameters,materials,parameter,0.22,fraction,cradle_to_gate,IN,india,ministry-of-steel-gsi-2024,GOI-PUBLICATION
+india_steel_if_route_share_2024,parameters,materials,parameter,0.35,fraction,cradle_to_gate,IN,india,ministry-of-steel-gsi-2024,GOI-PUBLICATION
+nexon_ev_45_2026_kerb_mass_kg,parameters,materials,parameter,1585.0,kg,cradle_to_gate,IN,india,tata-nexon-ev-manual-2026,OEM-OWNER-MANUAL
+nexon_ev_45_2026_battery_kwh,parameters,components,parameter,45.0,kWh,cradle_to_gate,IN,india,tata-nexon-ev-manual-2026,OEM-OWNER-MANUAL
+nexon_ev_45_2026_midc_range_km,parameters,use,parameter,489.0,km,gate_to_gate,IN,india,tata-nexon-ev-manual-2026,OEM-OWNER-MANUAL
+nexon_ev_45_2026_r134a_charge_kg,parameters,maintenance,parameter,0.56,kg,gate_to_gate,IN,india,tata-nexon-ev-manual-2026,OEM-OWNER-MANUAL
+nexon_ev_2026_service_interval_km,parameters,maintenance,parameter,7500.0,km,gate_to_gate,IN,india,tata-nexon-ev-manual-2026,OEM-OWNER-MANUAL
+nexon_petrol_2026_kerb_mass_kg,parameters,materials,parameter,1229.0,kg,cradle_to_gate,IN,india,tata-nexon-ice-manual-2026,OEM-OWNER-MANUAL
+nexon_petrol_2026_arai_fe_km_per_l,parameters,use,parameter,17.44,km/L,gate_to_gate,IN,india,tata-nexon-ice-brochure-2026,OEM-OWNER-MANUAL
+nexon_petrol_2026_r134a_charge_kg,parameters,maintenance,parameter,0.5,kg,gate_to_gate,IN,india,tata-nexon-ice-manual-2026,OEM-OWNER-MANUAL
+nexon_petrol_2026_service_interval_km,parameters,maintenance,parameter,15000.0,km,gate_to_gate,IN,india,tata-nexon-ice-manual-2026,OEM-OWNER-MANUAL
+diesel_ncv_india_ghgpi,parameters,use,parameter,43.0,MJ/kg,gate_to_gate,IN,india,ghgpi-transport-2016,GHGPI-OPEN-ATTRIBUTION
+cng_ncv_india_ghgpi,parameters,use,parameter,48.0,MJ/kg,gate_to_gate,IN,india,ghgpi-transport-2016,GHGPI-OPEN-ATTRIBUTION
+lpg_ncv_india_ghgpi,parameters,use,parameter,47.3,MJ/kg,gate_to_gate,IN,india,ghgpi-transport-2016,GHGPI-OPEN-ATTRIBUTION
+useeio-v130-naics-325211-plastics-material-and-resin,parameters,materials,parameter,1.045,kg CO2e/USD_2022,cradle_to_gate,US,foreign_or_generic,epa-useeio-v130,US-EPA-PUBLIC-DOMAIN-CC0
+useeio-v130-naics-325212-synthetic-rubber-manufacturi,parameters,materials,parameter,0.902,kg CO2e/USD_2022,cradle_to_gate,US,foreign_or_generic,epa-useeio-v130,US-EPA-PUBLIC-DOMAIN-CC0
+useeio-v130-naics-325510-paint-and-coating-manufactur,parameters,materials,parameter,0.291,kg CO2e/USD_2022,cradle_to_gate,US,foreign_or_generic,epa-useeio-v130,US-EPA-PUBLIC-DOMAIN-CC0
+useeio-v130-naics-326199-all-other-plastics-product-m,parameters,materials,parameter,0.371,kg CO2e/USD_2022,cradle_to_gate,US,foreign_or_generic,epa-useeio-v130,US-EPA-PUBLIC-DOMAIN-CC0
+useeio-v130-naics-326211-tire-manufacturing-except-re,parameters,materials,parameter,0.276,kg CO2e/USD_2022,cradle_to_gate,US,foreign_or_generic,epa-useeio-v130,US-EPA-PUBLIC-DOMAIN-CC0
+useeio-v130-naics-326291-rubber-product-manufacturing,parameters,materials,parameter,0.343,kg CO2e/USD_2022,cradle_to_gate,US,foreign_or_generic,epa-useeio-v130,US-EPA-PUBLIC-DOMAIN-CC0
+useeio-v130-naics-327211-flat-glass-manufacturing,parameters,materials,parameter,0.597,kg CO2e/USD_2022,cradle_to_gate,US,foreign_or_generic,epa-useeio-v130,US-EPA-PUBLIC-DOMAIN-CC0
+useeio-v130-naics-327212-other-pressed-and-blown-glas,parameters,materials,parameter,0.597,kg CO2e/USD_2022,cradle_to_gate,US,foreign_or_generic,epa-useeio-v130,US-EPA-PUBLIC-DOMAIN-CC0
+useeio-v130-naics-327215-glass-product-manufacturing,parameters,materials,parameter,0.597,kg CO2e/USD_2022,cradle_to_gate,US,foreign_or_generic,epa-useeio-v130,US-EPA-PUBLIC-DOMAIN-CC0
+useeio-v130-naics-331110-iron-and-steel-mills-and-fer,parameters,materials,parameter,0.787,kg CO2e/USD_2022,cradle_to_gate,US,foreign_or_generic,epa-useeio-v130,US-EPA-PUBLIC-DOMAIN-CC0
+useeio-v130-naics-331313-alumina-refining-and-primary,parameters,materials,parameter,1.018,kg CO2e/USD_2022,cradle_to_gate,US,foreign_or_generic,epa-useeio-v130,US-EPA-PUBLIC-DOMAIN-CC0
+useeio-v130-naics-331315-aluminum-sheet-plate-and-foi,parameters,materials,parameter,0.721,kg CO2e/USD_2022,cradle_to_gate,US,foreign_or_generic,epa-useeio-v130,US-EPA-PUBLIC-DOMAIN-CC0
+useeio-v130-naics-331318-other-aluminum-rolling-drawi,parameters,materials,parameter,0.721,kg CO2e/USD_2022,cradle_to_gate,US,foreign_or_generic,epa-useeio-v130,US-EPA-PUBLIC-DOMAIN-CC0
+useeio-v130-naics-331420-copper-rolling-drawing-extru,parameters,materials,parameter,0.334,kg CO2e/USD_2022,cradle_to_gate,US,foreign_or_generic,epa-useeio-v130,US-EPA-PUBLIC-DOMAIN-CC0
+useeio-v130-naics-331511-iron-foundries,parameters,materials,parameter,0.369,kg CO2e/USD_2022,cradle_to_gate,US,foreign_or_generic,epa-useeio-v130,US-EPA-PUBLIC-DOMAIN-CC0
+useeio-v130-naics-331523-nonferrous-metal-die-casting,parameters,materials,parameter,0.462,kg CO2e/USD_2022,cradle_to_gate,US,foreign_or_generic,epa-useeio-v130,US-EPA-PUBLIC-DOMAIN-CC0
+useeio-v130-naics-333613-mechanical-power-transmissio,parameters,components,parameter,0.209,kg CO2e/USD_2022,cradle_to_gate,US,foreign_or_generic,epa-useeio-v130,US-EPA-PUBLIC-DOMAIN-CC0
+useeio-v130-naics-333618-other-engine-equipment-manuf,parameters,components,parameter,0.297,kg CO2e/USD_2022,cradle_to_gate,US,foreign_or_generic,epa-useeio-v130,US-EPA-PUBLIC-DOMAIN-CC0
+useeio-v130-naics-334412-bare-printed-circuit-board-m,parameters,components,parameter,0.098,kg CO2e/USD_2022,cradle_to_gate,US,foreign_or_generic,epa-useeio-v130,US-EPA-PUBLIC-DOMAIN-CC0
+useeio-v130-naics-334413-semiconductor-and-related-de,parameters,components,parameter,0.215,kg CO2e/USD_2022,cradle_to_gate,US,foreign_or_generic,epa-useeio-v130,US-EPA-PUBLIC-DOMAIN-CC0
+useeio-v130-naics-334416-capacitor-resistor-coil-tran,parameters,components,parameter,0.098,kg CO2e/USD_2022,cradle_to_gate,US,foreign_or_generic,epa-useeio-v130,US-EPA-PUBLIC-DOMAIN-CC0
+useeio-v130-naics-334417-electronic-connector-manufac,parameters,components,parameter,0.098,kg CO2e/USD_2022,cradle_to_gate,US,foreign_or_generic,epa-useeio-v130,US-EPA-PUBLIC-DOMAIN-CC0
+useeio-v130-naics-334418-printed-circuit-assembly-ele,parameters,components,parameter,0.101,kg CO2e/USD_2022,cradle_to_gate,US,foreign_or_generic,epa-useeio-v130,US-EPA-PUBLIC-DOMAIN-CC0
+useeio-v130-naics-334419-other-electronic-component-m,parameters,components,parameter,0.098,kg CO2e/USD_2022,cradle_to_gate,US,foreign_or_generic,epa-useeio-v130,US-EPA-PUBLIC-DOMAIN-CC0
+useeio-v130-naics-334513-instruments-and-related-prod,parameters,components,parameter,0.063,kg CO2e/USD_2022,cradle_to_gate,US,foreign_or_generic,epa-useeio-v130,US-EPA-PUBLIC-DOMAIN-CC0
+useeio-v130-naics-335311-power-distribution-and-speci,parameters,components,parameter,0.133,kg CO2e/USD_2022,cradle_to_gate,US,foreign_or_generic,epa-useeio-v130,US-EPA-PUBLIC-DOMAIN-CC0
+useeio-v130-naics-335312-motor-and-generator-manufact,parameters,components,parameter,0.152,kg CO2e/USD_2022,cradle_to_gate,US,foreign_or_generic,epa-useeio-v130,US-EPA-PUBLIC-DOMAIN-CC0
+useeio-v130-naics-335313-switchgear-and-switchboard-a,parameters,components,parameter,0.174,kg CO2e/USD_2022,cradle_to_gate,US,foreign_or_generic,epa-useeio-v130,US-EPA-PUBLIC-DOMAIN-CC0
+useeio-v130-naics-335314-relay-and-industrial-control,parameters,components,parameter,0.138,kg CO2e/USD_2022,cradle_to_gate,US,foreign_or_generic,epa-useeio-v130,US-EPA-PUBLIC-DOMAIN-CC0
+useeio-v130-naics-335911-storage-battery-manufacturin,parameters,components,parameter,0.337,kg CO2e/USD_2022,cradle_to_gate,US,foreign_or_generic,epa-useeio-v130,US-EPA-PUBLIC-DOMAIN-CC0
+useeio-v130-naics-335912-primary-battery-manufacturin,parameters,components,parameter,0.103,kg CO2e/USD_2022,cradle_to_gate,US,foreign_or_generic,epa-useeio-v130,US-EPA-PUBLIC-DOMAIN-CC0
+useeio-v130-naics-335929-other-communication-and-ener,parameters,components,parameter,0.235,kg CO2e/USD_2022,cradle_to_gate,US,foreign_or_generic,epa-useeio-v130,US-EPA-PUBLIC-DOMAIN-CC0
+useeio-v130-naics-335931-current-carrying-wiring-devi,parameters,components,parameter,0.127,kg CO2e/USD_2022,cradle_to_gate,US,foreign_or_generic,epa-useeio-v130,US-EPA-PUBLIC-DOMAIN-CC0
+useeio-v130-naics-335999-all-other-miscellaneous-elec,parameters,components,parameter,0.128,kg CO2e/USD_2022,cradle_to_gate,US,foreign_or_generic,epa-useeio-v130,US-EPA-PUBLIC-DOMAIN-CC0
+useeio-v130-naics-336111-automobile-manufacturing,parameters,assembly,parameter,0.24,kg CO2e/USD_2022,cradle_to_gate,US,foreign_or_generic,epa-useeio-v130,US-EPA-PUBLIC-DOMAIN-CC0
+useeio-v130-naics-336112-light-truck-and-utility-vehi,parameters,assembly,parameter,0.268,kg CO2e/USD_2022,cradle_to_gate,US,foreign_or_generic,epa-useeio-v130,US-EPA-PUBLIC-DOMAIN-CC0
+useeio-v130-naics-336310-motor-vehicle-gasoline-engin,parameters,components,parameter,0.259,kg CO2e/USD_2022,cradle_to_gate,US,foreign_or_generic,epa-useeio-v130,US-EPA-PUBLIC-DOMAIN-CC0
+useeio-v130-naics-336320-motor-vehicle-electrical-and,parameters,components,parameter,0.218,kg CO2e/USD_2022,cradle_to_gate,US,foreign_or_generic,epa-useeio-v130,US-EPA-PUBLIC-DOMAIN-CC0
+useeio-v130-naics-336330-motor-vehicle-steering-and-s,parameters,components,parameter,0.278,kg CO2e/USD_2022,cradle_to_gate,US,foreign_or_generic,epa-useeio-v130,US-EPA-PUBLIC-DOMAIN-CC0
+useeio-v130-naics-336340-motor-vehicle-brake-system-m,parameters,components,parameter,0.278,kg CO2e/USD_2022,cradle_to_gate,US,foreign_or_generic,epa-useeio-v130,US-EPA-PUBLIC-DOMAIN-CC0
+useeio-v130-naics-336350-motor-vehicle-transmission-a,parameters,components,parameter,0.252,kg CO2e/USD_2022,cradle_to_gate,US,foreign_or_generic,epa-useeio-v130,US-EPA-PUBLIC-DOMAIN-CC0
+useeio-v130-naics-336360-motor-vehicle-seating-and-in,parameters,components,parameter,0.333,kg CO2e/USD_2022,cradle_to_gate,US,foreign_or_generic,epa-useeio-v130,US-EPA-PUBLIC-DOMAIN-CC0
+useeio-v130-naics-336370-motor-vehicle-metal-stamping,parameters,components,parameter,0.503,kg CO2e/USD_2022,cradle_to_gate,US,foreign_or_generic,epa-useeio-v130,US-EPA-PUBLIC-DOMAIN-CC0
+useeio-v130-naics-336390-other-motor-vehicle-parts-ma,parameters,components,parameter,0.265,kg CO2e/USD_2022,cradle_to_gate,US,foreign_or_generic,epa-useeio-v130,US-EPA-PUBLIC-DOMAIN-CC0

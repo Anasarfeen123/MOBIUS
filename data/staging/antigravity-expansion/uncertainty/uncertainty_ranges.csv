@@ -1,0 +1,6 @@
+code,low,central,high,unit,distribution,source
+battery-pack-lfp-peiseler-2024-median,54.0,62.0,69.0,kg CO2e/kWh,5th_median_95th,peiseler-natcomm-2024
+battery-pack-nmc811-peiseler-2024-median,59.0,74.0,115.0,kg CO2e/kWh,5th_median_95th,peiseler-natcomm-2024
+tyre-passenger-suv-india-derived-per-tyre,26.87,30.03093,34.77,kg CO2e/item,uniform_mass_8.5_11kg,shanbag-manjare-2020
+service_interval_km,7500.0,15000.0,30000.0,km,ev_7500_ice_15000_transaxle_30000,tata-nexon-ice-manual-2026
+distribution_distance_km,200.0,1000.0,2200.0,km,provisional_corridor_range,niti-freight-2021
