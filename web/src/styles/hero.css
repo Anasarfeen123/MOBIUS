@@ -149,6 +149,38 @@
   width: 100%;
   height: 100%;
   overflow: visible;
+  pointer-events: none; /* the 3D car underneath takes the drag */
+}
+.hsheet-balloon {
+  pointer-events: auto;
+}
+.hsheet-balloon path,
+.hsheet-dot {
+  transition: opacity 240ms var(--ease);
+}
+
+/* The 3D car draws over the 2D sketch, which fades out once the first 3D frame is on screen. */
+.hsheet-3d {
+  position: absolute;
+  inset: 0;
+}
+.hsheet-3d-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: pan-y;
+}
+.hsheet-3d-canvas:active {
+  cursor: grabbing;
+}
+.hsheet-art .hsheet-car,
+.hsheet-art .hsheet-head {
+  transition: opacity 700ms var(--ease);
+}
+.hsheet-art[data-3d="ready"] .hsheet-car,
+.hsheet-art[data-3d="ready"] .hsheet-head {
+  opacity: 0;
 }
 .hsheet-balloon path {
   fill: none;

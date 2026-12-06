@@ -109,7 +109,8 @@ export function CountingNumber({
   damping?: number;
 }) {
   const ref = useRef<HTMLSpanElement>(null);
-  const seen = useInView(ref, { once: true });
+  // Start a little before the number scrolls in, so one peeking at the fold never sits at 0.
+  const seen = useInView(ref, { once: true, margin: "0px 0px 160px 0px" });
   const reduce = useReducedMotion();
   const spring = useSpring(0, { stiffness, damping });
   const fmt = (n: number) => (format ? format(n) : n.toLocaleString("en-GB", { minimumFractionDigits: decimals, maximumFractionDigits: decimals }));
