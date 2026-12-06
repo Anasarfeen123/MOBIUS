@@ -23,8 +23,9 @@ const DitherImage = lazy(() => import("@/components/ui/dither-image"));
  * as a photograph. Light prints on sand; dark prints on forest.
  */
 const HERO_PALETTE: Record<"light" | "dark", [string, string, string, string]> = {
-  light: ["#122a1e", "#3e6e52", "#a3bf9f", "#f1efe6"],
-  dark: ["#08120d", "#24503a", "#7ea585", "#dfe8d4"],
+  // ink, Prussian blue, marigold, paper: a two-ink print, not a green wash
+  light: ["#16140f", "#284a7e", "#e3a73b", "#f6f2e8"],
+  dark: ["#0b0c0e", "#24406e", "#d6a140", "#efe8d8"],
 };
 
 const CARDS: { id: string; label: string; node: ReactNode }[] = [

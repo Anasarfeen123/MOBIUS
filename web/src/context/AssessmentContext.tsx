@@ -25,6 +25,11 @@ export interface AssessmentState {
   runIds: string[];
   /** Canonical scenario the current runs were made with (for the "stale" state). */
   ranWith: string | null;
+  /**
+   * The state or union territory the vehicles are driven in, by name. Kept beside the scenario,
+   * not in it: no state-level input is sourced yet, so it changes no run and is not sent to the API.
+   */
+  region: string | null;
 }
 
 const INITIAL: AssessmentState = {
@@ -34,6 +39,7 @@ const INITIAL: AssessmentState = {
   scenario: DEFAULT_SCENARIO,
   runIds: [],
   ranWith: null,
+  region: null,
 };
 
 const KEY = "mobius.assessment.v2"; // v2: 15-year default life
@@ -63,6 +69,7 @@ interface Api {
   setOverride(code: string, value: number | null): void;
   setAssumption(code: string, value: number | null): void;
   setRuns(ids: string[]): void;
+  setRegion(name: string | null): void;
   loadExample(e: ExampleAssessment): void;
   reset(): void;
   stale: boolean;
@@ -132,6 +139,7 @@ export function AssessmentProvider({ children, initial }: { children: ReactNode;
     (ids: string[]) => setState((s) => ({ ...s, runIds: ids, ranWith: runContext(s.scenario, s.variantIds) })),
     [],
   );
+  const setRegion = useCallback((name: string | null) => setState((s) => (s.region === name ? s : { ...s, region: name })), []);
   const reset = useCallback(() => setState(INITIAL), []);
   const loadExample = useCallback(
     (e: ExampleAssessment) =>
@@ -158,11 +166,12 @@ export function AssessmentProvider({ children, initial }: { children: ReactNode;
       setOverride,
       setAssumption,
       setRuns,
+      setRegion,
       loadExample,
       reset,
       stale,
     }),
-    [state, setSegment, setSubcategory, toggleVariant, setVariants, updateScenario, setOverride, setAssumption, setRuns, loadExample, reset, stale],
+    [state, setSegment, setSubcategory, toggleVariant, setVariants, updateScenario, setOverride, setAssumption, setRuns, setRegion, loadExample, reset, stale],
   );
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;
 }

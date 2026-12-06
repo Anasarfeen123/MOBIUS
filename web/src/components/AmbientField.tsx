@@ -8,24 +8,25 @@ type Five = [string, string, string, string, string];
 type Field = { ground: string; end: string; colors: Five; pointer: string; amount: number; grain: number; grainBlend: string };
 
 /**
- * Brand-coloured bubbles (sage, moss, pale moss, sand, mist) on the page ground, drawn as a printed
- * dither with grain. Both themes carry the same dot weight: light prints sage dots on pale ground, dark lifts moss dots off forest.
+ * Five soft bubbles on the page ground, drawn as a printed dither with grain: Prussian blue, marigold,
+ * terracotta, rose and slate on warm stone (light) or graphite (dark). No green: green is kept for
+ * actions inside the app, so the ground never reads as one green wash.
  */
 const FIELDS: Record<"light" | "dark", Field> = {
   light: {
-    ground: "238, 240, 237",
-    end: "226, 232, 222",
-    colors: ["92, 138, 100", "140, 176, 132", "66, 124, 96", "190, 166, 116", "104, 146, 168"],
-    pointer: "78, 128, 96",
+    ground: "239, 236, 230",
+    end: "231, 226, 216",
+    colors: ["92, 128, 186", "226, 172, 72", "196, 122, 86", "198, 112, 150", "122, 136, 152"],
+    pointer: "40, 74, 126",
     amount: 0.62,
     grain: 0.3,
     grainBlend: "multiply",
   },
   dark: {
-    ground: "11, 14, 12",
-    end: "14, 31, 23",
-    colors: ["46, 94, 69", "34, 72, 52", "90, 130, 100", "58, 78, 66", "36, 62, 70"],
-    pointer: "70, 120, 90",
+    ground: "13, 14, 16",
+    end: "20, 21, 27",
+    colors: ["44, 70, 120", "122, 92, 36", "112, 62, 46", "104, 50, 84", "54, 62, 76"],
+    pointer: "84, 116, 178",
     amount: 0.5,
     grain: 0.22,
     grainBlend: "overlay",
