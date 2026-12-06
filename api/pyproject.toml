@@ -19,8 +19,10 @@ dependencies = [
 [project.optional-dependencies]
 # openLCA IPC client. Track 2 pins exact versions in engine.lock.toml (ADR 0001).
 engine = [
-    "olca-ipc>=2.4",
-    "olca-schema>=2.4",
+    "olca-ipc==2.7.0",
+    "olca-schema==2.7.0",
+    "requests>=2.33.1",
+    "urllib3>=1.26.5,<3",
 ]
 
 [dependency-groups]
@@ -31,6 +33,7 @@ dev = [
     "ruff>=0.8",
     "mypy>=1.13",
     "types-pyyaml>=6.0.12.20261122",
+    "types-requests",
 ]
 
 [build-system]
@@ -46,6 +49,7 @@ addopts = "-ra"
 markers = [
     "check(id): acceptance check V1–V18 from docs/validation.md",
     "db: needs a PostgreSQL database (MOBIUS_DATABASE_URL)",
+     "integration: requires a running openLCA IPC server",
 ]
 
 [tool.ruff]
@@ -60,3 +64,9 @@ ignore = ["RUF001", "RUF002", "RUF003"]  # allow Greek letters and typographic s
 python_version = "3.12"
 strict = true
 plugins = ["pydantic.mypy"]
+[[tool.mypy.overrides]]
+module = ["olca_schema", "olca_schema.*"]
+ignore_missing_imports = true
+[[tool.mypy.overrides]]
+module = ["urllib3.*", "olca_ipc"]
+ignore_missing_imports = true

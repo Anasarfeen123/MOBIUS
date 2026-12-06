@@ -1,8 +1,10 @@
-# Engine version lock (ADR 0001). A run refuses to start if the running engine
-# or installed libraries differ from these values. Track 2 fills these in on Day 1-3.
+# Engine version lock (ADR 0001).
+# The openLCA version records the operator-verified Desktop version.
+# IPC runtime version verification is not currently available.
+
 [engine]
-openlca = "TODO"        # openLCA IPC server version, e.g. "2.4.x"
+openlca = "2.7"
 
 [libraries]
-olca-ipc = "TODO"
-olca-schema = "TODO"
+olca-ipc = "2.7.0"
+olca-schema = "2.7.0"
