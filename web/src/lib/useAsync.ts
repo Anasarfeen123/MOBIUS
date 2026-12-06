@@ -19,6 +19,8 @@ export function useAsync<T>(fn: () => Promise<T>, deps: unknown[]): AsyncState<T
   useEffect(() => {
     let alive = true;
     setLoading(true);
+    // A new attempt replaces an old failure: show loading, not the stale error, while it runs.
+    setError(undefined);
     fnRef
       .current()
       .then((d) => {

@@ -8,7 +8,8 @@ import { POWERTRAIN_HUE, displayName } from "../lib/names";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { Icon, type IconName } from "./Icon";
 import { SourceInspector } from "./SourceInspector";
-import { Loading, ModeNote, ModePill, Wordmark } from "./ui";
+import { AppRouteSkeleton, TopLoader } from "./Skeleton";
+import { ModeNote, ModePill, Wordmark } from "./ui";
 
 const NAV_COLLAPSED_KEY = "mobius.navCollapsed";
 
@@ -134,6 +135,7 @@ function useScrollState() {
 
 export function AppShell() {
   const { mode, reason } = useData();
+  const catalog = useCatalog();
   const { pathname } = useLocation();
   const [navCollapsed, setNavCollapsed] = useState(readNavCollapsed);
   const { scrolled, compact } = useScrollState();
@@ -202,19 +204,18 @@ export function AppShell() {
       <div className="main">
         {mode ? (
           <ErrorBoundary resetKey={pathname}>
-            <Suspense fallback={<Loading />}>
+            <Suspense fallback={<AppRouteSkeleton pathname={pathname} />}>
               <div key={pathname} className="route-in">
                 <Outlet context={{ mode, reason }} />
               </div>
             </Suspense>
           </ErrorBoundary>
         ) : (
-          <div className="glass" style={{ marginTop: 12 }}>
-            <Loading label="Connecting to MOBIUS" />
-          </div>
+          <AppRouteSkeleton pathname={pathname} label="Connecting to MOBIUS" />
         )}
       </div>
       <SourceInspector />
+      <TopLoader active={!mode || catalog.loading} />
     </div>
   );
 }

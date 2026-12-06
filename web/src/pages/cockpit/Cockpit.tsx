@@ -3,7 +3,8 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { TopBar } from "../../components/AppShell";
 import { Icon, type IconName } from "../../components/Icon";
 import { InfoTip } from "../../components/Tip";
-import { Banner, ErrorState, Loading, Panel } from "../../components/ui";
+import { VehicleStepSkeleton } from "../../components/Skeleton";
+import { Banner, ErrorState, Panel } from "../../components/ui";
 import { StageLensProvider } from "../../context/StageLens";
 import { GRID_LABEL } from "../../lib/labels";
 import { POWERTRAIN_HUE, displayName } from "../../lib/names";
@@ -310,7 +311,7 @@ export function Cockpit() {
           </Panel>
         ) : !sim.catalog.data ? (
           <Panel>
-            <Loading label="Loading taxonomy and parameters" />
+            <VehicleStepSkeleton />
           </Panel>
         ) : (
           <>

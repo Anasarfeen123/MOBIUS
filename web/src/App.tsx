@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, type ComponentType } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { AmbientField } from "./components/AmbientField";
 import { AppShell } from "./components/AppShell";
-import { Loading } from "./components/ui";
+import { SiteSkeleton, TopLoader } from "./components/Skeleton";
 import { AssessmentProvider } from "./context/AssessmentContext";
 import { CatalogProvider } from "./context/CatalogContext";
 import { DataProvider } from "./context/DataContext";
@@ -72,7 +72,14 @@ const DevGallery = page(() => import("./pages/DevGallery"), "DevGallery");
 export function AppRoutes() {
   usePreloadPages();
   return (
-    <Suspense fallback={<Loading />}>
+    <Suspense
+      fallback={
+        <>
+          <TopLoader active />
+          <SiteSkeleton />
+        </>
+      }
+    >
       <Routes>
         <Route element={<SiteLayout />}>
           <Route path="/" element={<Home />} />

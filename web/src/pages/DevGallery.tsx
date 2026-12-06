@@ -1,4 +1,5 @@
 // Development-only component gallery (/app/dev). Not routed in production builds.
+import { ListSkeleton, ResultsSkeleton, TableSkeleton } from "../components/Skeleton";
 import { useState, type ReactNode } from "react";
 import type { QualityFields } from "../api/types";
 import { Page } from "../components/AppShell";
@@ -123,6 +124,11 @@ export function DevGallery() {
         </Section>
         <Section title="States">
           <Loading />
+          <ListSkeleton rows={3} />
+        </Section>
+        <Section title="Skeletons">
+          <ResultsSkeleton />
+          <TableSkeleton rows={3} />
           <Empty icon="chart" title="Empty">Nothing here yet.</Empty>
           <ErrorState error={Object.assign(new Error("/api/v1/runs is not available on this API yet."), { code: "NOT_AVAILABLE" })} onRetry={() => {}} />
         </Section>

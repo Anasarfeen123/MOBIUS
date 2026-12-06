@@ -5,7 +5,8 @@ import { motion } from "motion/react";
 import { AutoHeight } from "../../components/animate/primitives";
 import type { GridScenario, ParameterDef } from "../../api/types";
 import { Icon, type IconName } from "../../components/Icon";
-import { Banner, ErrorState, Loading, Range, Switch } from "../../components/ui";
+import { ListSkeleton, SkeletonRegion, TableSkeleton } from "../../components/Skeleton";
+import { Banner, ErrorState, Range, Switch } from "../../components/ui";
 import { DEFAULT_SCENARIO } from "../../context/AssessmentContext";
 import { GRID_LABEL } from "../../lib/labels";
 import { GROUPS, uniqueGaps, useBaselineGaps } from "./params";
@@ -260,7 +261,9 @@ export function DataTab({ sim }: { sim: Simulation }) {
       {baseline.error || sim.coverage.error ? (
         <ErrorState error={baseline.error ?? sim.coverage.error!} onRetry={() => { baseline.reload(); sim.coverage.reload(); }} />
       ) : !baseline.data || !sim.coverage.data ? (
-        <Loading label="Checking sources and coverage" />
+        <SkeletonRegion label="Checking sources and coverage">
+          <ListSkeleton rows={4} />
+        </SkeletonRegion>
       ) : (
         <>
           {total > 0 && (
@@ -350,6 +353,14 @@ export function ParametersTab({ sim }: { sim: Simulation }) {
       if (p.code !== "lifetime_km" && p.code in s.overrides) sim.setOverride(p.code, null);
     });
   };
+  if (sim.paramsLoading)
+    return (
+      <section className="tab-panel" aria-label="Parameters">
+        <SkeletonRegion label="Loading parameters">
+          <TableSkeleton rows={5} cols={3} />
+        </SkeletonRegion>
+      </section>
+    );
   return (
     <section className="tab-panel" aria-label="Parameters">
       <TabHead
