@@ -1,0 +1,95 @@
+variant_code: maruti-grand-vitara-mhev-mt-2025
+variant_uuid: 8c207253-9dfc-58a1-8b60-63b466834937
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+inventory_status: partial_spec_only
+calculation_ready: false
+composition_status: SOURCE_REQUIRED
+missing_for_calculation_ready:
+- vehicle_composition
+- vehicle_product_system
+- human_source_verification
+subcategory_code: CAR_SUV
+powertrain_code: HEV
+sub_type: mild_hybrid
+make: Maruti Suzuki
+model: Grand Vitara
+variant: Alpha 1.5L Mild Hybrid MT
+model_year: 2025
+kerb_weight_kg: 1162.5
+battery_chemistry: null
+manufacturing_plant: Bidadi, Karnataka
+refrigerant_type: null
+tyre_size: null
+emission_norm: BS6 Phase 2 / Zero Tailpipe
+matched_pair_group: grand-vitara-mhev-vs-hev
+source_citation: maruti-suzuki-india-specs
+locator: NEXA Grand Vitara specs (1140-1185 kg MT Mild Hybrid kerb, 21.11 km/L)
+notes: null
+specifications:
+- code: kerb_weight_kg
+  value: 1162.5
+  unit: kg
+  source_citation: maruti-suzuki-india-specs
+  locator: NEXA Grand Vitara specs (1140-1185 kg MT Mild Hybrid kerb, 21.11 km/L)
+  assumption_note: 'estimated: midpoint of 1140-1185 kg Mild Hybrid MT kerb range'
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: estimated
+    publication_status: draft
+- code: kerb_weight_min_kg
+  value: 1140.0
+  unit: kg
+  source_citation: maruti-suzuki-india-specs
+  locator: NEXA Grand Vitara specs (1140-1185 kg MT Mild Hybrid kerb, 21.11 km/L)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: kerb_weight_max_kg
+  value: 1185.0
+  unit: kg
+  source_citation: maruti-suzuki-india-specs
+  locator: NEXA Grand Vitara specs (1140-1185 kg MT Mild Hybrid kerb, 21.11 km/L)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: engine_displacement_cc
+  value: 1462.0
+  unit: cm3
+  source_citation: maruti-suzuki-india-specs
+  locator: NEXA Grand Vitara specs (1140-1185 kg MT Mild Hybrid kerb, 21.11 km/L)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: arai_fuel_efficiency_kmpl
+  value: 21.11
+  unit: km/L
+  source_citation: maruti-suzuki-india-specs
+  locator: NEXA Grand Vitara specs (1140-1185 kg MT Mild Hybrid kerb, 21.11 km/L)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+composition: []

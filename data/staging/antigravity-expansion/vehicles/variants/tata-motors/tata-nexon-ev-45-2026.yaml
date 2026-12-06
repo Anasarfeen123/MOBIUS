@@ -1,0 +1,241 @@
+variant_code: tata-nexon-ev-45-2026
+variant_uuid: a50eec8b-3351-51b3-9d7c-c7b955eb9d21
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+inventory_status: partial_spec_only
+calculation_ready: false
+composition_status: SOURCE_REQUIRED
+missing_for_calculation_ready:
+- vehicle_composition
+- vehicle_product_system
+- human_source_verification
+subcategory_code: CAR_COMPACT_SUV
+powertrain_code: BEV
+sub_type: LFP_307V
+make: Tata Motors
+model: Nexon.ev
+variant: 45 kWh LFP
+model_year: 2026
+kerb_weight_kg: 1585.0
+battery_chemistry: LFP
+manufacturing_plant: Sanand, Gujarat
+refrigerant_type: R-134a
+tyre_size: 215/60 R16 95H
+emission_norm: Zero Tailpipe Emission
+matched_pair_group: tata-nexon-2026-ev45-vs-petrol-12mt
+source_citation: tata-nexon-ev-manual-2026
+locator: Owner Manual Tech Specs & Brochure p.38 (45 kWh LFP, 489 km MIDC, R-134a
+  560g)
+notes: null
+specifications:
+- code: kerb_weight_kg
+  value: 1585.0
+  unit: kg
+  source_citation: tata-nexon-ev-manual-2026
+  locator: Owner Manual Tech Specs & Brochure p.38 (45 kWh LFP, 489 km MIDC, R-134a
+    560g)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: gvw_kg
+  value: 1995.0
+  unit: kg
+  source_citation: tata-nexon-ev-manual-2026
+  locator: Owner Manual Tech Specs & Brochure p.38 (45 kWh LFP, 489 km MIDC, R-134a
+    560g)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: battery_capacity_kwh
+  value: 45.0
+  unit: kWh
+  source_citation: tata-nexon-ev-manual-2026
+  locator: Owner Manual Tech Specs & Brochure p.38 (45 kWh LFP, 489 km MIDC, R-134a
+    560g)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: pack_voltage_v
+  value: 307.2
+  unit: V
+  source_citation: tata-nexon-ev-manual-2026
+  locator: Owner Manual Tech Specs & Brochure p.38 (45 kWh LFP, 489 km MIDC, R-134a
+    560g)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: max_power_kw
+  value: 106.0
+  unit: kW
+  source_citation: tata-nexon-ev-manual-2026
+  locator: Owner Manual Tech Specs & Brochure p.38 (45 kWh LFP, 489 km MIDC, R-134a
+    560g)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: max_torque_nm
+  value: 215.0
+  unit: Nm
+  source_citation: tata-nexon-ev-manual-2026
+  locator: Owner Manual Tech Specs & Brochure p.38 (45 kWh LFP, 489 km MIDC, R-134a
+    560g)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: midc_range_km
+  value: 489.0
+  unit: km
+  source_citation: tata-nexon-ev-manual-2026
+  locator: Owner Manual Tech Specs & Brochure p.38 (45 kWh LFP, 489 km MIDC, R-134a
+    560g)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: real_world_c75_range_km_low
+  value: 350.0
+  unit: km
+  source_citation: tata-nexon-ev-manual-2026
+  locator: Owner Manual Tech Specs & Brochure p.38 (45 kWh LFP, 489 km MIDC, R-134a
+    560g)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: real_world_c75_range_km_high
+  value: 375.0
+  unit: km
+  source_citation: tata-nexon-ev-manual-2026
+  locator: Owner Manual Tech Specs & Brochure p.38 (45 kWh LFP, 489 km MIDC, R-134a
+    560g)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: coolant_capacity_l
+  value: 8.2
+  unit: L
+  source_citation: tata-nexon-ev-manual-2026
+  locator: Owner Manual Tech Specs & Brochure p.38 (45 kWh LFP, 489 km MIDC, R-134a
+    560g)
+  assumption_note: BCS 4.7L + TCS 3.5L
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: transaxle_oil_capacity_l
+  value: 0.9
+  unit: L
+  source_citation: tata-nexon-ev-manual-2026
+  locator: Owner Manual Tech Specs & Brochure p.38 (45 kWh LFP, 489 km MIDC, R-134a
+    560g)
+  assumption_note: SAE 75W90
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: brake_fluid_capacity_l
+  value: 0.69
+  unit: L
+  source_citation: tata-nexon-ev-manual-2026
+  locator: Owner Manual Tech Specs & Brochure p.38 (45 kWh LFP, 489 km MIDC, R-134a
+    560g)
+  assumption_note: DOT 4
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: refrigerant_charge_g
+  value: 560.0
+  unit: g
+  source_citation: tata-nexon-ev-manual-2026
+  locator: Owner Manual Tech Specs & Brochure p.38 (45 kWh LFP, 489 km MIDC, R-134a
+    560g)
+  assumption_note: R-134a
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: service_interval_km
+  value: 7500.0
+  unit: km
+  source_citation: tata-nexon-ev-manual-2026
+  locator: Owner Manual Tech Specs & Brochure p.38 (45 kWh LFP, 489 km MIDC, R-134a
+    560g)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: service_interval_months
+  value: 6.0
+  unit: month
+  source_citation: tata-nexon-ev-manual-2026
+  locator: Owner Manual Tech Specs & Brochure p.38 (45 kWh LFP, 489 km MIDC, R-134a
+    560g)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+composition: []

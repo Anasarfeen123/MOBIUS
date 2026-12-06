@@ -1,0 +1,100 @@
+variant_code: maruti-swift-z12e-cng-2025
+variant_uuid: 3e20dc0c-d98c-5bb8-8add-222e995648ec
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+inventory_status: partial_spec_only
+calculation_ready: false
+composition_status: SOURCE_REQUIRED
+missing_for_calculation_ready:
+- vehicle_composition
+- vehicle_product_system
+- human_source_verification
+subcategory_code: CAR_HATCHBACK
+powertrain_code: CNG
+sub_type: null
+make: Maruti Suzuki
+model: Swift
+variant: VXi S-CNG MT
+model_year: 2025
+kerb_weight_kg: 999.0
+battery_chemistry: null
+manufacturing_plant: Manesar, Haryana
+refrigerant_type: null
+tyre_size: null
+emission_norm: BS6 Phase 2 / Zero Tailpipe
+matched_pair_group: maruti-swift-petrol-vs-cng
+source_citation: maruti-suzuki-india-specs
+locator: Maruti Suzuki Swift S-CNG specs (999-1004 kg kerb, 32.85 / 35.34 km/kg listed)
+notes: null
+specifications:
+- code: kerb_weight_kg
+  value: 999.0
+  unit: kg
+  source_citation: maruti-suzuki-india-specs
+  locator: Maruti Suzuki Swift S-CNG specs (999-1004 kg kerb, 32.85 / 35.34 km/kg
+    listed)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: kerb_weight_min_kg
+  value: 999.0
+  unit: kg
+  source_citation: maruti-suzuki-india-specs
+  locator: Maruti Suzuki Swift S-CNG specs (999-1004 kg kerb, 32.85 / 35.34 km/kg
+    listed)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: kerb_weight_max_kg
+  value: 1004.0
+  unit: kg
+  source_citation: maruti-suzuki-india-specs
+  locator: Maruti Suzuki Swift S-CNG specs (999-1004 kg kerb, 32.85 / 35.34 km/kg
+    listed)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: engine_displacement_cc
+  value: 1197.0
+  unit: cm3
+  source_citation: maruti-suzuki-india-specs
+  locator: Maruti Suzuki Swift S-CNG specs (999-1004 kg kerb, 32.85 / 35.34 km/kg
+    listed)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: arai_fuel_efficiency_km_per_kg
+  value: 32.85
+  unit: km/kg
+  source_citation: maruti-suzuki-india-specs
+  locator: Maruti Suzuki Swift S-CNG specs (999-1004 kg kerb, 32.85 / 35.34 km/kg
+    listed)
+  assumption_note: Official 4th-gen Swift S-CNG ARAI rating
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+composition: []

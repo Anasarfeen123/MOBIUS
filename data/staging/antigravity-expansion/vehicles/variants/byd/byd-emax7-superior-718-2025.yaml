@@ -1,0 +1,59 @@
+variant_code: byd-emax7-superior-718-2025
+variant_uuid: a6803c14-494c-5960-abd5-e17bbfac0890
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+inventory_status: partial_spec_only
+calculation_ready: false
+composition_status: SOURCE_REQUIRED
+missing_for_calculation_ready:
+- vehicle_composition
+- vehicle_product_system
+- human_source_verification
+subcategory_code: CAR_MUV
+powertrain_code: BEV
+sub_type: LFP_Blade_71.8kWh
+make: BYD
+model: eMAX 7
+variant: Superior 71.8 kWh Blade MPV
+model_year: 2025
+kerb_weight_kg: null
+battery_chemistry: LFP (Blade)
+manufacturing_plant: China (CBU India import)
+refrigerant_type: null
+tyre_size: null
+emission_norm: BS6 Phase 2 / Zero Tailpipe
+matched_pair_group: null
+source_citation: byd-india-specs
+locator: BYD India eMAX 7 specs (71.8 kWh LFP Blade, 530 km NEDC; ~1800-1915 kg 6/7
+  seaters)
+notes: null
+specifications:
+- code: battery_capacity_kwh
+  value: 71.8
+  unit: kWh
+  source_citation: byd-india-specs
+  locator: BYD India eMAX 7 specs (71.8 kWh LFP Blade, 530 km NEDC; ~1800-1915 kg
+    6/7 seaters)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: foreign_or_generic
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: nedc_range_km
+  value: 530.0
+  unit: km
+  source_citation: byd-india-specs
+  locator: BYD India eMAX 7 specs (71.8 kWh LFP Blade, 530 km NEDC; ~1800-1915 kg
+    6/7 seaters)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: foreign_or_generic
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+composition: []

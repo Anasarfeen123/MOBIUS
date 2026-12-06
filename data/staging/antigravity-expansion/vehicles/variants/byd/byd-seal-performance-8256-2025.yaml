@@ -1,0 +1,73 @@
+variant_code: byd-seal-performance-8256-2025
+variant_uuid: 8631ea92-468c-5ac2-8982-e6abd7176a45
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+inventory_status: partial_spec_only
+calculation_ready: false
+composition_status: SOURCE_REQUIRED
+missing_for_calculation_ready:
+- vehicle_composition
+- vehicle_product_system
+- human_source_verification
+subcategory_code: CAR_SEDAN
+powertrain_code: BEV
+sub_type: LFP_Blade_CTB_82.56kWh
+make: BYD
+model: Seal
+variant: Performance AWD 82.56 kWh
+model_year: 2025
+kerb_weight_kg: 2185.0
+battery_chemistry: LFP (Blade)
+manufacturing_plant: China (CBU India import)
+refrigerant_type: null
+tyre_size: null
+emission_norm: BS6 Phase 2 / Zero Tailpipe
+matched_pair_group: null
+source_citation: byd-india-specs
+locator: BYD India Seal Performance specs (82.56 kWh LFP Blade, 2185 kg kerb, 580
+  km NEDC)
+notes: null
+specifications:
+- code: kerb_weight_kg
+  value: 2185.0
+  unit: kg
+  source_citation: byd-india-specs
+  locator: BYD India Seal Performance specs (82.56 kWh LFP Blade, 2185 kg kerb, 580
+    km NEDC)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: foreign_or_generic
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: battery_capacity_kwh
+  value: 82.56
+  unit: kWh
+  source_citation: byd-india-specs
+  locator: BYD India Seal Performance specs (82.56 kWh LFP Blade, 2185 kg kerb, 580
+    km NEDC)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: foreign_or_generic
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: nedc_range_km
+  value: 580.0
+  unit: km
+  source_citation: byd-india-specs
+  locator: BYD India Seal Performance specs (82.56 kWh LFP Blade, 2185 kg kerb, 580
+    km NEDC)
+  assumption_note: NEDC test cycle reported on India Seal AWD spec sheet
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: foreign_or_generic
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+composition: []

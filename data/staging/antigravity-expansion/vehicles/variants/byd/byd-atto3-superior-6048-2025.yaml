@@ -1,0 +1,69 @@
+variant_code: byd-atto3-superior-6048-2025
+variant_uuid: 99f56197-ab41-5626-83e8-aa116099ffa7
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+inventory_status: partial_spec_only
+calculation_ready: false
+composition_status: SOURCE_REQUIRED
+missing_for_calculation_ready:
+- vehicle_composition
+- vehicle_product_system
+- human_source_verification
+subcategory_code: CAR_SUV
+powertrain_code: BEV
+sub_type: LFP_Blade_60.48kWh
+make: BYD
+model: Atto 3
+variant: Superior 60.48 kWh Blade
+model_year: 2025
+kerb_weight_kg: 1750.0
+battery_chemistry: LFP (Blade)
+manufacturing_plant: Sriperumbudur, Tamil Nadu (SKD)
+refrigerant_type: null
+tyre_size: null
+emission_norm: BS6 Phase 2 / Zero Tailpipe
+matched_pair_group: null
+source_citation: byd-india-specs
+locator: BYD India Atto 3 specs (60.48 kWh LFP Blade, 1750 kg kerb, 521 km ARAI)
+notes: null
+specifications:
+- code: kerb_weight_kg
+  value: 1750.0
+  unit: kg
+  source_citation: byd-india-specs
+  locator: BYD India Atto 3 specs (60.48 kWh LFP Blade, 1750 kg kerb, 521 km ARAI)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: battery_capacity_kwh
+  value: 60.48
+  unit: kWh
+  source_citation: byd-india-specs
+  locator: BYD India Atto 3 specs (60.48 kWh LFP Blade, 1750 kg kerb, 521 km ARAI)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: arai_range_km
+  value: 521.0
+  unit: km
+  source_citation: byd-india-specs
+  locator: BYD India Atto 3 specs (60.48 kWh LFP Blade, 1750 kg kerb, 521 km ARAI)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+composition: []

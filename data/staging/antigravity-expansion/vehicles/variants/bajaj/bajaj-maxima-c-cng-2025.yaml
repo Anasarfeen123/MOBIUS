@@ -1,0 +1,69 @@
+variant_code: bajaj-maxima-c-cng-2025
+variant_uuid: e7f81cd6-bed6-557d-8c54-8a31b83c11be
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+inventory_status: partial_spec_only
+calculation_ready: false
+composition_status: SOURCE_REQUIRED
+missing_for_calculation_ready:
+- vehicle_composition
+- vehicle_product_system
+- human_source_verification
+subcategory_code: 3W_GOODS
+powertrain_code: CNG
+sub_type: null
+make: Bajaj
+model: Maxima C
+variant: CNG Cargo 3W
+model_year: 2025
+kerb_weight_kg: 563.0
+battery_chemistry: null
+manufacturing_plant: Waluj (Chhatrapati Sambhajinagar), Maharashtra
+refrigerant_type: null
+tyre_size: null
+emission_norm: BS6 Phase 2 / Zero Tailpipe
+matched_pair_group: indian-3w-goods-ev-vs-cng
+source_citation: bajaj-auto-specs
+locator: Bajaj Auto Maxima C CNG specs (563 kg kerb, 1250 kg GVW, 33-35 km/kg)
+notes: null
+specifications:
+- code: kerb_weight_kg
+  value: 563.0
+  unit: kg
+  source_citation: bajaj-auto-specs
+  locator: Bajaj Auto Maxima C CNG specs (563 kg kerb, 1250 kg GVW, 33-35 km/kg)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: gvw_kg
+  value: 1250.0
+  unit: kg
+  source_citation: bajaj-auto-specs
+  locator: Bajaj Auto Maxima C CNG specs (563 kg kerb, 1250 kg GVW, 33-35 km/kg)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: arai_fuel_efficiency_km_per_kg
+  value: 33.5
+  unit: km/kg
+  source_citation: bajaj-auto-specs
+  locator: Bajaj Auto Maxima C CNG specs (563 kg kerb, 1250 kg GVW, 33-35 km/kg)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+composition: []

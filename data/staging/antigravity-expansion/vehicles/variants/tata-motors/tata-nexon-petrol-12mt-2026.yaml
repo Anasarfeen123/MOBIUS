@@ -1,0 +1,255 @@
+variant_code: tata-nexon-petrol-12mt-2026
+variant_uuid: 06571303-4a0b-5a79-b751-efb1aad853b2
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+inventory_status: partial_spec_only
+calculation_ready: false
+composition_status: SOURCE_REQUIRED
+missing_for_calculation_ready:
+- vehicle_composition
+- vehicle_product_system
+- human_source_verification
+subcategory_code: CAR_COMPACT_SUV
+powertrain_code: ICE_PETROL
+sub_type: E20_turbo_petrol
+make: Tata Motors
+model: Nexon
+variant: 1.2L Revotron 6MT
+model_year: 2026
+kerb_weight_kg: 1229.0
+battery_chemistry: null
+manufacturing_plant: Ranjangaon / Pune, Maharashtra
+refrigerant_type: R-134a
+tyre_size: 215/60 R16 / 195/60 R16
+emission_norm: BS6 Phase 2 (E20 compliant)
+matched_pair_group: tata-nexon-2026-ev45-vs-petrol-12mt
+source_citation: tata-nexon-ice-manual-2026
+locator: Owner Manual Tech Specs & Capacities (1180-1278 kg kerb range, E20, R-134a
+  500g)
+notes: null
+specifications:
+- code: kerb_weight_kg
+  value: 1229.0
+  unit: kg
+  source_citation: tata-nexon-ice-manual-2026
+  locator: Owner Manual Tech Specs & Capacities (1180-1278 kg kerb range, E20, R-134a
+    500g)
+  assumption_note: 'estimated: midpoint of OEM manual kerb range 1180-1278 kg'
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: estimated
+    publication_status: draft
+- code: kerb_weight_min_kg
+  value: 1180.0
+  unit: kg
+  source_citation: tata-nexon-ice-manual-2026
+  locator: Owner Manual Tech Specs & Capacities (1180-1278 kg kerb range, E20, R-134a
+    500g)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: kerb_weight_max_kg
+  value: 1278.0
+  unit: kg
+  source_citation: tata-nexon-ice-manual-2026
+  locator: Owner Manual Tech Specs & Capacities (1180-1278 kg kerb range, E20, R-134a
+    500g)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: gvw_kg_min
+  value: 1590.0
+  unit: kg
+  source_citation: tata-nexon-ice-manual-2026
+  locator: Owner Manual Tech Specs & Capacities (1180-1278 kg kerb range, E20, R-134a
+    500g)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: gvw_kg_max
+  value: 1688.0
+  unit: kg
+  source_citation: tata-nexon-ice-manual-2026
+  locator: Owner Manual Tech Specs & Capacities (1180-1278 kg kerb range, E20, R-134a
+    500g)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: engine_displacement_cc
+  value: 1199.0
+  unit: cm3
+  source_citation: tata-nexon-ice-manual-2026
+  locator: Owner Manual Tech Specs & Capacities (1180-1278 kg kerb range, E20, R-134a
+    500g)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: max_power_kw
+  value: 88.2
+  unit: kW
+  source_citation: tata-nexon-ice-manual-2026
+  locator: Owner Manual Tech Specs & Capacities (1180-1278 kg kerb range, E20, R-134a
+    500g)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: max_torque_nm
+  value: 170.0
+  unit: Nm
+  source_citation: tata-nexon-ice-manual-2026
+  locator: Owner Manual Tech Specs & Capacities (1180-1278 kg kerb range, E20, R-134a
+    500g)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: fuel_tank_capacity_l
+  value: 44.0
+  unit: L
+  source_citation: tata-nexon-ice-manual-2026
+  locator: Owner Manual Tech Specs & Capacities (1180-1278 kg kerb range, E20, R-134a
+    500g)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: arai_fuel_efficiency_kmpl
+  value: 17.44
+  unit: km/L
+  source_citation: tata-nexon-ice-manual-2026
+  locator: Owner Manual Tech Specs & Capacities (1180-1278 kg kerb range, E20, R-134a
+    500g)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: engine_oil_capacity_l
+  value: 3.5
+  unit: L
+  source_citation: tata-nexon-ice-manual-2026
+  locator: Owner Manual Tech Specs & Capacities (1180-1278 kg kerb range, E20, R-134a
+    500g)
+  assumption_note: SAE 0W20
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: coolant_capacity_l
+  value: 5.5
+  unit: L
+  source_citation: tata-nexon-ice-manual-2026
+  locator: Owner Manual Tech Specs & Capacities (1180-1278 kg kerb range, E20, R-134a
+    500g)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: transaxle_oil_capacity_l
+  value: 2.3
+  unit: L
+  source_citation: tata-nexon-ice-manual-2026
+  locator: Owner Manual Tech Specs & Capacities (1180-1278 kg kerb range, E20, R-134a
+    500g)
+  assumption_note: 75W70
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: refrigerant_charge_g
+  value: 500.0
+  unit: g
+  source_citation: tata-nexon-ice-manual-2026
+  locator: Owner Manual Tech Specs & Capacities (1180-1278 kg kerb range, E20, R-134a
+    500g)
+  assumption_note: R-134a
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: service_interval_km
+  value: 15000.0
+  unit: km
+  source_citation: tata-nexon-ice-manual-2026
+  locator: Owner Manual Tech Specs & Capacities (1180-1278 kg kerb range, E20, R-134a
+    500g)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: service_interval_months
+  value: 12.0
+  unit: month
+  source_citation: tata-nexon-ice-manual-2026
+  locator: Owner Manual Tech Specs & Capacities (1180-1278 kg kerb range, E20, R-134a
+    500g)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+composition: []

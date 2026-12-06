@@ -1,0 +1,227 @@
+variant_code: tata-punch-ev-mr-30-2026
+variant_uuid: ee95fe89-8ec7-5348-9b3d-82751af153b0
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+inventory_status: partial_spec_only
+calculation_ready: false
+composition_status: SOURCE_REQUIRED
+missing_for_calculation_ready:
+- vehicle_composition
+- vehicle_product_system
+- human_source_verification
+subcategory_code: CAR_COMPACT_SUV
+powertrain_code: BEV
+sub_type: LFP_303V
+make: Tata Motors
+model: Punch.ev
+variant: MR 30 kWh LFP
+model_year: 2026
+kerb_weight_kg: 1287.5
+battery_chemistry: LFP
+manufacturing_plant: Sanand, Gujarat
+refrigerant_type: R-134a
+tyre_size: null
+emission_norm: BS6 Phase 2 / Zero Tailpipe
+matched_pair_group: null
+source_citation: tata-punch-ev-manual
+locator: punch-ev-mce-546858409904-rev00-14-10-26-web.pdf (30 kWh 302.68V, 65 kW,
+  1260-1315 kg kerb)
+notes: null
+specifications:
+- code: kerb_weight_kg
+  value: 1287.5
+  unit: kg
+  source_citation: tata-punch-ev-manual
+  locator: punch-ev-mce-546858409904-rev00-14-10-26-web.pdf (30 kWh 302.68V, 65 kW,
+    1260-1315 kg kerb)
+  assumption_note: 'estimated: midpoint of OEM manual kerb range 1260-1315 kg'
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: estimated
+    publication_status: draft
+- code: kerb_weight_min_kg
+  value: 1260.0
+  unit: kg
+  source_citation: tata-punch-ev-manual
+  locator: punch-ev-mce-546858409904-rev00-14-10-26-web.pdf (30 kWh 302.68V, 65 kW,
+    1260-1315 kg kerb)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: kerb_weight_max_kg
+  value: 1315.0
+  unit: kg
+  source_citation: tata-punch-ev-manual
+  locator: punch-ev-mce-546858409904-rev00-14-10-26-web.pdf (30 kWh 302.68V, 65 kW,
+    1260-1315 kg kerb)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: gvw_kg_min
+  value: 1670.0
+  unit: kg
+  source_citation: tata-punch-ev-manual
+  locator: punch-ev-mce-546858409904-rev00-14-10-26-web.pdf (30 kWh 302.68V, 65 kW,
+    1260-1315 kg kerb)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: battery_capacity_kwh
+  value: 30.0
+  unit: kWh
+  source_citation: tata-punch-ev-manual
+  locator: punch-ev-mce-546858409904-rev00-14-10-26-web.pdf (30 kWh 302.68V, 65 kW,
+    1260-1315 kg kerb)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: pack_voltage_v
+  value: 302.68
+  unit: V
+  source_citation: tata-punch-ev-manual
+  locator: punch-ev-mce-546858409904-rev00-14-10-26-web.pdf (30 kWh 302.68V, 65 kW,
+    1260-1315 kg kerb)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: max_power_kw
+  value: 65.0
+  unit: kW
+  source_citation: tata-punch-ev-manual
+  locator: punch-ev-mce-546858409904-rev00-14-10-26-web.pdf (30 kWh 302.68V, 65 kW,
+    1260-1315 kg kerb)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: midc_range_km
+  value: 370.0
+  unit: km
+  source_citation: tata-punch-ev-manual
+  locator: punch-ev-mce-546858409904-rev00-14-10-26-web.pdf (30 kWh 302.68V, 65 kW,
+    1260-1315 kg kerb)
+  assumption_note: Estimated midpoint of 365-375 km MIDC range
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: estimated
+    publication_status: draft
+- code: coolant_capacity_l
+  value: 8.1
+  unit: L
+  source_citation: tata-punch-ev-manual
+  locator: punch-ev-mce-546858409904-rev00-14-10-26-web.pdf (30 kWh 302.68V, 65 kW,
+    1260-1315 kg kerb)
+  assumption_note: BCS 4.6L + TCS 3.5L
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: transaxle_oil_capacity_l
+  value: 0.67
+  unit: L
+  source_citation: tata-punch-ev-manual
+  locator: punch-ev-mce-546858409904-rev00-14-10-26-web.pdf (30 kWh 302.68V, 65 kW,
+    1260-1315 kg kerb)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: brake_fluid_capacity_l
+  value: 0.65
+  unit: L
+  source_citation: tata-punch-ev-manual
+  locator: punch-ev-mce-546858409904-rev00-14-10-26-web.pdf (30 kWh 302.68V, 65 kW,
+    1260-1315 kg kerb)
+  assumption_note: DOT 4
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: refrigerant_charge_g
+  value: 540.0
+  unit: g
+  source_citation: tata-punch-ev-manual
+  locator: punch-ev-mce-546858409904-rev00-14-10-26-web.pdf (30 kWh 302.68V, 65 kW,
+    1260-1315 kg kerb)
+  assumption_note: R-134a +-20g
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: service_interval_km
+  value: 7500.0
+  unit: km
+  source_citation: tata-punch-ev-manual
+  locator: punch-ev-mce-546858409904-rev00-14-10-26-web.pdf (30 kWh 302.68V, 65 kW,
+    1260-1315 kg kerb)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: service_interval_months
+  value: 6.0
+  unit: month
+  source_citation: tata-punch-ev-manual
+  locator: punch-ev-mce-546858409904-rev00-14-10-26-web.pdf (30 kWh 302.68V, 65 kW,
+    1260-1315 kg kerb)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+composition: []

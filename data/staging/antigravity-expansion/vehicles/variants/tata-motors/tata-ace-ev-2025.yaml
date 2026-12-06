@@ -1,0 +1,87 @@
+variant_code: tata-ace-ev-2025
+variant_uuid: 4f7bdbed-9edf-55dd-88fe-43cb5d2dd3d6
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+inventory_status: partial_spec_only
+calculation_ready: false
+composition_status: SOURCE_REQUIRED
+missing_for_calculation_ready:
+- vehicle_composition
+- vehicle_product_system
+- human_source_verification
+subcategory_code: LGV_ECARGO
+powertrain_code: BEV
+sub_type: LFP_eSCV
+make: Tata Motors
+model: Ace EV
+variant: 21.3 kWh LFP e-SCV
+model_year: 2025
+kerb_weight_kg: 1240.0
+battery_chemistry: LFP
+manufacturing_plant: Pantnagar, Uttarakhand / Pune
+refrigerant_type: null
+tyre_size: null
+emission_norm: BS6 Phase 2 / Zero Tailpipe
+matched_pair_group: tata-ace-ev-vs-cng
+source_citation: tata-motors-cv-specs
+locator: Tata Motors Ace EV official spec portal (kerb 1240 kg, GVW 1840 kg, 21.3
+  kWh LFP)
+notes: null
+specifications:
+- code: kerb_weight_kg
+  value: 1240.0
+  unit: kg
+  source_citation: tata-motors-cv-specs
+  locator: Tata Motors Ace EV official spec portal (kerb 1240 kg, GVW 1840 kg, 21.3
+    kWh LFP)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: gvw_kg
+  value: 1840.0
+  unit: kg
+  source_citation: tata-motors-cv-specs
+  locator: Tata Motors Ace EV official spec portal (kerb 1240 kg, GVW 1840 kg, 21.3
+    kWh LFP)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: battery_capacity_kwh
+  value: 21.3
+  unit: kWh
+  source_citation: tata-motors-cv-specs
+  locator: Tata Motors Ace EV official spec portal (kerb 1240 kg, GVW 1840 kg, 21.3
+    kWh LFP)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: payload_capacity_kg
+  value: 600.0
+  unit: kg
+  source_citation: tata-motors-cv-specs
+  locator: Tata Motors Ace EV official spec portal (kerb 1240 kg, GVW 1840 kg, 21.3
+    kWh LFP)
+  assumption_note: GVW 1840 minus kerb 1240 kg
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+composition: []

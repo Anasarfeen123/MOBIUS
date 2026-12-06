@@ -1,0 +1,100 @@
+variant_code: vw-taigun-gtplus-15tsi-dsg-2025
+variant_uuid: efd3edab-32ec-5b0b-8a4c-da7f8ed705c0
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+inventory_status: partial_spec_only
+calculation_ready: false
+composition_status: SOURCE_REQUIRED
+missing_for_calculation_ready:
+- vehicle_composition
+- vehicle_product_system
+- human_source_verification
+subcategory_code: CAR_SUV
+powertrain_code: ICE_PETROL
+sub_type: null
+make: Volkswagen
+model: Taigun
+variant: GT Plus 1.5L TSI DSG
+model_year: 2025
+kerb_weight_kg: 1309.0
+battery_chemistry: null
+manufacturing_plant: Chakan, Maharashtra
+refrigerant_type: null
+tyre_size: null
+emission_norm: BS6 Phase 2 / Zero Tailpipe
+matched_pair_group: null
+source_citation: volkswagen-india-specs
+locator: Volkswagen India Taigun specs (1498cc, 1304-1314 kg GT Plus kerb, 18.85 km/L)
+notes: null
+specifications:
+- code: kerb_weight_kg
+  value: 1309.0
+  unit: kg
+  source_citation: volkswagen-india-specs
+  locator: Volkswagen India Taigun specs (1498cc, 1304-1314 kg GT Plus kerb, 18.85
+    km/L)
+  assumption_note: 'estimated: midpoint of 1304-1314 kg kerb range'
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: estimated
+    publication_status: draft
+- code: kerb_weight_min_kg
+  value: 1304.0
+  unit: kg
+  source_citation: volkswagen-india-specs
+  locator: Volkswagen India Taigun specs (1498cc, 1304-1314 kg GT Plus kerb, 18.85
+    km/L)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: kerb_weight_max_kg
+  value: 1314.0
+  unit: kg
+  source_citation: volkswagen-india-specs
+  locator: Volkswagen India Taigun specs (1498cc, 1304-1314 kg GT Plus kerb, 18.85
+    km/L)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: engine_displacement_cc
+  value: 1498.0
+  unit: cm3
+  source_citation: volkswagen-india-specs
+  locator: Volkswagen India Taigun specs (1498cc, 1304-1314 kg GT Plus kerb, 18.85
+    km/L)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: arai_fuel_efficiency_kmpl
+  value: 18.85
+  unit: km/L
+  source_citation: volkswagen-india-specs
+  locator: Volkswagen India Taigun specs (1498cc, 1304-1314 kg GT Plus kerb, 18.85
+    km/L)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+composition: []

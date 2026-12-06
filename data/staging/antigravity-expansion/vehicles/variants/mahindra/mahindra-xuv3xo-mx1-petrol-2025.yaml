@@ -1,0 +1,87 @@
+variant_code: mahindra-xuv3xo-mx1-petrol-2025
+variant_uuid: 91908941-c60b-553f-86ed-e6f815570fd9
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+inventory_status: partial_spec_only
+calculation_ready: false
+composition_status: SOURCE_REQUIRED
+missing_for_calculation_ready:
+- vehicle_composition
+- vehicle_product_system
+- human_source_verification
+subcategory_code: CAR_COMPACT_SUV
+powertrain_code: ICE_PETROL
+sub_type: null
+make: Mahindra
+model: XUV 3XO
+variant: MX1 1.2L TCMPFi 6MT
+model_year: 2025
+kerb_weight_kg: null
+battery_chemistry: null
+manufacturing_plant: Chakan, Maharashtra
+refrigerant_type: null
+tyre_size: 205/65 R16
+emission_norm: BS6 Phase 2 / Zero Tailpipe
+matched_pair_group: mahindra-xuv3xo-petrol-vs-diesel
+source_citation: mahindra-xuv3xo-brochure
+locator: mahindra_xuv3xo.pdf p.28 (1.2L TCMPFi, 82 kW, 200 Nm, 42 L tank; kerb omitted
+  in brochure)
+notes: null
+specifications:
+- code: engine_displacement_cc
+  value: 1197.0
+  unit: cm3
+  source_citation: mahindra-xuv3xo-brochure
+  locator: mahindra_xuv3xo.pdf p.28 (1.2L TCMPFi, 82 kW, 200 Nm, 42 L tank; kerb omitted
+    in brochure)
+  assumption_note: 1.2L TCMPFi class
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: max_power_kw
+  value: 82.0
+  unit: kW
+  source_citation: mahindra-xuv3xo-brochure
+  locator: mahindra_xuv3xo.pdf p.28 (1.2L TCMPFi, 82 kW, 200 Nm, 42 L tank; kerb omitted
+    in brochure)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: max_torque_nm
+  value: 200.0
+  unit: Nm
+  source_citation: mahindra-xuv3xo-brochure
+  locator: mahindra_xuv3xo.pdf p.28 (1.2L TCMPFi, 82 kW, 200 Nm, 42 L tank; kerb omitted
+    in brochure)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: fuel_tank_capacity_l
+  value: 42.0
+  unit: L
+  source_citation: mahindra-xuv3xo-brochure
+  locator: mahindra_xuv3xo.pdf p.28 (1.2L TCMPFi, 82 kW, 200 Nm, 42 L tank; kerb omitted
+    in brochure)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+composition: []

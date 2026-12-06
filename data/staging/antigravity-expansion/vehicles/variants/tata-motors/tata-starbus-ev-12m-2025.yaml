@@ -1,0 +1,59 @@
+variant_code: tata-starbus-ev-12m-2025
+variant_uuid: 46e3afa4-7ade-51db-9cd4-c41368923a35
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+inventory_status: partial_spec_only
+calculation_ready: false
+composition_status: SOURCE_REQUIRED
+missing_for_calculation_ready:
+- vehicle_composition
+- vehicle_product_system
+- human_source_verification
+subcategory_code: BUS_CITY
+powertrain_code: BEV
+sub_type: LFP_300kWh_12m
+make: Tata Motors
+model: Starbus EV
+variant: 12m Low-Floor City AC 300 kWh
+model_year: 2025
+kerb_weight_kg: null
+battery_chemistry: LFP
+manufacturing_plant: Dharwad, Karnataka / Lucknow, UP
+refrigerant_type: null
+tyre_size: null
+emission_norm: BS6 Phase 2 / Zero Tailpipe
+matched_pair_group: tata-starbus-ev-vs-h2-fcev
+source_citation: tata-motors-cv-specs
+locator: Tata Motors Starbus EV 12m official page (19500 kg GVW, 300 kWh pack; kerb
+  depends on seating/AC fitment)
+notes: Kerb mass set to null pending OEM curb-weight sheet for fixed seating spec.
+specifications:
+- code: gvw_kg
+  value: 19500.0
+  unit: kg
+  source_citation: tata-motors-cv-specs
+  locator: Tata Motors Starbus EV 12m official page (19500 kg GVW, 300 kWh pack; kerb
+    depends on seating/AC fitment)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: battery_capacity_kwh
+  value: 300.0
+  unit: kWh
+  source_citation: tata-motors-cv-specs
+  locator: Tata Motors Starbus EV 12m official page (19500 kg GVW, 300 kWh pack; kerb
+    depends on seating/AC fitment)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+composition: []

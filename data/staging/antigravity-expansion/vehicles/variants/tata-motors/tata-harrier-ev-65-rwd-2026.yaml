@@ -1,0 +1,185 @@
+variant_code: tata-harrier-ev-65-rwd-2026
+variant_uuid: c5542272-65cb-513b-b714-713f4d21f6b9
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+inventory_status: partial_spec_only
+calculation_ready: false
+composition_status: SOURCE_REQUIRED
+missing_for_calculation_ready:
+- vehicle_composition
+- vehicle_product_system
+- human_source_verification
+subcategory_code: CAR_SUV
+powertrain_code: BEV
+sub_type: LFP_384V_RWD
+make: Tata Motors
+model: Harrier.ev
+variant: 65 kWh RWD
+model_year: 2026
+kerb_weight_kg: 2175.0
+battery_chemistry: LFP
+manufacturing_plant: Pune, Maharashtra
+refrigerant_type: R-134a
+tyre_size: 245/60 R18
+emission_norm: BS6 Phase 2 / Zero Tailpipe
+matched_pair_group: null
+source_citation: tata-harrier-ev-manual
+locator: harrier-ev-onwers-manual.pdf (65 kWh 384V, 2113-2237 kg kerb, 538 km MIDC,
+  R-134a 660g)
+notes: null
+specifications:
+- code: kerb_weight_kg
+  value: 2175.0
+  unit: kg
+  source_citation: tata-harrier-ev-manual
+  locator: harrier-ev-onwers-manual.pdf (65 kWh 384V, 2113-2237 kg kerb, 538 km MIDC,
+    R-134a 660g)
+  assumption_note: 'estimated: midpoint of OEM manual kerb range 2113-2237 kg'
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: estimated
+    publication_status: draft
+- code: kerb_weight_min_kg
+  value: 2113.0
+  unit: kg
+  source_citation: tata-harrier-ev-manual
+  locator: harrier-ev-onwers-manual.pdf (65 kWh 384V, 2113-2237 kg kerb, 538 km MIDC,
+    R-134a 660g)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: kerb_weight_max_kg
+  value: 2237.0
+  unit: kg
+  source_citation: tata-harrier-ev-manual
+  locator: harrier-ev-onwers-manual.pdf (65 kWh 384V, 2113-2237 kg kerb, 538 km MIDC,
+    R-134a 660g)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: battery_capacity_kwh
+  value: 65.0
+  unit: kWh
+  source_citation: tata-harrier-ev-manual
+  locator: harrier-ev-onwers-manual.pdf (65 kWh 384V, 2113-2237 kg kerb, 538 km MIDC,
+    R-134a 660g)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: pack_voltage_v
+  value: 384.0
+  unit: V
+  source_citation: tata-harrier-ev-manual
+  locator: harrier-ev-onwers-manual.pdf (65 kWh 384V, 2113-2237 kg kerb, 538 km MIDC,
+    R-134a 660g)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: max_power_kw
+  value: 175.0
+  unit: kW
+  source_citation: tata-harrier-ev-manual
+  locator: harrier-ev-onwers-manual.pdf (65 kWh 384V, 2113-2237 kg kerb, 538 km MIDC,
+    R-134a 660g)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: midc_range_km
+  value: 538.0
+  unit: km
+  source_citation: tata-harrier-ev-manual
+  locator: harrier-ev-onwers-manual.pdf (65 kWh 384V, 2113-2237 kg kerb, 538 km MIDC,
+    R-134a 660g)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: coolant_capacity_l
+  value: 11.3
+  unit: L
+  source_citation: tata-harrier-ev-manual
+  locator: harrier-ev-onwers-manual.pdf (65 kWh 384V, 2113-2237 kg kerb, 538 km MIDC,
+    R-134a 660g)
+  assumption_note: BCS 5.3L + TCS 6.0L
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: refrigerant_charge_g
+  value: 660.0
+  unit: g
+  source_citation: tata-harrier-ev-manual
+  locator: harrier-ev-onwers-manual.pdf (65 kWh 384V, 2113-2237 kg kerb, 538 km MIDC,
+    R-134a 660g)
+  assumption_note: R-134a +-20g
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: service_interval_km
+  value: 7500.0
+  unit: km
+  source_citation: tata-harrier-ev-manual
+  locator: harrier-ev-onwers-manual.pdf (65 kWh 384V, 2113-2237 kg kerb, 538 km MIDC,
+    R-134a 660g)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: service_interval_months
+  value: 6.0
+  unit: month
+  source_citation: tata-harrier-ev-manual
+  locator: harrier-ev-onwers-manual.pdf (65 kWh 384V, 2113-2237 kg kerb, 538 km MIDC,
+    R-134a 660g)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+composition: []

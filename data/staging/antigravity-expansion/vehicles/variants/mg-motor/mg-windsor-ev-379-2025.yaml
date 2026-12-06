@@ -1,0 +1,69 @@
+variant_code: mg-windsor-ev-379-2025
+variant_uuid: b42a66c8-9880-5b59-b3b7-9ea28b12fe3c
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+inventory_status: partial_spec_only
+calculation_ready: false
+composition_status: SOURCE_REQUIRED
+missing_for_calculation_ready:
+- vehicle_composition
+- vehicle_product_system
+- human_source_verification
+subcategory_code: CAR_COMPACT_SUV
+powertrain_code: BEV
+sub_type: LFP_37.9kWh
+make: MG Motor
+model: Windsor EV
+variant: Essence 37.9 kWh
+model_year: 2025
+kerb_weight_kg: 1566.0
+battery_chemistry: LFP
+manufacturing_plant: Halol, Gujarat
+refrigerant_type: null
+tyre_size: null
+emission_norm: BS6 Phase 2 / Zero Tailpipe
+matched_pair_group: null
+source_citation: mg-motor-india-specs
+locator: MG Motor India Windsor EV specs (37.9 kWh, 1566 kg kerb, 332 km ARAI)
+notes: null
+specifications:
+- code: kerb_weight_kg
+  value: 1566.0
+  unit: kg
+  source_citation: mg-motor-india-specs
+  locator: MG Motor India Windsor EV specs (37.9 kWh, 1566 kg kerb, 332 km ARAI)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: battery_capacity_kwh
+  value: 37.9
+  unit: kWh
+  source_citation: mg-motor-india-specs
+  locator: MG Motor India Windsor EV specs (37.9 kWh, 1566 kg kerb, 332 km ARAI)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: arai_range_km
+  value: 332.0
+  unit: km
+  source_citation: mg-motor-india-specs
+  locator: MG Motor India Windsor EV specs (37.9 kWh, 1566 kg kerb, 332 km ARAI)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+composition: []

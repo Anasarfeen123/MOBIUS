@@ -1,0 +1,43 @@
+dimension,key,variant_count,partial_spec_only_count,calculation_ready_count,notes
+oem,Ather Energy,3,3,0,Verified Indian-market model specifications
+oem,BYD,3,3,0,Verified Indian-market model specifications
+oem,Bajaj,5,5,0,Verified Indian-market model specifications
+oem,Citroen,3,3,0,Verified Indian-market model specifications
+oem,Hero MotoCorp,3,3,0,Verified Indian-market model specifications
+oem,Honda Cars India,4,4,0,Verified Indian-market model specifications
+oem,Honda Motorcycle and Scooter India,4,4,0,Verified Indian-market model specifications
+oem,Hyundai,6,6,0,Verified Indian-market model specifications
+oem,Kia,4,4,0,Verified Indian-market model specifications
+oem,MG Motor,5,5,0,Verified Indian-market model specifications
+oem,Mahindra,10,10,0,Verified Indian-market model specifications
+oem,Maruti Suzuki,8,8,0,Verified Indian-market model specifications
+oem,Nissan,2,2,0,Verified Indian-market model specifications
+oem,Ola Electric,2,2,0,Verified Indian-market model specifications
+oem,Renault,3,3,0,Verified Indian-market model specifications
+oem,Skoda,3,3,0,Verified Indian-market model specifications
+oem,TVS,5,5,0,Verified Indian-market model specifications
+oem,Tata Motors,18,18,0,Verified Indian-market model specifications
+oem,Toyota,7,7,0,Verified Indian-market model specifications
+oem,Volkswagen,2,2,0,Verified Indian-market model specifications
+subcategory,2W_MOTORCYCLE,8,8,0,Valid db/seeds/0001_taxonomy.sql subcategory
+subcategory,2W_SCOOTER,11,11,0,Valid db/seeds/0001_taxonomy.sql subcategory
+subcategory,3W_GOODS,2,2,0,Valid db/seeds/0001_taxonomy.sql subcategory
+subcategory,3W_PASSENGER,3,3,0,Valid db/seeds/0001_taxonomy.sql subcategory
+subcategory,BUS_CITY,2,2,0,Valid db/seeds/0001_taxonomy.sql subcategory
+subcategory,CAR_COMPACT_SUV,18,18,0,Valid db/seeds/0001_taxonomy.sql subcategory
+subcategory,CAR_HATCHBACK,10,10,0,Valid db/seeds/0001_taxonomy.sql subcategory
+subcategory,CAR_MUV,5,5,0,Valid db/seeds/0001_taxonomy.sql subcategory
+subcategory,CAR_SEDAN,9,9,0,Valid db/seeds/0001_taxonomy.sql subcategory
+subcategory,CAR_SUV,26,26,0,Valid db/seeds/0001_taxonomy.sql subcategory
+subcategory,LGV_ECARGO,1,1,0,Valid db/seeds/0001_taxonomy.sql subcategory
+subcategory,LGV_PICKUP,3,3,0,Valid db/seeds/0001_taxonomy.sql subcategory
+subcategory,MHGV_RIGID,1,1,0,Valid db/seeds/0001_taxonomy.sql subcategory
+subcategory,MHGV_TRACTOR,1,1,0,Valid db/seeds/0001_taxonomy.sql subcategory
+powertrain,BEV,39,39,0,Valid db/seeds/0001_taxonomy.sql powertrain
+powertrain,CNG,8,8,0,Valid db/seeds/0001_taxonomy.sql powertrain
+powertrain,FCEV,2,2,0,Valid db/seeds/0001_taxonomy.sql powertrain
+powertrain,HEV,6,6,0,Valid db/seeds/0001_taxonomy.sql powertrain
+powertrain,ICE_DIESEL,12,12,0,Valid db/seeds/0001_taxonomy.sql powertrain
+powertrain,ICE_PETROL,33,33,0,Valid db/seeds/0001_taxonomy.sql powertrain
+powertrain,PHEV,0,0,0,Zero factory PHEV models retailed in India by the 20 target OEMs; omitted without fabrication
+schema_note,2W_MOTORCYCLE_CNG,1,1,0,"Bajaj Freedom 125 CNG+Petrol mapped to ICE_PETROL + sub_type=cng_petrol_bifuel; schema lacks (2W_MOTORCYCLE, CNG)"

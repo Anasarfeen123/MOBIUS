@@ -1,0 +1,56 @@
+variant_code: toyota-innova-hycross-zx-hybrid-2025
+variant_uuid: 0478c1fc-c4d1-55b5-a353-5a26d3cf8bad
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+inventory_status: partial_spec_only
+calculation_ready: false
+composition_status: SOURCE_REQUIRED
+missing_for_calculation_ready:
+- vehicle_composition
+- vehicle_product_system
+- human_source_verification
+subcategory_code: CAR_MUV
+powertrain_code: HEV
+sub_type: strong_hybrid
+make: Toyota
+model: Innova Hycross
+variant: ZX 5th Gen Strong Hybrid
+model_year: 2025
+kerb_weight_kg: null
+battery_chemistry: Li-ion (56-cell pack; brochure does not state kWh/kerb mass)
+manufacturing_plant: Bidadi, Karnataka
+refrigerant_type: null
+tyre_size: null
+emission_norm: BS6 Phase 2 / Zero Tailpipe
+matched_pair_group: null
+source_citation: toyota-innova-hycross-brochure
+locator: toyota_innova_hycross.pdf p.1 (1987cc + 56-cell Li-ion, 147 kW system power)
+notes: null
+specifications:
+- code: engine_displacement_cc
+  value: 1987.0
+  unit: cm3
+  source_citation: toyota-innova-hycross-brochure
+  locator: toyota_innova_hycross.pdf p.1 (1987cc + 56-cell Li-ion, 147 kW system power)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: max_power_kw
+  value: 147.0
+  unit: kW
+  source_citation: toyota-innova-hycross-brochure
+  locator: toyota_innova_hycross.pdf p.1 (1987cc + 56-cell Li-ion, 147 kW system power)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+composition: []

@@ -1,0 +1,59 @@
+variant_code: nissan-magnite-teknaplus-turbo-cvt-2025
+variant_uuid: 1a45a81d-bd8a-525b-8527-20dc966c2648
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+inventory_status: partial_spec_only
+calculation_ready: false
+composition_status: SOURCE_REQUIRED
+missing_for_calculation_ready:
+- vehicle_composition
+- vehicle_product_system
+- human_source_verification
+subcategory_code: CAR_COMPACT_SUV
+powertrain_code: ICE_PETROL
+sub_type: null
+make: Nissan
+model: Magnite
+variant: Tekna+ 1.0L HRA0 Turbo CVT
+model_year: 2025
+kerb_weight_kg: null
+battery_chemistry: null
+manufacturing_plant: Oragadam, Tamil Nadu
+refrigerant_type: null
+tyre_size: null
+emission_norm: BS6 Phase 2 / Zero Tailpipe
+matched_pair_group: null
+source_citation: nissan-india-specs
+locator: Nissan India Magnite Turbo CVT specs (999cc turbo, 17.8 km/L average of 17.7-17.9
+  reported)
+notes: null
+specifications:
+- code: engine_displacement_cc
+  value: 999.0
+  unit: cm3
+  source_citation: nissan-india-specs
+  locator: Nissan India Magnite Turbo CVT specs (999cc turbo, 17.8 km/L average of
+    17.7-17.9 reported)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: arai_fuel_efficiency_kmpl
+  value: 17.8
+  unit: km/L
+  source_citation: nissan-india-specs
+  locator: Nissan India Magnite Turbo CVT specs (999cc turbo, 17.8 km/L average of
+    17.7-17.9 reported)
+  assumption_note: Midpoint of 17.7-17.9 km/L reported
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: estimated
+    publication_status: draft
+composition: []

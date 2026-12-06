@@ -1,0 +1,69 @@
+variant_code: hmsi-shine-125-disc-2025
+variant_uuid: 3d087428-f584-5c87-83f8-fc610d3199d3
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+inventory_status: partial_spec_only
+calculation_ready: false
+composition_status: SOURCE_REQUIRED
+missing_for_calculation_ready:
+- vehicle_composition
+- vehicle_product_system
+- human_source_verification
+subcategory_code: 2W_MOTORCYCLE
+powertrain_code: ICE_PETROL
+sub_type: null
+make: Honda Motorcycle and Scooter India
+model: Shine 125
+variant: Disc 123.94cc OBD2
+model_year: 2025
+kerb_weight_kg: 113.0
+battery_chemistry: null
+manufacturing_plant: Manesar, Haryana / Tapukara, Rajasthan
+refrigerant_type: null
+tyre_size: null
+emission_norm: BS6 Phase 2 / Zero Tailpipe
+matched_pair_group: null
+source_citation: hmsi-honda-specs
+locator: HMSI Shine 125 specs (123.94cc, 113 kg kerb, 55 km/L)
+notes: null
+specifications:
+- code: kerb_weight_kg
+  value: 113.0
+  unit: kg
+  source_citation: hmsi-honda-specs
+  locator: HMSI Shine 125 specs (123.94cc, 113 kg kerb, 55 km/L)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: engine_displacement_cc
+  value: 123.94
+  unit: cm3
+  source_citation: hmsi-honda-specs
+  locator: HMSI Shine 125 specs (123.94cc, 113 kg kerb, 55 km/L)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: arai_fuel_efficiency_kmpl
+  value: 55.0
+  unit: km/L
+  source_citation: hmsi-honda-specs
+  locator: HMSI Shine 125 specs (123.94cc, 113 kg kerb, 55 km/L)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+composition: []

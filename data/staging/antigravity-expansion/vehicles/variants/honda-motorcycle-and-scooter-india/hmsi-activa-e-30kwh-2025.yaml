@@ -1,0 +1,101 @@
+variant_code: hmsi-activa-e-30kwh-2025
+variant_uuid: a221b686-595e-5bd3-a255-61a955ea2d51
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+inventory_status: partial_spec_only
+calculation_ready: false
+composition_status: SOURCE_REQUIRED
+missing_for_calculation_ready:
+- vehicle_composition
+- vehicle_product_system
+- human_source_verification
+subcategory_code: 2W_SCOOTER
+powertrain_code: BEV
+sub_type: 3.0kWh_swappable_LFP_or_NMC
+make: Honda Motorcycle and Scooter India
+model: 'Activa e:'
+variant: RoadSync Duo 3.0 kWh Swappable
+model_year: 2025
+kerb_weight_kg: 118.5
+battery_chemistry: Li-ion (Honda Mobile Power Pack e:)
+manufacturing_plant: Narsapura, Karnataka
+refrigerant_type: null
+tyre_size: null
+emission_norm: BS6 Phase 2 / Zero Tailpipe
+matched_pair_group: hmsi-activa-petrol-vs-bev
+source_citation: hmsi-honda-specs
+locator: 'HMSI Activa e: official specs (3.0 kWh 2x1.5kWh swappable, 118-119 kg kerb,
+  102 km IDC)'
+notes: null
+specifications:
+- code: kerb_weight_kg
+  value: 118.5
+  unit: kg
+  source_citation: hmsi-honda-specs
+  locator: 'HMSI Activa e: official specs (3.0 kWh 2x1.5kWh swappable, 118-119 kg
+    kerb, 102 km IDC)'
+  assumption_note: 'estimated: midpoint of 118-119 kg range'
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: estimated
+    publication_status: draft
+- code: kerb_weight_min_kg
+  value: 118.0
+  unit: kg
+  source_citation: hmsi-honda-specs
+  locator: 'HMSI Activa e: official specs (3.0 kWh 2x1.5kWh swappable, 118-119 kg
+    kerb, 102 km IDC)'
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: kerb_weight_max_kg
+  value: 119.0
+  unit: kg
+  source_citation: hmsi-honda-specs
+  locator: 'HMSI Activa e: official specs (3.0 kWh 2x1.5kWh swappable, 118-119 kg
+    kerb, 102 km IDC)'
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: battery_capacity_kwh
+  value: 3.0
+  unit: kWh
+  source_citation: hmsi-honda-specs
+  locator: 'HMSI Activa e: official specs (3.0 kWh 2x1.5kWh swappable, 118-119 kg
+    kerb, 102 km IDC)'
+  assumption_note: Dual 1.5 kWh swappable packs
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: idc_range_km
+  value: 102.0
+  unit: km
+  source_citation: hmsi-honda-specs
+  locator: 'HMSI Activa e: official specs (3.0 kWh 2x1.5kWh swappable, 118-119 kg
+    kerb, 102 km IDC)'
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+composition: []

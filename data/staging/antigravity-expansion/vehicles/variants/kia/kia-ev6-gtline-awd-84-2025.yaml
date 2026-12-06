@@ -1,0 +1,95 @@
+variant_code: kia-ev6-gtline-awd-84-2025
+variant_uuid: 45fdc1e9-00d2-5124-9870-019c9c0a9dcc
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+inventory_status: partial_spec_only
+calculation_ready: false
+composition_status: SOURCE_REQUIRED
+missing_for_calculation_ready:
+- vehicle_composition
+- vehicle_product_system
+- human_source_verification
+subcategory_code: CAR_SUV
+powertrain_code: BEV
+sub_type: NMC_84kWh_800V
+make: Kia
+model: EV6
+variant: GT-Line AWD 84 kWh
+model_year: 2025
+kerb_weight_kg: 2145.0
+battery_chemistry: null
+manufacturing_plant: Hwaseong, South Korea (CBU India import)
+refrigerant_type: null
+tyre_size: null
+emission_norm: BS6 Phase 2 / Zero Tailpipe
+matched_pair_group: null
+source_citation: kia-india-specs
+locator: Kia India EV6 2025 specs (84 kWh pack, 663 km ARAI, 2100-2190 kg AWD kerb)
+notes: null
+specifications:
+- code: kerb_weight_kg
+  value: 2145.0
+  unit: kg
+  source_citation: kia-india-specs
+  locator: Kia India EV6 2025 specs (84 kWh pack, 663 km ARAI, 2100-2190 kg AWD kerb)
+  assumption_note: 'estimated: midpoint of 2100-2190 kg AWD range'
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: foreign_or_generic
+    transformation: none
+    estimation_basis: estimated
+    publication_status: draft
+- code: kerb_weight_min_kg
+  value: 2100.0
+  unit: kg
+  source_citation: kia-india-specs
+  locator: Kia India EV6 2025 specs (84 kWh pack, 663 km ARAI, 2100-2190 kg AWD kerb)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: foreign_or_generic
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: kerb_weight_max_kg
+  value: 2190.0
+  unit: kg
+  source_citation: kia-india-specs
+  locator: Kia India EV6 2025 specs (84 kWh pack, 663 km ARAI, 2100-2190 kg AWD kerb)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: foreign_or_generic
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: battery_capacity_kwh
+  value: 84.0
+  unit: kWh
+  source_citation: kia-india-specs
+  locator: Kia India EV6 2025 specs (84 kWh pack, 663 km ARAI, 2100-2190 kg AWD kerb)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: foreign_or_generic
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: arai_range_km
+  value: 663.0
+  unit: km
+  source_citation: kia-india-specs
+  locator: Kia India EV6 2025 specs (84 kWh pack, 663 km ARAI, 2100-2190 kg AWD kerb)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: foreign_or_generic
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+composition: []

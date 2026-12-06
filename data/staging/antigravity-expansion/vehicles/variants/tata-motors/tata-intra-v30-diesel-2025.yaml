@@ -1,0 +1,130 @@
+variant_code: tata-intra-v30-diesel-2025
+variant_uuid: 58627a70-035c-58c2-9e09-a8ce8f08ee4b
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+inventory_status: partial_spec_only
+calculation_ready: false
+composition_status: SOURCE_REQUIRED
+missing_for_calculation_ready:
+- vehicle_composition
+- vehicle_product_system
+- human_source_verification
+subcategory_code: LGV_PICKUP
+powertrain_code: ICE_DIESEL
+sub_type: null
+make: Tata Motors
+model: Intra V30
+variant: 1.5L DI Diesel Pickup
+model_year: 2025
+kerb_weight_kg: 1212.5
+battery_chemistry: null
+manufacturing_plant: Pantnagar, Uttarakhand
+refrigerant_type: null
+tyre_size: null
+emission_norm: BS6 Phase 2 / Zero Tailpipe
+matched_pair_group: null
+source_citation: tata-motors-cv-specs
+locator: Tata Motors Intra V30 spec page (1496cc, 52 kW, 140 Nm, 2565 kg GVW, ~1165-1260
+  kg kerb)
+notes: null
+specifications:
+- code: kerb_weight_kg
+  value: 1212.5
+  unit: kg
+  source_citation: tata-motors-cv-specs
+  locator: Tata Motors Intra V30 spec page (1496cc, 52 kW, 140 Nm, 2565 kg GVW, ~1165-1260
+    kg kerb)
+  assumption_note: 'estimated: midpoint of reported deck/cab kerb range 1165-1260
+    kg'
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: estimated
+    publication_status: draft
+- code: kerb_weight_min_kg
+  value: 1165.0
+  unit: kg
+  source_citation: tata-motors-cv-specs
+  locator: Tata Motors Intra V30 spec page (1496cc, 52 kW, 140 Nm, 2565 kg GVW, ~1165-1260
+    kg kerb)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: kerb_weight_max_kg
+  value: 1260.0
+  unit: kg
+  source_citation: tata-motors-cv-specs
+  locator: Tata Motors Intra V30 spec page (1496cc, 52 kW, 140 Nm, 2565 kg GVW, ~1165-1260
+    kg kerb)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: gvw_kg
+  value: 2565.0
+  unit: kg
+  source_citation: tata-motors-cv-specs
+  locator: Tata Motors Intra V30 spec page (1496cc, 52 kW, 140 Nm, 2565 kg GVW, ~1165-1260
+    kg kerb)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: engine_displacement_cc
+  value: 1496.0
+  unit: cm3
+  source_citation: tata-motors-cv-specs
+  locator: Tata Motors Intra V30 spec page (1496cc, 52 kW, 140 Nm, 2565 kg GVW, ~1165-1260
+    kg kerb)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: max_power_kw
+  value: 52.2
+  unit: kW
+  source_citation: tata-motors-cv-specs
+  locator: Tata Motors Intra V30 spec page (1496cc, 52 kW, 140 Nm, 2565 kg GVW, ~1165-1260
+    kg kerb)
+  assumption_note: 70 HP converted at 0.7457 kW/HP
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: max_torque_nm
+  value: 140.0
+  unit: Nm
+  source_citation: tata-motors-cv-specs
+  locator: Tata Motors Intra V30 spec page (1496cc, 52 kW, 140 Nm, 2565 kg GVW, ~1165-1260
+    kg kerb)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+composition: []

@@ -1,0 +1,185 @@
+variant_code: tata-curvv-ev-55-2025
+variant_uuid: a1da177c-b786-52cf-bf1d-2e1413affc42
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+inventory_status: partial_spec_only
+calculation_ready: false
+composition_status: SOURCE_REQUIRED
+missing_for_calculation_ready:
+- vehicle_composition
+- vehicle_product_system
+- human_source_verification
+subcategory_code: CAR_COMPACT_SUV
+powertrain_code: BEV
+sub_type: LFP_346V
+make: Tata Motors
+model: Curvv.ev
+variant: 55 kWh LFP
+model_year: 2025
+kerb_weight_kg: 1690.0
+battery_chemistry: LFP
+manufacturing_plant: Pune, Maharashtra
+refrigerant_type: R-134a
+tyre_size: 215/55 R18
+emission_norm: BS6 Phase 2 / Zero Tailpipe
+matched_pair_group: null
+source_citation: tata-curvv-ev-manual
+locator: curvv-ev-owners-manual.pdf & brochure (55 kWh 345.6V, 123 kW, 1690 kg top
+  kerb, 585 km MIDC)
+notes: null
+specifications:
+- code: kerb_weight_kg
+  value: 1690.0
+  unit: kg
+  source_citation: tata-curvv-ev-manual
+  locator: curvv-ev-owners-manual.pdf & brochure (55 kWh 345.6V, 123 kW, 1690 kg top
+    kerb, 585 km MIDC)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: battery_capacity_kwh
+  value: 55.0
+  unit: kWh
+  source_citation: tata-curvv-ev-manual
+  locator: curvv-ev-owners-manual.pdf & brochure (55 kWh 345.6V, 123 kW, 1690 kg top
+    kerb, 585 km MIDC)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: pack_voltage_v
+  value: 345.6
+  unit: V
+  source_citation: tata-curvv-ev-manual
+  locator: curvv-ev-owners-manual.pdf & brochure (55 kWh 345.6V, 123 kW, 1690 kg top
+    kerb, 585 km MIDC)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: max_power_kw
+  value: 123.0
+  unit: kW
+  source_citation: tata-curvv-ev-manual
+  locator: curvv-ev-owners-manual.pdf & brochure (55 kWh 345.6V, 123 kW, 1690 kg top
+    kerb, 585 km MIDC)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: max_torque_nm
+  value: 215.0
+  unit: Nm
+  source_citation: tata-curvv-ev-manual
+  locator: curvv-ev-owners-manual.pdf & brochure (55 kWh 345.6V, 123 kW, 1690 kg top
+    kerb, 585 km MIDC)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: midc_range_km
+  value: 585.0
+  unit: km
+  source_citation: tata-curvv-ev-manual
+  locator: curvv-ev-owners-manual.pdf & brochure (55 kWh 345.6V, 123 kW, 1690 kg top
+    kerb, 585 km MIDC)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: coolant_capacity_l
+  value: 8.2
+  unit: L
+  source_citation: tata-curvv-ev-manual
+  locator: curvv-ev-owners-manual.pdf & brochure (55 kWh 345.6V, 123 kW, 1690 kg top
+    kerb, 585 km MIDC)
+  assumption_note: BCS 4.7L + TCS 3.5L
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: transaxle_oil_capacity_l
+  value: 0.9
+  unit: L
+  source_citation: tata-curvv-ev-manual
+  locator: curvv-ev-owners-manual.pdf & brochure (55 kWh 345.6V, 123 kW, 1690 kg top
+    kerb, 585 km MIDC)
+  assumption_note: SAE 75W90
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: refrigerant_charge_g
+  value: 560.0
+  unit: g
+  source_citation: tata-curvv-ev-manual
+  locator: curvv-ev-owners-manual.pdf & brochure (55 kWh 345.6V, 123 kW, 1690 kg top
+    kerb, 585 km MIDC)
+  assumption_note: R-134a +-20g
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: service_interval_km
+  value: 7500.0
+  unit: km
+  source_citation: tata-curvv-ev-manual
+  locator: curvv-ev-owners-manual.pdf & brochure (55 kWh 345.6V, 123 kW, 1690 kg top
+    kerb, 585 km MIDC)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: service_interval_months
+  value: 6.0
+  unit: month
+  source_citation: tata-curvv-ev-manual
+  locator: curvv-ev-owners-manual.pdf & brochure (55 kWh 345.6V, 123 kW, 1690 kg top
+    kerb, 585 km MIDC)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+composition: []

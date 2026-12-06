@@ -1,0 +1,87 @@
+variant_code: mahindra-scorpion-z8l-diesel-4wd-2025
+variant_uuid: 295a2dfe-cc5c-5e3f-8c4d-f8323381af87
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+inventory_status: partial_spec_only
+calculation_ready: false
+composition_status: SOURCE_REQUIRED
+missing_for_calculation_ready:
+- vehicle_composition
+- vehicle_product_system
+- human_source_verification
+subcategory_code: CAR_SUV
+powertrain_code: ICE_DIESEL
+sub_type: null
+make: Mahindra
+model: Scorpio-N
+variant: Z8L 2.2L mHawk Diesel 4WD
+model_year: 2025
+kerb_weight_kg: null
+battery_chemistry: null
+manufacturing_plant: Chakan, Maharashtra
+refrigerant_type: null
+tyre_size: 255/60 R18
+emission_norm: BS6 Phase 2 / Zero Tailpipe
+matched_pair_group: null
+source_citation: mahindra-scorpion-brochure
+locator: mahindra_scorpion.pdf p.23 (2.2L mHawk, 128.6 kW, 400 Nm AT / 370 Nm MT,
+  57 L tank)
+notes: null
+specifications:
+- code: engine_displacement_cc
+  value: 2184.0
+  unit: cm3
+  source_citation: mahindra-scorpion-brochure
+  locator: mahindra_scorpion.pdf p.23 (2.2L mHawk, 128.6 kW, 400 Nm AT / 370 Nm MT,
+    57 L tank)
+  assumption_note: 2.2L mHawk
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: max_power_kw
+  value: 128.6
+  unit: kW
+  source_citation: mahindra-scorpion-brochure
+  locator: mahindra_scorpion.pdf p.23 (2.2L mHawk, 128.6 kW, 400 Nm AT / 370 Nm MT,
+    57 L tank)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: max_torque_nm
+  value: 400.0
+  unit: Nm
+  source_citation: mahindra-scorpion-brochure
+  locator: mahindra_scorpion.pdf p.23 (2.2L mHawk, 128.6 kW, 400 Nm AT / 370 Nm MT,
+    57 L tank)
+  assumption_note: AT peak torque
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: fuel_tank_capacity_l
+  value: 57.0
+  unit: L
+  source_citation: mahindra-scorpion-brochure
+  locator: mahindra_scorpion.pdf p.23 (2.2L mHawk, 128.6 kW, 400 Nm AT / 370 Nm MT,
+    57 L tank)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+composition: []

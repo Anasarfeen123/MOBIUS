@@ -1,0 +1,95 @@
+variant_code: maruti-grand-vitara-hev-ecvt-2025
+variant_uuid: faf6c25c-9787-591e-b4be-69300978e7b9
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+inventory_status: partial_spec_only
+calculation_ready: false
+composition_status: SOURCE_REQUIRED
+missing_for_calculation_ready:
+- vehicle_composition
+- vehicle_product_system
+- human_source_verification
+subcategory_code: CAR_SUV
+powertrain_code: HEV
+sub_type: strong_hybrid
+make: Maruti Suzuki
+model: Grand Vitara
+variant: Alpha+ Strong Hybrid e-CVT
+model_year: 2025
+kerb_weight_kg: 1267.5
+battery_chemistry: Li-ion (177.6V HEV pack)
+manufacturing_plant: Bidadi, Karnataka
+refrigerant_type: null
+tyre_size: null
+emission_norm: BS6 Phase 2 / Zero Tailpipe
+matched_pair_group: grand-vitara-mhev-vs-hev
+source_citation: maruti-suzuki-india-specs
+locator: NEXA Grand Vitara Strong Hybrid specs (1250-1285 kg kerb, 27.97 km/L)
+notes: null
+specifications:
+- code: kerb_weight_kg
+  value: 1267.5
+  unit: kg
+  source_citation: maruti-suzuki-india-specs
+  locator: NEXA Grand Vitara Strong Hybrid specs (1250-1285 kg kerb, 27.97 km/L)
+  assumption_note: 'estimated: midpoint of 1250-1285 kg Strong Hybrid kerb range'
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: estimated
+    publication_status: draft
+- code: kerb_weight_min_kg
+  value: 1250.0
+  unit: kg
+  source_citation: maruti-suzuki-india-specs
+  locator: NEXA Grand Vitara Strong Hybrid specs (1250-1285 kg kerb, 27.97 km/L)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: kerb_weight_max_kg
+  value: 1285.0
+  unit: kg
+  source_citation: maruti-suzuki-india-specs
+  locator: NEXA Grand Vitara Strong Hybrid specs (1250-1285 kg kerb, 27.97 km/L)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: engine_displacement_cc
+  value: 1490.0
+  unit: cm3
+  source_citation: maruti-suzuki-india-specs
+  locator: NEXA Grand Vitara Strong Hybrid specs (1250-1285 kg kerb, 27.97 km/L)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: arai_fuel_efficiency_kmpl
+  value: 27.97
+  unit: km/L
+  source_citation: maruti-suzuki-india-specs
+  locator: NEXA Grand Vitara Strong Hybrid specs (1250-1285 kg kerb, 27.97 km/L)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+composition: []

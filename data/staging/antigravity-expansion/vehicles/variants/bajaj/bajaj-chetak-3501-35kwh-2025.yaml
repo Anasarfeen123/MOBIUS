@@ -1,0 +1,69 @@
+variant_code: bajaj-chetak-3501-35kwh-2025
+variant_uuid: 9b3d70a8-05b1-5374-8371-f226f5ff6544
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+inventory_status: partial_spec_only
+calculation_ready: false
+composition_status: SOURCE_REQUIRED
+missing_for_calculation_ready:
+- vehicle_composition
+- vehicle_product_system
+- human_source_verification
+subcategory_code: 2W_SCOOTER
+powertrain_code: BEV
+sub_type: 3.5kWh_LiIon_2W
+make: Bajaj
+model: Chetak 3501
+variant: 3.5 kWh Electric Scooter
+model_year: 2025
+kerb_weight_kg: 123.0
+battery_chemistry: Li-ion
+manufacturing_plant: Akurdi / Pune, Maharashtra
+refrigerant_type: null
+tyre_size: null
+emission_norm: BS6 Phase 2 / Zero Tailpipe
+matched_pair_group: null
+source_citation: bajaj-auto-specs
+locator: Bajaj Chetak 3501 specs (3.5 kWh pack, 153 km IDC, ~123 kg kerb)
+notes: null
+specifications:
+- code: kerb_weight_kg
+  value: 123.0
+  unit: kg
+  source_citation: bajaj-auto-specs
+  locator: Bajaj Chetak 3501 specs (3.5 kWh pack, 153 km IDC, ~123 kg kerb)
+  assumption_note: 'estimated: Chetak 3.5 kWh metal-body kerb (~123 kg)'
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: estimated
+    publication_status: draft
+- code: battery_capacity_kwh
+  value: 3.5
+  unit: kWh
+  source_citation: bajaj-auto-specs
+  locator: Bajaj Chetak 3501 specs (3.5 kWh pack, 153 km IDC, ~123 kg kerb)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: idc_range_km
+  value: 153.0
+  unit: km
+  source_citation: bajaj-auto-specs
+  locator: Bajaj Chetak 3501 specs (3.5 kWh pack, 153 km IDC, ~123 kg kerb)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+composition: []

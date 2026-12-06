@@ -1,0 +1,46 @@
+variant_code: tata-starbus-h2-fcev-12m-2025
+variant_uuid: a1a40e1f-be1c-54a9-864e-58fb9110f96b
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+inventory_status: partial_spec_only
+calculation_ready: false
+composition_status: SOURCE_REQUIRED
+missing_for_calculation_ready:
+- vehicle_composition
+- vehicle_product_system
+- human_source_verification
+subcategory_code: BUS_CITY
+powertrain_code: FCEV
+sub_type: PEM_FCEV_roof_H2
+make: Tata Motors
+model: Starbus H2 FCEV
+variant: 12m Hydrogen PEM Fuel Cell
+model_year: 2025
+kerb_weight_kg: null
+battery_chemistry: null
+manufacturing_plant: Pune, Maharashtra / Dharwad
+refrigerant_type: null
+tyre_size: null
+emission_norm: BS6 Phase 2 / Zero Tailpipe
+matched_pair_group: tata-starbus-ev-vs-h2-fcev
+source_citation: tata-motors-cv-specs
+locator: Tata Motors Starbus Hydrogen Fuel Cell pilot bus page (19500 kg GVW class,
+  PEM fuel cell + Li-ion buffer)
+notes: Onboard H2 cylinder mass & buffer kWh vary by IOCL pilot batch; kerb mass kept
+  null.
+specifications:
+- code: gvw_kg
+  value: 19500.0
+  unit: kg
+  source_citation: tata-motors-cv-specs
+  locator: Tata Motors Starbus Hydrogen Fuel Cell pilot bus page (19500 kg GVW class,
+    PEM fuel cell + Li-ion buffer)
+  assumption_note: Standard 12m transit bus GVW class
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+composition: []

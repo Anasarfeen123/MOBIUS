@@ -1,0 +1,69 @@
+variant_code: tvs-jupiter-110-drum-2025
+variant_uuid: e5c59feb-6354-5693-9ce1-45224392f99b
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+inventory_status: partial_spec_only
+calculation_ready: false
+composition_status: SOURCE_REQUIRED
+missing_for_calculation_ready:
+- vehicle_composition
+- vehicle_product_system
+- human_source_verification
+subcategory_code: 2W_SCOOTER
+powertrain_code: ICE_PETROL
+sub_type: null
+make: TVS
+model: Jupiter 110
+variant: 113.3cc Drum Petrol Scooter
+model_year: 2025
+kerb_weight_kg: 105.0
+battery_chemistry: null
+manufacturing_plant: Hosur, Tamil Nadu / Mysuru, Karnataka
+refrigerant_type: null
+tyre_size: null
+emission_norm: BS6 Phase 2 / Zero Tailpipe
+matched_pair_group: null
+source_citation: tvs-motor-specs
+locator: TVS Motor Jupiter 110 specs (105 kg kerb, 53.85 km/L ARAI)
+notes: null
+specifications:
+- code: kerb_weight_kg
+  value: 105.0
+  unit: kg
+  source_citation: tvs-motor-specs
+  locator: TVS Motor Jupiter 110 specs (105 kg kerb, 53.85 km/L ARAI)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: engine_displacement_cc
+  value: 113.3
+  unit: cm3
+  source_citation: tvs-motor-specs
+  locator: TVS Motor Jupiter 110 specs (105 kg kerb, 53.85 km/L ARAI)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: arai_fuel_efficiency_kmpl
+  value: 53.85
+  unit: km/L
+  source_citation: tvs-motor-specs
+  locator: TVS Motor Jupiter 110 specs (105 kg kerb, 53.85 km/L ARAI)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+composition: []

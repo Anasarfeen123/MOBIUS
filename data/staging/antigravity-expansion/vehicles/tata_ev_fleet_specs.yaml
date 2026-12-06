@@ -1,0 +1,118 @@
+vehicles:
+- variant_code: tata-tiago-ev-lr-24-2025
+  model: Tata Tiago.ev LR
+  powertrain: BEV-LFP
+  battery_kwh: 24.0
+  kerb_kg_low: 1085
+  kerb_kg_high: 1216
+  gvw_kg: 1590
+  motor_kw: 55.0
+  torque_nm: 114
+  tyres: 175/65 R14
+  r134a_g: 450
+  midc_km: 315
+  source: tata-tiago-ev-manual
+- variant_code: tata-punch-ev-25-2026
+  model: Tata Punch.ev MR 25 kWh
+  powertrain: BEV-LFP
+  battery_kwh: 25.0
+  kerb_kg_low: 1245
+  kerb_kg_high: 1356
+  gvw_kg: 1620
+  motor_kw: 60.0
+  torque_nm: 114
+  tyres: 195/65 R15 / 195/60 R16
+  r134a_g: 560
+  midc_km: 315
+  source: tata-punch-ev-manual
+- variant_code: tata-punch-ev-35-2026
+  model: Tata Punch.ev LR 35 kWh
+  powertrain: BEV-LFP
+  battery_kwh: 35.0
+  kerb_kg_low: 1360
+  kerb_kg_high: 1360
+  gvw_kg: 1735
+  motor_kw: 90.0
+  torque_nm: 190
+  tyres: 195/60 R16
+  r134a_g: 560
+  midc_km: 421
+  source: tata-punch-ev-manual
+- variant_code: tata-nexon-ev-45-2026
+  model: Tata Nexon.ev 45 kWh
+  powertrain: BEV-LFP
+  battery_kwh: 45.0
+  kerb_kg_low: 1585
+  kerb_kg_high: 1585
+  gvw_kg: 1995
+  motor_kw: 106.0
+  torque_nm: 215
+  tyres: 215/60 R16
+  r134a_g: 560
+  midc_km: 489
+  source: tata-nexon-ev-manual-2026
+- variant_code: tata-curvv-ev-45-2025
+  model: Tata Curvv.ev 45 kWh
+  powertrain: BEV-LFP
+  battery_kwh: 45.0
+  kerb_kg_low: 1465
+  kerb_kg_high: 1550
+  gvw_kg: 1955
+  motor_kw: 110.0
+  torque_nm: 215
+  tyres: 215/60 R17 / 215/55 R18
+  r134a_g: 550
+  midc_km: 502
+  source: tata-curvv-ev-manual
+- variant_code: tata-curvv-ev-55-2025
+  model: Tata Curvv.ev 55 kWh
+  powertrain: BEV-LFP
+  battery_kwh: 55.0
+  kerb_kg_low: 1565
+  kerb_kg_high: 1620
+  gvw_kg: 2030
+  motor_kw: 123.0
+  torque_nm: 215
+  tyres: 215/55 R18
+  r134a_g: 550
+  midc_km: 585
+  source: tata-curvv-ev-manual
+- variant_code: tata-harrier-ev-65-2026
+  model: Tata Harrier.ev 65 kWh
+  powertrain: BEV-LFP
+  battery_kwh: 65.0
+  kerb_kg_low: 2236
+  kerb_kg_high: 2236
+  gvw_kg: 2650
+  motor_kw: 175.0
+  torque_nm: 315
+  tyres: 245/60 R18
+  r134a_g: 730
+  midc_km: 538
+  source: tata-harrier-ev-manual
+- variant_code: tata-harrier-ev-75-awd-2026
+  model: Tata Harrier.ev 75 kWh QWD
+  powertrain: BEV-LFP
+  battery_kwh: 75.0
+  kerb_kg_low: 2336
+  kerb_kg_high: 2336
+  gvw_kg: 2750
+  motor_kw: 291.0
+  torque_nm: 504
+  tyres: 245/55 R19
+  r134a_g: 730
+  midc_km: 622
+  source: tata-harrier-ev-manual
+- variant_code: tata-nexon-petrol-12mt-2026
+  model: Tata Nexon 1.2L Petrol 6MT
+  powertrain: ICE-Petrol-E20
+  battery_kwh: 0.0
+  kerb_kg_low: 1180
+  kerb_kg_high: 1278
+  gvw_kg: 1688
+  motor_kw: 88.2
+  torque_nm: 170
+  tyres: 215/60 R16
+  r134a_g: 500
+  midc_km: 0
+  source: tata-nexon-ice-manual-2026

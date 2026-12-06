@@ -1,0 +1,56 @@
+variant_code: renault-triber-rxz-10-2025
+variant_uuid: 6478b653-fe83-55ea-b464-a317db3879b7
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+inventory_status: partial_spec_only
+calculation_ready: false
+composition_status: SOURCE_REQUIRED
+missing_for_calculation_ready:
+- vehicle_composition
+- vehicle_product_system
+- human_source_verification
+subcategory_code: CAR_MUV
+powertrain_code: ICE_PETROL
+sub_type: null
+make: Renault
+model: Triber
+variant: RXZ 1.0L Energy MT
+model_year: 2025
+kerb_weight_kg: null
+battery_chemistry: null
+manufacturing_plant: Oragadam, Tamil Nadu
+refrigerant_type: null
+tyre_size: null
+emission_norm: BS6 Phase 2 / Zero Tailpipe
+matched_pair_group: null
+source_citation: renault-india-specs
+locator: Renault India Triber specs (999cc, 947-1043 kg range, 19.0-20.0 km/L)
+notes: null
+specifications:
+- code: engine_displacement_cc
+  value: 999.0
+  unit: cm3
+  source_citation: renault-india-specs
+  locator: Renault India Triber specs (999cc, 947-1043 kg range, 19.0-20.0 km/L)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: arai_fuel_efficiency_kmpl
+  value: 20.0
+  unit: km/L
+  source_citation: renault-india-specs
+  locator: Renault India Triber specs (999cc, 947-1043 kg range, 19.0-20.0 km/L)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+composition: []

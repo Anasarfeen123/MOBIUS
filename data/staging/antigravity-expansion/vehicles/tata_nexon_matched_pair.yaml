@@ -1,0 +1,59 @@
+matched_pair_id: tata-nexon-2026-ev45-vs-petrol-12mt
+comparison_basis: Same platform compact SUV (Tata X1/Nexon architecture, 2026 model
+  year, India market)
+vehicles:
+- variant_code: tata-nexon-ev-45-2026
+  model_name: Tata Nexon.ev 45 kWh LFP (MR/LR 45)
+  powertrain: BEV
+  battery_chemistry: LFP
+  battery_capacity_kwh: 45.0
+  pack_voltage_v: 307.2
+  motor_power_kw: 106.0
+  motor_torque_nm: 215.0
+  kerb_weight_kg: 1585
+  gvw_kg: 1995
+  tyre_size: 215/60 R16 95H
+  spare_tyre_size: 195/60 R16
+  aux_12v_ah: 40
+  coolant_capacity_l: 8.2
+  coolant_breakdown:
+    bcs_l: 4.7
+    tcs_l: 3.5
+  transaxle_oil_l: 0.9
+  transaxle_oil_spec: SAE 75W90
+  brake_fluid_l: 0.69
+  brake_fluid_spec: DOT 4
+  refrigerant_type: R-134a
+  refrigerant_charge_g: 560
+  certified_range_midc_km: 489
+  real_world_c75_range_km_low: 350
+  real_world_c75_range_km_high: 375
+  service_interval_km: 7500
+  service_interval_months: 6
+  source_citation: tata-nexon-ev-manual-2026
+- variant_code: tata-nexon-petrol-12mt-2026
+  model_name: Tata Nexon 1.2L Revotron Turbo Petrol 6MT
+  powertrain: ICE-Petrol (E20 compliant)
+  engine_displacement_cc: 1199
+  engine_power_kw: 88.2
+  engine_torque_nm: 170.0
+  fuel_tank_l: 44.0
+  kerb_weight_kg_min: 1180
+  kerb_weight_kg_max: 1278
+  kerb_weight_kg_mid: 1229
+  gvw_kg_min: 1590
+  gvw_kg_max: 1688
+  tyre_size: 215/60 R16 (top) / 195/60 R16 (base)
+  aux_12v_spec: DIN 52 / DIN 60
+  engine_oil_l: 3.5
+  engine_oil_spec: SAE 0W20
+  coolant_capacity_l: 5.5
+  transaxle_oil_l: 2.3
+  transaxle_oil_spec: 75W70
+  brake_fluid_spec: DOT 4
+  refrigerant_type: R-134a
+  refrigerant_charge_g: 500
+  certified_fe_arai_km_per_l: 17.44
+  service_interval_km: 15000
+  service_interval_months: 12
+  source_citation: tata-nexon-ice-manual-2026

@@ -1,0 +1,56 @@
+variant_code: hyundai-aura-sx-cng-2025
+variant_uuid: f8c06874-afdc-534c-9009-9f58f5eff474
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+inventory_status: partial_spec_only
+calculation_ready: false
+composition_status: SOURCE_REQUIRED
+missing_for_calculation_ready:
+- vehicle_composition
+- vehicle_product_system
+- human_source_verification
+subcategory_code: CAR_SEDAN
+powertrain_code: CNG
+sub_type: null
+make: Hyundai
+model: Aura
+variant: SX 1.2L Bi-Fuel Hy-CNG Duo
+model_year: 2025
+kerb_weight_kg: null
+battery_chemistry: null
+manufacturing_plant: Sriperumbudur, Tamil Nadu
+refrigerant_type: null
+tyre_size: null
+emission_norm: BS6 Phase 2 / Zero Tailpipe
+matched_pair_group: null
+source_citation: hyundai-india-specs
+locator: Hyundai India Aura Hy-CNG specs (1197cc, ~28 km/kg, Sriperumbudur plant)
+notes: null
+specifications:
+- code: engine_displacement_cc
+  value: 1197.0
+  unit: cm3
+  source_citation: hyundai-india-specs
+  locator: Hyundai India Aura Hy-CNG specs (1197cc, ~28 km/kg, Sriperumbudur plant)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: arai_fuel_efficiency_km_per_kg
+  value: 28.0
+  unit: km/kg
+  source_citation: hyundai-india-specs
+  locator: Hyundai India Aura Hy-CNG specs (1197cc, ~28 km/kg, Sriperumbudur plant)
+  assumption_note: Approximate official S-CNG / Hy-CNG rating
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+composition: []

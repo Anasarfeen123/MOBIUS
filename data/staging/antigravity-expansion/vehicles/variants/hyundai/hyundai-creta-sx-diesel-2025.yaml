@@ -1,0 +1,56 @@
+variant_code: hyundai-creta-sx-diesel-2025
+variant_uuid: 08233827-ac59-5840-8311-e2434d6d04df
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+inventory_status: partial_spec_only
+calculation_ready: false
+composition_status: SOURCE_REQUIRED
+missing_for_calculation_ready:
+- vehicle_composition
+- vehicle_product_system
+- human_source_verification
+subcategory_code: CAR_SUV
+powertrain_code: ICE_DIESEL
+sub_type: null
+make: Hyundai
+model: Creta
+variant: SX 1.5L U2 CRDi Diesel MT
+model_year: 2025
+kerb_weight_kg: null
+battery_chemistry: null
+manufacturing_plant: Sriperumbudur, Tamil Nadu
+refrigerant_type: null
+tyre_size: null
+emission_norm: BS6 Phase 2 / Zero Tailpipe
+matched_pair_group: hyundai-creta-petrol-diesel-bev
+source_citation: hyundai-india-specs
+locator: Hyundai India Creta 1.5 Diesel specs (21.8 km/L)
+notes: null
+specifications:
+- code: engine_displacement_cc
+  value: 1493.0
+  unit: cm3
+  source_citation: hyundai-india-specs
+  locator: Hyundai India Creta 1.5 Diesel specs (21.8 km/L)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: arai_fuel_efficiency_kmpl
+  value: 21.8
+  unit: km/L
+  source_citation: hyundai-india-specs
+  locator: Hyundai India Creta 1.5 Diesel specs (21.8 km/L)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+composition: []

@@ -1,0 +1,69 @@
+variant_code: tvs-apache-rtr160-2v-2025
+variant_uuid: 314b34ac-2828-5d64-b6e1-016f9c7fd5a7
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+inventory_status: partial_spec_only
+calculation_ready: false
+composition_status: SOURCE_REQUIRED
+missing_for_calculation_ready:
+- vehicle_composition
+- vehicle_product_system
+- human_source_verification
+subcategory_code: 2W_MOTORCYCLE
+powertrain_code: ICE_PETROL
+sub_type: null
+make: TVS
+model: Apache RTR 160
+variant: 2V 159.7cc Disc MT
+model_year: 2025
+kerb_weight_kg: 137.0
+battery_chemistry: null
+manufacturing_plant: Hosur, Tamil Nadu
+refrigerant_type: null
+tyre_size: null
+emission_norm: BS6 Phase 2 / Zero Tailpipe
+matched_pair_group: null
+source_citation: tvs-motor-specs
+locator: TVS Motor Apache RTR 160 specs (137 kg kerb, 45-48 km/L)
+notes: null
+specifications:
+- code: kerb_weight_kg
+  value: 137.0
+  unit: kg
+  source_citation: tvs-motor-specs
+  locator: TVS Motor Apache RTR 160 specs (137 kg kerb, 45-48 km/L)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: engine_displacement_cc
+  value: 159.7
+  unit: cm3
+  source_citation: tvs-motor-specs
+  locator: TVS Motor Apache RTR 160 specs (137 kg kerb, 45-48 km/L)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: arai_fuel_efficiency_kmpl
+  value: 47.0
+  unit: km/L
+  source_citation: tvs-motor-specs
+  locator: TVS Motor Apache RTR 160 specs (137 kg kerb, 45-48 km/L)
+  assumption_note: Approximate ARAI range 45-48 km/L
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+composition: []

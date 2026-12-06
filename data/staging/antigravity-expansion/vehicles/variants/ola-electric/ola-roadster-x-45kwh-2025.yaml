@@ -1,0 +1,73 @@
+variant_code: ola-roadster-x-45kwh-2025
+variant_uuid: fb6016d6-efb9-5db9-9d83-1c35c5b9d9a8
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+inventory_status: partial_spec_only
+calculation_ready: false
+composition_status: SOURCE_REQUIRED
+missing_for_calculation_ready:
+- vehicle_composition
+- vehicle_product_system
+- human_source_verification
+subcategory_code: 2W_MOTORCYCLE
+powertrain_code: BEV
+sub_type: 4.5kWh_LiIon_2W_MC
+make: Ola Electric
+model: Roadster X
+variant: 4.5 kWh Electric Motorcycle
+model_year: 2025
+kerb_weight_kg: 127.0
+battery_chemistry: Li-ion
+manufacturing_plant: Pochampalli (Krishnagiri), Tamil Nadu
+refrigerant_type: null
+tyre_size: null
+emission_norm: BS6 Phase 2 / Zero Tailpipe
+matched_pair_group: null
+source_citation: ola-electric-specs
+locator: Ola Electric Roadster X specs (4.5 kWh pack, 252 km IDC, 127 kg base / ~130.7
+  kg 4.5 kWh)
+notes: null
+specifications:
+- code: kerb_weight_kg
+  value: 127.0
+  unit: kg
+  source_citation: ola-electric-specs
+  locator: Ola Electric Roadster X specs (4.5 kWh pack, 252 km IDC, 127 kg base /
+    ~130.7 kg 4.5 kWh)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: battery_capacity_kwh
+  value: 4.5
+  unit: kWh
+  source_citation: ola-electric-specs
+  locator: Ola Electric Roadster X specs (4.5 kWh pack, 252 km IDC, 127 kg base /
+    ~130.7 kg 4.5 kWh)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+- code: idc_range_km
+  value: 252.0
+  unit: km
+  source_citation: ola-electric-specs
+  locator: Ola Electric Roadster X specs (4.5 kWh pack, 252 km IDC, 127 kg base /
+    ~130.7 kg 4.5 kWh)
+  assumption_note: null
+  quality:
+    source_type: manufacturer
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: measured
+    publication_status: draft
+composition: []
