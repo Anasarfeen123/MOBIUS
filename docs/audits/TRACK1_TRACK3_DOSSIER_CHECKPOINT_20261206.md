@@ -28,10 +28,9 @@ The shared `main` and fork `main` were `ac6665e` when this work began.
   against exact local cells, recorded precision, import basis, units and hash.
   It printed no newly supplied source values. The existing curator-reviewed
   rounded PDF records were preserved.
-- The supplied 91-row private evidence ledger was audited without committing
-  values. 78 rows match a local source document hash; nine lack a usable hash;
-  four rows have shifted CSV fields and need private correction. Zero rows were
-  released. The per-row outcome is in ignored `data/private/evidence_ledger_audit.json`.
+- The initial 91-row private evidence ledger audit found 78 local hash matches,
+  nine missing hashes and four shifted rows. A corrected private ledger was
+  supplied later; its current outcome appears below. Zero rows were released.
 
 ## Actual isolated database results
 
@@ -53,7 +52,7 @@ or restricted vehicle values. No dataset was published.
 
 ## Verification and limits
 
-Latest complete backend run: **217 passed, 8 skipped**, including one openLCA
+Latest complete backend run: **221 passed, 8 skipped**, including one openLCA
 service integration skip and seven formal acceptance skips. Formal V1–V18:
 **11/18 passing**. Frontend compatibility: **84 passed**. Changed-code Ruff,
 formatting and staging validation passed; API-wide Ruff and formatting passed.
@@ -73,7 +72,23 @@ null. All 114 rights holds and 47 USLCI method holds remain held. The two
 biogenic, four use-penalty and two tyre scientific candidates remain held.
 The withdrawn BWM recovery target remains absent from active records.
 
-Human/source owners must repair four CSV rows, confirm document and licence
+The follow-up private package corrected the four shifted ledger rows. A fresh
+audit finds 82 local hash matches, eight externally sourced rows without a
+usable document hash, and one analyst scenario for which no source-document
+hash applies. None is released. The 28 mapped Nexon candidates (14 per
+vehicle) pass private schema and identity checks, but all remain unverified
+and rights-held; zero numerical specifications were ingested. A metadata-only
+registry entry now records the locally verified SHA-256 of the Nexon.ev
+brochure without publishing its numerical values. Eleven private maintenance
+schedules match the supplied illustrative event counts using the new generic
+event scheduler. Initial fitment is separate, the endpoint is included, and
+no refill quantity or emissions factor is inferred from an event. The ITF
+ICE donor retains its negative powertrain residual and the Oliboni LFP donor
+its stated component-sum discrepancy; neither is promoted. The ICCT historical
+fuel scenario and new freight candidates remain held pending applicability
+and rights review.
+
+Human/source owners must confirm document and licence
 rights, identify exact Nexon trims and locators, review inventory and provider
 completeness, and supply genuine production model evidence. Track 2 owns the
 engine/exporter and Track 4 owns the illustrative web fixture; neither was
@@ -87,6 +102,8 @@ uv run --project api python scripts/validate_track1_staging.py
 uv run --project api python -c 'import sys; sys.path.insert(0,"scripts"); from track1_promotion_manifest import verify_manifest; verify_manifest()'
 uv run --project api --with openpyxl python scripts/verify_cea_v22_rows.py --workbook /path/to/private/CEA_V22.xlsx
 uv run --project api python scripts/audit_private_evidence_ledger.py --ledger /path/to/private/MOBIUS_Private_Evidence_Candidates.csv --source-root /path/to/private/source-library
+uv run --project api --extra engine python scripts/validate_private_nexon_mappings.py --mapped-csv /path/to/private/02_nexon_mapped_specifications_PRIVATE.csv --payload-json /path/to/private/03_nexon_specification_payloads_PRIVATE.json --source-root /path/to/private/source-library --private-output /path/to/ignored/report.json
+PYTHONPATH=api uv run --project api --extra engine python scripts/validate_private_maintenance_events.py /path/to/private/04_maintenance_events_PRIVATE.csv --private-output /path/to/ignored/maintenance-report.json
 MOBIUS_DATABASE_URL='<disposable-postgres-url>' uv run --project api --extra engine python scripts/promote_track1_draft.py --version dossier-recovered --codes-file data/staging/antigravity-expansion/recovery_codes.txt
 MOBIUS_DATABASE_URL='<disposable-postgres-url>' uv run --project api --extra engine python -m app.vehicle_partial_ingest
 MOBIUS_TEST_DATABASE_URL='<disposable-postgres-url>' uv run --project api --extra engine pytest -q api/tests

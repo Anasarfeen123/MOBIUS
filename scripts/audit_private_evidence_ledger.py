@@ -82,7 +82,11 @@ def main() -> None:
             )
         source_hash = row["sha256"]
         if not re.fullmatch(r"[0-9a-f]{64}", source_hash):
-            status = "missing_document_hash"
+            status = (
+                "no_source_hash_applicable"
+                if row["source"] == "Analyst-defined scenario"
+                else "missing_external_document_hash"
+            )
         else:
             key = (row["source"], source_hash)
             if key not in cached:
