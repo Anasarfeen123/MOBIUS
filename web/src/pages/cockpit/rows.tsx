@@ -24,7 +24,7 @@ export function ParamRow({ p, hint }: { p: ParameterDef; hint?: string }) {
   const value = draft === "" ? NaN : Number(draft.replace(/,/g, ""));
   // Large numbers read with grouping (150,000) except while the field is being edited.
   const shown = !focused && Number.isFinite(value) && Math.abs(value) >= 10_000 ? value.toLocaleString("en-GB") : draft;
-  const error = draft === "" ? (required ? null : "Enter a number.") : validate(value, p.unit);
+  const error = draft === "" ? (required ? null : "Enter a number.") : validate(value, p.unit, p.code);
   const ranged = p.low !== null && p.high !== null && p.low !== p.high;
   const outside = !error && ranged && (value < p.low! || value > p.high!);
   const changed = !required && p.base !== null && Number.isFinite(value) && value !== p.base;
@@ -34,8 +34,11 @@ export function ParamRow({ p, hint }: { p: ParameterDef; hint?: string }) {
   const commit = (raw: string) => {
     setDraft(raw);
     const v = raw === "" ? NaN : Number(raw.replace(/,/g, ""));
-    if (raw !== "" && validate(v, p.unit)) return;
-    if (required) return setAssumption(p.code, raw === "" ? null : v);
+    // An empty required field clears the assumption. An empty or invalid sourced field keeps the
+    // last good value until a valid number is typed: nothing the API would refuse is ever sent.
+    if (required && raw === "") return setAssumption(p.code, null);
+    if (validate(v, p.unit, p.code)) return;
+    if (required) return setAssumption(p.code, v);
     if (p.code === "lifetime_km") return updateScenario({ lifetime_km: v });
     setOverride(p.code, v === p.base ? null : v);
   };
@@ -119,7 +122,7 @@ export function GapRow({ g, variant }: { g: CoverageGap; variant: string }) {
   }, [v, id]);
   const filled = v !== undefined;
   const value = draft === "" ? NaN : Number(draft);
-  const error = draft === "" ? null : validate(value, g.unit ?? "");
+  const error = draft === "" ? null : validate(value, g.unit ?? "", g.code);
   return (
     <div className="prow" data-required="true" data-filled={filled}>
       <div className="prow-top">
@@ -140,7 +143,7 @@ export function GapRow({ g, variant }: { g: CoverageGap; variant: string }) {
               setDraft(raw);
               const n = Number(raw);
               if (raw === "") setAssumption(g.code, null);
-              else if (!validate(n, g.unit ?? "")) setAssumption(g.code, n);
+              else if (!validate(n, g.unit ?? "", g.code)) setAssumption(g.code, n);
             }}
           />
         ) : (

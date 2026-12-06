@@ -25,8 +25,17 @@ export function useSimulation() {
   const { mode, calculations } = useData();
   const catalog = useCatalog();
   const a = useAssessment();
-  const { state, setRuns, updateScenario, stale } = a;
-  const coverage = useCoverage(state.variantIds);
+  const { state, setRuns, updateScenario, keepVariants, stale } = a;
+  // A selection saved in this browser can come from other data: the built-in example (shown when the
+  // API is unreachable) or a database that has since been reloaded. Only vehicles the loaded catalogue
+  // has are ever sent: the API refuses IDs it doesn't know (VALIDATION_ERROR or NOT_FOUND).
+  const known = catalog.data?.variants;
+  const selectedIds = known ? state.variantIds.filter((id) => known.some((v) => v.id === id)) : [];
+  const unknownSaved = Boolean(known) && selectedIds.length !== state.variantIds.length;
+  useEffect(() => {
+    if (unknownSaved) keepVariants(selectedIds);
+  }, [unknownSaved, selectedIds.join(","), keepVariants]); // eslint-disable-line react-hooks/exhaustive-deps
+  const coverage = useCoverage(selectedIds);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<(Error & { code?: string }) | null>(null);
 
@@ -93,7 +102,7 @@ export function useSimulation() {
     setRunning(true);
     setError(null);
     try {
-      const done = await runAll(source, state.variantIds, state.scenario);
+      const done = await runAll(source, selectedIds, state.scenario);
       setRuns(done.map((r) => r.id));
       return true;
     } catch (e) {
@@ -128,6 +137,7 @@ export function useSimulation() {
     mode,
     catalog,
     coverage,
+    selectedIds,
     variants,
     names,
     pts,

@@ -253,7 +253,7 @@ export function ScenarioTab({ sim }: { sim: Simulation }) {
 // ------------------------------------------------------------------ 3 · Missing data
 export function DataTab({ sim }: { sim: Simulation }) {
   const { gaps, state, params } = sim;
-  const baseline = useBaselineGaps(state.variantIds);
+  const baseline = useBaselineGaps(sim.selectedIds);
   const all = uniqueGaps(baseline.data).map((x) => ({ ...x, variant: x.scope === "scenario" ? "Both vehicles" : (sim.names[x.variantId] ?? "") }));
   const byCode = new Map(params.map((p) => [p.code, p]));
   const total = all.length;

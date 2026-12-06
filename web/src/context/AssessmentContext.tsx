@@ -70,6 +70,8 @@ interface Api {
   setAssumption(code: string, value: number | null): void;
   setRuns(ids: string[]): void;
   setRegion(name: string | null): void;
+  /** Keep only these vehicles and drop every run: for a saved selection the loaded data doesn't have. */
+  keepVariants(ids: string[]): void;
   loadExample(e: ExampleAssessment): void;
   reset(): void;
   stale: boolean;
@@ -115,7 +117,8 @@ export function AssessmentProvider({ children, initial }: { children: ReactNode;
     (code: string, value: number | null) =>
       setState((s) => {
         const overrides = { ...s.scenario.overrides };
-        if (value === null) delete overrides[code];
+        // NaN would serialise to null and fail the API's validation; treat it as "no override".
+        if (value === null || !Number.isFinite(value)) delete overrides[code];
         else overrides[code] = value;
         return { ...s, scenario: { ...s.scenario, overrides } };
       }),
@@ -141,6 +144,7 @@ export function AssessmentProvider({ children, initial }: { children: ReactNode;
   );
   const setRegion = useCallback((name: string | null) => setState((s) => (s.region === name ? s : { ...s, region: name })), []);
   const reset = useCallback(() => setState(INITIAL), []);
+  const keepVariants = useCallback((ids: string[]) => setState((s) => ({ ...s, variantIds: ids, runIds: [], ranWith: null })), []);
   const loadExample = useCallback(
     (e: ExampleAssessment) =>
       setState({
@@ -167,11 +171,12 @@ export function AssessmentProvider({ children, initial }: { children: ReactNode;
       setAssumption,
       setRuns,
       setRegion,
+      keepVariants,
       loadExample,
       reset,
       stale,
     }),
-    [state, setSegment, setSubcategory, toggleVariant, setVariants, updateScenario, setOverride, setAssumption, setRuns, setRegion, loadExample, reset, stale],
+    [state, setSegment, setSubcategory, toggleVariant, setVariants, updateScenario, setOverride, setAssumption, setRuns, setRegion, keepVariants, loadExample, reset, stale],
   );
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;
 }
