@@ -462,6 +462,16 @@
   gap: 10px;
   align-items: center;
 }
+/* A gap that can't be assumed has no input or unit: its action or note spans both columns. */
+.prow-fix,
+.prow-cannot {
+  grid-column: 2 / -1;
+  justify-self: end;
+  white-space: nowrap;
+}
+.prow-cannot {
+  color: var(--bad);
+}
 .prow-top label {
   font-size: var(--t-13);
   font-weight: 580;
