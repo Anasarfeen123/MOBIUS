@@ -1,0 +1,395 @@
+/* Landing page scroll story (pages/site/LifecycleDrive.tsx): the lifecycle drive and the pair reveal. */
+
+.drive {
+  position: relative;
+  margin: 24px 0 0;
+  --sky-top: #dfe9df;
+  --sky-bottom: #f3efe2;
+  --far: rgba(46, 94, 69, 0.14);
+  --road: #1c2a22;
+  --road-dash: rgba(246, 205, 106, 0.85);
+  --car-body: #2a6b49;
+  --car-edge: #0f2a1c;
+  --car-glass: #bcd9e6;
+  --car-tyre: #141a17;
+  --car-hub: #c9d3cc;
+  --prop-fill: 18%;
+  --prop-soft: 9%;
+}
+[data-theme="dark"] .drive {
+  --sky-top: #050c08;
+  --sky-bottom: #0f2018;
+  --far: rgba(120, 200, 150, 0.08);
+  --road: #0a120e;
+  --road-dash: rgba(242, 189, 69, 0.7);
+  --car-body: #3f8f60;
+  --car-edge: #b9e3c7;
+  --car-glass: #2a4a58;
+  --car-tyre: #050806;
+  --car-hub: #6f8275;
+  --prop-fill: 26%;
+  --prop-soft: 12%;
+}
+
+.drive-pin {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: 1fr auto;
+}
+.drive-scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.sky-top {
+  stop-color: var(--sky-top);
+}
+.sky-bottom {
+  stop-color: var(--sky-bottom);
+}
+.sun-core {
+  stop-color: var(--spark);
+  stop-opacity: 0.55;
+}
+.sun-edge {
+  stop-color: var(--spark);
+  stop-opacity: 0;
+}
+.far path {
+  fill: var(--far);
+}
+.road {
+  fill: var(--road);
+}
+.road-dash {
+  stroke: var(--road-dash);
+  stroke-width: 5;
+  stroke-dasharray: 46 54;
+}
+
+/* stage props: outlined and washed in their stage hue */
+.prop .ps {
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.prop .ps.thick {
+  stroke-width: 9;
+}
+.prop .pf {
+  fill: color-mix(in srgb, var(--c) var(--prop-fill), transparent);
+}
+.prop .pf.soft {
+  fill: color-mix(in srgb, var(--c) var(--prop-soft), transparent);
+}
+.prop .ps.pf {
+  fill: color-mix(in srgb, var(--c) var(--prop-fill), transparent);
+}
+
+/* the car */
+.car-shadow {
+  fill: rgba(0, 0, 0, 0.28);
+}
+.car-body {
+  fill: var(--car-body);
+  stroke: var(--car-edge);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+.car-line {
+  fill: none;
+  stroke: var(--car-edge);
+  stroke-width: 2;
+  stroke-linecap: round;
+  opacity: 0.7;
+}
+.car-glass {
+  fill: var(--car-glass);
+}
+.car-light {
+  fill: var(--spark);
+  filter: drop-shadow(0 0 10px var(--spark));
+}
+.car-tail {
+  fill: #e5484d;
+}
+.car-battery rect:first-child {
+  fill: color-mix(in srgb, var(--stage-components) 22%, var(--road));
+  stroke: var(--stage-components);
+  stroke-width: 2;
+}
+.car-battery .cell {
+  fill: color-mix(in srgb, var(--stage-components) 25%, transparent);
+  transition: fill 200ms var(--ease);
+}
+.car-battery .cell.on {
+  fill: var(--stage-components);
+}
+.car-tyre {
+  fill: var(--car-tyre);
+}
+.car-rim {
+  fill: none;
+  stroke: color-mix(in srgb, var(--car-hub) 45%, transparent);
+  stroke-width: 2;
+}
+.car-hub {
+  fill: var(--car-hub);
+}
+.car-cap {
+  fill: var(--spark);
+}
+.car-spoke {
+  stroke: var(--car-tyre);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.loop {
+  fill: none;
+  stroke: var(--stage-end_of_life);
+  stroke-width: 14;
+  stroke-linecap: round;
+  filter: drop-shadow(0 6px 18px color-mix(in srgb, var(--stage-end_of_life) 50%, transparent));
+}
+
+/* copy over the sky */
+.drive-copy {
+  position: relative;
+  z-index: 1;
+  width: min(1240px, 100%);
+  margin: 0 auto;
+  padding: clamp(84px, 12vh, 132px) clamp(20px, 4vw, 48px) 0;
+  display: grid;
+  grid-template-columns: minmax(0, 520px);
+  align-content: start;
+  gap: 18px;
+}
+.drive-copy h2 {
+  font-size: clamp(2rem, 4.2vw, 3.4rem);
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+.drive-captions {
+  display: grid;
+}
+.drive-caption {
+  grid-area: 1 / 1;
+  display: grid;
+  gap: 8px;
+  max-width: 46ch;
+}
+.drive-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--t-12);
+  font-weight: 650;
+  color: var(--ink-2);
+}
+.drive-count::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--c);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 22%, transparent);
+}
+.drive-caption h3 {
+  font-size: clamp(1.4rem, 2.4vw, 2rem);
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+.drive-caption p {
+  color: var(--ink-2);
+  font-size: var(--t-16);
+  line-height: 1.55;
+}
+
+/* the ribbon fills stage by stage */
+.drive-ribbon {
+  position: relative;
+  z-index: 1;
+  grid-row: 2;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  width: min(1240px, calc(100% - 32px));
+  margin: 0 auto 26px;
+  padding: 12px 14px;
+  list-style: none;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--edge);
+}
+.drive-ribbon li {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+.drive-ribbon li::before {
+  content: "";
+  grid-area: 1 / 1;
+  height: 8px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--c) 20%, transparent);
+}
+.drive-ribbon i {
+  grid-area: 1 / 1;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--c);
+  transform-origin: left center;
+}
+.drive-ribbon span {
+  font-size: var(--t-11);
+  font-weight: 600;
+  color: var(--ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* reduced motion: the same story as a list */
+.drive-static {
+  max-width: 1080px;
+  margin: 64px auto;
+  padding: 0 24px;
+}
+.drive-static h2 {
+  font-size: clamp(2rem, 4vw, 3rem);
+  margin-bottom: 24px;
+}
+.drive-static ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+  list-style: none;
+  padding: 0;
+}
+.drive-static li {
+  display: grid;
+  gap: 6px;
+  padding: 18px;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--c) 40%, var(--edge));
+  background: color-mix(in srgb, var(--c) 7%, var(--panel-solid));
+}
+
+@media (max-width: 760px) {
+  .drive-copy {
+    padding-top: 76px;
+  }
+  .drive-caption p {
+    font-size: var(--t-14);
+  }
+  .drive-ribbon {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    padding: 10px;
+  }
+  .drive-ribbon span {
+    display: none;
+  }
+}
+
+/* ---------------------------------------------------------------- the pair */
+.pair {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: clamp(72px, 10vw, 120px) clamp(16px, 4vw, 40px) 40px;
+}
+.pair-stage {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(16px, 2.4vw, 32px);
+  margin-top: 36px;
+}
+.pair-card {
+  position: relative;
+  margin: 0;
+  overflow: hidden;
+  border-radius: 22px;
+  aspect-ratio: 16 / 10;
+  background: var(--panel-solid);
+  box-shadow: 0 30px 60px -36px rgba(0, 0, 0, 0.55);
+  will-change: clip-path, transform;
+}
+.pair-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.pair-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 45%, rgba(4, 10, 6, 0.78));
+  pointer-events: none;
+}
+.pair-card figcaption {
+  position: absolute;
+  z-index: 1;
+  left: 22px;
+  right: 22px;
+  bottom: 18px;
+  display: grid;
+  gap: 2px;
+  color: #f3f5f0;
+}
+.pair-card figcaption strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: clamp(1.2rem, 2vw, 1.6rem);
+  letter-spacing: -0.02em;
+}
+.pair-card figcaption strong::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 35%, transparent);
+}
+.pair-card figcaption span {
+  font-size: var(--t-14);
+  color: rgba(243, 245, 240, 0.85);
+}
+.pair-card figcaption a {
+  margin-top: 6px;
+  font-size: var(--t-11);
+  color: rgba(243, 245, 240, 0.7);
+  text-underline-offset: 3px;
+}
+.pair-vs {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 1.6rem;
+  color: var(--spark-on);
+  background: var(--spark);
+  box-shadow: 0 0 0 8px color-mix(in srgb, var(--spark) 25%, transparent), 0 18px 34px -14px rgba(0, 0, 0, 0.6);
+}
+@media (max-width: 760px) {
+  .pair-stage {
+    grid-template-columns: 1fr;
+  }
+}

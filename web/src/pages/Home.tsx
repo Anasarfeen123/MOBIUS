@@ -8,6 +8,7 @@ import { useTheme } from "../lib/theme";
 import { STAGE_LABEL } from "../lib/labels";
 import { evGridUse, gaps, grid, PAIR, ribbon, useTitle } from "./site/data";
 import { Audiences, LabelDeck, Methods, RunSteps } from "./site/sections";
+import { LifecycleDrive, PairReveal } from "./site/LifecycleDrive";
 import { GapTile, GridTile, HashTile } from "./site/tiles";
 import { CountingNumber, Reveal } from "../components/animate/primitives";
 
@@ -249,6 +250,8 @@ export function Home() {
   return (
     <>
       <Hero />
+      <LifecycleDrive />
+      <PairReveal pair={PAIR} />
       <Bento />
       <RunSteps />
       <LabelDeck />

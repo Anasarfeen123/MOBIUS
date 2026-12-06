@@ -33,11 +33,11 @@ colors:
   inset-bg: "#F5F6F4"
   row-hover: "#F3F5F2"
   good: "#1E8A3A"
-  warn: "#B06D00"
+  warn: "#B5520C"
   bad: "#C62828"
   b-verified: "#1D6B33"
   b-info: "#22508F"
-  b-warn: "#8A5200"
+  b-warn: "#8F3D06"
   b-est: "#7A4A1E"
   b-user: "#5B3FB5"
   b-req: "#A32020"
@@ -243,7 +243,8 @@ Every number carries its provenance and its data mode. The lifecycle ribbon is t
 Whitish and near-black with one green accent, plus three strictly separated data encodings. Frontmatter values are the light theme; the dark variant of each token lives in the sidecar's colorMeta and is listed here where it changes the role.
 
 ### Primary
-- **Bench Black** (`action-bg`, `action-ink`, `action-hover`): the action colour. Primary buttons, the current step number, checked ticks, radio dots, slider fill and thumb ring, and the outline on selected pills and cards (`selected-edge`). In dark it becomes Moss with near-black ink, hovering to Pale Moss.
+- **Forest** (`action-bg`, `action-ink`, `action-hover`): the action colour inside the app. Primary buttons, slider fill and thumb ring. In dark it becomes Moss with near-black ink, hovering to Pale Moss. (Since 6 Dec 2026, `web/src/styles/color.css`; the public site keeps its near-black action.)
+- **Marigold** (`spark`, `spark-on`, `spark-ink`, `spark-wash`, `spark-line`, `spark-glow`): the one sharp accent, meaning "you are here". The current step number and its top bar, the active sidebar page (wash plus a full hairline, never a side bar), the selected segment radio, body-type pill, option tick, pressed filter chip, selected tab ink, keyboard focus and text selection. Never a button, a status or a chart series.
 - **Deep Sage** (`sage`, used as `accent`): green text, links, the active nav icon, the done-step number and the planned-MVP badge (7.3:1 on panels). In dark the accent lifts to a light Moss.
 
 ### Secondary
@@ -264,13 +265,13 @@ Whitish and near-black with one green accent, plus three strictly separated data
 - **LIVE / CACHED / ILLUSTRATIVE** (`mode-live`, `mode-cached`, `mode-illustrative`): the mode pill dot, the strip under the top bar (CACHED, ILLUSTRATIVE) and the ILLUSTRATIVE tag on every chart.
 
 ### Data encodings
-- **Stage hues** (`stage-*`): seven hues in the validated order. Used only where colour means stage: the lifecycle ribbon, stage bars and the homepage stage section. On light, ribbon fills are the hue at 88% over white with near-black labels; end of life is a full fill with white labels.
+- **Stage hues** (`stage-*`): seven hues in the validated order. Used only where colour means stage: the lifecycle ribbon, stage bars, the homepage stage section and the landing page's lifecycle drive (each stage's scenery is drawn in its hue). On light, ribbon fills are the hue at 88% over white with near-black labels; end of life is a full fill with white labels.
 - **Vehicle pair** (`series-ice` graphite, `series-ev` green): never a stage hue, always with a legend and direct labels. Dark: Sand and Moss.
 - **Credits** (`credit`, hatched): end-of-life credits.
 - **Quality bars** (`q-*`): neutral fill plus pattern, never hue. VERIFIED solid ink, PROXY and ADAPTED a 135° hatch, ESTIMATED a dot grid, USER ASSUMPTION a 1.5px outline. Each bar keeps its labelled badge.
 
 ### Named Rules
-**The One Green Rule.** Green is the single accent and it means set, changed or done. It is never a panel, a page or a primary button on light; the action is near-black.
+**The Two Accent Rule.** Green means act, changed or done; marigold means where you are and what you picked. Nothing else is marigold, and marigold never carries a status. Warn is burnt orange (`#B5520C`, dark `#F08A4B`) so it never reads as a selection. Petrol, fuel and ICE are graphite on light and Sand on dark, so no category competes with marigold. (Replaced the One Green Rule on 6 Dec 2026.)
 
 **The One Chart, One Encoding Rule.** Hue in a chart means stage or vehicle, never both, and quality is shown by pattern, not hue. In the ribbon, colour means stage only, so no vehicle swatch sits beside it.
 
@@ -429,3 +430,9 @@ One easing curve, an expo-out (`cubic-bezier(0.16, 1, 0.3, 1)`), on three steps:
 - **Don't** add a second display face or a tracked-caps label above headings.
 - **Don't** use raw colours in components; components use semantic tokens only.
 - **Don't** let a layout depend on blur for legibility.
+
+## Landing page scroll story (6 Dec 2026)
+`web/src/pages/site/LifecycleDrive.tsx`, styled in `web/src/styles/drive.css`, sits after the hero.
+- **Lifecycle drive:** a pinned section about seven screens tall. An original SVG car stays in frame while the world scrolls past it. Materials draws its outline, components lights its battery cells, assembly fills the body and glass, use and maintenance drive it past each stage's scenery, and end of life pulls the panels apart into a loop. Each stage's caption crossfades in, and the ribbon along the bottom fills in the stage hues. Copy comes from `STAGE_TEXT`, with no numbers.
+- **Pair reveal:** the two Nexon reference photos slide in from either side with a clip-path opening and a slow zoom-out, meeting at a marigold "vs". Credits stay on each photo.
+- **Reduced motion:** the drive becomes a static list of seven stage cards, and the pair shows without movement.
