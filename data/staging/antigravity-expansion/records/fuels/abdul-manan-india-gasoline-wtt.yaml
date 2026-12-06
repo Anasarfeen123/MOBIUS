@@ -1,0 +1,40 @@
+code: abdul-manan-india-gasoline-wtt
+name: India gasoline well-to-tank upstream emission factor (Abdul-Manan et al. 2022)
+group: fuels
+stage: materials
+value: 17300.0
+unit: kg CO2e/TJ
+boundary: well_to_tank
+geography: IN
+reference_year: 2019
+reference_period: FY2018-19
+import_basis: not_applicable
+source:
+  citation_key: abdul-manan-natcomm-2022
+  locator: 'PDF p. 10 (Fuel productions CIe): India crude oil mix + refinery WTT =
+    gasoline (17.3 g CO2eq/MJ)'
+  document_sha256: 83d7f69a72e0354c03a71822fc47d14db009197981bc6a091f6c941a38672aa4
+  licence: NATURE-CC-BY-4.0
+quality:
+  source_type: peer_reviewed
+  verification: unverified
+  origin: india
+  origin_geography: IN
+  origin_year: 2022
+  transformation: derived
+  transformation_note: Converted gCO2eq/MJ to kg CO2e/TJ (x1000)
+  estimation_basis: estimated
+  estimation_method: India-specific crude import slate (Masnadi et al.) + Indian refinery
+    emissions (Jing et al.)
+  publication_status: draft
+range:
+  low: null
+  high: null
+  distribution: null
+alternatives: []
+curated_by: Antigravity Scientific Data Acquisition Team
+reviewed_by: null
+reviewed_at: null
+notes: Distinct India-refined WTT energy-basis factor for sensitivity alongside petrol_wtt_upstream.
+gas_basis: co2e
+gwp_set: IPCC-AR5-GWP100

@@ -1,0 +1,32 @@
+code: battery-pack-mass-lfp-hao-2017
+name: Modeled Chinese 28 kWh LFP automotive battery mass
+group: parameters
+stage: components
+value: 230
+unit: kg
+boundary: gate_to_gate
+geography: CN
+reference_year: 2017
+reference_period: "2017"
+source:
+  citation_key: hao-lfp-pack-china-2017
+  locator: "PDF p. 4 Table 1, LFP battery weight 230 kg for 28 kWh rated capacity"
+  document_sha256: 4edeb95385a9dfb33402f59d73fe4ee835b09607684cc901ec115f041a2eefe4
+  licence: HAO-MDPI-CC-BY-4.0
+quality:
+  source_type: peer_reviewed
+  verification: unverified
+  origin: foreign_or_generic
+  origin_geography: CN
+  origin_year: 2017
+  transformation: none
+  transformation_note: null
+  estimation_basis: estimated
+  estimation_method: "BatPaC/GREET-2015 modeled complete LFP battery"
+  publication_status: draft
+range: { low: null, high: null, distribution: null }
+alternatives: []
+curated_by: Track 3 AI-assisted extraction
+reviewed_by: null
+reviewed_at: null
+notes: "Model reference mass only; do not scale to Nexon.ev without matched pack design and gross/usable capacity evidence."

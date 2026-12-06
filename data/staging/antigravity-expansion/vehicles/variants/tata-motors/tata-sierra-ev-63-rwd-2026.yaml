@@ -1,0 +1,22 @@
+variant_code: tata-sierra-ev-63-rwd-2026
+variant_uuid: bbfe2bbf-0f81-58a7-8ceb-2ca3d66dc4c6
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+subcategory_code: CAR_SUV
+powertrain_code: BEV
+make: Tata Motors
+model: Sierra.ev
+variant: 63 kWh RWD
+model_year: 2026
+matched_pair_group: null
+source_citation: tata-sierra-ev-manual
+inventory_status: metadata_only_rights_hold
+calculation_ready: false
+kerb_weight_kg: null
+specifications: []
+composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: OEM-OWNER-MANUAL

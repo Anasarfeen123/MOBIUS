@@ -1,0 +1,22 @@
+variant_code: skoda-slavia-prestige-10tsi-2025
+variant_uuid: 99930eb7-4370-5f18-a772-cd02ad746a61
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+subcategory_code: CAR_SEDAN
+powertrain_code: ICE_PETROL
+make: Skoda
+model: Slavia
+variant: Prestige 1.0L TSI MT
+model_year: 2025
+matched_pair_group: null
+source_citation: skoda-slavia-brochure
+inventory_status: metadata_only_rights_hold
+calculation_ready: false
+kerb_weight_kg: null
+specifications: []
+composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: OEM-BROCHURE-INDIA

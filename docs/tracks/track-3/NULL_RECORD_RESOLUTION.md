@@ -1,5 +1,7 @@
 # Nine null-valued draft records
 
+The final external search and nine recovered NMC811 workbooks did **not** resolve any of these nine required quantities. The recovered workbooks supply a different chemistry and ecoinvent-derived modeled cumulative inventories; the new LFP studies supply battery production factors, not Nexon plant assembly, logistics, tyre, fluids or service schedules. All nine remain null and excluded by the loader in `final-lfp-20261206`.
+
 Checked against the actual nine YAML placeholders on 6 December 2026. None was replaced with a different boundary or a zero. These placeholders are excluded by the loader.
 
 | Code | Required quantity and boundary | Evidence inspected | Resolution |

@@ -1,0 +1,101 @@
+variant_code,make,model,powertrain,source,licence,specification_count_public,composition_count,calculation_ready,review_status
+ather-450s-29kwh-2025,Ather Energy,450S,BEV,ather-energy-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+ather-450x-37kwh-2025,Ather Energy,450X,BEV,ather-energy-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+ather-rizta-z-37kwh-2025,Ather Energy,Rizta,BEV,ather-energy-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+bajaj-chetak-3501-35kwh-2025,Bajaj,Chetak 3501,BEV,bajaj-auto-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+bajaj-freedom-125-ng04-cng-2025,Bajaj,Freedom 125,ICE_PETROL,bajaj-auto-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+bajaj-maxima-c-cng-2025,Bajaj,Maxima C,CNG,bajaj-auto-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+bajaj-pulsar-n160-2025,Bajaj,Pulsar N160,ICE_PETROL,bajaj-auto-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+bajaj-re-compact-cng-2025,Bajaj,RE Compact 4S,CNG,bajaj-auto-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+byd-atto3-superior-6048-2025,BYD,Atto 3,BEV,byd-india-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+byd-emax7-superior-718-2025,BYD,eMAX 7,BEV,byd-india-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+byd-seal-performance-8256-2025,BYD,Seal,BEV,byd-india-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+citroen-basalt-max-turbo-at-2025,Citroen,Basalt,ICE_PETROL,citroen-india-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+citroen-c3-feel-petrol-mt-2025,Citroen,C3,ICE_PETROL,citroen-india-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+citroen-ec3-shine-292-2025,Citroen,eC3,BEV,citroen-india-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+hero-splendor-plus-xtec-2025,Hero MotoCorp,Splendor+,ICE_PETROL,hero-motocorp-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+hero-vida-v2-pro-394-2025,Hero MotoCorp,Vida V2 Pro,BEV,hero-motocorp-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+hero-xtreme-125r-ibs-2025,Hero MotoCorp,Xtreme 125R,ICE_PETROL,hero-motocorp-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+honda-amaze-3g-zx-cvt-2025,Honda Cars India,Amaze 3rd Gen,ICE_PETROL,honda-amaze-3g-brochure,OEM-BROCHURE-INDIA,0,0,False,source permission and exact variant evidence pending
+honda-city-ehev-zx-hybrid-2025,Honda Cars India,City e:HEV,HEV,honda-cars-india-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+honda-city-zx-petrol-mt-2025,Honda Cars India,City,ICE_PETROL,honda-cars-india-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+honda-elevate-zx-cvt-2025,Honda Cars India,Elevate,ICE_PETROL,honda-cars-india-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+hmsi-activa-6g-std-2025,Honda Motorcycle and Scooter India,Activa 6G,ICE_PETROL,hmsi-honda-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+hmsi-activa-e-30kwh-2025,Honda Motorcycle and Scooter India,Activa e:,BEV,hmsi-honda-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+hmsi-qc1-15kwh-2025,Honda Motorcycle and Scooter India,QC1,BEV,hmsi-honda-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+hmsi-shine-125-disc-2025,Honda Motorcycle and Scooter India,Shine 125,ICE_PETROL,hmsi-honda-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+hyundai-aura-sx-cng-2025,Hyundai,Aura,CNG,hyundai-india-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+hyundai-creta-electric-514-2025,Hyundai,Creta Electric,BEV,hyundai-india-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+hyundai-creta-sx-diesel-2025,Hyundai,Creta,ICE_DIESEL,hyundai-india-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+hyundai-creta-sx-petrol-2025,Hyundai,Creta,ICE_PETROL,hyundai-india-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+hyundai-i20-asta-petrol-2025,Hyundai,i20,ICE_PETROL,hyundai-india-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+hyundai-ioniq5-rwd-726-2025,Hyundai,Ioniq 5,BEV,hyundai-india-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+kia-carens-prestige-diesel-2025,Kia,Carens,ICE_DIESEL,kia-india-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+kia-ev6-gtline-awd-84-2025,Kia,EV6,BEV,kia-india-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+kia-seltos-htx-petrol-2025,Kia,Seltos,ICE_PETROL,kia-india-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+kia-sonet-htx-diesel-2025,Kia,Sonet,ICE_DIESEL,kia-india-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+mahindra-be6-79kwh-2025,Mahindra,BE 6,BEV,mahindra-auto-ev-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+mahindra-bolero-pikup-fb-2025,Mahindra,Bolero Pik-Up,ICE_DIESEL,mahindra-auto-ev-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+mahindra-scorpion-z8l-diesel-4wd-2025,Mahindra,Scorpio-N,ICE_DIESEL,mahindra-scorpion-brochure,OEM-BROCHURE-INDIA,0,0,False,source permission and exact variant evidence pending
+mahindra-thar-lxt-diesel-4wd-2025,Mahindra,Thar,ICE_DIESEL,mahindra-thar-brochure,OEM-BROCHURE-INDIA,0,0,False,source permission and exact variant evidence pending
+mahindra-treo-hrt-ev-2025,Mahindra,Treo,BEV,mahindra-auto-ev-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+mahindra-xev9e-79kwh-2025,Mahindra,XEV 9e,BEV,mahindra-auto-ev-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+mahindra-xuv3xo-ax5-diesel-2025,Mahindra,XUV 3XO,ICE_DIESEL,mahindra-xuv3xo-brochure,OEM-BROCHURE-INDIA,0,0,False,source permission and exact variant evidence pending
+mahindra-xuv3xo-mx1-petrol-2025,Mahindra,XUV 3XO,ICE_PETROL,mahindra-xuv3xo-brochure,OEM-BROCHURE-INDIA,0,0,False,source permission and exact variant evidence pending
+mahindra-xuv400-el-pro-394-2025,Mahindra,XUV400,BEV,mahindra-auto-ev-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+mahindra-zor-grand-ev-2025,Mahindra,Zor Grand,BEV,mahindra-auto-ev-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+maruti-baleno-petrol-mt-2025,Maruti Suzuki,Baleno,ICE_PETROL,maruti-suzuki-india-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+maruti-brezza-petrol-mt-2025,Maruti Suzuki,Brezza,ICE_PETROL,maruti-suzuki-india-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+maruti-ertiga-cng-2025,Maruti Suzuki,Ertiga,CNG,maruti-suzuki-india-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+maruti-evitara-61kwh-2026,Maruti Suzuki,e Vitara,BEV,maruti-suzuki-india-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+maruti-grand-vitara-hev-ecvt-2025,Maruti Suzuki,Grand Vitara,HEV,maruti-suzuki-india-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+maruti-grand-vitara-mhev-mt-2025,Maruti Suzuki,Grand Vitara,HEV,maruti-suzuki-india-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+maruti-swift-z12e-cng-2025,Maruti Suzuki,Swift,CNG,maruti-suzuki-india-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+maruti-swift-z12e-petrol-mt-2025,Maruti Suzuki,Swift,ICE_PETROL,maruti-suzuki-india-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+mg-comet-ev-173-2025,MG Motor,Comet EV,BEV,mg-motor-india-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+mg-hector-sharp-diesel-2025,MG Motor,Hector,ICE_DIESEL,mg-motor-india-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+mg-windsor-ev-379-2025,MG Motor,Windsor EV,BEV,mg-motor-india-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+mg-windsor-ev-pro-529-2025,MG Motor,Windsor EV Pro,BEV,mg-motor-india-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+mg-zs-ev-503-2025,MG Motor,ZS EV,BEV,mg-motor-india-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+nissan-magnite-tekna-na-mt-2025,Nissan,Magnite,ICE_PETROL,nissan-india-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+nissan-magnite-teknaplus-turbo-cvt-2025,Nissan,Magnite,ICE_PETROL,nissan-india-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+ola-roadster-x-45kwh-2025,Ola Electric,Roadster X,BEV,ola-electric-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+ola-s1pro-gen2-40kwh-2025,Ola Electric,S1 Pro,BEV,ola-electric-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+renault-kiger-rxz-turbo-cvt-2025,Renault,Kiger,ICE_PETROL,renault-india-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+renault-kwid-climber-10-2025,Renault,Kwid,ICE_PETROL,renault-india-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+renault-triber-rxz-10-2025,Renault,Triber,ICE_PETROL,renault-india-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+skoda-kushaq-prestige-15tsi-2025,Skoda,Kushaq,ICE_PETROL,skoda-kushaq-brochure,OEM-BROCHURE-INDIA,0,0,False,source permission and exact variant evidence pending
+skoda-kylaq-prestige-10tsi-mt-2025,Skoda,Kylaq,ICE_PETROL,skoda-kylaq-brochure,OEM-BROCHURE-INDIA,0,0,False,source permission and exact variant evidence pending
+skoda-slavia-prestige-10tsi-2025,Skoda,Slavia,ICE_PETROL,skoda-slavia-brochure,OEM-BROCHURE-INDIA,0,0,False,source permission and exact variant evidence pending
+tata-ace-ev-2025,Tata Motors,Ace EV,BEV,tata-motors-cv-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+tata-ace-gold-cng-2025,Tata Motors,Ace Gold,CNG,tata-motors-cv-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+tata-curvv-ev-45-2025,Tata Motors,Curvv.ev,BEV,tata-curvv-ev-manual,OEM-OWNER-MANUAL,0,0,False,source permission and exact variant evidence pending
+tata-curvv-ev-55-2025,Tata Motors,Curvv.ev,BEV,tata-curvv-ev-manual,OEM-OWNER-MANUAL,0,0,False,source permission and exact variant evidence pending
+tata-harrier-ev-65-rwd-2026,Tata Motors,Harrier.ev,BEV,tata-harrier-ev-manual,OEM-OWNER-MANUAL,0,0,False,source permission and exact variant evidence pending
+tata-harrier-ev-75-awd-2026,Tata Motors,Harrier.ev,BEV,tata-harrier-ev-manual,OEM-OWNER-MANUAL,0,0,False,source permission and exact variant evidence pending
+tata-intra-v30-diesel-2025,Tata Motors,Intra V30,ICE_DIESEL,tata-motors-cv-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+tata-nexon-ev-45-2026,Tata Motors,Nexon.ev,BEV,tata-nexon-ev-manual-2026,OEM-OWNER-MANUAL,0,0,False,source permission and exact variant evidence pending
+tata-nexon-petrol-12mt-2026,Tata Motors,Nexon,ICE_PETROL,tata-nexon-ice-manual-2026,OEM-OWNER-MANUAL,0,0,False,source permission and exact variant evidence pending
+tata-prima-5530s-diesel-2025,Tata Motors,Prima 5530.S,ICE_DIESEL,tata-motors-cv-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+tata-punch-ev-lr-40-2026,Tata Motors,Punch.ev,BEV,tata-punch-ev-manual,OEM-OWNER-MANUAL,0,0,False,source permission and exact variant evidence pending
+tata-punch-ev-mr-30-2026,Tata Motors,Punch.ev,BEV,tata-punch-ev-manual,OEM-OWNER-MANUAL,0,0,False,source permission and exact variant evidence pending
+tata-sierra-ev-63-rwd-2026,Tata Motors,Sierra.ev,BEV,tata-sierra-ev-manual,OEM-OWNER-MANUAL,0,0,False,source permission and exact variant evidence pending
+tata-signa-2823t-diesel-2025,Tata Motors,Signa 2823.T,ICE_DIESEL,tata-motors-cv-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+tata-starbus-ev-12m-2025,Tata Motors,Starbus EV,BEV,tata-motors-cv-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+tata-starbus-h2-fcev-12m-2025,Tata Motors,Starbus H2 FCEV,FCEV,tata-motors-cv-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+tata-tiago-ev-lr-24-2025,Tata Motors,Tiago.ev,BEV,tata-tiago-ev-manual,OEM-OWNER-MANUAL,0,0,False,source permission and exact variant evidence pending
+tata-tigor-ev-26-2025,Tata Motors,Tigor.ev,BEV,tata-tigor-ev-brochure,OEM-BROCHURE-INDIA,0,0,False,source permission and exact variant evidence pending
+toyota-fortuner-legender-diesel-4x4-2025,Toyota,Fortuner Legender,ICE_DIESEL,toyota-bharat-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+toyota-glanza-g-petrol-2025,Toyota,Glanza,ICE_PETROL,toyota-bharat-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+toyota-hyryder-s-cng-2025,Toyota,Urban Cruiser Hyryder,CNG,toyota-hyryder-brochure,OEM-BROCHURE-INDIA,0,0,False,source permission and exact variant evidence pending
+toyota-hyryder-s-neodrive-2025,Toyota,Urban Cruiser Hyryder,HEV,toyota-hyryder-brochure,OEM-BROCHURE-INDIA,0,0,False,source permission and exact variant evidence pending
+toyota-hyryder-v-strong-hybrid-2025,Toyota,Urban Cruiser Hyryder,HEV,toyota-hyryder-brochure,OEM-BROCHURE-INDIA,0,0,False,source permission and exact variant evidence pending
+toyota-innova-hycross-zx-hybrid-2025,Toyota,Innova Hycross,HEV,toyota-innova-hycross-brochure,OEM-BROCHURE-INDIA,0,0,False,source permission and exact variant evidence pending
+toyota-mirai-fcev-pilot-2024,Toyota,Mirai,FCEV,toyota-bharat-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+tvs-apache-rtr160-2v-2025,TVS,Apache RTR 160,ICE_PETROL,tvs-motor-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+tvs-iqube-st-53kwh-2025,TVS,iQube ST,BEV,tvs-motor-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+tvs-jupiter-110-drum-2025,TVS,Jupiter 110,ICE_PETROL,tvs-motor-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+tvs-king-duramax-cng-2025,TVS,King Duramax,CNG,tvs-motor-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+tvs-raider-125-ss-2025,TVS,Raider 125,ICE_PETROL,tvs-motor-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+vw-taigun-gtplus-15tsi-dsg-2025,Volkswagen,Taigun,ICE_PETROL,volkswagen-india-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending
+vw-virtus-topline-10tsi-mt-2025,Volkswagen,Virtus,ICE_PETROL,volkswagen-india-specs,OEM-WEBSITE-SPEC,0,0,False,source permission and exact variant evidence pending

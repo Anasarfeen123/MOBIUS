@@ -1,0 +1,22 @@
+variant_code: honda-amaze-3g-zx-cvt-2025
+variant_uuid: 04c9cdc2-c3e4-5248-85b8-920a98b060f4
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+subcategory_code: CAR_SEDAN
+powertrain_code: ICE_PETROL
+make: Honda Cars India
+model: Amaze 3rd Gen
+variant: ZX 1.2L i-VTEC CVT
+model_year: 2025
+matched_pair_group: null
+source_citation: honda-amaze-3g-brochure
+inventory_status: metadata_only_rights_hold
+calculation_ready: false
+kerb_weight_kg: null
+specifications: []
+composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: OEM-BROCHURE-INDIA

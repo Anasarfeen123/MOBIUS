@@ -32,6 +32,41 @@ from app.schemas import RunResult, Scenario
 log = logging.getLogger(__name__)
 
 
+def require_run_disclosure(db: Connection, version_id: UUID, variant_id: UUID) -> None:
+    """Fail closed before exposing a stored production snapshot or derived result."""
+    restricted = db.execute(
+        text("""
+            SELECT NOT d.is_synthetic AND (
+                v.source_id IS NULL OR vl.may_redistribute_values IS DISTINCT FROM TRUE
+                OR EXISTS (
+                    SELECT 1 FROM mobius.parameter p
+                    LEFT JOIN mobius.source s ON s.id = p.source_id
+                    LEFT JOIN mobius.licence l ON l.id = s.licence_id
+                    WHERE p.dataset_version_id = d.id AND p.source_id IS NOT NULL
+                      AND l.may_redistribute_values IS DISTINCT FROM TRUE
+                )
+                OR EXISTS (
+                    SELECT 1 FROM mobius.exchange e
+                    JOIN mobius.process p ON p.id = e.process_id
+                    JOIN mobius.exchange_source es ON es.exchange_id = e.id
+                    JOIN mobius.source s ON s.id = es.source_id
+                    JOIN mobius.licence l ON l.id = s.licence_id
+                    WHERE p.dataset_version_id = d.id
+                      AND l.may_redistribute_values IS DISTINCT FROM TRUE
+                )
+            )
+            FROM mobius.vehicle_variant v
+            JOIN mobius.dataset_version d ON d.id = v.dataset_version_id
+            LEFT JOIN mobius.source vs ON vs.id = v.source_id
+            LEFT JOIN mobius.licence vl ON vl.id = vs.licence_id
+            WHERE v.id = :variant AND d.id = :version
+        """),
+        {"variant": variant_id, "version": version_id},
+    ).scalar_one_or_none()
+    if restricted is None or restricted:
+        raise MobiusError("SOURCE_REQUIRED", "Run sources do not permit numerical disclosure", 409)
+
+
 def _child_calculate(adapter: CalculationAdapter, snapshot: dict[str, Any], pipe: Any) -> None:
     try:
         pipe.send(("ok", adapter.calculate(snapshot)))
@@ -81,7 +116,8 @@ def resolve_snapshot(
             text("""
             SELECT v.id, v.dataset_version_id, v.subcategory_code, v.powertrain_code,
                    v.model, v.variant, v.make, v.model_year, v.sub_type,
-                   v.use_profile, v.kerb_weight_kg,
+                   v.use_profile, v.kerb_weight_kg, v.source_id AS vehicle_source_id,
+                   vl.may_redistribute_values AS vehicle_value_disclosure,
                    s.functional_unit, d.label, d.status, d.is_synthetic,
                    ps.engine, ps.engine_version, ps.model_ref,
                    ps.model_content_sha256, ps.boundary,
@@ -90,6 +126,8 @@ def resolve_snapshot(
             JOIN mobius.subcategory s ON s.code = v.subcategory_code
             JOIN mobius.dataset_version d ON d.id = v.dataset_version_id
             LEFT JOIN mobius.vehicle_product_system ps ON ps.variant_id = v.id
+            LEFT JOIN mobius.source vs ON vs.id = v.source_id
+            LEFT JOIN mobius.licence vl ON vl.id = vs.licence_id
             WHERE v.id = :id
         """),
             {"id": variant_id},
@@ -104,6 +142,12 @@ def resolve_snapshot(
     synthetic = bool(row["is_synthetic"])
     if synthetic != adapter.synthetic or (not synthetic and row["status"] != "published"):
         raise MobiusError("SOURCE_REQUIRED", "Dataset is not eligible for this engine", 409)
+    if not synthetic and (
+        row["vehicle_source_id"] is None or row["vehicle_value_disclosure"] is not True
+    ):
+        raise MobiusError(
+            "SOURCE_REQUIRED", "Vehicle source does not permit numerical disclosure", 409
+        )
     if row["model_ref"] is None:
         raise MobiusError("SOURCE_REQUIRED", "No validated product system is linked", 409)
     if row["model_content_sha256"] is None:
@@ -145,6 +189,8 @@ def resolve_snapshot(
     ).scalar_one_or_none()
     if required is None:
         raise MobiusError("SOURCE_REQUIRED", "Category parameter profile is missing", 409)
+    # Lifetime is shared by the pair and its sourced range drives sensitivity.
+    applicable_parameters = set(required) | {"lifetime_km"}
     param_rows = (
         db.execute(
             text("""
@@ -212,8 +258,15 @@ def resolve_snapshot(
                 "low_value": None,
                 "high_value": None,
             }
+    # Keep unrelated dataset factors out of the snapshot and permission check.
+    # An explicit user assumption substitutes for the source value and its range.
+    indexed = {
+        code: item
+        for code, item in indexed.items()
+        if code in applicable_parameters and code not in scenario.user_assumptions
+    }
     parameters = {code: float(item["base_value"]) for code, item in indexed.items()}
-    unknown = set(scenario.overrides) - (set(indexed) | set(required))
+    unknown = set(scenario.overrides) - set(required)
     if unknown:
         raise MobiusError(
             "VALIDATION_ERROR", "Unknown parameter overrides", 422, {"codes": sorted(unknown)}
@@ -354,9 +407,14 @@ def resolve_snapshot(
                     SELECT id FROM mobius.process
                     WHERE dataset_version_id = :version
                       AND code = 'grid-cea-v22-fy2025-26'
+                      AND :powertrain = 'BEV'
                 ) ORDER BY p.code, x.id
             """),
-            {"id": variant_id, "version": row["dataset_version_id"]},
+            {
+                "id": variant_id,
+                "version": row["dataset_version_id"],
+                "powertrain": row["powertrain_code"],
+            },
         )
         .mappings()
         .all()
@@ -375,22 +433,18 @@ def resolve_snapshot(
         }
         for item in process_rows
     ]
+    source_ids = {item["source_id"] for item in indexed.values() if item["source_id"] is not None}
+    for rows in (specs, composition_rows, process_rows):
+        source_ids.update(item["source_id"] for item in rows if item["source_id"] is not None)
     source_documents = (
         db.execute(
             text("""
                 SELECT sd.source_id, sd.sha256
                 FROM mobius.source_document sd
-                WHERE sd.source_id IN (
-                    SELECT source_id FROM mobius.vehicle_specification WHERE variant_id = :id
-                    UNION SELECT source_id FROM mobius.vehicle_composition WHERE variant_id = :id
-                    UNION SELECT source_id FROM mobius.parameter WHERE dataset_version_id = :version
-                    UNION SELECT es.source_id FROM mobius.exchange_source es
-                      JOIN mobius.exchange x ON x.id = es.exchange_id
-                      JOIN mobius.process p ON p.id = x.process_id
-                      WHERE p.dataset_version_id = :version
-                ) ORDER BY sd.source_id, sd.sha256
+                WHERE sd.source_id = ANY(:source_ids)
+                ORDER BY sd.source_id, sd.sha256
             """),
-            {"id": variant_id, "version": row["dataset_version_id"]},
+            {"source_ids": list(source_ids)},
         )
         .mappings()
         .all()
@@ -504,6 +558,7 @@ def resolve_snapshot(
         },
         "scenario": scenario.model_dump(mode="json"),
         "parameters": parameters,
+        "applicable_parameter_codes": sorted(applicable_parameters),
         "specifications": specifications,
         "specification_units": {item["code"]: item["unit_symbol"] for item in specs},
         "composition": composition,

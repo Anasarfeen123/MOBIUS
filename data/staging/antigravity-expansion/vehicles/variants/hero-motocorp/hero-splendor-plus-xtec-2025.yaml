@@ -1,0 +1,22 @@
+variant_code: hero-splendor-plus-xtec-2025
+variant_uuid: c6b4161f-bc09-5548-b05e-ad79ba7f956a
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+subcategory_code: 2W_MOTORCYCLE
+powertrain_code: ICE_PETROL
+make: Hero MotoCorp
+model: Splendor+
+variant: XTEC 97.2cc i3s Petrol
+model_year: 2025
+matched_pair_group: null
+source_citation: hero-motocorp-specs
+inventory_status: metadata_only_rights_hold
+calculation_ready: false
+kerb_weight_kg: null
+specifications: []
+composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: OEM-WEBSITE-SPEC

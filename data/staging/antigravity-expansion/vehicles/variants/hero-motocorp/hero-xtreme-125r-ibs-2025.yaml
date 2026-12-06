@@ -1,0 +1,22 @@
+variant_code: hero-xtreme-125r-ibs-2025
+variant_uuid: f093e10f-26f6-58c9-984e-0e8ffe8fa559
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+subcategory_code: 2W_MOTORCYCLE
+powertrain_code: ICE_PETROL
+make: Hero MotoCorp
+model: Xtreme 125R
+variant: IBS 124.7cc Petrol
+model_year: 2025
+matched_pair_group: null
+source_citation: hero-motocorp-specs
+inventory_status: metadata_only_rights_hold
+calculation_ready: false
+kerb_weight_kg: null
+specifications: []
+composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: OEM-WEBSITE-SPEC

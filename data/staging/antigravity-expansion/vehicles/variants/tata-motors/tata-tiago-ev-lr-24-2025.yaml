@@ -1,0 +1,22 @@
+variant_code: tata-tiago-ev-lr-24-2025
+variant_uuid: 4f52fc58-326f-5350-96e1-faecbf679025
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+subcategory_code: CAR_HATCHBACK
+powertrain_code: BEV
+make: Tata Motors
+model: Tiago.ev
+variant: LR 24 kWh LFP
+model_year: 2025
+matched_pair_group: null
+source_citation: tata-tiago-ev-manual
+inventory_status: metadata_only_rights_hold
+calculation_ready: false
+kerb_weight_kg: null
+specifications: []
+composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: OEM-OWNER-MANUAL

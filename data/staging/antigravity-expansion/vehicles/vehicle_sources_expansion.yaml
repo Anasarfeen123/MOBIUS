@@ -1,0 +1,403 @@
+- citation_key: tata-tigor-ev-brochure
+  title: Tata Tigor.ev Official Technical Specifications Brochure
+  publisher: Tata Passenger Electric Mobility Ltd.
+  source_type: manufacturer
+  edition: India MY2025
+  url: https://ev.tatamotors.com/tigor-ev.html
+  doi: null
+  licence: OEM-BROCHURE-INDIA
+  accessed_on: '2026-12-06'
+  file: tigor-ev-brochure.pdf
+  sha256: 3e97bc5c4bfb11c0c0521f9eb122c02bf4b5e7cf80b82da75e6b9331e32921c4
+- citation_key: tata-tiago-ev-brochure
+  title: Tata Tiago.ev Official Brochure
+  publisher: Tata Passenger Electric Mobility Ltd.
+  source_type: manufacturer
+  edition: India MY2025
+  url: https://ev.tatamotors.com/tiago-ev.html
+  doi: null
+  licence: OEM-BROCHURE-INDIA
+  accessed_on: '2026-12-06'
+  file: tiago-brouchure-evf-final.pdf
+  sha256: b73248fac716567d38967f4ec713276d8fcfaed293c6752bd0dad096be12e56a
+- citation_key: tata-punch-ev-brochure
+  title: Tata Punch.ev Official Brochure
+  publisher: Tata Passenger Electric Mobility Ltd.
+  source_type: manufacturer
+  edition: India MY2026
+  url: https://ev.tatamotors.com/punch-ev.html
+  doi: null
+  licence: OEM-BROCHURE-INDIA
+  accessed_on: '2026-12-06'
+  file: punch-ev-brochure-june.pdf
+  sha256: 599a341ad44b1cfe51c05a525d521ea985ce633a0b2f89b631c170a104fc55f0
+- citation_key: tata-curvv-ev-brochure
+  title: Tata Curvv.ev Official Brochure
+  publisher: Tata Passenger Electric Mobility Ltd.
+  source_type: manufacturer
+  edition: India MY2025
+  url: https://ev.tatamotors.com/curvv-ev.html
+  doi: null
+  licence: OEM-BROCHURE-INDIA
+  accessed_on: '2026-12-06'
+  file: curvv-ev-x-web-brochure.pdf
+  sha256: 9a5d80d5e6cf2e76e9c0ab5b143fb6deef51ed595ad385adcdfc44b73134dc16
+- citation_key: tata-harrier-ev-brochure
+  title: Tata Harrier.ev Official Brochure
+  publisher: Tata Passenger Electric Mobility Ltd.
+  source_type: manufacturer
+  edition: India MY2026
+  url: https://ev.tatamotors.com/harrier-ev.html
+  doi: null
+  licence: OEM-BROCHURE-INDIA
+  accessed_on: '2026-12-06'
+  file: harrier-ev-brochure-oct-26.pdf
+  sha256: 30e81d17f22db1795ae4eb7382aded955364fc126e81ffb1120d3d271abba398
+- citation_key: tata-sierra-ev-brochure
+  title: Tata Sierra.ev Official Brochure
+  publisher: Tata Passenger Electric Mobility Ltd.
+  source_type: manufacturer
+  edition: India MY2026
+  url: https://ev.tatamotors.com/
+  doi: null
+  licence: OEM-BROCHURE-INDIA
+  accessed_on: '2026-12-06'
+  file: sierra-ev-brochure.pdf
+  sha256: 30922e9de290b1be68332f6a45969add37ebe8124d1e2770be1149bf5c9b75a7
+- citation_key: honda-amaze-3g-brochure
+  title: Honda Amaze 3rd Generation Official E-Brochure
+  publisher: Honda Cars India Ltd.
+  source_type: manufacturer
+  edition: India 3rd Gen (2025)
+  url: https://www.hondacarindia.com/honda-amaze
+  doi: null
+  licence: OEM-BROCHURE-INDIA
+  accessed_on: '2026-12-06'
+  file: oem_brochures/honda_amaze.pdf
+  sha256: caadbdbffd6441ba77947e4decf005b9fd6d2efc11438f34f8e07a31833e48d1
+- citation_key: toyota-hyryder-brochure
+  title: Toyota Urban Cruiser Hyryder Official Brochure
+  publisher: Toyota Kirloskar Motor Pvt. Ltd.
+  source_type: manufacturer
+  edition: India 2025
+  url: https://www.toyotabharat.com/showroom/urbancruiser-hyryder/
+  doi: null
+  licence: OEM-BROCHURE-INDIA
+  accessed_on: '2026-12-06'
+  file: oem_brochures/toyota_hyryder.pdf
+  sha256: b6f80cc02e5ad87db91d10882d850b782597be6e94e6262a95ed006c25c75692
+- citation_key: toyota-innova-hycross-brochure
+  title: Toyota Innova Hycross Official Specification Sheet
+  publisher: Toyota Kirloskar Motor Pvt. Ltd.
+  source_type: manufacturer
+  edition: India 2025
+  url: https://www.toyotabharat.com/showroom/innova/
+  doi: null
+  licence: OEM-BROCHURE-INDIA
+  accessed_on: '2026-12-06'
+  file: oem_brochures/toyota_innova_hycross.pdf
+  sha256: 69883e3f54d3b33d04e79ca10c15aac5dc3d4e7080715dc42dd33dde6bf4a5e4
+- citation_key: skoda-kylaq-brochure
+  title: Skoda Kylaq Official Brochure
+  publisher: Skoda Auto Volkswagen India Pvt. Ltd.
+  source_type: manufacturer
+  edition: India 2025
+  url: https://www.skoda-auto.co.in/models/kylaq/kylaq
+  doi: null
+  licence: OEM-BROCHURE-INDIA
+  accessed_on: '2026-12-06'
+  file: oem_brochures/skoda_kylaq.pdf
+  sha256: 385ca3f687bb97942aedb3f4863351b16c562bbcc69b69d5913bf7c1f3f050f8
+- citation_key: skoda-slavia-brochure
+  title: Skoda Slavia Official Brochure
+  publisher: Skoda Auto Volkswagen India Pvt. Ltd.
+  source_type: manufacturer
+  edition: India 2025
+  url: https://www.skoda-auto.co.in/models/slavia/slavia
+  doi: null
+  licence: OEM-BROCHURE-INDIA
+  accessed_on: '2026-12-06'
+  file: oem_brochures/skoda_slavia.pdf
+  sha256: 53a0d176f0699231de2eedb7344e52c1363eb04de74148a2d2d30e9e175476db
+- citation_key: skoda-kushaq-brochure
+  title: Skoda Kushaq Official Brochure
+  publisher: Skoda Auto Volkswagen India Pvt. Ltd.
+  source_type: manufacturer
+  edition: India 2025
+  url: https://www.skoda-auto.co.in/models/kushaq/kushaq
+  doi: null
+  licence: OEM-BROCHURE-INDIA
+  accessed_on: '2026-12-06'
+  file: oem_brochures/skoda_kushaq.pdf
+  sha256: f41ee473d685d6bef744addf0823a3691246c21c9e5a05e8155b0c20b1c8a93e
+- citation_key: mahindra-xuv3xo-brochure
+  title: Mahindra XUV 3XO Official Brochure
+  publisher: Mahindra & Mahindra Ltd.
+  source_type: manufacturer
+  edition: India 2025
+  url: https://auto.mahindra.com/suv/xuv3xo
+  doi: null
+  licence: OEM-BROCHURE-INDIA
+  accessed_on: '2026-12-06'
+  file: oem_brochures/mahindra_xuv3xo.pdf
+  sha256: 1b6f372fba26795d33cd97813d85a255f88176395daedeacac6e164558285d05
+- citation_key: mahindra-scorpion-brochure
+  title: Mahindra Scorpio-N Official Brochure
+  publisher: Mahindra & Mahindra Ltd.
+  source_type: manufacturer
+  edition: India 2025
+  url: https://auto.mahindra.com/suv/scorpion
+  doi: null
+  licence: OEM-BROCHURE-INDIA
+  accessed_on: '2026-12-06'
+  file: oem_brochures/mahindra_scorpion.pdf
+  sha256: 1ad2e476b823280b92cca066ea38a225b30fb120ea857178c4081c7f6c6aa4cd
+- citation_key: mahindra-thar-brochure
+  title: Mahindra Thar Official Brochure
+  publisher: Mahindra & Mahindra Ltd.
+  source_type: manufacturer
+  edition: India 2025
+  url: https://auto.mahindra.com/suv/thar
+  doi: null
+  licence: OEM-BROCHURE-INDIA
+  accessed_on: '2026-12-06'
+  file: oem_brochures/mahindra_thar.pdf
+  sha256: c3dac8d3b09a15ceded54306fe0cd24e9fd0a2ac438943562bc3cb724437f7b5
+- citation_key: mahindra-treo-xtra-brochure
+  title: Mahindra Treo Plus / XTRA Electric 3W Brochure
+  publisher: Mahindra Last Mile Mobility Ltd.
+  source_type: manufacturer
+  edition: India 2025
+  url: https://www.mahindralastmilemobility.com/
+  doi: null
+  licence: OEM-BROCHURE-INDIA
+  accessed_on: '2026-12-06'
+  file: oem_brochures/mahindra_treo_xtra.pdf
+  sha256: 312ba9a23856913c6c7b5610b66761e9435fbab0511713e989ffd40373dc80b3
+- citation_key: tata-motors-cv-specs
+  title: Tata Motors Commercial Vehicles Official Specifications Portal (unverified
+    source candidate)
+  publisher: Tata Motors Limited
+  source_type: manufacturer
+  edition: India 2025
+  url: null
+  doi: null
+  licence: OEM-WEBSITE-SPEC
+  accessed_on: '2026-12-06'
+  file: null
+  sha256: null
+- citation_key: mahindra-auto-ev-specs
+  title: Mahindra Auto & Electric Origin SUV Official Specifications (BE 6, XEV 9e,
+    XUV400, Bolero, LMM) (unverified source candidate)
+  publisher: Mahindra & Mahindra Ltd.
+  source_type: manufacturer
+  edition: India 2025
+  url: null
+  doi: null
+  licence: OEM-WEBSITE-SPEC
+  accessed_on: '2026-12-06'
+  file: null
+  sha256: null
+- citation_key: maruti-suzuki-india-specs
+  title: Maruti Suzuki & NEXA Official Model Specifications (Swift, Baleno, Brezza,
+    Ertiga, Grand Vitara, e Vitara) (unverified source candidate)
+  publisher: Maruti Suzuki India Limited
+  source_type: manufacturer
+  edition: India 2025-2026
+  url: null
+  doi: null
+  licence: OEM-WEBSITE-SPEC
+  accessed_on: '2026-12-06'
+  file: null
+  sha256: null
+- citation_key: hyundai-india-specs
+  title: Hyundai Motor India Official Model Specifications (i20, Aura, Creta, Creta
+    Electric, Ioniq 5) (unverified source candidate)
+  publisher: Hyundai Motor India Ltd.
+  source_type: manufacturer
+  edition: India 2025
+  url: null
+  doi: null
+  licence: OEM-WEBSITE-SPEC
+  accessed_on: '2026-12-06'
+  file: null
+  sha256: null
+- citation_key: kia-india-specs
+  title: Kia India Official Model Specifications (Sonet, Seltos, Carens, EV6) (unverified
+    source candidate)
+  publisher: Kia India Pvt. Ltd.
+  source_type: manufacturer
+  edition: India 2025
+  url: null
+  doi: null
+  licence: OEM-WEBSITE-SPEC
+  accessed_on: '2026-12-06'
+  file: null
+  sha256: null
+- citation_key: toyota-bharat-specs
+  title: Toyota Kirloskar Motor Official Model & Pilot Specifications (Glanza, Fortuner,
+    Mirai FCEV) (unverified source candidate)
+  publisher: Toyota Kirloskar Motor Pvt. Ltd.
+  source_type: manufacturer
+  edition: India 2024-2025
+  url: null
+  doi: null
+  licence: OEM-WEBSITE-SPEC
+  accessed_on: '2026-12-06'
+  file: null
+  sha256: null
+- citation_key: honda-cars-india-specs
+  title: Honda Cars India Official Model Specifications (City, City e:HEV, Elevate)
+    (unverified source candidate)
+  publisher: Honda Cars India Ltd.
+  source_type: manufacturer
+  edition: India 2025
+  url: null
+  doi: null
+  licence: OEM-WEBSITE-SPEC
+  accessed_on: '2026-12-06'
+  file: null
+  sha256: null
+- citation_key: mg-motor-india-specs
+  title: JSW MG Motor India Official Specifications (Comet EV, Windsor EV, ZS EV,
+    Hector) (unverified source candidate)
+  publisher: JSW MG Motor India Pvt. Ltd.
+  source_type: manufacturer
+  edition: India 2025
+  url: null
+  doi: null
+  licence: OEM-WEBSITE-SPEC
+  accessed_on: '2026-12-06'
+  file: null
+  sha256: null
+- citation_key: byd-india-specs
+  title: BYD India Official Specifications (Atto 3, Seal, eMAX 7) (unverified source
+    candidate)
+  publisher: BYD India Pvt. Ltd.
+  source_type: manufacturer
+  edition: India 2025
+  url: null
+  doi: null
+  licence: OEM-WEBSITE-SPEC
+  accessed_on: '2026-12-06'
+  file: null
+  sha256: null
+- citation_key: volkswagen-india-specs
+  title: Volkswagen India Official Technical Specifications (Taigun, Virtus) (unverified
+    source candidate)
+  publisher: Skoda Auto Volkswagen India Pvt. Ltd.
+  source_type: manufacturer
+  edition: India 2025
+  url: null
+  doi: null
+  licence: OEM-WEBSITE-SPEC
+  accessed_on: '2026-12-06'
+  file: null
+  sha256: null
+- citation_key: citroen-india-specs
+  title: Citroen India Official Specifications (C3, eC3, Basalt) (unverified source
+    candidate)
+  publisher: PCA Automobiles India Pvt. Ltd. (Stellantis)
+  source_type: manufacturer
+  edition: India 2025
+  url: null
+  doi: null
+  licence: OEM-WEBSITE-SPEC
+  accessed_on: '2026-12-06'
+  file: null
+  sha256: null
+- citation_key: renault-india-specs
+  title: Renault India Official Specifications (Kwid, Triber, Kiger) (unverified source
+    candidate)
+  publisher: Renault India Pvt. Ltd.
+  source_type: manufacturer
+  edition: India 2025
+  url: null
+  doi: null
+  licence: OEM-WEBSITE-SPEC
+  accessed_on: '2026-12-06'
+  file: null
+  sha256: null
+- citation_key: nissan-india-specs
+  title: Nissan Motor India Official Specifications (Magnite) (unverified source candidate)
+  publisher: Nissan Motor India Pvt. Ltd.
+  source_type: manufacturer
+  edition: India 2025
+  url: null
+  doi: null
+  licence: OEM-WEBSITE-SPEC
+  accessed_on: '2026-12-06'
+  file: null
+  sha256: null
+- citation_key: ather-energy-specs
+  title: Ather Energy Official Specifications (450S, 450X, Rizta) (unverified source
+    candidate)
+  publisher: Ather Energy Ltd.
+  source_type: manufacturer
+  edition: India 2025
+  url: null
+  doi: null
+  licence: OEM-WEBSITE-SPEC
+  accessed_on: '2026-12-06'
+  file: null
+  sha256: null
+- citation_key: ola-electric-specs
+  title: Ola Electric Official Specifications (S1 Pro, S1 Air, Roadster X) (unverified
+    source candidate)
+  publisher: Ola Electric Mobility Ltd.
+  source_type: manufacturer
+  edition: India 2025
+  url: null
+  doi: null
+  licence: OEM-WEBSITE-SPEC
+  accessed_on: '2026-12-06'
+  file: null
+  sha256: null
+- citation_key: tvs-motor-specs
+  title: TVS Motor Company Official Specifications (iQube, Jupiter, Raider, Apache
+    RTR, King) (unverified source candidate)
+  publisher: TVS Motor Company Ltd.
+  source_type: manufacturer
+  edition: India 2025
+  url: null
+  doi: null
+  licence: OEM-WEBSITE-SPEC
+  accessed_on: '2026-12-06'
+  file: null
+  sha256: null
+- citation_key: bajaj-auto-specs
+  title: Bajaj Auto Official Specifications (Chetak, Pulsar N160, Freedom 125, RE
+    CNG, Maxima C) (unverified source candidate)
+  publisher: Bajaj Auto Ltd.
+  source_type: manufacturer
+  edition: India 2025
+  url: null
+  doi: null
+  licence: OEM-WEBSITE-SPEC
+  accessed_on: '2026-12-06'
+  file: null
+  sha256: null
+- citation_key: hero-motocorp-specs
+  title: Hero MotoCorp & VIDA Official Specifications (Splendor+, Xtreme 125R, Vida
+    V2 Pro) (unverified source candidate)
+  publisher: Hero MotoCorp Ltd.
+  source_type: manufacturer
+  edition: India 2025
+  url: null
+  doi: null
+  licence: OEM-WEBSITE-SPEC
+  accessed_on: '2026-12-06'
+  file: null
+  sha256: null
+- citation_key: hmsi-honda-specs
+  title: Honda Motorcycle & Scooter India Official Specifications (Activa 6G, Shine
+    125, Activa e:, QC1) (unverified source candidate)
+  publisher: Honda Motorcycle & Scooter India Pvt. Ltd.
+  source_type: manufacturer
+  edition: India 2025
+  url: null
+  doi: null
+  licence: OEM-WEBSITE-SPEC
+  accessed_on: '2026-12-06'
+  file: null
+  sha256: null

@@ -1,0 +1,22 @@
+variant_code: tata-signa-2823t-diesel-2025
+variant_uuid: ba8f232b-b729-5cd0-8511-5a893d1239ba
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+subcategory_code: MHGV_RIGID
+powertrain_code: ICE_DIESEL
+make: Tata Motors
+model: Signa 2823.T
+variant: 6x2 Rigid Haulage 28T
+model_year: 2025
+matched_pair_group: null
+source_citation: tata-motors-cv-specs
+inventory_status: metadata_only_rights_hold
+calculation_ready: false
+kerb_weight_kg: null
+specifications: []
+composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: OEM-WEBSITE-SPEC

@@ -1,0 +1,22 @@
+variant_code: mahindra-xev9e-79kwh-2025
+variant_uuid: 851e657c-a291-5e4c-845b-ee9470d4845f
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+subcategory_code: CAR_SUV
+powertrain_code: BEV
+make: Mahindra
+model: XEV 9e
+variant: Pack Three 79 kWh
+model_year: 2025
+matched_pair_group: null
+source_citation: mahindra-auto-ev-specs
+inventory_status: metadata_only_rights_hold
+calculation_ready: false
+kerb_weight_kg: null
+specifications: []
+composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: OEM-WEBSITE-SPEC

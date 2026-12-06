@@ -1,0 +1,22 @@
+variant_code: toyota-fortuner-legender-diesel-4x4-2025
+variant_uuid: f3deb5eb-4dd1-50bb-90e0-938188a4d822
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+subcategory_code: CAR_SUV
+powertrain_code: ICE_DIESEL
+make: Toyota
+model: Fortuner Legender
+variant: 2.8L Diesel 4x4 AT
+model_year: 2025
+matched_pair_group: null
+source_citation: toyota-bharat-specs
+inventory_status: metadata_only_rights_hold
+calculation_ready: false
+kerb_weight_kg: null
+specifications: []
+composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: OEM-WEBSITE-SPEC

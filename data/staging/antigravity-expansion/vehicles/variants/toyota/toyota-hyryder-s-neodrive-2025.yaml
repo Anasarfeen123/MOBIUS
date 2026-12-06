@@ -1,0 +1,22 @@
+variant_code: toyota-hyryder-s-neodrive-2025
+variant_uuid: e5f13fa4-9e3d-5b3f-9084-7b5495534ec6
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+subcategory_code: CAR_SUV
+powertrain_code: HEV
+make: Toyota
+model: Urban Cruiser Hyryder
+variant: S NeoDrive 1.5L Mild Hybrid MT
+model_year: 2025
+matched_pair_group: toyota-hyryder-cng-mhev-hev
+source_citation: toyota-hyryder-brochure
+inventory_status: metadata_only_rights_hold
+calculation_ready: false
+kerb_weight_kg: null
+specifications: []
+composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: OEM-BROCHURE-INDIA

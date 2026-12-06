@@ -1,0 +1,39 @@
+code: grid-ember-2023-west-bengal
+name: Electricity grid CO2 intensity 2023, West Bengal (Ember)
+group: energy
+stage: use
+value: 0.78
+unit: kg CO2/kWh
+boundary: gate_to_gate
+geography: IN-WB
+reference_year: 2023
+reference_period: '2023'
+import_basis: not_applicable
+source:
+  citation_key: ember-india-2025
+  locator: india_yearly_full_release_long_format.csv, State='West Bengal', Year=2023,
+    Value=780.0 gCO2/kWh
+  document_sha256: 747c3c05d76a45b6a95877e0484cbf214f302f18f996bc199fe2815db410d8ed
+  licence: EMBER-CC-BY-4.0
+quality:
+  source_type: industry
+  verification: unverified
+  origin: india
+  origin_geography: IN-WB
+  origin_year: 2023
+  transformation: derived
+  transformation_note: 780.0 gCO2/kWh / 1000 = 0.780000 kg CO2/kWh
+  estimation_basis: estimated
+  estimation_method: Ember annual state-level generation emission intensity
+  publication_status: draft
+range:
+  low: null
+  high: null
+  distribution: null
+alternatives: []
+curated_by: Antigravity Scientific Data Acquisition Team
+reviewed_by: null
+reviewed_at: null
+notes: Multi-year grid trend for major EV/auto state or national benchmark (West Bengal).
+gas_basis: co2
+gwp_set: null

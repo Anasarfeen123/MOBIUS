@@ -1,0 +1,36 @@
+code: abdul_manan_real_world_penalty_bev
+name: Real-world vs ARAI/MIDC energy consumption penalty, BEV (Abdul-Manan 2022)
+group: parameters
+stage: use
+value: 0.4
+unit: fraction
+boundary: gate_to_gate
+geography: IN
+reference_year: 2022
+reference_period: '2022'
+import_basis: not_applicable
+source:
+  citation_key: abdul-manan-natcomm-2022
+  locator: 'PDF p. 11: +40% real-world penalty for BEV over type-approval'
+  document_sha256: 83d7f69a72e0354c03a71822fc47d14db009197981bc6a091f6c941a38672aa4
+  licence: NATURE-CC-BY-4.0
+quality:
+  source_type: peer_reviewed
+  verification: unverified
+  origin: india
+  origin_geography: IN
+  origin_year: 2022
+  transformation: none
+  transformation_note: null
+  estimation_basis: measured
+  estimation_method: Direct published specification or parameter extraction
+  publication_status: draft
+range:
+  low: null
+  high: null
+  distribution: null
+alternatives: []
+curated_by: Antigravity Scientific Data Acquisition Team
+reviewed_by: null
+reviewed_at: null
+notes: ''

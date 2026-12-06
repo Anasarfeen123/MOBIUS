@@ -1,0 +1,41 @@
+code: useeio-v130-naics-335313-switchgear-and-switchboard-a
+name: 'US EPA USEEIO v1.3.0 supply-chain GHG intensity: Switchgear and Switchboard
+  Apparatus Manufacturing (NAICS 335313)'
+group: parameters
+stage: components
+value: 0.174
+unit: kg CO2e/USD_2022
+boundary: cradle_to_gate
+geography: US
+reference_year: 2022
+reference_period: '2022'
+import_basis: not_applicable
+source:
+  citation_key: epa-useeio-v130
+  locator: SupplyChainGHGEmissionFactors_v1.3.0_NAICS_CO2e_USD2022.csv, NAICS=335313,
+    w/ Margins=0.174, w/o Margins=0.153
+  document_sha256: 6025a14c4fe16675735efba1683030e4d36011e3973f3c4261f8231aa69c002f
+  licence: US-EPA-PUBLIC-DOMAIN-CC0
+quality:
+  source_type: government
+  verification: unverified
+  origin: foreign_or_generic
+  origin_geography: US
+  origin_year: 2024
+  transformation: none
+  transformation_note: null
+  estimation_basis: estimated
+  estimation_method: USEEIO v2.0.1-411 economic input-output screening model (purchaser
+    price 2022 USD)
+  publication_status: draft
+range:
+  low: null
+  high: null
+  distribution: null
+alternatives: []
+curated_by: Antigravity Scientific Data Acquisition Team
+reviewed_by: null
+reviewed_at: null
+notes: Stored as parameter (kg CO2e/2022 USD) because mobius.process requires physical
+  functional units; useful for electronics/semiconductor/wiring/ECU screening where
+  physical LCIs are absent. Factory-gate w/o margins=0.153.

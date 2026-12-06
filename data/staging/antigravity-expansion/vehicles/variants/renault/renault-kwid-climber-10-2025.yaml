@@ -1,0 +1,22 @@
+variant_code: renault-kwid-climber-10-2025
+variant_uuid: d5447ec1-ea72-5ea8-a4bb-449dfe9c2977
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+subcategory_code: CAR_HATCHBACK
+powertrain_code: ICE_PETROL
+make: Renault
+model: Kwid
+variant: Climber 1.0L SCe MT
+model_year: 2025
+matched_pair_group: null
+source_citation: renault-india-specs
+inventory_status: metadata_only_rights_hold
+calculation_ready: false
+kerb_weight_kg: null
+specifications: []
+composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: OEM-WEBSITE-SPEC

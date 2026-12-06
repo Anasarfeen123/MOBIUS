@@ -1,0 +1,22 @@
+variant_code: ather-450x-37kwh-2025
+variant_uuid: c6dd1c2a-e37f-5733-9434-192f1d5a8935
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+subcategory_code: 2W_SCOOTER
+powertrain_code: BEV
+make: Ather Energy
+model: 450X
+variant: 3.7 kWh Electric Scooter
+model_year: 2025
+matched_pair_group: null
+source_citation: ather-energy-specs
+inventory_status: metadata_only_rights_hold
+calculation_ready: false
+kerb_weight_kg: null
+specifications: []
+composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: OEM-WEBSITE-SPEC

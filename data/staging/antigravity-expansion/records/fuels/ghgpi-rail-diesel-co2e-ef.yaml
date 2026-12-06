@@ -1,0 +1,40 @@
+code: ghgpi-rail-diesel-co2e-ef
+name: Rail diesel combustion CO2e emission factor (CO2+CH4+N2O, AR6), India GHGPI
+group: fuels
+stage: use
+value: 82031.47
+unit: kg CO2e/TJ
+boundary: combustion_only
+geography: IN
+reference_year: 2012
+reference_period: '2012'
+import_basis: not_applicable
+source:
+  citation_key: ghgpi-transport-2016
+  locator: 'GHGPI Transport Worksheet, Emission Factors tab: Rail Diesel CEF 74.1
+    tCO2/TJ + CH4 4.15 kg/TJ + N2O 28.6 kg/TJ'
+  document_sha256: d859c54d711b6de76d70a00bbd77c51c888b2ca9868a7e3c60ae675bc56cee4f
+  licence: GHGPI-OPEN-ATTRIBUTION
+quality:
+  source_type: industry
+  verification: unverified
+  origin: india
+  origin_geography: IN
+  origin_year: 2016
+  transformation: derived
+  transformation_note: Combined GHGPI CO2, CH4 (x29.8), and N2O (x273) on AR6 GWP100
+    basis
+  estimation_basis: estimated
+  estimation_method: GHGPI national transport factors aggregated with AR6 GWP100
+  publication_status: draft
+range:
+  low: null
+  high: null
+  distribution: null
+alternatives: []
+curated_by: Antigravity Scientific Data Acquisition Team
+reviewed_by: null
+reviewed_at: null
+notes: Transport-sector non-CO2 tailpipe add-on included.
+gas_basis: co2e
+gwp_set: IPCC-AR6-GWP100

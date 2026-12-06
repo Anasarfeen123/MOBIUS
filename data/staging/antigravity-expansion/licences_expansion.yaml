@@ -1,0 +1,132 @@
+- code: EMBER-CC-BY-4.0
+  original_licence: Creative Commons Attribution 4.0 International (CC BY 4.0) stated
+    on Ember India Electricity Data downloads.
+  may_store_values: true
+  may_transform_values: true
+  may_redistribute_values: true
+  may_redistribute_documents: true
+  attribution: Ember (2025), Yearly Electricity Data - India, CC BY 4.0
+  reviewed_on: '2026-12-06'
+  notes: Open bulk dataset covering All-India and 36 States/UTs.
+- code: USLCI-PROCESS-REVIEW-PENDING
+  original_licence: USLCI JSON-LD process-specific terms and NREL use notice; no universal
+    public-domain conclusion established
+  may_store_values: true
+  may_transform_values: true
+  may_redistribute_values: false
+  may_redistribute_documents: false
+  attribution: NREL / Federal LCA Commons (2025), U.S. Life Cycle Inventory (USLCI)
+    Database FY25 Q2.01
+  reviewed_on: '2026-12-06'
+  notes: Pending process-level rights and provider-graph review. Do not publish the
+    47 derived USLCI results.
+- code: US-EPA-PUBLIC-DOMAIN-CC0
+  original_licence: U.S. EPA Public Domain / CC0 1.0 Universal (Supply Chain GHG Emission
+    Factors v1.3.0 & GHG Emission Factors Hub Jan 2025).
+  may_store_values: true
+  may_transform_values: true
+  may_redistribute_values: true
+  may_redistribute_documents: true
+  attribution: U.S. Environmental Protection Agency (2024/2025), USEEIO v1.3.0 & GHG
+    Emission Factors Hub (Jan 2025)
+  reviewed_on: '2026-12-06'
+  notes: Public domain open government data. U.S. context; mark origin=foreign_or_generic.
+- code: GHGPI-OPEN-ATTRIBUTION
+  original_licence: 'GHG Platform India open usage policy: ''Any re-production or
+    re-distribution of the material(s) and information displayed and published on
+    this Website/GHG Platform India/Portal shall be accompanied by a due acknowledgment
+    and attribution to GHG Platform India.'''
+  may_store_values: true
+  may_transform_values: true
+  may_redistribute_values: true
+  may_redistribute_documents: true
+  attribution: GHG Platform India (2016), Phase I Emission Estimates (CSTEP / CEEW
+    / WRI / VASUDHA / ICLEI)
+  reviewed_on: '2026-12-06'
+  notes: Requires explicit attribution to GHG Platform India.
+- code: NATURE-CC-BY-4.0
+  original_licence: Creative Commons Attribution 4.0 International (Nature Communications
+    / Scientific Reports open-access articles).
+  may_store_values: true
+  may_transform_values: true
+  may_redistribute_values: true
+  may_redistribute_documents: true
+  attribution: Springer Nature open-access article licensed under CC BY 4.0
+  reviewed_on: '2026-12-06'
+  notes: Retain full author, DOI, and CC BY 4.0 notice.
+- code: ELSEVIER-CC-BY-4.0
+  original_licence: Creative Commons Attribution 4.0 International stated on Energy
+    for Sustainable Development / Results in Engineering article header.
+  may_store_values: true
+  may_transform_values: true
+  may_redistribute_values: true
+  may_redistribute_documents: true
+  attribution: Elsevier open-access article under CC BY 4.0
+  reviewed_on: '2026-12-06'
+  notes: Used only for verified CC-BY-4.0 articles (Chauhan et al. 2024; Das et al.
+    2026).
+- code: JSDEWES-CC-BY
+  original_licence: Journal of Sustainable Development of Energy, Water and Environment
+    Systems (JSDEWES) open-access article (Shanbag & Manjare 2020).
+  may_store_values: true
+  may_transform_values: true
+  may_redistribute_values: true
+  may_redistribute_documents: true
+  attribution: Shanbag A. & Manjare S. (2020), JSDEWES 8(1), 22-34
+  reviewed_on: '2026-12-06'
+  notes: Retain citation; Indian tyre manufacturing plant LCI (MRF Usgao, Goa).
+- code: GOI-GAZETTE-STATUTORY
+  original_licence: 'The Gazette of India: Extraordinary (Statutory Notification,
+    Government of India Press).'
+  may_store_values: true
+  may_transform_values: true
+  may_redistribute_values: true
+  may_redistribute_documents: false
+  attribution: Government of India, Extraordinary Gazette Notification
+  reviewed_on: '2026-12-06'
+  notes: Statutory Indian rules and targets (ELV Rules 2025 S.O. 98(E); MoPNG E20
+    S.O. 860(E)).
+- code: CORPORATE-ESG-REPORT
+  original_licence: Corporate ESG Factbook / Sustainable Development Report (Vedanta
+    Aluminium FY 2024-25).
+  may_store_values: true
+  may_transform_values: true
+  may_redistribute_values: false
+  may_redistribute_documents: false
+  attribution: Vedanta Aluminium (2025), ESG Factbook FY 2024-25
+  reviewed_on: '2026-12-06'
+  notes: Hold numerical redistribution pending explicit company permission.
+- code: OEM-OWNER-MANUAL
+  original_licence: Tata Motors Passenger Vehicles Limited official Owner's Manuals
+    and Brochures (public customer technical specifications).
+  may_store_values: true
+  may_transform_values: true
+  may_redistribute_values: false
+  may_redistribute_documents: false
+  attribution: Tata Motors Passenger Vehicles Limited, Official Owner's Manual / Technical
+    Specification Brochure
+  reviewed_on: '2026-12-06'
+  notes: Vehicle physical specs and service schedule facts cited for research; do
+    not redistribute OEM PDFs.
+- code: OEM-BROCHURE-INDIA
+  original_licence: OEM Indian official digital sales/technical brochure; proprietary
+    copyright held by OEM with no open redistribution grant.
+  may_store_values: true
+  may_transform_values: true
+  may_redistribute_values: false
+  may_redistribute_documents: false
+  attribution: Indian OEM Official Model Brochure / Technical Specification Sheet
+  reviewed_on: '2026-12-06'
+  notes: Private draft research use of published Indian OEM specification sheets;
+    do not redistribute brochure PDFs.
+- code: OEM-WEBSITE-SPEC
+  original_licence: Publicly accessible OEM Indian specification portal or press technical
+    sheet; proprietary OEM copyright.
+  may_store_values: true
+  may_transform_values: true
+  may_redistribute_values: false
+  may_redistribute_documents: false
+  attribution: Indian OEM Official Product Specification Portal
+  reviewed_on: '2026-12-06'
+  notes: Draft factual specification metadata cited to official OEM web specification
+    pages.

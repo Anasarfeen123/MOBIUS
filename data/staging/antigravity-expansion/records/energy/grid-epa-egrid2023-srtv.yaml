@@ -1,0 +1,42 @@
+code: grid-epa-egrid2023-srtv
+name: US electricity grid total output factor 2023, SERC Tennessee Valley (SRTV)
+group: energy
+stage: use
+value: 408.709496
+unit: kg CO2e/MWh
+boundary: gate_to_gate
+geography: US
+reference_year: 2023
+reference_period: '2023'
+import_basis: not_applicable
+source:
+  citation_key: epa-ghg-hub-2025
+  locator: Emission Factors Hub, Table 6 (eGRID2023 Jan 2025), row 'SRTV', CO2=895.693,
+    CH4=0.079, N2O=0.011 lb/MWh
+  document_sha256: 43afb91d79b2ae765b3a447549d9e1021a144a407cec5eb804be9fcf69a668a7
+  licence: US-EPA-PUBLIC-DOMAIN-CC0
+quality:
+  source_type: government
+  verification: unverified
+  origin: foreign_or_generic
+  origin_geography: US
+  origin_year: 2025
+  transformation: derived
+  transformation_note: (895.693 + 29.8*0.079 + 273*0.011) lb * 0.45359237 kg/lb =
+    408.7095 kg CO2e/MWh
+  estimation_basis: measured
+  estimation_method: EPA eGRID2023 plant-level reported generation/emissions aggregated
+    to subregion
+  publication_status: draft
+range:
+  low: null
+  high: null
+  distribution: null
+alternatives: []
+curated_by: Antigravity Scientific Data Acquisition Team
+reviewed_by: null
+reviewed_at: null
+notes: U.S. benchmark grid intensity for comparative regional supply-chain analysis
+  and USLCI electricity bridging.
+gas_basis: co2e
+gwp_set: IPCC-AR6-GWP100

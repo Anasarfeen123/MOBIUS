@@ -1,0 +1,22 @@
+variant_code: mg-zs-ev-503-2025
+variant_uuid: 1b13b091-4fd7-5757-b4ac-c71ac7421c8a
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+subcategory_code: CAR_SUV
+powertrain_code: BEV
+make: MG Motor
+model: ZS EV
+variant: Exclusive Plus 50.3 kWh
+model_year: 2025
+matched_pair_group: null
+source_citation: mg-motor-india-specs
+inventory_status: metadata_only_rights_hold
+calculation_ready: false
+kerb_weight_kg: null
+specifications: []
+composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: OEM-WEBSITE-SPEC

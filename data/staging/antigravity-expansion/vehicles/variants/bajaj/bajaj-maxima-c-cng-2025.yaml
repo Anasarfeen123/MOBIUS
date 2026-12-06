@@ -1,0 +1,22 @@
+variant_code: bajaj-maxima-c-cng-2025
+variant_uuid: e7f81cd6-bed6-557d-8c54-8a31b83c11be
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+subcategory_code: 3W_GOODS
+powertrain_code: CNG
+make: Bajaj
+model: Maxima C
+variant: CNG Cargo 3W
+model_year: 2025
+matched_pair_group: indian-3w-goods-ev-vs-cng
+source_citation: bajaj-auto-specs
+inventory_status: metadata_only_rights_hold
+calculation_ready: false
+kerb_weight_kg: null
+specifications: []
+composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: OEM-WEBSITE-SPEC

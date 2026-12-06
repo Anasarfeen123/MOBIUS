@@ -1,0 +1,41 @@
+code: ghgpi-ippu-lead-process-co2
+name: Lead production process-only CO2 emission factor, India GHGPI
+group: metals
+stage: materials
+value: 520.0
+unit: kg CO2/t
+boundary: gate_to_gate
+geography: IN
+reference_year: 2013
+reference_period: '2013'
+import_basis: not_applicable
+source:
+  citation_key: ghgpi-ippu-2016
+  locator: 'GHGPI IPPU Nov2016 workbook, Tab 7: 0.52 tCO2/t metal'
+  document_sha256: a52293f0733b6b537243aec0bc7e8261a96a1b05a4593b7684c5becaa5505722
+  licence: GHGPI-OPEN-ATTRIBUTION
+quality:
+  source_type: industry
+  verification: unverified
+  origin: india
+  origin_geography: IN
+  origin_year: 2016
+  transformation: derived
+  transformation_note: Converted t/t to kg/t (and IPCC AR6 GWP100 applied where CH4/N2O
+    reported)
+  estimation_basis: estimated
+  estimation_method: IPCC 2006 / India National Inventory process-only stoichiometric
+    factor (excludes energy electricity/fuel combustion)
+  publication_status: draft
+range:
+  low: null
+  high: null
+  distribution: null
+alternatives: []
+curated_by: Antigravity Scientific Data Acquisition Team
+reviewed_by: null
+reviewed_at: null
+notes: 'CRITICAL BOUNDARY NOTE: Process/stoichiometric IPPU emissions only; excludes
+  upstream raw material and captive/grid electricity.'
+gas_basis: co2
+gwp_set: null

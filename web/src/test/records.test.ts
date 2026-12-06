@@ -16,7 +16,7 @@ const closed = new Set(
 describe("seed records bundle", () => {
   it("knows which licences forbid redistributing values", () => {
     expect(closed.has("TATA-ANNUAL-REPORT")).toBe(true);
-    expect(closed.has("GOI-PUBLICATION")).toBe(false);
+    expect(closed.has("GOI-PUBLICATION")).toBe(true);
   });
 
   it("carries no value, range, locator, notes or transformation note from a licence that forbids redistributing values", () => {

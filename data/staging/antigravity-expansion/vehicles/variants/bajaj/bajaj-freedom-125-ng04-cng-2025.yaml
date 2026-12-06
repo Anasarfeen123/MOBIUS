@@ -1,0 +1,22 @@
+variant_code: bajaj-freedom-125-ng04-cng-2025
+variant_uuid: 44bf9d7f-8b00-5b7d-aeda-a9caa008de47
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+subcategory_code: 2W_MOTORCYCLE
+powertrain_code: ICE_PETROL
+make: Bajaj
+model: Freedom 125
+variant: NG04 Disc CNG+Petrol Bi-Fuel
+model_year: 2025
+matched_pair_group: indian-125cc-motorcycle-comparison
+source_citation: bajaj-auto-specs
+inventory_status: metadata_only_rights_hold
+calculation_ready: false
+kerb_weight_kg: null
+specifications: []
+composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: OEM-WEBSITE-SPEC

@@ -1,5 +1,17 @@
 # Battery draft curator review packet
 
+## Final added battery records
+
+| Record | Value | Locator | Human review needed |
+| --- | ---: | --- | --- |
+| `battery-pack-lfp-hao-china-2017` | 109.3 kg CO2e/kWh | [Hao et al.](https://doi.org/10.3390/su9040504), PDF p. 9 Table 6 | Confirm full battery boundary, GWP method, historical Chinese model and no Nexon applicability. |
+| `battery-pack-mass-lfp-hao-2017` | 230 kg | Same PDF p. 4 Table 1 | Confirm complete 28 kWh battery mass, not cell mass. |
+| `battery-pack-specific-energy-lfp-hao-2017` | 122 Wh/kg | Same PDF p. 4 Table 1 | Confirm rounded battery-level value. |
+| `battery-manufacturing-lfp-verma-india-2026` | 56.2 kg CO2e/kWh | [Verma et al.](https://doi.org/10.3390/min16030247), PDF p. 11 Table 6; pp. 5–6 Table 1 | Confirm mining exclusion, treatment of imported battery-grade material, GWP version and double-counting boundaries. |
+| `battery-manufacturing-nmc532-verma-india-2026` | 72.22 kg CO2e/kWh | Same PDF and tables | Confirm same boundary; retain chemistry mismatch with Nexon LFP. |
+
+All five records are draft and unverified. The Hao PDF SHA-256 is `4edeb95385a9dfb33402f59d73fe4ee835b09607684cc901ec115f041a2eefe4`; the Verma PDF SHA-256 is `ab783cbd202b8c3def71539643ce51950389f905193fda18719708df2447a493`. Both articles state CC BY 4.0. Do not promote the factors until the methods and applicability checks above are signed by a human curator.
+
 All seven new records were extracted by an AI agent and remain **unverified** and **draft**. The PDFs are not committed. Source links, local SHA-256 digests and locators permit independent review.
 
 | Record | Value and unit | Source and locator | Interpretation to verify |

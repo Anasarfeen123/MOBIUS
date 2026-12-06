@@ -1,0 +1,22 @@
+variant_code: hyundai-creta-electric-514-2025
+variant_uuid: 5889bf57-8e93-5906-9f05-a310a7e6af6d
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+subcategory_code: CAR_SUV
+powertrain_code: BEV
+make: Hyundai
+model: Creta Electric
+variant: Excellence LR 51.4 kWh
+model_year: 2025
+matched_pair_group: hyundai-creta-petrol-diesel-bev
+source_citation: hyundai-india-specs
+inventory_status: metadata_only_rights_hold
+calculation_ready: false
+kerb_weight_kg: null
+specifications: []
+composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: OEM-WEBSITE-SPEC

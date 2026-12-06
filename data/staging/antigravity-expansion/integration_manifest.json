@@ -1,0 +1,28 @@
+{
+  "manifest_version": "2.0",
+  "status": "rights_safe_public_draft_staging_not_production",
+  "private_original_required_for_full_reproduction": "data/private/antigravity-expansion-original-20261206",
+  "original_records": 409,
+  "public_physical_draft_candidates": 204,
+  "source_reviewed_draft_codes": 196,
+  "additional_135_candidates_draft_eligible": 127,
+  "additional_135_candidates_scientific_hold": 8,
+  "rights_hold_recovered": 0,
+  "uslci_reproduced_recovered": 0,
+  "recovered_draft_database_version": "track1-recovered-20261206",
+  "recovered_draft_processes_including_baseline": 232,
+  "recovered_draft_parameters_including_baseline": 36,
+  "public_economic_screening_records": 44,
+  "private_rights_hold": 114,
+  "private_uslci_provider_audit": 47,
+  "public_vehicle_metadata_rows": 100,
+  "public_vehicle_numeric_specifications": 0,
+  "calculation_ready_vehicles": 0,
+  "original_vehicle_specifications_private": 436,
+  "generator": "uv run --project api python scripts/prepare_track1_staging.py --private-source data/private/antigravity-expansion-original-20261206",
+  "notes": [
+    "Source-specific permissions and provider completeness require human review.",
+    "Public physical records remain draft and unverified; none is automatically promoted.",
+    "Eight baseline null placeholders remain null; original proxy candidates are private."
+  ]
+}

@@ -1,6 +1,7 @@
 """Read-only catalogue behavior on a disposable PostgreSQL test database."""
 
 import os
+from contextlib import nullcontext
 from uuid import uuid4
 
 import pytest
@@ -10,6 +11,8 @@ from sqlalchemy import create_engine, text
 from app.config import get_settings
 from app.execution import ExecutionService
 from app.main import app
+from app.routers import catalog
+from app.run_store import enqueue
 
 pytestmark = pytest.mark.db
 
@@ -86,6 +89,169 @@ def test_catalogue_coverage_and_run_gate(monkeypatch: pytest.MonkeyPatch) -> Non
             db.execute(
                 text("DELETE FROM mobius.dataset_version WHERE id = :id"), {"id": dataset_id}
             )
+        engine.dispose()
+        app.state.execution.engine.dispose()
+        app.state.execution = original_execution
+        get_settings.cache_clear()
+
+
+def test_restricted_parameter_does_not_hide_permitted_catalogue(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    url = os.environ["MOBIUS_TEST_DATABASE_URL"]
+    monkeypatch.setenv("MOBIUS_DATABASE_URL", url)
+    get_settings.cache_clear()
+    original_execution = app.state.execution
+    app.state.execution = ExecutionService.production(url)
+    engine = create_engine(url)
+    version, variant, allowed_licence, held_licence = (uuid4() for _ in range(4))
+    allowed_source, held_source = uuid4(), uuid4()
+    label = f"licence-catalogue-{version}"
+    inserted_profile = False
+    try:
+        with engine.begin() as db:
+            db.execute(
+                text("INSERT INTO mobius.dataset_version (id, label) VALUES (:id, :label)"),
+                {"id": version, "label": label},
+            )
+            inserted_profile = bool(
+                db.execute(
+                    text("""
+                        INSERT INTO mobius.category_profile
+                          (subcategory_code, powertrain_code, required_parameters)
+                        VALUES ('CAR_COMPACT_SUV', 'BEV', ARRAY['eta_batt', 'eta_chg'])
+                        ON CONFLICT DO NOTHING RETURNING subcategory_code
+                    """)
+                ).scalar_one_or_none()
+            )
+            for licence, code, display in (
+                (allowed_licence, f"TEST-ALLOW-{version}", True),
+                (held_licence, f"TEST-HOLD-{version}", False),
+            ):
+                db.execute(
+                    text("""
+                        INSERT INTO mobius.licence
+                          (id, code, original_licence, may_store_values,
+                           may_transform_values, may_redistribute_values,
+                           may_redistribute_documents, attribution, reviewed_on)
+                        VALUES (:id, :code, 'test', true, true, :display,
+                                false, 'test', current_date)
+                    """),
+                    {"id": licence, "code": code, "display": display},
+                )
+            for source, licence in ((allowed_source, allowed_licence), (held_source, held_licence)):
+                db.execute(
+                    text("""
+                        INSERT INTO mobius.source
+                          (id, citation_key, title, source_type, licence_id)
+                        VALUES (:id, :key, 'test source', 'team', :licence)
+                    """),
+                    {"id": source, "key": str(source), "licence": licence},
+                )
+            for code, value, low, high, source in (
+                ("eta_batt", 5.0, 4.0, 6.0, allowed_source),
+                ("eta_chg", 987654.321, 654321.123, 999999.999, held_source),
+            ):
+                db.execute(
+                    text("""
+                        INSERT INTO mobius.parameter
+                          (dataset_version_id, code, description, unit_symbol,
+                           base_value, low_value, high_value, source_id, locator)
+                        VALUES (:version, :code, :code, 'fraction',
+                                :value, :low, :high, :source, 'test')
+                    """),
+                    {
+                        "version": version,
+                        "code": code,
+                        "value": value,
+                        "low": low,
+                        "high": high,
+                        "source": source,
+                    },
+                )
+            db.execute(
+                text(
+                    "UPDATE mobius.parameter SET description = 'private 987654.321', "
+                    "assumption_note = 'private 987654.321', locator = 'private 987654.321' "
+                    "WHERE dataset_version_id = :version AND code = 'eta_chg'"
+                ),
+                {"version": version},
+            )
+            db.execute(
+                text("UPDATE mobius.source SET title = 'private 987654.321' WHERE id = :id"),
+                {"id": held_source},
+            )
+            db.execute(
+                text("""
+                    INSERT INTO mobius.vehicle_variant
+                      (id, dataset_version_id, subcategory_code, powertrain_code,
+                       model, variant, kerb_weight_kg, source_id)
+                    VALUES (:id, :version, 'CAR_COMPACT_SUV', 'BEV',
+                            'test', 'restricted', 1500, :source)
+                """),
+                {"id": variant, "version": version, "source": held_source},
+            )
+        client = TestClient(app)
+        catalogue = client.get("/api/v1/parameters", params={"dataset_version": label})
+        assert catalogue.status_code == 200, catalogue.text
+        assert {item["code"] for item in catalogue.json()} == {"eta_batt", "eta_chg"}
+        held = next(item for item in catalogue.json() if item["code"] == "eta_chg")
+        assert held["withheld"] and "licence" in held["withheld"]
+        assert held["base"] is None and held["low"] is None and held["high"] is None
+        assert "987654.321" not in catalogue.text
+        assert "654321.123" not in catalogue.text
+        vehicle_catalogue = client.get("/api/v1/variants")
+        assert vehicle_catalogue.status_code == 200
+        restricted_vehicle = next(
+            item for item in vehicle_catalogue.json() if item["id"] == str(variant)
+        )
+        assert restricted_vehicle["kerb_weight_kg"] is None
+        assert "1500" not in str(restricted_vehicle)
+        coverage = client.get(f"/api/v1/variants/{variant}/coverage")
+        assert coverage.status_code == 200
+        assert any(
+            gap["code"] == "eta_chg" and "permission" in gap["reason"]
+            for gap in coverage.json()["gaps"]
+        ), coverage.json()
+        assert "987654.321" not in coverage.text
+        with engine.connect() as run_db:
+            transaction = run_db.begin()
+            try:
+                historical_run, _ = enqueue(
+                    run_db,
+                    version,
+                    variant,
+                    {"synthetic": False, "parameters": {"eta_chg": 987654.321}},
+                    "numpy-fallback",
+                )
+                monkeypatch.setattr(catalog, "database", lambda: nullcontext(run_db))
+                snapshot = client.get(f"/api/v1/runs/{historical_run}/snapshot")
+                assert snapshot.status_code == 409
+                assert "987654.321" not in snapshot.text
+            finally:
+                transaction.rollback()
+    finally:
+        with engine.begin() as db:
+            db.execute(text("DELETE FROM mobius.vehicle_variant WHERE id = :id"), {"id": variant})
+            if inserted_profile:
+                db.execute(
+                    text(
+                        "DELETE FROM mobius.category_profile WHERE subcategory_code = "
+                        "'CAR_COMPACT_SUV' AND powertrain_code = 'BEV'"
+                    )
+                )
+            db.execute(
+                text("DELETE FROM mobius.parameter WHERE dataset_version_id = :id"), {"id": version}
+            )
+            db.execute(
+                text("DELETE FROM mobius.source WHERE id IN (:one, :two)"),
+                {"one": allowed_source, "two": held_source},
+            )
+            db.execute(
+                text("DELETE FROM mobius.licence WHERE id IN (:one, :two)"),
+                {"one": allowed_licence, "two": held_licence},
+            )
+            db.execute(text("DELETE FROM mobius.dataset_version WHERE id = :id"), {"id": version})
         engine.dispose()
         app.state.execution.engine.dispose()
         app.state.execution = original_execution

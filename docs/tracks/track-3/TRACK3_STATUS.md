@@ -1,6 +1,27 @@
 # Track 3 status — 6 December 2026
 
-Branch `track3/backend-sensitivity` began this work at `5f691bcd87ea5a375dfb54f862e9a8eba8b01102`. The production comparison remains unavailable because there is no validated Track 2 product system and the two Nexon variants lack complete source-backed composition and specifications. The synthetic integration path remains illustrative.
+## Current pre-PR audit
+
+The current Track 1/3 staging disposition and disposable database counts are in
+[the pre-PR correction audit](../../audits/TRACK1_TRACK3_PREPR_20261206.md).
+The public staging bundle now has 204 physical draft candidates, 44 separate
+economic screening factors and 100 metadata-only draft vehicles. It excludes
+the 114 source-rights-held values, all 47 USLCI-derived values pending provider
+review, and all 436 OEM numerical specifications pending source permission.
+The controlled expanded draft contains 113 processes and 28 parameters; the
+separate vehicle draft contains 100 variants and zero specifications. None is
+published or calculation-ready. The historical results below describe earlier
+isolated draft runs and are not current counts for this pre-PR workflow.
+
+The source-rights review is in [LICENCE_REVIEW_20261206.md](LICENCE_REVIEW_20261206.md). The public frontend seed contains 17 permitted records and 63 licence-withheld metadata rows; held values, ranges, alternatives, locators and notes are removed. The earlier generated seed in Git history may have exposed isolated held facts; the prior push did not rewrite history.
+
+## Final 6 December continuation
+
+The isolated draft version `final-lfp-20261206` contains **44 processes, 27 parameters, 88 exchanges, 41 sources and 41 source documents**. It has **72 publication blockers**: 40 unverified records and 32 numerical redistribution holds. Nine null placeholders and both Nexon vehicle inventories remain unresolved. It has zero boundary violations and no loaded vehicle variants. These figures supersede the earlier continuation counts below. New evidence comprises one modeled Chinese LFP pack result and an India-context LFP/NMC532 manufacturing study with raw extraction excluded. The nine NMC811 workbooks yielded climate scores after repairing false worksheet dimensions, but their ecoinvent-derived results remain outside the public database pending rights review.
+
+Backend fixes for restricted catalogue disclosure, EV–ICE parameter applicability and vehicle publication guards are in the current branch. Full backend suite: **158 passed, 7 skipped**; formal acceptance **11/18**. Ruff check, format check and mypy passed. See [TRACK3_HANDOVER.md](TRACK3_HANDOVER.md), [BATTERY_WORKBOOK_RECOVERY.md](BATTERY_WORKBOOK_RECOVERY.md) and [EXTERNAL_BATTERY_RESEARCH_20261206.md](EXTERNAL_BATTERY_RESEARCH_20261206.md).
+
+Branch `track3` began this work at `5f691bcd87ea5a375dfb54f862e9a8eba8b01102`. The production comparison remains unavailable because there is no validated Track 2 product system and the two Nexon variants lack complete source-backed composition and specifications. The synthetic integration path remains illustrative.
 
 ## Draft scientific database
 

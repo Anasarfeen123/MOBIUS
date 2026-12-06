@@ -1,0 +1,22 @@
+variant_code: kia-ev6-gtline-awd-84-2025
+variant_uuid: 45fdc1e9-00d2-5124-9870-019c9c0a9dcc
+dataset_version: 2026-04-india-v0.1
+synthetic: false
+subcategory_code: CAR_SUV
+powertrain_code: BEV
+make: Kia
+model: EV6
+variant: GT-Line AWD 84 kWh
+model_year: 2025
+matched_pair_group: null
+source_citation: kia-india-specs
+inventory_status: metadata_only_rights_hold
+calculation_ready: false
+kerb_weight_kg: null
+specifications: []
+composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: OEM-WEBSITE-SPEC
