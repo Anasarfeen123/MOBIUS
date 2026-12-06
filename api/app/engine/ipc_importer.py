@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Protocol
 
-import olca_schema as schema  # type: ignore[import-untyped]
+import olca_schema as schema
 
 
 class IPCClient(Protocol):

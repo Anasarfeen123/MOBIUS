@@ -64,7 +64,7 @@ class OpenLcaEngine:
         """Return a timeout-aware official olca_ipc client."""
         check_library_versions()
 
-        import olca_ipc  # type: ignore[import-untyped]
+        import olca_ipc
 
         retry_policy = Retry(
             total=self.retries,

@@ -33,6 +33,7 @@ dev = [
     "ruff>=0.8",
     "mypy>=1.13",
     "types-pyyaml>=6.0.12.20261122",
+    "types-requests",
 ]
 
 [build-system]
@@ -65,4 +66,7 @@ strict = true
 plugins = ["pydantic.mypy"]
 [[tool.mypy.overrides]]
 module = ["olca_schema", "olca_schema.*"]
+ignore_missing_imports = true
+[[tool.mypy.overrides]]
+module = ["urllib3.*", "olca_ipc"]
 ignore_missing_imports = true

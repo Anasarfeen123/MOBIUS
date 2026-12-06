@@ -2,7 +2,7 @@
 
 from typing import cast
 
-import olca_schema as schema  # type: ignore[import-untyped]
+import olca_schema as schema
 
 
 def serialize_process(process: schema.Process) -> str:
