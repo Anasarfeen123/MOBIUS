@@ -486,3 +486,68 @@
   pages: 48
   sha256: 1ce1b46d8080eba234fd697d3b40b4a9bc9dc3e6d2e4091bd0db3781a33f13fa
   licence: GIZ-FREIGHT-REPORT
+
+# BWM Rules amendments (6 Dec 2026). Files and hashes from Track 5 (Siddharth Jain); only
+# G.S.R. 190(E) is an egazette copy, the others are copies hosted by other sites.
+# Item 6(c) of this amendment omits Rule 10(4) (EV battery recovery targets 70/80/90 %). The record
+# eol-bwm-ev-recovery-2026-27 (Track 5) was therefore removed on 6 Dec 2026, agreed with Track 4 and
+# Track 5; its last version is in git history (PR #21 and track1/v0.2-review).
+- citation_key: moefcc-bwm-amend-2023
+  title: "Battery Waste Management (Amendment) Rules, 2023 (S.O. 4669(E), 25 October 2023)"
+  publisher: "Ministry of Environment, Forest and Climate Change (MoEFCC), Government of India"
+  source_type: government
+  edition: "Copy hosted by Tamil Nadu Pollution Control Board, not the egazette copy"
+  url: "https://tnpcb.gov.in/owems/pdf/regulations/AmendBatteryWaste2023.pdf"
+  accessed_on: 2026-12-06
+  file: null
+  pages: 7
+  sha256: 838b8d53f4342aab069194658e01a309e6a51664d64e95108c288f0dcd83294e
+  licence: GOI-PUBLICATION
+
+- citation_key: moefcc-bwm-amend-2024-1
+  title: "Battery Waste Management (Amendment) Rules, 2024 (G.S.R. 190(E), 14 March 2024)"
+  publisher: "Ministry of Environment, Forest and Climate Change (MoEFCC), Government of India"
+  source_type: government
+  edition: "Gazette of India, Extraordinary, No. 177"
+  url: "https://egazette.gov.in/WriteReadData/2024/252990.pdf"
+  accessed_on: 2026-12-06
+  file: null
+  pages: 3
+  sha256: ff521be14a8a8802462d1dbdea9cde4a2dd4f4740e8bfbe3068ad08b5f65fce5
+  licence: GOI-PUBLICATION
+
+- citation_key: moefcc-bwm-amend-2024-2
+  title: "Battery Waste Management (Second Amendment) Rules, 2024 (S.O. 2374(E), 20 June 2024)"
+  publisher: "Ministry of Environment, Forest and Climate Change (MoEFCC), Government of India"
+  source_type: government
+  edition: "Copy hosted by ACMA, not the egazette copy (Gazette ID CG-DL-E-20062024-254826)"
+  url: "https://acma.in/uploads/docmanager/Final_SO2374_Battery_Waste_Management_Rules_20June24.pdf"
+  accessed_on: 2026-12-06
+  file: null
+  pages: 2
+  sha256: 2d4089926c0008339abc4b9cd800a2df97e831e858b4468b81939b1d5e202219
+  licence: GOI-PUBLICATION
+
+- citation_key: moefcc-bwm-amend-2024-3
+  title: "Battery Waste Management (Third Amendment) Rules, 2024 (S.O. 5210(E), 3 December 2024)"
+  publisher: "Ministry of Environment, Forest and Climate Change (MoEFCC), Government of India"
+  source_type: government
+  edition: "Copy hosted by legalitysimplified.com, not the egazette copy (Gazette ID CG-DL-E-04122024-259140)"
+  url: "https://legalitysimplified.com/wp-content/uploads/2024/12/Battery-Waste-Management-Third-Amendment-Rules-2024.pdf"
+  accessed_on: 2026-12-06
+  file: null
+  pages: 3
+  sha256: 47ce85f9d252126fdc80d270342ae7ecbe1b2a83531c7e68e496ce8e52c65051
+  licence: GOI-PUBLICATION
+
+- citation_key: moefcc-elv-amend-2026
+  title: "Environment Protection (End-of-Life Vehicles) Amendment Rules, 2026 (S.O. 6326(E), 20 November 2026)"
+  publisher: "Ministry of Environment, Forest and Climate Change (MoEFCC), Government of India"
+  source_type: government
+  edition: "Gazette of India, Extraordinary, No. 6086, Gazette ID CG-DL-E-24112026-278144; in force 24 Nov 2026"
+  url: "https://egazette.gov.in/WriteReadData/2026/278144.pdf"
+  accessed_on: 2026-12-06
+  file: "278144.pdf"
+  pages: 3
+  sha256: 945b61cc5aed66c1f1d0017767601ab1695152aa49e3ec0d02b848809bb30048
+  licence: GOI-PUBLICATION
