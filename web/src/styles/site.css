@@ -16,112 +16,112 @@
 }
 
 /* ---------------------------------------------------------------- nav
-   At the top it is a full-width bar resting on the page; once scrolled it gathers
-   into a compact floating pill: the width, height, wordmark and shadow all move together. */
+   A drawing sheet's header strip. It spans the same 1,320 px as the hero frame, so the mark
+   and the call to action sit on the frame's edges. At the top of the page it rests on the paper
+   with no fill; once scrolled it gains paper, a blur and a hairline rule. The current page is
+   underlined in marigold, the "you are here" colour. */
 .pill-nav-wrap {
+  --bar-paper: rgb(243 239 229 / 0.86);
+  --bar-rule: rgba(40, 36, 28, 0.16);
+  --bar-solid: #f3efe5;
   position: sticky;
   top: 0;
   z-index: 30;
-  display: flex;
-  justify-content: center;
-  padding-top: 16px;
-  pointer-events: none;
-  transition: padding 520ms var(--ease);
+  margin-inline: -16px;
+  padding: 12px clamp(12px, 2.4vw, 32px) 0;
+  transition: padding 360ms var(--ease), background-color 360ms var(--ease), box-shadow 360ms var(--ease);
+}
+[data-theme="dark"] .pill-nav-wrap {
+  --bar-paper: rgb(20 19 16 / 0.84);
+  --bar-rule: rgba(236, 228, 210, 0.14);
+  --bar-solid: #141310;
+}
+.pill-nav-wrap[data-scrolled="true"] {
+  padding-top: 0;
+  box-shadow: 0 1px 0 var(--bar-rule);
+  background: var(--bar-paper);
+  backdrop-filter: saturate(1.3) blur(14px);
 }
 .pill-nav {
-  --h: 60px;
-  pointer-events: auto;
+  --h: 64px;
   position: relative;
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  gap: 16px;
-  width: 100%;
-  max-width: 1180px;
+  gap: 20px;
+  width: min(1320px, 100%);
   height: var(--h);
-  padding: 0 10px 0 16px;
-  border: 1px solid transparent;
-  border-radius: 20px;
-  background: transparent;
-  transition:
-    max-width 620ms var(--ease),
-    height 520ms var(--ease),
-    padding 520ms var(--ease),
-    border-radius 520ms var(--ease),
-    background-color 420ms var(--ease),
-    border-color 420ms var(--ease),
-    box-shadow 520ms var(--ease);
-}
-.pill-nav-wrap[data-scrolled="true"] {
-  padding-top: 12px;
+  margin: 0 auto;
+  transition: height 360ms var(--ease);
 }
 .pill-nav-wrap[data-scrolled="true"] .pill-nav {
-  --h: 48px;
-  max-width: 700px;
-  padding: 0 6px 0 8px;
-  border-color: var(--edge);
-  border-radius: var(--r-pill);
-  background: var(--panel-raised);
-  box-shadow: 0 1px 2px rgba(17, 22, 19, 0.05), 0 16px 36px -18px rgba(17, 22, 19, 0.3);
-  backdrop-filter: saturate(1.4) blur(14px);
+  --h: 56px;
+}
+.pill-brand {
+  justify-self: start;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
 }
 .pill-nav .wordmark {
-  justify-self: start;
   gap: 10px;
 }
 .pill-nav .wordmark .brand-mark {
-  width: 32px;
-  height: 32px;
-  transition: width 520ms var(--ease), height 520ms var(--ease);
+  width: 30px;
+  height: 30px;
 }
 .pill-nav .wordmark span {
-  max-width: 120px;
-  overflow: hidden;
-  font-size: var(--t-14);
+  font-size: var(--t-15, 0.9375rem);
   white-space: nowrap;
-  transition: max-width 520ms var(--ease), opacity 320ms var(--ease);
 }
-.pill-nav-wrap[data-scrolled="true"] .wordmark .brand-mark {
-  width: 32px;
-  height: 32px;
-}
-.pill-nav-wrap[data-scrolled="true"] .wordmark span {
-  max-width: 0;
-  opacity: 0;
+.pill-caption {
+  padding-left: 14px;
+  border-left: 1px solid var(--bar-rule);
+  color: var(--ink-3);
+  font-size: var(--t-12);
+  line-height: 1.25;
+  white-space: nowrap;
 }
 .pill-nav nav {
   display: flex;
-  gap: 2px;
-  padding: 4px;
-  border: 1px solid var(--edge);
-  border-radius: var(--r-pill);
-  background: var(--panel-raised);
-  box-shadow: var(--shadow);
-  transition: border-color 420ms var(--ease), box-shadow 420ms var(--ease), background-color 420ms var(--ease), padding 420ms var(--ease);
-}
-.pill-nav-wrap[data-scrolled="true"] nav {
-  padding: 0;
-  border-color: transparent;
-  background: transparent;
-  box-shadow: none;
+  gap: 4px;
 }
 .pill-nav nav a {
-  padding: 8px 14px;
-  border-radius: var(--r-pill);
+  position: relative;
+  padding: 8px 12px;
+  border-radius: 8px;
   color: var(--ink-2);
-  font-size: var(--t-13);
+  font-size: var(--t-14);
   font-weight: 560;
   text-decoration: none;
-  transition: color var(--fast) var(--ease), background-color var(--fast) var(--ease);
+  transition: color var(--fast) var(--ease);
+}
+.pill-nav nav a::after {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 3px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--ink-3);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 260ms var(--ease), background-color var(--fast) var(--ease);
 }
 .pill-nav nav a:hover {
   color: var(--ink);
-  background: var(--inset-bg);
+}
+.pill-nav nav a:hover::after {
+  transform: scaleX(1);
 }
 .pill-nav nav a[aria-current="page"] {
   color: var(--ink);
-  background: var(--inset-bg);
-  box-shadow: inset 0 0 0 1px var(--edge);
+}
+.pill-nav nav a[aria-current="page"]::after {
+  background: var(--spark);
+  transform: scaleX(1);
 }
 .pill-nav nav a:focus-visible,
 .pill-icon:focus-visible {
@@ -132,46 +132,61 @@
   justify-self: end;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 .pill-icon {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
-  border: 1px solid var(--edge);
-  border-radius: var(--r-pill);
-  background: var(--panel-solid);
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--bar-rule);
+  border-radius: 10px;
+  background: transparent;
   color: var(--ink-2);
   cursor: pointer;
-  transition: color var(--fast) var(--ease), border-color var(--fast) var(--ease), width 520ms var(--ease), height 520ms var(--ease);
+  transition: color var(--fast) var(--ease), border-color var(--fast) var(--ease), background-color var(--fast) var(--ease);
 }
 .pill-icon:hover {
   color: var(--ink);
   border-color: var(--edge-strong);
+  background: var(--inset-bg);
 }
 .pill-icon svg {
-  width: 15px;
-  height: 15px;
+  width: 16px;
+  height: 16px;
 }
 .pill-menu {
   display: none;
 }
 .pill-cta {
-  height: 38px;
-  border-radius: var(--r-pill);
-  padding-inline: 16px;
-  transition: height 520ms var(--ease), padding 520ms var(--ease);
+  height: 40px;
+  gap: 8px;
+  padding-inline: 16px 14px;
+  border-radius: 10px;
 }
-.pill-nav-wrap[data-scrolled="true"] .pill-icon {
-  width: 34px;
-  height: 34px;
+.pill-cta svg {
+  width: 15px;
+  height: 15px;
+  transition: transform var(--fast) var(--ease);
 }
-.pill-nav-wrap[data-scrolled="true"] .pill-cta {
-  height: 36px;
-  padding-inline: 14px;
+.pill-cta:hover svg {
+  transform: translateX(2px);
+}
+.pill-cta-short {
+  display: none;
+}
+@media (max-width: 1180px) {
+  .pill-caption {
+    display: none;
+  }
+}
+@media (max-width: 700px) {
+  .pill-nav-wrap {
+    padding-inline: 10px;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
+  .pill-nav-wrap,
   .pill-nav,
   .pill-nav * {
     transition: none !important;
@@ -1842,45 +1857,59 @@ h2 .serif {
 
 @media (max-width: 760px) {
   .pill-nav-wrap {
-    padding-top: 10px;
+    padding-top: 6px;
+  }
+  .pill-nav-wrap[data-open="true"] {
+    box-shadow: 0 1px 0 var(--bar-rule);
+    background: var(--bar-solid);
+    backdrop-filter: saturate(1.3) blur(14px);
   }
   .pill-nav {
-    --h: 54px;
+    --h: 56px;
     grid-template-columns: auto 1fr;
     gap: 8px;
-    border-color: var(--edge);
-    border-radius: var(--r-pill);
-    background: var(--panel-raised);
-    box-shadow: var(--shadow);
-  }
-  .pill-nav-wrap[data-scrolled="true"] .pill-nav {
-    max-width: 100%;
   }
   .pill-nav nav {
     display: none;
   }
   .pill-nav[data-open="true"] nav {
-    border-radius: var(--r-lg);
     position: absolute;
-    top: calc(100% + 8px);
-    left: 0;
-    right: 0;
+    top: 100%;
+    left: calc(-1 * clamp(12px, 2.4vw, 32px));
+    right: calc(-1 * clamp(12px, 2.4vw, 32px));
     display: grid;
-    padding: 8px;
-    border: 1px solid var(--edge);
-    border-radius: var(--r-lg);
-    background: var(--panel-solid);
-    box-shadow: var(--shadow-raised);
+    gap: 0;
+    padding: 6px clamp(12px, 2.4vw, 32px) 14px;
+    border-bottom: 1px solid var(--bar-rule);
+    background: var(--bar-solid);
+    box-shadow: 0 18px 30px -20px rgba(20, 16, 10, 0.35);
   }
   .pill-nav[data-open="true"] nav a {
-    padding: 12px 14px;
+    padding: 14px 4px;
+    border-radius: 0;
+    border-bottom: 1px solid var(--bar-rule);
     font-size: var(--t-16);
+  }
+  .pill-nav[data-open="true"] nav a:last-child {
+    border-bottom: 0;
+  }
+  .pill-nav[data-open="true"] nav a::after {
+    left: 4px;
+    right: auto;
+    width: 28px;
+    bottom: 6px;
   }
   .pill-menu {
     display: grid;
   }
   .pill-cta {
-    padding-inline: 12px;
+    padding-inline: 12px 10px;
+  }
+  .pill-cta-long {
+    display: none;
+  }
+  .pill-cta-short {
+    display: inline;
   }
   .page-hero {
     padding: 64px 0 36px;
