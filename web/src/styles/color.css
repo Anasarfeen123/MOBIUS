@@ -1,7 +1,7 @@
 /* ==================================================================
    Colour pass (6 Dec 2026). Loaded last; supersedes the monochrome ground in app.css.
 
-   Forest green is the dominant colour and the action colour: primary buttons, done steps,
+   Surfaces are neutral (warm stone, graphite). Forest green is only the action colour: primary buttons, done steps,
    changed values. Marigold is the one sharp accent and means "you are here": the current
    step, the active page, the selected option, keyboard focus and text selection.
    Categories keep one hue each (teal electricity and the EV, violet battery, blue lifetime,
@@ -9,38 +9,75 @@
    Status colours always travel with an icon and a word.
    ================================================================== */
 
+/* Ground for the whole product (site and app): warm stone on light, neutral graphite on dark.
+   No green tint in surfaces; the only colour in the ground is faint light in three stage hues. */
+:root {
+  --bg: #efece6;
+  --bg-2: #f7f5f1;
+  --panel: rgba(255, 255, 255, 0.92);
+  --panel-solid: #ffffff;
+  --edge: rgba(28, 24, 18, 0.09);
+  --edge-strong: rgba(28, 24, 18, 0.18);
+  --ink: #15130f;
+  --ink-2: #45403a;
+  --ink-3: #6a645b;
+  --glow-a: rgba(59, 130, 246, 0.1);
+  --glow-b: rgba(233, 166, 26, 0.12);
+  --glow-c: rgba(219, 77, 140, 0.08);
+}
+[data-theme="dark"] {
+  --bg: #0d0e10;
+  --bg-2: #131418;
+  --panel: rgba(24, 25, 29, 0.86);
+  --panel-solid: #18191d;
+  --panel-raised: #1d1f24;
+  --overlay: #1b1c21;
+  --edge: rgba(232, 230, 224, 0.1);
+  --edge-strong: rgba(232, 230, 224, 0.18);
+  --ink: #f1efe9;
+  --ink-2: #c4c0b7;
+  --ink-3: #959088;
+  --glow-a: rgba(80, 140, 255, 0.09);
+  --glow-b: rgba(242, 189, 69, 0.07);
+  --glow-c: rgba(230, 90, 150, 0.06);
+}
+
 body:has(.shell) {
-  /* ground and layers: cool sage-grey, each layer one step lighter */
-  --bg: #e9eee8;
-  --bg-2: #e9eee8;
-  --haze: rgba(63, 143, 96, 0.16);
-  --haze-warm: rgba(233, 166, 26, 0.12);
-  --dot: rgba(30, 70, 45, 0.12);
-  --layer-nav: #e3eae2;
-  --layer-top: #f8faf7;
+  /* layers: each a step lighter than the ground */
+  --bg: #ebe8e1;
+  --bg-2: #ebe8e1;
+  --haze: rgba(59, 130, 246, 0.1);
+  --haze-warm: rgba(233, 166, 26, 0.13);
+  --dot: rgba(40, 34, 26, 0.1);
+  --layer-nav: #e5e1d9;
+  --layer-top: #f9f8f5;
   --layer-card: #ffffff;
-  --layer-inner: #f3f6f1;
+  --layer-inner: #f5f3ee;
   --surface: var(--layer-card);
   --surface-2: var(--layer-inner);
   --panel: var(--layer-card);
   --panel-solid: var(--layer-card);
-  --edge: rgba(26, 61, 41, 0.12);
-  --edge-strong: rgba(26, 61, 41, 0.22);
-  --ink: #0f1a13;
-  --ink-2: #344038;
-  --ink-3: #56625a;
+  --control-bg: #ffffff;
+  --thead-bg: #f5f3ee;
+  --inset-bg: #f5f3ee;
+  --row-hover: #f8f6f1;
+  --edge: rgba(36, 30, 22, 0.1);
+  --edge-strong: rgba(36, 30, 22, 0.2);
+  --ink: #15130f;
+  --ink-2: #45403a;
+  --ink-3: #6a645b;
 
-  /* action: forest green */
+  /* action: forest green, kept for buttons, done steps and changed values only */
   --sage: #23603f;
-  --sage-wash: rgba(35, 96, 63, 0.09);
-  --sage-line: rgba(35, 96, 63, 0.35);
+  --sage-wash: rgba(35, 96, 63, 0.08);
+  --sage-line: rgba(35, 96, 63, 0.32);
   --action-bg: #1f5a3b;
   --action-ink: #ffffff;
   --action-hover: #174a30;
   --accent: #1f5a3b;
   --accent-fill: #3f8f60;
-  --accent-wash: rgba(63, 143, 96, 0.12);
-  --accent-line: rgba(35, 96, 63, 0.35);
+  --accent-wash: rgba(63, 143, 96, 0.1);
+  --accent-line: rgba(35, 96, 63, 0.32);
 
   /* selection: marigold */
   --selected-edge: var(--spark);
@@ -50,45 +87,46 @@ body:has(.shell) {
   /* categories */
   --hue-fuel: #4a4f4c;
   --series-ice: #3b403d;
-  --icon-badge: rgba(35, 96, 63, 0.1);
-  --card-hover: 0 10px 28px -16px rgba(20, 50, 33, 0.35);
+  --icon-badge: rgba(36, 30, 22, 0.06);
+  --card-hover: 0 10px 28px -16px rgba(30, 24, 16, 0.3);
 }
 [data-theme="dark"] body:has(.shell) {
-  --bg: #06100b;
-  --bg-2: #06100b;
-  --haze: rgba(70, 160, 105, 0.16);
-  --haze-warm: rgba(242, 189, 69, 0.07);
-  --dot: rgba(170, 220, 185, 0.07);
-  --layer-nav: #08140e;
-  --layer-top: #0b1912;
-  --layer-card: #0e1d15;
-  --layer-inner: #13251b;
+  --bg: #0c0d0f;
+  --bg-2: #0c0d0f;
+  --haze: rgba(80, 140, 255, 0.1);
+  --haze-warm: rgba(242, 189, 69, 0.06);
+  --dot: rgba(232, 230, 224, 0.06);
+  --layer-nav: #101114;
+  --layer-top: #15161a;
+  --layer-card: #17181c;
+  --layer-inner: #1e2025;
   --surface: var(--layer-card);
   --surface-2: var(--layer-inner);
   --panel: var(--layer-card);
   --panel-solid: var(--layer-card);
-  --panel-raised: #12241a;
-  --overlay: #10201a;
-  --edge: rgba(170, 220, 185, 0.11);
-  --edge-strong: rgba(170, 220, 185, 0.2);
-  --ink: #eef3ec;
-  --ink-2: #c3cec5;
-  --ink-3: #94a398;
+  --panel-raised: #1c1d22;
+  --overlay: #1b1c21;
+  --edge: rgba(232, 230, 224, 0.1);
+  --edge-strong: rgba(232, 230, 224, 0.18);
+  --ink: #f1efe9;
+  --ink-2: #c4c0b7;
+  --ink-3: #959088;
 
   --sage: #8fd3a5;
-  --sage-wash: rgba(120, 200, 150, 0.1);
-  --sage-line: rgba(120, 200, 150, 0.38);
+  --sage-wash: rgba(120, 200, 150, 0.09);
+  --sage-line: rgba(120, 200, 150, 0.34);
   --action-bg: #7fcf98;
   --action-ink: #04130a;
   --action-hover: #a1dfb4;
   --accent: #93d6a8;
   --accent-fill: #62b37e;
-  --accent-wash: rgba(120, 200, 150, 0.12);
-  --accent-line: rgba(120, 200, 150, 0.4);
-  --control-bg: #091610;
-  --thead-bg: #10211a;
+  --accent-wash: rgba(120, 200, 150, 0.1);
+  --accent-line: rgba(120, 200, 150, 0.36);
+  --control-bg: #121317;
+  --thead-bg: #1c1d22;
   --inset-bg: var(--layer-inner);
-  --chart-surface: #0e1d15;
+  --row-hover: #1c1d22;
+  --chart-surface: #17181c;
 
   --selected-edge: var(--spark);
   --selected-bg: var(--spark-wash);
@@ -96,11 +134,11 @@ body:has(.shell) {
 
   --hue-fuel: #d9d1bc;
   --series-ice: #d9d1bc;
-  --icon-badge: rgba(120, 200, 150, 0.1);
+  --icon-badge: rgba(232, 230, 224, 0.06);
   --card-hover: 0 14px 34px -18px rgba(0, 0, 0, 0.8);
 }
 
-/* Ground: green light from the top left, a warm marigold glow low right, a faint dot grid. */
+/* Ground: cool blue light from the top left, warm marigold low right, a faint dot grid. */
 body:has(.shell)::before {
   background-color: var(--bg);
   background-image:
@@ -123,9 +161,9 @@ body:has(.shell)::before {
 }
 [data-theme="dark"] .shell .glass,
 [data-theme="dark"] .shell .panel {
-  background-image: linear-gradient(180deg, rgba(170, 220, 185, 0.045), transparent 160px);
+  background-image: linear-gradient(180deg, rgba(232, 230, 224, 0.035), transparent 160px);
   box-shadow:
-    0 1px 0 rgba(200, 235, 210, 0.06) inset,
+    0 1px 0 rgba(232, 230, 224, 0.06) inset,
     0 22px 44px -26px rgba(0, 0, 0, 0.85);
 }
 
@@ -263,5 +301,30 @@ body:has(.shell)::before {
 
 /* Scrollbars in the palette. */
 body:has(.shell) {
-  scrollbar-color: color-mix(in srgb, var(--accent-fill) 45%, transparent) transparent;
+  scrollbar-color: color-mix(in srgb, var(--ink-3) 45%, transparent) transparent;
+}
+
+/* ---------------------------------------------------------------- public site
+   The site's emphasis colour is Prussian blue (the italic headline word, icon chips, outlines),
+   matching the two-ink hero print; focus is marigold, as in the app. Buttons stay ink. */
+.site {
+  --accent: #284a7e;
+  --accent-line: rgba(40, 74, 126, 0.38);
+  --accent-wash: rgba(40, 74, 126, 0.1);
+  --focus: #b47600;
+}
+[data-theme="dark"] .site {
+  --accent: #9db8ec;
+  --accent-line: rgba(157, 184, 236, 0.4);
+  --accent-wash: rgba(157, 184, 236, 0.12);
+  --focus: #f2c14e;
+}
+.site ::selection {
+  background: color-mix(in srgb, var(--spark) 38%, transparent);
+}
+/* The site's primary button: ink on light, paper on dark (never green outside the app). */
+[data-theme="dark"] .site {
+  --action-bg: #efe8d8;
+  --action-ink: #15130f;
+  --action-hover: #ffffff;
 }

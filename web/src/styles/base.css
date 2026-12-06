@@ -11,6 +11,8 @@
 @import "./drive.css";
 @import "./app.css";
 @import "./color.css";
+@import "./statemap.css";
+@import "./insights.css";
 
 *,
 *::before,

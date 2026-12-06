@@ -1,4 +1,4 @@
-import { useId, useState, type KeyboardEvent, type ReactNode } from "react";
+import { lazy, Suspense, useId, useState, type KeyboardEvent, type ReactNode } from "react";
 import { InfoTip, Term } from "../../components/Tip";
 import { BlendGauge, GridTrend, Occupants } from "./visuals";
 import { motion } from "motion/react";
@@ -7,7 +7,10 @@ import type { GridScenario, ParameterDef } from "../../api/types";
 import { Icon, type IconName } from "../../components/Icon";
 import { ListSkeleton, SkeletonRegion, TableSkeleton } from "../../components/Skeleton";
 import { Banner, ErrorState, Range, Switch } from "../../components/ui";
-import { DEFAULT_SCENARIO } from "../../context/AssessmentContext";
+import { DEFAULT_SCENARIO, useAssessment } from "../../context/AssessmentContext";
+import { Bone } from "../../components/Skeleton";
+
+const StateMap = lazy(() => import("./StateMap"));
 import { GRID_LABEL } from "../../lib/labels";
 import { GROUPS, uniqueGaps, useBaselineGaps } from "./params";
 import { GapRow, ParamRow } from "./rows";
@@ -104,6 +107,7 @@ function Decision({ title, tip, tipLabel, sub, children }: { title: ReactNode; t
 
 export function ScenarioTab({ sim }: { sim: Simulation }) {
   const { state, updateScenario, pts } = sim;
+  const { state: assessment, setRegion } = useAssessment();
   const s = state.scenario;
   return (
     <section className="tab-panel" aria-label="Scenario">
@@ -153,6 +157,22 @@ export function ScenarioTab({ sim }: { sim: Simulation }) {
             />
           ))}
         </div>
+      </Decision>
+      <Decision
+        title={<>Where is it driven?</>}
+        sub={<>Pick a state on the map. The grid factor stays all-India until a state factor is sourced.</>}
+        tipLabel="About state grid factors"
+        tip={
+          <>
+            CEA's CO2 database publishes one all-India grid factor; no state-level factor is in the MOBIUS database yet. The map is shaded by
+            regional power grid. Your choice is saved with this comparison and shown in the summary, and it does not change any run.
+            Boundaries: DataMeet India community, CC BY 4.0.
+          </>
+        }
+      >
+        <Suspense fallback={<Bone w="100%" h={420} r={14} />}>
+          <StateMap value={assessment.region} onChange={setRegion} gridScenario={s.grid_scenario} />
+        </Suspense>
       </Decision>
       {pts.has("ICE_PETROL") && (
         <Decision

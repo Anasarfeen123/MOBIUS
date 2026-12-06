@@ -16,6 +16,7 @@ import { POWERTRAIN_SHORT } from "../lib/labels";
 import { LABEL_MEANING, labelsFor, type QualityLabel } from "../lib/quality";
 import seed from "../data/seedRecords.generated.json";
 import { SeedRecords } from "./database/SeedRecords";
+import { Insights, RangeGlyph, relativeSpread } from "./database/Insights";
 import { CountingNumber, Reveal } from "../components/animate/primitives";
 import type { IconName } from "../components/Icon";
 
@@ -82,12 +83,14 @@ const rangeText = (p: ParameterDef, sep = "–") => (p.low !== null && p.high !=
 const qualityRank = (p: ParameterDef) => (p.status === "source_required" ? 2 : p.quality?.verification === "verified" ? 0 : 1);
 const PT_HUE = POWERTRAIN_HUE;
 
-type SortKey = "label" | "used" | "quality" | "source";
+type SortKey = "label" | "used" | "quality" | "source" | "range";
 const SORTERS: Record<SortKey, (a: ParameterDef, b: ParameterDef) => number> = {
   label: (a, b) => a.label.localeCompare(b.label),
   used: (a, b) => (a.applies_to.join() || "~").localeCompare(b.applies_to.join() || "~"),
   quality: (a, b) => qualityRank(a) - qualityRank(b),
   source: (a, b) => (sourceText(a) || "~").localeCompare(sourceText(b) || "~"),
+  // widest range first; parameters without a range go last
+  range: (a, b) => (relativeSpread(b) ?? -1) - (relativeSpread(a) ?? -1),
 };
 
 function SortHeader({ k, label, sort, onSort, className }: { k: SortKey; label: string; sort: string; onSort: (k: SortKey) => void; className?: string }) {
@@ -256,6 +259,16 @@ export function Database() {
               </div>
             </Reveal>
           )}
+          {cat.data && !paramsFailed && all.length > 0 && (
+            <Insights
+              all={all}
+              quality={qualityOptions.map((x) => ({ key: x, name: QUALITY_NAME[x], n: count(x), cls: QUALITY_BADGE[x] ?? `badge-${x.toLowerCase()}` }))}
+              activeQuality={f}
+              onQuality={(k) => setF(k as Quality)}
+              onSearch={(text) => set({ q: text, quality: null, used: null })}
+              onOpen={openRecord}
+            />
+          )}
           <Panel
             className="db-panel"
             title={!cat.data ? "Parameters" : filtered ? `${rows.length} of ${all.length} parameters` : `${all.length} parameters`}
@@ -354,7 +367,7 @@ export function Database() {
                         <SortHeader k="label" label="Parameter" sort={sort} onSort={onSort} />
                         <SortHeader k="used" label="Used by" sort={sort} onSort={onSort} />
                         <th scope="col" className="r">Base value</th>
-                        <th scope="col" className="r">Sourced range</th>
+                        <SortHeader k="range" label="Sourced range" sort={sort} onSort={onSort} className="r" />
                         <SortHeader k="quality" label="Quality" sort={sort} onSort={onSort} />
                         <SortHeader k="source" label="Source" sort={sort} onSort={onSort} />
                         <th scope="col">
@@ -397,7 +410,16 @@ export function Database() {
                               </span>
                             )}
                           </td>
-                          <td className="r num ink-2 nowrap">{rangeText(p) ?? <span className="ink-3">—</span>}</td>
+                          <td className="r num ink-2 nowrap">
+                            {rangeText(p) ? (
+                              <span className="db-range">
+                                {rangeText(p)}
+                                <RangeGlyph p={p} />
+                              </span>
+                            ) : (
+                              <span className="ink-3">—</span>
+                            )}
+                          </td>
                           <td>{p.status === "sourced" ? <QualityBadges quality={p.quality} /> : <ParamStatusBadge status={p.status} />}</td>
                           <td className="ink-2 small">
                             <span className="db-source" title={p.source ? `${p.source.title}${p.source.locator ? ` · ${p.source.locator}` : ""}` : undefined}>

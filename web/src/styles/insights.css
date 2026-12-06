@@ -1,0 +1,172 @@
+/* Database page: the analysis strip (pages/database/Insights.tsx) and the range glyph in the table.
+   Each read-out keeps its own colour: quality bars take their badge colour, ranges the estimate
+   ink, publishers the info blue. Every row is a button. */
+
+.db-insights {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 14px 0;
+}
+.db-insight {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: 16px 16px 12px;
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  background: var(--layer-card, var(--panel-solid));
+  box-shadow: 0 1px 2px rgba(20, 16, 10, 0.05), 0 16px 32px -26px rgba(20, 16, 10, 0.3);
+}
+.db-insight header h3 {
+  font-size: var(--t-14);
+  font-weight: 650;
+  color: var(--ink);
+}
+.db-insight header p {
+  margin-top: 3px;
+  font-size: var(--t-12);
+  line-height: 1.45;
+  color: var(--ink-3);
+}
+.db-insight ul {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.insight-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "name n" "bar bar";
+  align-items: center;
+  gap: 5px 10px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.insight-row:hover {
+  background: var(--row-hover, var(--inset-bg));
+}
+.insight-row[aria-pressed="true"] {
+  border-color: var(--spark-line);
+  background: var(--spark-wash);
+}
+.insight-name {
+  grid-area: name;
+  font-size: var(--t-12);
+  color: var(--ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.insight-bar {
+  grid-area: bar;
+  position: relative;
+  height: 8px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+.insight-bar > i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 3px;
+  min-width: 3px;
+}
+.insight-n {
+  grid-area: n;
+  font-size: var(--t-12);
+  font-weight: 650;
+  color: var(--ink);
+  text-align: right;
+}
+.insight-foot {
+  padding: 4px 8px 0;
+  border-top: 1px solid var(--edge);
+  padding-top: 8px;
+}
+
+/* quality bars take the colour of their badge */
+.db-insight[data-kind="quality"] .insight-bar > i {
+  background: currentColor;
+  opacity: 0.85;
+}
+.db-insight[data-kind="quality"] .insight-bar > i.badge-neutral {
+  color: var(--ink-3);
+}
+
+/* ranges: the bar length is the range as a share of base; the tick is where the base sits */
+.db-insight[data-kind="spread"] .insight-bar > i {
+  background: color-mix(in srgb, var(--b-est) 30%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--b-est) 60%, transparent);
+}
+.db-insight[data-kind="spread"] .insight-bar b {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--b-est);
+}
+
+/* publishers */
+.db-insight[data-kind="sources"] .insight-bar > i {
+  background: color-mix(in srgb, var(--b-info) 75%, transparent);
+}
+
+/* range glyph beside each sourced range in the table */
+.db-range {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.range-glyph {
+  position: relative;
+  display: inline-block;
+  width: 44px;
+  height: 10px;
+}
+.range-glyph::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 4px;
+  height: 2px;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--b-est) 45%, transparent);
+}
+.range-glyph i {
+  position: absolute;
+  top: 0;
+  width: 2px;
+  height: 10px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--b-est);
+}
+
+@media (max-width: 1100px) {
+  .db-insights {
+    grid-template-columns: 1fr;
+  }
+}
+
+.db-table th[aria-sort] .th-sort {
+  white-space: nowrap;
+}
+.db-insight[data-kind="spread"] .insight-name {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  line-height: 1.35;
+}
