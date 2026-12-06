@@ -2,6 +2,7 @@ import { useState, type KeyboardEvent } from "react";
 import type { Variant } from "../../api/types";
 import { Icon, type IconName } from "../../components/Icon";
 import { InfoTip } from "../../components/Tip";
+import { Banner } from "../../components/ui";
 import { useAssessment } from "../../context/AssessmentContext";
 import { useCatalog } from "../../context/CatalogContext";
 import { useData } from "../../context/DataContext";
@@ -186,6 +187,13 @@ export function VehicleStep() {
             Vehicles
             <span className="vstep-hint">{full ? "Two selected" : count === 1 ? "One selected, add a second" : "Choose up to two"}</span>
           </h3>
+          {cardCount === 0 && (
+            <Banner tone="info" title={data.variants.length === 0 ? "No vehicles in the database yet." : "No vehicles for this body type yet."}>
+              {data.variants.length === 0
+                ? "The database holds the parameters and processes, but no vehicle specifications have been loaded. Vehicles appear here once they are ingested; the Database page shows what is loaded today."
+                : "None of the loaded vehicles is in this body type. Try another body type, or see the powertrains still waiting for data below."}
+            </Banner>
+          )}
           <div className="vcard-grid" role="group" aria-labelledby="var-label" data-pair={full && cardCount === 2 ? true : undefined}>
             {available.flatMap((p) =>
               data.variants

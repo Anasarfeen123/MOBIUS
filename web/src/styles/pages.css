@@ -601,6 +601,8 @@
 }
 .seed {
   display: grid;
+  /* minmax(0, …) so a long chip row scrolls inside its facet instead of widening the page. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 28px;
 }
 .seed-toolbar {
@@ -608,6 +610,11 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
+  min-width: 0;
+}
+.seed-toolbar > * {
+  min-width: 0;
+  max-width: 100%;
 }
 .seed-group h3 {
   display: flex;

@@ -169,7 +169,7 @@ export function Database() {
 
   const openRecord = (parameter: ParameterDef) => inspect({ kind: "parameter", parameter });
   const exportCsv = () => {
-    const header = ["code", "parameter", "used_by", "base", "unit", "low", "high", "status", "quality_labels", "verification", "source_type", "origin", "transformation", "estimation_basis", "publication_status", "source_title", "source_publisher", "source_edition", "source_locator", "source_url", "licence", "dataset_version"];
+    const header = ["code", "parameter", "used_by", "base", "unit", "low", "high", "status", "quality_labels", "verification", "source_type", "origin", "transformation", "estimation_basis", "publication_status", "source_title", "source_publisher", "source_edition", "source_locator", "source_url", "licence", "withheld", "dataset_version"];
     const body = rows.map((p) => [
       p.code,
       p.label,
@@ -192,6 +192,7 @@ export function Database() {
       p.source?.locator,
       p.source?.url,
       p.source?.licence_code,
+      p.withheld ?? "",
       datasetVersion,
     ]);
     downloadText(`mobius-parameters-${datasetVersion.split(" ")[0]}${filtered ? "-filtered" : ""}.csv`, toCsv(header, body));

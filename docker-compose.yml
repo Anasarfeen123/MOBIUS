@@ -46,6 +46,8 @@ services:
       MOBIUS_CACHE_DIR: /data/cache
     volumes:
       - ./data/cache:/data/cache:ro
+      # The seed-records page is rebuilt from these before the dev server starts.
+      - ./data/records:/data/records:ro
     ports:
       - "${WEB_PORT:-5173}:5173"
     depends_on:

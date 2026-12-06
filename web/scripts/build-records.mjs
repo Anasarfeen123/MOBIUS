@@ -4,7 +4,7 @@
 // may_redistribute_values: false) ships without its value, range, alternatives, locator, notes or transformation note: this file is
 // part of the public web bundle. Those records stay listed, with source and licence, as withheld.
 // Run: npm run records (it also runs before dev and build).
-import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import yaml from "js-yaml";
@@ -21,6 +21,13 @@ const walk = (dir) =>
     if (statSync(p).isDirectory()) return walk(p);
     return name.endsWith(".yaml") && !SKIP.has(name) ? [p] : [];
   });
+
+// A checkout without data/records (e.g. a web-only container) keeps the committed file.
+if (!existsSync(join(recordsDir, "sources.yaml"))) {
+  if (!existsSync(out)) throw new Error(`No records at ${recordsDir} and no ${relative(root, out)} to fall back on`);
+  console.warn(`seed records: ${recordsDir} not found; keeping the committed ${relative(root, out)}`);
+  process.exit(0);
+}
 
 const load = (p) => yaml.load(readFileSync(p, "utf8"), { schema: yaml.JSON_SCHEMA });
 const sources = new Map((load(join(recordsDir, "sources.yaml")) ?? []).map((s) => [s.citation_key, s]));

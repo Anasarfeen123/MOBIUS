@@ -22,6 +22,12 @@ export function sourceHref(source: Pick<SourceRef, "url" | "locator">): string |
   return isPdf && page && !source.url.includes("#") ? `${source.url}#page=${page[1]}` : source.url;
 }
 
+/** "Value withheld: the X licence …" → "The X licence …", for use under a "Value withheld." title. */
+const withheldReason = (reason: string) => {
+  const rest = reason.replace(/^Value withheld:\s*/i, "");
+  return rest.charAt(0).toUpperCase() + rest.slice(1);
+};
+
 function SourceLink({ source }: { source: SourceRef }) {
   const href = sourceHref(source);
   if (!href) return <span className="small ink-3">No link on record yet: the curator still has to add this source's URL.</span>;
@@ -32,7 +38,7 @@ function SourceLink({ source }: { source: SourceRef }) {
   );
 }
 
-function SourceBlock({ source }: { source: SourceRef | null }) {
+function SourceBlock({ source, withheld }: { source: SourceRef | null; withheld?: boolean }) {
   if (!source)
     return (
       <Banner tone="warning" title="No source on record.">
@@ -56,7 +62,7 @@ function SourceBlock({ source }: { source: SourceRef | null }) {
         </>
       )}
       <dt>Locator</dt>
-      <dd>{source.locator}</dd>
+      <dd>{withheld ? <span className="ink-3">Withheld with the value (licence)</span> : source.locator || <span className="ink-3">—</span>}</dd>
       <dt>Citation key</dt>
       <dd className="mono">{source.citation_key}</dd>
       <dt>Licence</dt>
@@ -90,20 +96,26 @@ function Body({ t }: { t: InspectTarget }) {
       return (
         <>
           <div className="stack">
-                        <div className="figure">
-              {(() => {
-                const v = t.value ?? p.base;
-                return v === null || v === undefined ? "—" : num(v);
-              })()}
-              <small>{p.unit}</small>
-            </div>
+                        {p.withheld ? (
+              <Banner tone="info" title="Value withheld.">
+                {withheldReason(p.withheld)}. The source, licence and quality fields are shown; open the source to read the value there.
+              </Banner>
+            ) : (
+              <div className="figure">
+                {(() => {
+                  const v = t.value ?? p.base;
+                  return v === null || v === undefined ? "—" : num(v);
+                })()}
+                <small>{p.unit}</small>
+              </div>
+            )}
             <QualityBadges quality={p.quality} userAssumption={t.userAssumption} />
             <p className="ink-2">{p.why}</p>
             {p.note && <p className="small ink-3">{p.note}</p>}
           </div>
           <section className="stack">
             <h3>Source</h3>
-            <SourceBlock source={p.source} />
+            <SourceBlock source={p.source} withheld={!!p.withheld} />
           </section>
           <section className="stack">
             <h3>Quality fields</h3>
