@@ -7,7 +7,7 @@ Five equal tracks, one repository. Read [docs/team-charter.md](docs/team-charter
 ```bash
 cp .env.example .env
 make up migrate seed       # stack in Docker
-cd api && uv sync          # backend dev deps
+cd api && uv sync --extra engine   # backend dev deps; the engine tests need olca-schema
 cd web && npm install      # frontend dev deps
 pre-commit install         # optional but recommended
 ```

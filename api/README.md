@@ -3,7 +3,7 @@
 FastAPI service for MOBIUS. Owners: Track 3 (API, sensitivity, snapshots) and Track 2 (`app/engine/`).
 
 ```bash
-uv sync                     # install deps (add --extra engine for olca-ipc)
+uv sync --extra engine      # install deps; the engine tests need olca-ipc/olca-schema (plain `uv sync` runs the API)
 uv run uvicorn app.main:app --reload
 uv run pytest               # unit tests
 uv run pytest tests/validation -rs   # V1–V18 acceptance suite status

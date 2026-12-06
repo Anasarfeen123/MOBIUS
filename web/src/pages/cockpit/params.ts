@@ -30,12 +30,33 @@ export const BOUNDS: Record<string, [number, number]> = {
   g: [100, 2000],
 };
 
-export function validate(value: number, unit: string): string | null {
+/**
+ * Field validation. The unit bounds catch typos; the per-parameter rules mirror the API's own
+ * checks (api/app/schemas.py), so a value the API would refuse is caught here and never sent.
+ */
+export function validate(value: number, unit: string, code?: string): string | null {
   if (!Number.isFinite(value)) return "Enter a number.";
   const b = BOUNDS[unit];
   if (b && (value < b[0] || value > b[1])) return `Must be between ${num(b[0])} and ${num(b[1])} ${unit}.`;
   if (unit === "fraction" && value === 0) return "Must be greater than 0.";
+  if ((code === "eta_chg" || code === "k_rw") && !(value > 0 && value <= 1)) return "Must be above 0 and at most 1.";
+  if (code === "lambda_td" && !(value >= 0 && value < 1)) return "Must be at least 0 and below 1.";
+  if ((code === "grid_ef" || code === "battery_ef" || code === "battery_kwh") && value < 0) return "Cannot be negative.";
+  if ((code === "eta_batt" || code === "fe_test" || code === "ncv" || code === "density" || code === "lifetime_km") && value <= 0) return "Must be greater than 0.";
   return null;
+}
+
+/**
+ * The calculation refuses an adjusted sourced value outside its sourced range
+ * (api/app/execution.py, "Override outside source range"). Lifetime is a scenario setting, not checked.
+ */
+export function rangeError(p: { code: string; low: number | null; high: number | null; unit: string }, value: number): string | null {
+  if (p.code === "lifetime_km" || !Number.isFinite(value)) return null;
+  const below = p.low !== null && value < p.low;
+  const above = p.high !== null && value > p.high;
+  if (!below && !above) return null;
+  if (p.low !== null && p.high !== null) return `Must be within the sourced range, ${num(p.low)} to ${num(p.high)} ${p.unit}.`;
+  return below ? `Must be at least ${num(p.low!)} ${p.unit}, the sourced low.` : `Must be at most ${num(p.high!)} ${p.unit}, the sourced high.`;
 }
 
 export function useCoverage(variantIds: string[]) {

@@ -729,7 +729,7 @@ export function ResultsCanvas({ onRun, canRun, running, hasVehicles, onEdit }: {
           </button>
         </div>
       )}
-      {bundle.error && (bundle.error as { code?: string }).code === "NOT_FOUND" ? (
+      {bundle.error && ["NOT_FOUND", "VALIDATION_ERROR"].includes((bundle.error as { code?: string }).code ?? "") ? (
         <Panel>
           <Empty icon="refresh" title="These runs are no longer available" action={<button className="btn btn-primary" onClick={onRun} disabled={!canRun}>Re-run</button>}>
             {bundle.error.message} Your vehicles and parameters are kept.
