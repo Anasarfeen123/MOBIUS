@@ -44,9 +44,12 @@ function PillNav() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
   return (
-    <header className="pill-nav-wrap" data-scrolled={scrolled}>
+    <header className="pill-nav-wrap" data-scrolled={scrolled} data-open={open}>
       <div className="pill-nav" data-open={open}>
-        <Wordmark />
+        <div className="pill-brand">
+          <Wordmark />
+          <span className="pill-caption">Vehicle life cycle assessment · India</span>
+        </div>
         <nav aria-label="Site" id="site-menu">
           {STORY.map((s) => (
             <NavLink key={s.to} to={s.to}>
@@ -65,10 +68,12 @@ function PillNav() {
             aria-label={open ? "Close menu" : "Open menu"}
             onClick={() => setOpen((o) => !o)}
           >
-            <Icon name={open ? "x" : "chevron"} />
+            <Icon name={open ? "x" : "menu"} />
           </button>
           <Link className="btn btn-primary btn-sm pill-cta" to="/app">
-            Open the simulation
+            <span className="pill-cta-long">Open the simulation</span>
+            <span className="pill-cta-short">Simulate</span>
+            <Icon name="arrowRight" />
           </Link>
         </div>
       </div>

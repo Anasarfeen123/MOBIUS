@@ -3,7 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import type { QualityFields, RunResult } from "../../api/types";
 import { Breakeven, outcomeText } from "../../components/charts/Breakeven";
 import { LifecycleRibbon } from "../../components/charts/LifecycleRibbon";
-import { Tornado } from "../../components/charts/Tornado";
+import { Tornado, TornadoPending } from "../../components/charts/Tornado";
 import { Icon } from "../../components/Icon";
 import { InfoTip, Term } from "../../components/Tip";
 import { ResultsSkeleton } from "../../components/Skeleton";
@@ -321,7 +321,7 @@ function Overview({ b, stale, go }: { b: RunBundle; stale: boolean; go: (t: Tab)
   const pair = pairOf(b);
   // Two independent columns: each panel keeps its own height, so a short chart never sits in a
   // stretched, half-empty card beside a tall one.
-  if (!(pair && b.tornado))
+  if (!(pair && (b.tornado || b.tornadoPending)))
     return (
       <div className="chart-grid">
         <div className="span-2">
@@ -338,7 +338,7 @@ function Overview({ b, stale, go }: { b: RunBundle; stale: boolean; go: (t: Tab)
         <KeyFigures b={b} />
       </div>
       <div className="overview-col">
-        <Tornado data={b.tornado} />
+        {b.tornado ? <Tornado data={b.tornado} /> : <TornadoPending />}
         <TopInputs b={b} onAll={() => go("inputs")} />
       </div>
     </div>
@@ -385,6 +385,22 @@ function BreakevenTab({ b }: { b: RunBundle }) {
 }
 
 function Sensitivity({ b }: { b: RunBundle }) {
+  if (b.comparison && b.tornadoPending)
+    return (
+      <div className="chart-grid">
+        <div className="span-2">
+          <TornadoPending rows={8} />
+        </div>
+      </div>
+    );
+  if (b.comparison && !b.tornado)
+    return (
+      <Panel>
+        <Empty icon="bars" title="Sensitivity could not be calculated">
+          The engine did not return the one-at-a-time ranges for this pair. The result above is unaffected; re-run to try again.
+        </Empty>
+      </Panel>
+    );
   if (!b.comparison || !b.tornado)
     return (
       <Panel>

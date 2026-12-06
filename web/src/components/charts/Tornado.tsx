@@ -1,4 +1,5 @@
 import type { Tornado as TornadoData } from "../../api/types";
+import { Bone, SkeletonRegion } from "../Skeleton";
 import { compact, mass, num, signed } from "../../lib/format";
 import { InfoTip } from "../Tip";
 import { ChartFrame, hbar, linear, niceTicks, useTooltip } from "./common";
@@ -138,5 +139,31 @@ export function Tornado({ data }: { data: TornadoData }) {
         </div>
       )}
     </ChartFrame>
+  );
+}
+
+/** Stands in for the sensitivity chart while the pair is re-run across every sourced range. */
+export function TornadoPending({ rows = 6 }: { rows?: number }) {
+  return (
+    <section className="glass panel chart-card tornado-pending" aria-label="What moves the result">
+      <header className="panel-head">
+        <div>
+          <h2>What moves the result</h2>
+          <p className="sub">
+            <span className="spinner" aria-hidden="true" /> Calculating: each sourced parameter is re-run at its low and high value. This can take up to a minute.
+          </p>
+        </div>
+      </header>
+      <SkeletonRegion label="Calculating sensitivity">
+        <div className="tornado-pending-rows">
+          {Array.from({ length: rows }, (_, i) => (
+            <div key={i} className="tornado-pending-row">
+              <Bone w={`${70 - i * 6}%`} h={10} />
+              <Bone w={`${78 - i * 11}%`} h={14} r={3} />
+            </div>
+          ))}
+        </div>
+      </SkeletonRegion>
+    </section>
   );
 }
