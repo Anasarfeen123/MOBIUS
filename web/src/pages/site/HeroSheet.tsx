@@ -1,5 +1,5 @@
 // Landing hero: the cover sheet of the drawing set that the stage sheets below continue.
-// The Nexon, traced from a public-domain photograph, is drawn in as a plotter would draw it;
+// The Nexon.ev (rear view, from Tata Motors' owner's manual) is revealed as a plotter would draw it;
 // numbered balloons on the car point to three drawing notes (the simulation's illustrative data);
 // the seven-stage scale sits under the drawing, and the run's facts fill the title block.
 import { useState, type ReactNode } from "react";
@@ -16,12 +16,12 @@ import { GapTile, GridTile, HashTile } from "./tiles";
 const EASE_OUT = [0.16, 1, 0.3, 1] as const;
 const PLOT = { delay: 0.35, duration: 1.9, ease: [0.65, 0, 0.35, 1] as const };
 
-/** Drawing units are the traced image's pixels (1200 × 663). `at` is the part, `ball` the balloon. */
+/** Drawing units are the image's pixels (1118 × 736). `at` is the part, `ball` the balloon. */
 const R = 25;
 const BALLOONS: { n: 1 | 2 | 3; at: [number, number]; ball: [number, number] }[] = [
-  { n: 1, at: [250, 482], ball: [150, 600] }, // the sill, above the floor where the pack the grid charges sits
-  { n: 2, at: [574, 545], ball: [700, 690] }, // the front wheel: driving in the real world
-  { n: 3, at: [600, 76], ball: [700, -10] }, // the roof line: the whole vehicle, one hashed run
+  { n: 1, at: [544, 404], ball: [404, 318] }, // the charging flap: electricity from the grid
+  { n: 2, at: [522, 604], ball: [380, 712] }, // the rear wheel: driving in the real world
+  { n: 3, at: [944, 430], ball: [968, 300] }, // the NEXON.ev badge: this vehicle's hashed run
 ];
 
 const NOTES: { n: 1 | 2 | 3; label: string; body: ReactNode }[] = [
@@ -70,9 +70,13 @@ export function HeroSheet() {
           </div>
 
           <div className="hsheet-drawing">
-            <figure className="hsheet-art" aria-label={`Line drawing of the ${PAIR[1].name}'s body, traced from a photograph, with three numbered notes`}>
-              <motion.div
-                className="hsheet-line"
+            <figure className="hsheet-art" aria-label={`Illustration of the ${PAIR[1].name} from the rear, with three numbered notes`}>
+              <motion.img
+                className="hsheet-car"
+                src="/drive/nexon-ev-rear.webp"
+                alt=""
+                width={1118}
+                height={736}
                 initial={reduce ? false : { clipPath: "inset(0 100% 0 0)" }}
                 animate={{ clipPath: "inset(0 0% 0 0)" }}
                 transition={PLOT}
@@ -86,7 +90,7 @@ export function HeroSheet() {
                   transition={{ ...PLOT, opacity: { duration: PLOT.duration + 0.2, delay: PLOT.delay, times: [0, 0.9, 1] } }}
                 />
               )}
-              <svg className="hsheet-balloons" viewBox="0 0 1200 663" aria-hidden="true">
+              <svg className="hsheet-balloons" viewBox="0 0 1118 736" aria-hidden="true">
                 {BALLOONS.map((b, i) => {
                   const d = after + i * 0.18;
                   return (
@@ -148,7 +152,7 @@ export function HeroSheet() {
               ))}
             </ol>
             <span className="hero-mode">
-              <i /> Notes show illustrative data from the simulation
+              <i /> Notes show illustrative data from the simulation · Illustration: Tata Motors, Nexon.ev owner's manual
             </span>
           </div>
         </div>

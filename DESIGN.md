@@ -437,7 +437,7 @@ One band with a single twist, ink with a marigold segment (`web/src/components/B
 ## Landing hero: the cover sheet (6 Dec 2026)
 `web/src/pages/site/HeroSheet.tsx`, styled in `web/src/styles/hero.css`. The hero is sheet 00 of the same drawing set as the stage sheets: the same paper, grid and ruled frame, full-bleed under the sticky nav.
 - **Left:** the headline (accent word in Prussian blue), one paragraph and the two actions. No label above the heading.
-- **Right:** the Nexon line drawing (`public/drive/nexon-line-bold.png`, the traced line thickened by one pixel), drawn in left to right behind a marigold plotter head. Three numbered balloons on the car (sill, front wheel, roof) point to three drawing notes, which carry the simulation's illustrative grid factor, open data gap and run hash. Hovering a note or a balloon marks both in marigold. A seven-stage scale bar sits under the drawing.
+- **Right:** the Nexon.ev from the rear (`public/drive/nexon-ev-rear.webp`, from Tata Motors' owner's manual with its own balloons removed), revealed left to right behind a marigold plotter head. Three numbered balloons on the car (charging flap, rear wheel, NEXON.ev badge) point to three drawing notes, which carry the simulation's illustrative grid factor, open data gap and run hash. Hovering a note or a balloon marks both in marigold. A seven-stage scale bar sits under the drawing.
 - **Title block:** subject, boundary, stage count, study distance, open gaps and sheet number, read like an engineering drawing's block. The old stats row lives here.
 - **Reduced motion:** everything is drawn at once.
 
@@ -445,10 +445,10 @@ One band with a single twist, ink with a marigold segment (`web/src/components/B
 `web/src/pages/site/LifecycleDrive.tsx`, styled in `web/src/styles/drive.css`, sits after the hero.
 - **Engineering sheets:** a pinned section about six screens tall, drawn as a ruled drawing sheet on warm paper with a fine grid. Each lifecycle stage is one sheet: a title row ("Sheet 03 / 07"), the stage copy from `STAGE_TEXT`, a key plan, a photo plate and a scale strip.
 - **Photo plates:** real, openly licensed photos from Wikimedia Commons (an Indian iron ore mine, a battery pack, Tata's Pune plant, an Indian port, Pune traffic, a roadside tyre shop, a scrapyard), printed as a duotone in the stage hue. Each new plate wipes in from the right and settles from a slight zoom. Credits are on every plate and in `web/public/drive/ATTRIBUTION.md`.
-- **Key plan:** a line drawing edge-traced from a public-domain Nexon photo, recoloured per theme through a CSS mask. A marigold ring moves to the part of the car the stage concerns.
+- **Key plan:** the Nexon.ev from the front (`public/drive/nexon-ev-front.webp`, same manual). A marigold ring moves to the part of the car the stage concerns.
 - **Pair reveal:** the two Nexon reference photos slide in from either side, meeting at a marigold "vs".
 - **Reduced motion:** the sheets become a static grid of seven cards with their photos.
-- **Never:** clip-art scenery, glowing blobs, or invented vehicles. Every image is a real photo or traced from one.
+- **Never:** clip-art scenery, glowing blobs, invented vehicles, or edge-traced line art. Every image is a real photo or the maker's own illustration, credited on the page.
 
 ## Neutral ground (6 Dec 2026)
 Surfaces are warm stone on light (`#EFECE6` ground, white cards) and neutral graphite on dark (`#0D0E10` ground, `#18191D` cards), for both the site and the app (`web/src/styles/color.css`). The only colour in the ground is faint light in blue, marigold and rose. The site's animated dither background uses blue, marigold, terracotta, rose and slate (`components/AmbientField.tsx`), and the hero print is ink, Prussian blue, marigold and paper. On the site, the emphasis colour is Prussian blue (`#284A7E`, dark `#9DB8EC`) and the primary button is ink, or paper on dark. Green appears only inside the app, as the action colour.

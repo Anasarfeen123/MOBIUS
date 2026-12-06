@@ -27,13 +27,13 @@ const PLATE: Record<Stage, { src: string; place: string; author: string; licence
 
 /** Where each stage points on the key plan, as a share of the drawing's width and height. */
 const MARK: Record<Stage, { x: number; y: number; r: number }> = {
-  materials: { x: 0.44, y: 0.3, r: 0.15 },
-  components: { x: 0.4, y: 0.76, r: 0.14 },
-  assembly: { x: 0.52, y: 0.48, r: 0.2 },
-  distribution: { x: 0.5, y: 0.5, r: 0.24 },
-  use: { x: 0.24, y: 0.66, r: 0.1 },
-  maintenance: { x: 0.25, y: 0.66, r: 0.08 },
-  end_of_life: { x: 0.5, y: 0.5, r: 0.27 },
+  materials: { x: 0.56, y: 0.44, r: 0.2 }, // the body shell
+  components: { x: 0.33, y: 0.72, r: 0.12 }, // the floor, where the pack sits
+  assembly: { x: 0.52, y: 0.5, r: 0.25 },
+  distribution: { x: 0.5, y: 0.52, r: 0.29 },
+  use: { x: 0.44, y: 0.81, r: 0.1 }, // the front wheel on the road
+  maintenance: { x: 0.08, y: 0.57, r: 0.08 }, // the far wheel: tyres and wear parts
+  end_of_life: { x: 0.5, y: 0.5, r: 0.32 },
 };
 
 /** 0..1 within stage i, from overall progress p. */
@@ -91,7 +91,7 @@ function KeyPlan({ stage }: { stage: Stage }) {
   return (
     <figure className="keyplan" aria-hidden="true">
       <div className="keyplan-art">
-        <span className="keyplan-line" />
+        <img className="keyplan-car" src="/drive/nexon-ev-front.webp" alt="" width={1086} height={752} />
         <motion.span
           className="keyplan-mark"
           initial={false}
@@ -101,7 +101,7 @@ function KeyPlan({ stage }: { stage: Stage }) {
       </div>
       <figcaption>
         <span>Key plan</span>
-        <span>Tata Nexon, traced from a photo</span>
+        <span>Nexon.ev · Tata Motors owner's manual</span>
       </figcaption>
     </figure>
   );
