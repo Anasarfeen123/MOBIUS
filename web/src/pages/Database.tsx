@@ -41,8 +41,8 @@ function StatCard({ icon, value, label, note, tone, active, onClick }: { icon: I
   how many records it would return under the other active filters, options that would return nothing
   are disabled, and the whole view lives in the URL so a filtered list can be shared.
 */
-type Quality = "ALL" | QualityLabel | "UNVERIFIED" | "SOURCE_REQUIRED";
-const QUALITY_ORDER: Quality[] = ["VERIFIED", "UNVERIFIED", "PEER_REVIEWED", "INDUSTRY", "DERIVED", "ADAPTED", "PROXY", "ESTIMATED", "SOURCE_REQUIRED"];
+type Quality = "ALL" | QualityLabel | "UNVERIFIED" | "SOURCE_REQUIRED" | "WITHHELD";
+const QUALITY_ORDER: Quality[] = ["VERIFIED", "UNVERIFIED", "PEER_REVIEWED", "INDUSTRY", "DERIVED", "ADAPTED", "PROXY", "ESTIMATED", "SOURCE_REQUIRED", "WITHHELD"];
 const QUALITY_NAME: Record<Quality, string> = {
   ALL: "All",
   VERIFIED: "Verified",
@@ -55,18 +55,22 @@ const QUALITY_NAME: Record<Quality, string> = {
   ESTIMATED: "Estimated",
   PLACEHOLDER: "Placeholder",
   SOURCE_REQUIRED: "Source required",
+  WITHHELD: "Licence hold",
 };
 const QUALITY_TIP: Partial<Record<Quality, string>> = {
   ...LABEL_MEANING,
   UNVERIFIED: "Not yet read from the primary source by a curator",
   SOURCE_REQUIRED: "No source on record yet; blocks official runs",
+  WITHHELD: "The source's licence does not allow showing the value; its details and labels stay with the curators",
 };
-const QUALITY_BADGE: Partial<Record<Quality, string>> = { UNVERIFIED: "badge-neutral" };
+const QUALITY_BADGE: Partial<Record<Quality, string>> = { UNVERIFIED: "badge-neutral", WITHHELD: "badge-neutral" };
 
 const hasQuality = (p: ParameterDef, f: Quality) =>
   f === "ALL"
     ? true
-    : f === "SOURCE_REQUIRED"
+    : f === "WITHHELD"
+      ? !!p.withheld
+      : f === "SOURCE_REQUIRED"
       ? p.status === "source_required"
       : f === "UNVERIFIED"
         ? p.quality?.verification === "unverified"
@@ -77,10 +81,29 @@ const hasQuality = (p: ParameterDef, f: Quality) =>
 const usedBy = (p: ParameterDef, u: string) => u === "all" || p.applies_to.length === 0 || p.applies_to.includes(u);
 const matches = (p: ParameterDef, needle: string) =>
   !needle || `${p.label} ${p.code} ${p.source?.title ?? ""} ${p.source?.publisher ?? ""}`.toLowerCase().includes(needle);
-const sourceText = (p: ParameterDef) => (p.source ? `${p.source.publisher ?? p.source.title}${p.source.edition ? ` · ${p.source.edition}` : ""}` : "");
+const sourceText = (p: ParameterDef) => {
+  if (!p.source) return "";
+  const name = p.source.publisher || p.source.title;
+  // A licence hold can keep the publisher and title back too: the citation key and licence remain.
+  if (!name) return p.withheld ? `${p.source.citation_key} · ${p.source.licence_code ?? "?"} licence` : "";
+  return `${name}${p.source.edition ? ` · ${p.source.edition}` : ""}`;
+};
+
+/** Quality labels, or why there are none: a licence hold keeps the labels back with the value. */
+function QualityCell({ p }: { p: ParameterDef }) {
+  if (p.withheld && !p.quality)
+    return (
+      <span className="badge-row">
+        <span className="badge badge-neutral" title={p.withheld}>
+          <i /> LICENCE HOLD
+        </span>
+      </span>
+    );
+  return p.status === "sourced" ? <QualityBadges quality={p.quality} /> : <ParamStatusBadge status={p.status} />;
+}
 const rangeText = (p: ParameterDef, sep = "–") => (p.low !== null && p.high !== null && p.low !== p.high ? `${num(p.low)}${sep}${num(p.high)}` : null);
 /** Most solid first: verified, then unverified, then no source. */
-const qualityRank = (p: ParameterDef) => (p.status === "source_required" ? 2 : p.quality?.verification === "verified" ? 0 : 1);
+const qualityRank = (p: ParameterDef) => (p.status === "source_required" ? 3 : p.withheld && !p.quality ? 2 : p.quality?.verification === "verified" ? 0 : 1);
 const PT_HUE = POWERTRAIN_HUE;
 
 type SortKey = "label" | "used" | "quality" | "source" | "range";
@@ -169,6 +192,9 @@ export function Database() {
   const sourcedCount = all.filter((p) => p.status === "sourced").length;
   const sourceRequiredCount = count("SOURCE_REQUIRED");
   const otherCount = Math.max(0, all.length - sourcedCount - sourceRequiredCount);
+  // Sourced, but on licence hold: counted apart so the shown figures add up.
+  const withheldCount = all.filter((p) => p.status === "sourced" && p.withheld).length;
+  const shownCount = sourcedCount - withheldCount;
   const filtered = !!needle || used !== "all" || f !== "ALL";
 
   const openRecord = (parameter: ParameterDef) => inspect({ kind: "parameter", parameter });
@@ -245,14 +271,24 @@ export function Database() {
                 <StatCard icon="info" value={count("UNVERIFIED")} label="Unverified" note="Primary read pending" tone="warn" active={f === "UNVERIFIED"} onClick={() => setF("UNVERIFIED")} />
                 <StatCard icon="alert" value={sourceRequiredCount} label="Source required" note="Blocks official runs" tone="bad" active={f === "SOURCE_REQUIRED"} onClick={() => setF("SOURCE_REQUIRED")} />
               </div>
-              <div className="db-coverage" role="img" aria-label={`${sourcedCount} of ${all.length} parameters have a source; ${sourceRequiredCount} still need one.`}>
+              <div
+                className="db-coverage"
+                role="img"
+                aria-label={`${sourcedCount} of ${all.length} parameters have a source${withheldCount ? `, ${withheldCount} of them on licence hold` : ""}; ${sourceRequiredCount} still need one.`}
+              >
                 <span className="db-coverage-bar">
-                  <i data-k="sourced" style={{ flex: sourcedCount }} />
+                  <i data-k="sourced" style={{ flex: shownCount }} />
+                  {withheldCount > 0 && <i data-k="withheld" style={{ flex: withheldCount }} />}
                   <i data-k="other" style={{ flex: otherCount }} />
                   <i data-k="required" style={{ flex: sourceRequiredCount }} />
                 </span>
                 <span className="db-coverage-legend">
-                  <span><i data-k="sourced" /> {sourcedCount} with a source</span>
+                  <span><i data-k="sourced" /> {shownCount} with a source{withheldCount > 0 ? ", shown" : ""}</span>
+                  {withheldCount > 0 && (
+                    <span title={QUALITY_TIP.WITHHELD}>
+                      <i data-k="withheld" /> {withheldCount} on licence hold
+                    </span>
+                  )}
                   {otherCount > 0 && <span><i data-k="other" /> {otherCount} default or assumed</span>}
                   <span><i data-k="required" /> {sourceRequiredCount} need a source</span>
                 </span>
@@ -420,7 +456,9 @@ export function Database() {
                               <span className="ink-3">—</span>
                             )}
                           </td>
-                          <td>{p.status === "sourced" ? <QualityBadges quality={p.quality} /> : <ParamStatusBadge status={p.status} />}</td>
+                          <td>
+                            <QualityCell p={p} />
+                          </td>
                           <td className="ink-2 small">
                             <span className="db-source" title={p.source ? `${p.source.title}${p.source.locator ? ` · ${p.source.locator}` : ""}` : undefined}>
                               {sourceText(p) || <span className="ink-3">No source yet</span>}
@@ -449,7 +487,9 @@ export function Database() {
                         <UsedBy p={p} />
                         {rangeText(p) ? <span className="num"> · Range {rangeText(p)}</span> : ""}
                       </span>
-                      <span className="db-record-quality">{p.status === "sourced" ? <QualityBadges quality={p.quality} /> : <ParamStatusBadge status={p.status} />}</span>
+                      <span className="db-record-quality">
+                        <QualityCell p={p} />
+                      </span>
                       <span className="db-record-source">{sourceText(p) || "No source attached"}</span>
                     </button>
                   ))}

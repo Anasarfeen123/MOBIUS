@@ -43,6 +43,25 @@ export function ParamRow({ p, hint }: { p: ParameterDef; hint?: string }) {
     setOverride(p.code, v === p.base ? null : v);
   };
 
+  // On licence hold the value can't be shown or adjusted here: say so instead of an empty field.
+  if (p.withheld)
+    return (
+      <div className="prow" id={`param-${p.code}`} data-withheld="true">
+        <div className="prow-top">
+          <span className="prow-label">{p.label}</span>
+          <span className="badge badge-neutral" title={p.withheld}>
+            WITHHELD · LICENCE
+          </span>
+        </div>
+        <div className="prow-meta">
+          <button type="button" className="src" onClick={() => inspect({ kind: "parameter", parameter: p })}>
+            {p.source ? p.source.publisher || p.source.title || `${p.source.citation_key} · ${p.source.licence_code ?? "?"} licence` : "No source yet"}
+          </button>
+        </div>
+        <span className="why">{p.withheld}.</span>
+      </div>
+    );
+
   return (
     <div className="prow" id={`param-${p.code}`} data-changed={changed} data-required={required} data-filled={filled}>
       <div className="prow-top">
