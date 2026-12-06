@@ -1,0 +1,267 @@
+/* ==================================================================
+   Colour pass (6 Dec 2026). Loaded last; supersedes the monochrome ground in app.css.
+
+   Forest green is the dominant colour and the action colour: primary buttons, done steps,
+   changed values. Marigold is the one sharp accent and means "you are here": the current
+   step, the active page, the selected option, keyboard focus and text selection.
+   Categories keep one hue each (teal electricity and the EV, violet battery, blue lifetime,
+   rose people); petrol and fuel are graphite, so no category competes with marigold.
+   Status colours always travel with an icon and a word.
+   ================================================================== */
+
+body:has(.shell) {
+  /* ground and layers: cool sage-grey, each layer one step lighter */
+  --bg: #e9eee8;
+  --bg-2: #e9eee8;
+  --haze: rgba(63, 143, 96, 0.16);
+  --haze-warm: rgba(233, 166, 26, 0.12);
+  --dot: rgba(30, 70, 45, 0.12);
+  --layer-nav: #e3eae2;
+  --layer-top: #f8faf7;
+  --layer-card: #ffffff;
+  --layer-inner: #f3f6f1;
+  --surface: var(--layer-card);
+  --surface-2: var(--layer-inner);
+  --panel: var(--layer-card);
+  --panel-solid: var(--layer-card);
+  --edge: rgba(26, 61, 41, 0.12);
+  --edge-strong: rgba(26, 61, 41, 0.22);
+  --ink: #0f1a13;
+  --ink-2: #344038;
+  --ink-3: #56625a;
+
+  /* action: forest green */
+  --sage: #23603f;
+  --sage-wash: rgba(35, 96, 63, 0.09);
+  --sage-line: rgba(35, 96, 63, 0.35);
+  --action-bg: #1f5a3b;
+  --action-ink: #ffffff;
+  --action-hover: #174a30;
+  --accent: #1f5a3b;
+  --accent-fill: #3f8f60;
+  --accent-wash: rgba(63, 143, 96, 0.12);
+  --accent-line: rgba(35, 96, 63, 0.35);
+
+  /* selection: marigold */
+  --selected-edge: var(--spark);
+  --selected-bg: var(--spark-wash);
+  --focus: #b47600;
+
+  /* categories */
+  --hue-fuel: #4a4f4c;
+  --series-ice: #3b403d;
+  --icon-badge: rgba(35, 96, 63, 0.1);
+  --card-hover: 0 10px 28px -16px rgba(20, 50, 33, 0.35);
+}
+[data-theme="dark"] body:has(.shell) {
+  --bg: #06100b;
+  --bg-2: #06100b;
+  --haze: rgba(70, 160, 105, 0.16);
+  --haze-warm: rgba(242, 189, 69, 0.07);
+  --dot: rgba(170, 220, 185, 0.07);
+  --layer-nav: #08140e;
+  --layer-top: #0b1912;
+  --layer-card: #0e1d15;
+  --layer-inner: #13251b;
+  --surface: var(--layer-card);
+  --surface-2: var(--layer-inner);
+  --panel: var(--layer-card);
+  --panel-solid: var(--layer-card);
+  --panel-raised: #12241a;
+  --overlay: #10201a;
+  --edge: rgba(170, 220, 185, 0.11);
+  --edge-strong: rgba(170, 220, 185, 0.2);
+  --ink: #eef3ec;
+  --ink-2: #c3cec5;
+  --ink-3: #94a398;
+
+  --sage: #8fd3a5;
+  --sage-wash: rgba(120, 200, 150, 0.1);
+  --sage-line: rgba(120, 200, 150, 0.38);
+  --action-bg: #7fcf98;
+  --action-ink: #04130a;
+  --action-hover: #a1dfb4;
+  --accent: #93d6a8;
+  --accent-fill: #62b37e;
+  --accent-wash: rgba(120, 200, 150, 0.12);
+  --accent-line: rgba(120, 200, 150, 0.4);
+  --control-bg: #091610;
+  --thead-bg: #10211a;
+  --inset-bg: var(--layer-inner);
+  --chart-surface: #0e1d15;
+
+  --selected-edge: var(--spark);
+  --selected-bg: var(--spark-wash);
+  --focus: #f2c14e;
+
+  --hue-fuel: #d9d1bc;
+  --series-ice: #d9d1bc;
+  --icon-badge: rgba(120, 200, 150, 0.1);
+  --card-hover: 0 14px 34px -18px rgba(0, 0, 0, 0.8);
+}
+
+/* Ground: green light from the top left, a warm marigold glow low right, a faint dot grid. */
+body:has(.shell)::before {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(70vw 50vh at 12% -10%, var(--haze), transparent 70%),
+    radial-gradient(45vw 40vh at 100% 110%, var(--haze-warm), transparent 70%),
+    radial-gradient(var(--dot) 1px, transparent 1.4px);
+  background-size:
+    100% 100%,
+    100% 100%,
+    22px 22px;
+}
+
+/* Cards: a soft top sheen and a real offset shadow, so layers read as layers. */
+.shell .glass,
+.shell .panel {
+  background-image: linear-gradient(180deg, color-mix(in srgb, var(--ink) 2.5%, transparent), transparent 140px);
+  box-shadow:
+    0 1px 2px rgba(10, 30, 18, 0.06),
+    0 18px 36px -24px rgba(10, 30, 18, 0.32);
+}
+[data-theme="dark"] .shell .glass,
+[data-theme="dark"] .shell .panel {
+  background-image: linear-gradient(180deg, rgba(170, 220, 185, 0.045), transparent 160px);
+  box-shadow:
+    0 1px 0 rgba(200, 235, 210, 0.06) inset,
+    0 22px 44px -26px rgba(0, 0, 0, 0.85);
+}
+
+/* ---------------------------------------------------------------- where you are: marigold */
+
+/* Sidebar: the active page is tinted and outlined all round, its icon marigold. */
+.shell .nav-link.active,
+[data-theme="dark"] .shell .nav-link.active {
+  color: var(--ink);
+  background: var(--spark-wash);
+  box-shadow: inset 0 0 0 1px var(--spark-line);
+}
+.shell .nav-link.active svg {
+  color: var(--spark-ink);
+}
+
+/* Step bar: the current step is marigold, done steps green, gaps orange. */
+.shell .step-tab[aria-current="step"] .step-tab-num,
+.shell .topbar-below .step-tab[aria-current="step"] .step-tab-num {
+  background: var(--spark);
+  border-color: var(--spark);
+  color: var(--spark-on);
+  box-shadow: 0 0 0 4px var(--spark-glow);
+}
+.shell .topbar-below .step-tab[aria-current="step"]::before {
+  background: var(--spark);
+}
+.shell .step-tab[data-state="done"]:not([aria-current="step"]) .step-tab-num {
+  background: var(--accent-fill);
+  border-color: var(--accent-fill);
+  color: #fff;
+}
+.shell .topbar-below .step-tab[data-state="done"]::before {
+  background: var(--accent-fill);
+}
+
+/* Choices: the selected segment, body type, option and filter carry marigold. */
+.seg-row[aria-checked="true"] .radio-dot,
+.choice-card[aria-checked="true"] .radio-dot {
+  border-color: var(--spark);
+  background: var(--spark-on);
+}
+.seg-row[aria-checked="true"] {
+  background: linear-gradient(90deg, var(--spark-wash), transparent 85%);
+}
+.pill-option[aria-checked="true"] {
+  border-color: var(--spark);
+  background: var(--spark);
+  color: var(--spark-on);
+}
+.opt[aria-checked="true"] .tick {
+  border-color: var(--spark);
+  background: var(--spark);
+  color: var(--spark-on);
+}
+.facet-chip[aria-pressed="true"] {
+  border-color: var(--spark-line);
+  background: var(--spark-wash);
+  color: var(--ink);
+}
+.facet-chip[aria-pressed="true"] .n {
+  background: var(--spark);
+  color: var(--spark-on);
+}
+.tabs .tab[aria-selected="true"],
+.results-tabs .tab[aria-selected="true"] {
+  color: var(--ink);
+}
+.tab-ink,
+.results-tabs .tab[aria-selected="true"]::after {
+  background: var(--spark);
+}
+.results-tabs .tab[aria-selected="true"] {
+  box-shadow: inset 0 -2px 0 var(--spark);
+}
+.segmented .tab[aria-checked="true"] {
+  box-shadow: inset 0 0 0 1px var(--spark-line);
+  background: var(--spark-wash);
+  color: var(--ink);
+}
+.param-nav button[aria-current="true"] {
+  background: var(--spark-wash);
+  box-shadow: inset 0 0 0 1px var(--spark-line);
+}
+
+/* Focus and selection belong to the palette too. */
+.shell :focus-visible {
+  outline-color: var(--focus);
+}
+::selection {
+  background: color-mix(in srgb, var(--spark) 38%, transparent);
+  color: inherit;
+}
+
+/* ---------------------------------------------------------------- colour that carries meaning */
+
+/* Segment and summary icons sit on a chip tinted from their own hue. */
+.seg-row-icon {
+  padding: 5px;
+  margin-right: 4px;
+  box-sizing: content-box;
+  border-radius: 9px;
+  background: color-mix(in srgb, currentColor 13%, transparent);
+}
+.summary-row > svg {
+  filter: drop-shadow(0 0 6px color-mix(in srgb, currentColor 35%, transparent));
+}
+.seg-row[aria-checked="true"] .seg-row-icon {
+  background: color-mix(in srgb, currentColor 22%, transparent);
+}
+
+/* Stat cards on the Database page: the number takes its card's tone. */
+.db-stat[data-tone="good"] strong,
+.db-stat[data-tone="warn"] strong,
+.db-stat[data-tone="bad"] strong {
+  color: color-mix(in srgb, var(--tone) 78%, var(--ink));
+}
+.db-stat {
+  background-image: linear-gradient(160deg, color-mix(in srgb, var(--tone, var(--accent-fill)) 9%, transparent), transparent 60%);
+}
+
+/* Primary actions read as the one green thing to press. */
+.shell .btn-primary {
+  background: var(--action-bg);
+  color: var(--action-ink);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.14) inset, 0 8px 20px -10px color-mix(in srgb, var(--action-bg) 80%, transparent);
+}
+.shell .btn-primary:disabled,
+.shell .btn-primary[aria-disabled="true"] {
+  box-shadow: none;
+}
+.shell .btn-primary:hover:not(:disabled) {
+  background: var(--action-hover);
+}
+
+/* Scrollbars in the palette. */
+body:has(.shell) {
+  scrollbar-color: color-mix(in srgb, var(--accent-fill) 45%, transparent) transparent;
+}
