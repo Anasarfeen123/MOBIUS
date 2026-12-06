@@ -28,14 +28,14 @@ export interface CarConfig {
 
 export const CAR: CarConfig = {
   url: "/hero/car.glb",
-  yawOffset: Math.PI,
+  yawOffset: 0,
   restYaw: 0.86,
   sway: 0.3,
   swayPeriod: 16,
   eye: 1.25,
   anchors: [
-    { n: 1, at: [-0.5, 0.62, 1], normal: [0, 0.2, 1], ball: [-150, -150] }, // charging flap, rear quarter
-    { n: 2, at: [-0.62, 0.2, 1], normal: [0, 0, 1], ball: [-110, 130] }, // rear wheel
-    { n: 3, at: [-1, 0.55, 0], normal: [-1, 0, 0], ball: [-190, 40] }, // badge on the tailgate
+    { n: 1, at: [-0.74, 0.6, 1], normal: [0, 0.2, 1], ball: [290, -190] }, // charging flap, rear quarter
+    { n: 2, at: [-0.71, 0.21, 1], normal: [0, 0, 1], ball: [-110, 130] }, // rear wheel
+    { n: 3, at: [-1, 0.63, 0], normal: [-1, 0, 0], ball: [-190, 40] }, // badge on the tailgate
   ],
 };

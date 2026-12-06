@@ -193,7 +193,8 @@ export function HeroSheet() {
               ))}
             </ol>
             <span className="hero-mode">
-              <i /> Notes show illustrative data from the simulation · Sketch after Tata Motors' Nexon.ev owner's manual
+              <i /> Notes show illustrative data from the simulation ·{" "}
+              {car3d === "ready" ? "3D model: Tata Nexon by Nicky Reigns (BlenderKit), drawn as a sketch · drag to turn" : "Sketch after Tata Motors' Nexon.ev owner's manual"}
             </span>
           </div>
         </div>

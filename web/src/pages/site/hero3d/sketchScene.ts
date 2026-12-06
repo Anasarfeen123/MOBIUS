@@ -45,7 +45,7 @@ void main() {
   vec3 n = normalize(vNormalV);
   if (!gl_FrontFacing) n = -n;
   float diff = max(dot(n, uLight), 0.0);
-  float tone = uAlbedo * (0.3 + 0.7 * diff);
+  float tone = uAlbedo * (0.42 + 0.58 * diff);
   gl_FragColor = vec4(n * 0.5 + 0.5, clamp(tone, 0.0, 1.0));
 }`;
 
@@ -62,6 +62,7 @@ uniform sampler2D tND;
 uniform sampler2D tDepth;
 uniform vec2 uRes;
 uniform float uDpr;
+uniform float uScale; // line weight and hatch spacing follow the drawing's size (1 at 700 CSS px wide)
 uniform vec3 uInk;
 uniform float uNear;
 uniform float uFar;
@@ -92,12 +93,12 @@ float layer(vec2 p, vec2 dir, float sp, float tone, float thr, float seed) {
 
 void main() {
   vec2 px = 1.0 / uRes;
-  vec2 cssFrag = gl_FragCoord.xy / uDpr;
+  vec2 cssFrag = gl_FragCoord.xy / (uDpr * uScale);
   // Hand wobble: every lookup is displaced by a slow noise field, so straight edges waver.
   vec2 w = vec2(noise(cssFrag / 34.0), noise(cssFrag / 34.0 + 17.0)) - 0.5;
-  vec2 uv = vUv + w * 2.4 * px * uDpr;
+  vec2 uv = vUv + w * 2.4 * px * uDpr * uScale;
 
-  vec2 o = px * 1.05 * uDpr;
+  vec2 o = px * max(1.05 * uDpr * uScale, 1.0);
   float dC = texture2D(tDepth, uv).x;
   bool bg = dC >= 0.99999;
 
@@ -114,13 +115,13 @@ void main() {
   float tone = texture2D(tND, uv).a;
   float h = 0.0;
   if (!bg) {
-    h = max(h, layer(cssFrag, normalize(vec2(1.0, 1.0)), 5.0, tone, 0.8, 1.0));
-    h = max(h, layer(cssFrag, normalize(vec2(1.0, -0.8)), 5.0, tone, 0.55, 7.0));
-    h = max(h, layer(cssFrag, normalize(vec2(0.25, 1.0)), 4.0, tone, 0.32, 13.0));
+    h = max(h, layer(cssFrag, normalize(vec2(1.0, 1.0)), 5.5, tone, 0.66, 1.0));
+    h = max(h, layer(cssFrag, normalize(vec2(1.0, -0.8)), 5.5, tone, 0.5, 7.0));
+    h = max(h, layer(cssFrag, normalize(vec2(0.25, 1.0)), 4.5, tone, 0.38, 13.0));
   }
 
   float grain = 0.82 + 0.18 * hash(floor(gl_FragCoord.xy));
-  float a = clamp(edge * 0.95 + h * 0.55, 0.0, 1.0) * grain * uFade;
+  float a = clamp(edge * 0.95 + h * 0.42, 0.0, 1.0) * grain * uFade;
   gl_FragColor = vec4(uInk * a, a);
 }`;
 
@@ -223,6 +224,7 @@ export async function createSketchScene(host: HTMLElement, opts: Options): Promi
       tDepth: { value: target.depthTexture },
       uRes: { value: new THREE.Vector2(1, 1) },
       uDpr: { value: 1 },
+      uScale: { value: 1 },
       uInk: { value: new THREE.Color() },
       uNear: { value: camera.near },
       uFar: { value: camera.far },
@@ -253,6 +255,7 @@ export async function createSketchScene(host: HTMLElement, opts: Options): Promi
     target.setSize(Math.round(w * dpr), Math.round(h * dpr));
     post.uniforms.uRes.value.set(Math.round(w * dpr), Math.round(h * dpr));
     post.uniforms.uDpr.value = dpr;
+    post.uniforms.uScale.value = THREE.MathUtils.clamp(w / 700, 0.5, 1.15);
     camera.aspect = w / h;
     const radius = Math.hypot(half.x, half.y / 2, half.z);
     const vfov = THREE.MathUtils.degToRad(camera.fov);

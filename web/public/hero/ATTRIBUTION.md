@@ -1,12 +1,16 @@
 # Hero 3D model
 
 `car.glb` is the landing hero's 3D car, drawn in the browser as a pencil sketch
-(`src/pages/site/hero3d/`). Until it is added, the hero shows the 2D sketch
-(`/drive/nexon-ev-rear-sketch.webp`).
+(`web/src/pages/site/hero3d/`). If it fails to load, or WebGL is unavailable, the hero keeps the
+2D sketch (`/drive/nexon-ev-rear-sketch.webp`).
 
-- Source: Tata Nexon 2020, CGTrader free model
-  (https://www.cgtrader.com/free-3d-models/car/suv/tata-nexon-2020)
-- Licence: CGTrader Royalty Free License (no AI). The website serves the file, so visitors can download it.
-- Built with `node scripts/build-hero-model.mjs <model.glb>`: textures dropped (the sketch uses shapes only),
-  mesh simplified and Meshopt-compressed. Convert FBX/OBJ first: `assimp export model.fbx model.glb -f glb2`.
-- Pose and note anchors: `src/pages/site/hero3d/car.ts`.
+- Model: "Tata Nexon" by Nicky Reigns, BlenderKit (asset 266af5fb-dbd5-40e7-94c6-f780c6158231,
+  https://www.blenderkit.com/asset-gallery-detail/9cb4ab76-c25c-44d1-be88-ad8f3cd56c20/).
+  It is the 2020 Nexon body, not the 2023 Nexon.ev facelift.
+- Licence: BlenderKit Royalty Free (free asset). The website serves the file, so visitors can download it.
+- Built from BlenderKit's glTF download with
+  `node web/scripts/build-hero-model.mjs nexon.glb --max 40000 --error 0.002`:
+  rig, textures and UVs removed (the sketch uses shapes only), parts simplified to at most
+  40,000 triangles each (from 3.06 million in total to 229,000), Meshopt-compressed. 2.0 MB.
+  A looser `--error` tears the body's shading; keep 0.002.
+- Pose and note anchors: `web/src/pages/site/hero3d/car.ts`.
