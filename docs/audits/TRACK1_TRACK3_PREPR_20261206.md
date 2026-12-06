@@ -37,6 +37,13 @@ remain held because the original transformation and complete provider graph
 have not been reproduced. **Zero of 436** private OEM vehicle specifications
 were ingested. These figures supersede the older draft-load count below.
 
+The 16 OEM brochure entries with document hashes were matched against local
+source files by SHA-256. The other 19 remain generic or missing exact source
+documents. Document matching does not establish a variant-level specification
+locator or numerical reuse permission, so the vehicle specification load is
+still zero. Reproduce the hash check with
+`uv run --project api python scripts/verify_vehicle_source_hashes.py --source-root /mnt/d/MOBIUS/EV`.
+
 The recovered disposable database draft `track1-recovered-20261206` has **232
 processes, 36 parameters, zero vehicles and zero specifications**. It contains
 196 candidate codes plus the baseline; 127 codes are newly admitted relative
