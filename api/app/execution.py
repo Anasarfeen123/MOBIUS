@@ -258,6 +258,12 @@ def resolve_snapshot(
                 "low_value": None,
                 "high_value": None,
             }
+    # Every code that is a parameter somewhere: in this dataset or in any category profile.
+    known_codes = set(indexed) | set(
+        db.execute(
+            text("SELECT DISTINCT unnest(required_parameters) FROM mobius.category_profile")
+        ).scalars()
+    )
     # Keep unrelated dataset factors out of the snapshot and permission check.
     # An explicit user assumption substitutes for the source value and its range.
     indexed = {
@@ -266,7 +272,10 @@ def resolve_snapshot(
         if code in applicable_parameters and code not in scenario.user_assumptions
     }
     parameters = {code: float(item["base_value"]) for code, item in indexed.items()}
-    unknown = set(scenario.overrides) - set(required)
+    # A pair shares one scenario, so its overrides can name the other powertrain's parameters
+    # (an EV efficiency on the petrol run). Those don't apply to this vehicle and are ignored;
+    # a code that is not a parameter at all is still refused.
+    unknown = set(scenario.overrides) - set(required) - known_codes
     if unknown:
         raise MobiusError(
             "VALIDATION_ERROR", "Unknown parameter overrides", 422, {"codes": sorted(unknown)}
@@ -279,7 +288,10 @@ def resolve_snapshot(
         raise MobiusError(
             "SOURCE_REQUIRED", "Required parameters are missing", 409, {"codes": sorted(gaps)}
         )
-    for code, value in scenario.overrides.items():
+    applied = {
+        code: value for code, value in scenario.overrides.items() if code in applicable_parameters
+    }
+    for code, value in applied.items():
         item = indexed.get(code)
         if item is not None:
             low, high = item["low_value"], item["high_value"]
