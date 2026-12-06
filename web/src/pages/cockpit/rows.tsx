@@ -7,6 +7,7 @@ import { useInspector } from "../../context/InspectorContext";
 import { num } from "../../lib/format";
 import { STAGE_LABEL } from "../../lib/labels";
 import { rangeError, validate } from "./params";
+import { scenarioFix, sentence } from "./scenarioGaps";
 
 // ------------------------------------------------------------------ parameter row
 export function ParamRow({ p, hint }: { p: ParameterDef; hint?: string }) {
@@ -130,8 +131,10 @@ export function ParamRow({ p, hint }: { p: ParameterDef; hint?: string }) {
 
 export function GapRow({ g, variant }: { g: CoverageGap; variant: string }) {
   // Same anatomy as ParamRow: label · input · unit on one line, badge and reason below.
-  const { state, setAssumption } = useAssessment();
+  const { state, setAssumption, updateScenario } = useAssessment();
   const v = state.scenario.overrides[g.code];
+  // A refused scenario setting names its setting and offers the change that clears it.
+  const fix = g.stage === "scenario" && !g.assumable ? scenarioFix(g.reason) : null;
   const id = `g-${g.code}`;
   const [draft, setDraft] = useState(v === undefined ? "" : String(v));
   useEffect(() => {
@@ -145,7 +148,7 @@ export function GapRow({ g, variant }: { g: CoverageGap; variant: string }) {
     <div className="prow" data-required="true" data-filled={filled}>
       <div className="prow-top">
         <label htmlFor={id}>
-          {g.label} <span className="ink-3" style={{ fontWeight: 500 }}>· {variant}</span>
+          {fix ? `Scenario: ${fix.label}` : g.label} <span className="ink-3" style={{ fontWeight: 500 }}>· {variant}</span>
         </label>
         {g.assumable ? (
           <input
@@ -164,12 +167,14 @@ export function GapRow({ g, variant }: { g: CoverageGap; variant: string }) {
               else if (!validate(n, g.unit ?? "", g.code)) setAssumption(g.code, n);
             }}
           />
+        ) : fix ? (
+          <button type="button" className="btn btn-glass btn-sm prow-fix" onClick={() => updateScenario(fix.patch)}>
+            {fix.action}
+          </button>
         ) : (
-          <span className="small" style={{ color: "var(--bad)", textAlign: "right" }}>
-            Cannot be assumed
-          </span>
+          <span className="small prow-cannot">Cannot be assumed</span>
         )}
-        <span className="prow-unit">{g.unit}</span>
+        {g.assumable && <span className="prow-unit">{g.unit}</span>}
       </div>
       <div className="prow-meta">
         <span className="badge">{g.stage === "parameter" ? "Parameter" : g.stage === "scenario" ? "Scenario" : STAGE_LABEL[g.stage]}</span>
@@ -185,11 +190,13 @@ export function GapRow({ g, variant }: { g: CoverageGap; variant: string }) {
       <span className="why">
         {g.assumable ? (
           <>
-            {g.reason}
+            {sentence(g.reason)}
             {g.hint && <> <span className="ink-2">{g.hint}</span></>}
           </>
+        ) : fix ? (
+          `${sentence(g.reason)} Calculations can't use this setting until its data is sourced.`
         ) : (
-          `${g.reason} Turn the full-chain scenario off or source the factor.`
+          `${sentence(g.reason)} This needs sourced data and can't be filled with an assumption.`
         )}
       </span>
     </div>
