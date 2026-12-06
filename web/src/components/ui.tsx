@@ -5,6 +5,7 @@ import type { DataMode, PairStatus, ParameterStatus, QualityFields } from "../ap
 import { PAIR_STATUS_LABEL } from "../lib/labels";
 import { LABEL_MEANING, labelsFor } from "../lib/quality";
 import { Icon, type IconName } from "./Icon";
+import { SkeletonRegion, SkeletonText } from "./Skeleton";
 import { useData } from "../context/DataContext";
 
 // ------------------------------------------------------------ brand
@@ -180,13 +181,12 @@ export function Banner({
   );
 }
 
+/** Generic placeholder for content without a shaped skeleton of its own (components/Skeleton.tsx). */
 export function Loading({ label = "Loading" }: { label?: string }) {
   return (
-    <div className="skeleton" aria-busy="true" aria-label={label}>
-      <span />
-      <span />
-      <span />
-    </div>
+    <SkeletonRegion label={label} className="sk-pad">
+      <SkeletonText lines={3} />
+    </SkeletonRegion>
   );
 }
 

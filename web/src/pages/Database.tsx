@@ -5,7 +5,8 @@ import { POWERTRAIN_HUE } from "../lib/names";
 import { Page } from "../components/AppShell";
 import { Icon } from "../components/Icon";
 import { InfoTip } from "../components/Tip";
-import { Empty, ErrorState, Loading, Panel, ParamStatusBadge, QualityBadges, Tabs } from "../components/ui";
+import { ChipsSkeleton, SkeletonRegion, StatCardsSkeleton, TableSkeleton } from "../components/Skeleton";
+import { Empty, ErrorState, Panel, ParamStatusBadge, QualityBadges, Tabs } from "../components/ui";
 import { DEFAULT_SCENARIO } from "../context/AssessmentContext";
 import { useCatalog } from "../context/CatalogContext";
 import { useInspector } from "../context/InspectorContext";
@@ -206,7 +207,7 @@ export function Database() {
           value={view}
           onChange={(v) => set({ view: v === "seed" ? "seed" : null, q: null, used: null, quality: null, sort: null })}
           items={[
-            { value: "inputs", label: `Simulation inputs · ${all.length}` },
+            { value: "inputs", label: cat.data ? `Simulation inputs · ${all.length}` : "Simulation inputs" },
             { value: "seed", label: `Seed records · ${seed.records.length}` },
           ]}
         />
@@ -228,6 +229,11 @@ export function Database() {
         </Panel>
       ) : (
         <>
+          {!cat.data && !cat.error && (
+            <SkeletonRegion label="Loading dataset overview" className="db-overview">
+              <StatCardsSkeleton />
+            </SkeletonRegion>
+          )}
           {cat.data && (
             <Reveal onMount className="db-overview" aria-label="Dataset overview">
               <div className="db-stats">
@@ -252,7 +258,7 @@ export function Database() {
           )}
           <Panel
             className="db-panel"
-            title={filtered ? `${rows.length} of ${all.length} parameters` : `${all.length} parameters`}
+            title={!cat.data ? "Parameters" : filtered ? `${rows.length} of ${all.length} parameters` : `${all.length} parameters`}
             sub={
               <>
                 Open a row to see its source
@@ -315,7 +321,10 @@ export function Database() {
             {cat.error ? (
               <ErrorState error={cat.error} onRetry={cat.reload} />
             ) : !cat.data ? (
-              <Loading />
+              <SkeletonRegion label="Loading parameters">
+                <ChipsSkeleton />
+                <TableSkeleton rows={6} />
+              </SkeletonRegion>
             ) : paramsFailed ? (
               <Empty icon="alert" title="Parameters could not be loaded">
                 The API answered, but its parameter list failed. Other sections still show what loaded.{" "}
