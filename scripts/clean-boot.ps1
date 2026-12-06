@@ -7,18 +7,21 @@
 #   powershell -ExecutionPolicy Bypass -File scripts\clean-boot.ps1            # normal start
 #   powershell -ExecutionPolicy Bypass -File scripts\clean-boot.ps1 -Wipe      # delete the database volume first
 #   powershell -ExecutionPolicy Bypass -File scripts\clean-boot.ps1 -NoWeb     # skip the website container
+#   powershell -ExecutionPolicy Bypass -File scripts\clean-boot.ps1 -LoadRecords   # also load data/records as a DRAFT seed-v0.1
 #
 # -Wipe deletes the local database volume (docker compose down -v). Use it only
 # when you want a fresh database.
 #
-# NOT included yet: loading the YAML records (seed-v0.1). Track 1 has to confirm the
-# loader + publish commands first. See the TODO near the end.
+# -LoadRecords runs Track 1's loader (app.provenance.loader) inside the api container. It only
+# creates or refreshes a DRAFT dataset version. It does NOT publish anything: the publish step
+# belongs to Track 1 and is deliberately not automated here.
 #
 # Assumes the default POSTGRES_USER / POSTGRES_DB (both "mobius") from .env.example.
 
 param(
     [switch]$Wipe,
-    [switch]$NoWeb
+    [switch]$NoWeb,
+    [switch]$LoadRecords
 )
 
 $ErrorActionPreference = "Continue"
@@ -89,9 +92,24 @@ foreach ($f in (Get-ChildItem "db\seeds\*.sql" | Sort-Object Name)) {
     if ($LASTEXITCODE -ne 0) { Fail "Seed failed: $($f.Name)" }
 }
 
-# TODO (Track 1 to confirm): load the YAML records into the database, then publish seed-v0.1.
-#   The Makefile target `load-records` runs: python -m app.provenance.loader --version seed-v0.1 ...
-#   but that creates a DRAFT version only. Do not guess the publish step.
+# 7b. Optional: load data/records as a DRAFT dataset version (never publishes).
+if ($LoadRecords) {
+    Write-Host "Loading records into draft seed-v0.1 ..."
+    # Remove any old copy first, otherwise docker cp would nest the folder inside it.
+    docker compose exec -T api rm -rf /tmp/records
+    docker compose cp data/records api:/tmp/records
+    if ($LASTEXITCODE -ne 0) { Fail "Could not copy data/records into the api container" }
+
+    $tmp = Join-Path $env:TEMP "mobius-loader.txt"
+    cmd /c "docker compose exec -T api /app/.venv/bin/python -m app.provenance.loader --version seed-v0.1 --records /tmp/records --database-url postgresql://mobius:mobius@postgres:5432/mobius > ""$tmp"" 2>&1"
+    $finished = Select-String -Path $tmp -Pattern "boundary_violations\(" -Quiet
+    Select-String -Path $tmp -Pattern "publish_blockers\(|boundary_violations\(|Traceback|Error" | ForEach-Object { Write-Host "  $($_.Line)" }
+    if (-not $finished) {
+        Fail "The loader did not finish. Full output: $tmp"
+    }
+    Remove-Item $tmp
+    Write-Host "Loaded as a DRAFT. publish_blockers above are to-dos for Track 1; nothing was published."
+}
 
 # 8. Health + counts
 Write-Host "Checking the API (can take a few seconds)..."
