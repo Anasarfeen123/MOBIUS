@@ -25,6 +25,10 @@ npm run lint && npm run typecheck
 
 All three implement one interface, `DataSource` in `src/data/source.ts`. ILLUSTRATIVE uses `src/data/model.ts`. Its use stage follows methodology equations (2)–(3) with the documented Round 1 inputs; every other stage uses unsourced placeholders. **Never quote its numbers, and never ship it in the finale build.**
 
+### Real and demo datasets
+
+The API serves synthetic or real data, never both. To show a labelled demo dataset beside the real one, run a second API whose engine is synthetic only and point the dev server at it with `VITE_DEMO_API_PROXY` (for example `http://api-demo:8000`; the browser reaches it at `/demo-api`, or set `VITE_DEMO_API_BASE`). The sidebar then shows **Dataset: Real | Demo**, the top bar reads `DEMO` while the demo is shown, and each dataset keeps its own comparison. Without a demo API the switch doesn't appear.
+
 ## Car images
 
 Vehicle pictures come from three sources, tried in order (`src/lib/carImages.ts`, `src/components/CarImage.tsx`):

@@ -1,9 +1,13 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { DataMode } from "../api/types";
 import { MockSource } from "../data/mockSource";
-import { CachedSource, LiveSource, type DataSource } from "../data/source";
+import { CachedSource, DEMO_BASE, LiveSource, type DataSource } from "../data/source";
 
 type Requested = DataMode | "auto";
+
+/** Which database the app reads: the real one, or the labelled synthetic demo dataset. */
+export type DatasetChoice = "real" | "demo";
+const DATASET_KEY = "mobius.dataset";
 
 interface DataState {
   source: DataSource | null;
@@ -13,7 +17,44 @@ interface DataState {
   calculations: boolean;
 }
 
-const Ctx = createContext<DataState>({ source: null, mode: null, reason: null, calculations: false });
+interface DataContextValue extends DataState {
+  /** The dataset being shown. "demo" only while a demo API answers. */
+  dataset: DatasetChoice;
+  /** True when a synthetic-only demo API is deployed beside the real one. */
+  demoAvailable: boolean;
+  setDataset(choice: DatasetChoice): void;
+}
+
+const Ctx = createContext<DataContextValue>({
+  source: null,
+  mode: null,
+  reason: null,
+  calculations: false,
+  dataset: "real",
+  demoAvailable: false,
+  setDataset: () => undefined,
+});
+
+function readDataset(): DatasetChoice {
+  try {
+    return window.localStorage.getItem(DATASET_KEY) === "demo" ? "demo" : "real";
+  } catch {
+    return "real";
+  }
+}
+
+/**
+ * A demo API counts only when it answers as one: healthy, and able to run synthetic data only. On a
+ * deployment without it, /demo-api falls through to the site and is not JSON, so this says false.
+ */
+export async function probeDemo(base = DEMO_BASE): Promise<boolean> {
+  try {
+    const h = await new LiveSource(base).health();
+    return h.status === "ok" && h.synthetic_executable === true && h.production_executable !== true;
+  } catch {
+    return false;
+  }
+}
 
 export function requestedMode(): Requested {
   const env = (import.meta.env.VITE_DATA_MODE as string | undefined) ?? "auto";
@@ -31,10 +72,10 @@ export function requestedMode(): Requested {
  * it is read even before a calculation engine is installed; runs are then refused by the API and
  * the app says so (`calculations: false`). ILLUSTRATIVE only when asked for explicitly.
  */
-export async function resolveSource(req: Requested): Promise<DataState> {
+export async function resolveSource(req: Requested, base?: string): Promise<DataState> {
   if (req === "illustrative") return { source: new MockSource(), mode: "illustrative", reason: "Requested", calculations: true };
   if (req === "cached") return { source: new CachedSource(), mode: "cached", reason: "Requested", calculations: false };
-  const live = new LiveSource();
+  const live = new LiveSource(base);
   try {
     const h = await live.health();
     const calculations = h.status === "ok" && h.engine_reachable;
@@ -52,18 +93,58 @@ export function DataProvider({ children, source }: { children: ReactNode; source
   const [state, setState] = useState<DataState>(
     source ? { source, mode: source.mode, reason: null, calculations: source.mode !== "cached" } : { source: null, mode: null, reason: null, calculations: false },
   );
+  // The switch is offered only for an automatic or LIVE source; an injected source (tests) has none.
+  const switchable = !source && (requestedMode() === "auto" || requestedMode() === "live");
+  const [choice, setChoice] = useState<DatasetChoice>(() => (switchable ? readDataset() : "real"));
+  const [demoAvailable, setDemoAvailable] = useState(false);
+  const [probed, setProbed] = useState(!switchable);
+
   useEffect(() => {
-    if (source) return;
+    if (!switchable) return;
     let alive = true;
-    void resolveSource(requestedMode()).then((s) => alive && setState(s));
+    void probeDemo().then((ok) => {
+      if (!alive) return;
+      setDemoAvailable(ok);
+      setProbed(true);
+    });
     return () => {
       alive = false;
     };
-  }, [source]);
-  return <Ctx.Provider value={state}>{children}</Ctx.Provider>;
+  }, [switchable]);
+
+  // Demo only while a demo API answers; otherwise the real dataset, whatever was stored.
+  const dataset: DatasetChoice = choice === "demo" && demoAvailable ? "demo" : "real";
+
+  useEffect(() => {
+    if (source || !probed) return;
+    let alive = true;
+    setState({ source: null, mode: null, reason: null, calculations: false });
+    void resolveSource(requestedMode(), dataset === "demo" ? DEMO_BASE : undefined).then((s) => alive && setState(s));
+    return () => {
+      alive = false;
+    };
+  }, [source, probed, dataset]);
+
+  const value = useMemo<DataContextValue>(
+    () => ({
+      ...state,
+      dataset,
+      demoAvailable,
+      setDataset: (next: DatasetChoice) => {
+        setChoice(next);
+        try {
+          window.localStorage.setItem(DATASET_KEY, next);
+        } catch {
+          // Private mode: the choice lasts for this visit only.
+        }
+      },
+    }),
+    [state, dataset, demoAvailable],
+  );
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
-export function useData(): DataState {
+export function useData(): DataContextValue {
   return useContext(Ctx);
 }
 
