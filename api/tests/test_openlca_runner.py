@@ -14,7 +14,14 @@ def complete_bundle():
     from app.engine.base import STAGES
 
     flow_mappings: dict[str, dict[str, Any]] = {}
-    units = [{"id": "kg", "factor_to_reference": 1.0, "family_code": "mass"}]
+    units = [
+        {
+            "id": "kg",
+            "factor_to_reference": 1.0,
+            "family_code": "mass",
+            "reference_unit": "kg",
+        }
+    ]
     processes: list[dict[str, Any]] = []
     exchanges: list[dict[str, Any]] = []
     previous: str | None = None
@@ -31,7 +38,12 @@ def complete_bundle():
             "unit_id": "kg-unit",
             "unit_name": "kg",
             "unit_family_code": "mass",
-            "conversion_factor": 1.0,
+            "mobius_reference_unit": "kg",
+            "openlca_reference_unit": "kg",
+            "mobius_reference_to_openlca_reference_factor": 1.0,
+            "openlca_unit_factor": 1.0,
+            "mapping_evidence": "SYNTHETIC TEST ONLY",
+            "mapping_scope": "test_only",
         }
         processes.append({"id": process_id, "code": process_id, "name": process_id, "stage": stage})
         if previous is not None:
@@ -63,7 +75,15 @@ def complete_bundle():
             }
         )
         previous = flow_code
-    bundle = build_export("test-v1", processes, exchanges, units, flow_mappings, [])
+    bundle = build_export(
+        "test-v1",
+        processes,
+        exchanges,
+        units,
+        flow_mappings,
+        [],
+        allow_test_mappings=True,
+    )
     return bundle, flow_mappings[previous]["flow_id"]
 
 
@@ -113,7 +133,7 @@ class FakeEngine:
     kind = "openlca-ipc"
     timeout_s = 120.0
     retries = 1
-    server_version = "2.7"
+    server_version = "2.7.1"
 
     def __init__(self) -> None:
         self.result = FakeResult()

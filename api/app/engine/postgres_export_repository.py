@@ -136,9 +136,15 @@ def build_export_from_database(
 def build_export_from_database_with_config(
     connection: Connection,
     dataset_version_label: str,
+    *,
+    active_database_name: str | None = None,
+    active_desktop_version: str | None = None,
 ) -> ExportBundle:
     """Build an export using only verified configured flow mappings."""
-    flow_mappings = load_verified_flow_mappings()
+    flow_mappings = load_verified_flow_mappings(
+        active_database_name=active_database_name,
+        active_desktop_version=active_desktop_version,
+    )
     return build_export_from_database(
         connection=connection,
         dataset_version_label=dataset_version_label,

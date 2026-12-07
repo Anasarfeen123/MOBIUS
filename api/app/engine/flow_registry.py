@@ -25,9 +25,17 @@ def _get_required(client: Any, entity_type: type, entity_id: str, label: str) ->
     return entity
 
 
-def register_product_flows(client: Any) -> dict[str, dict[str, Any]]:
+def register_product_flows(
+    client: Any,
+    *,
+    active_database_name: str | None = None,
+    active_desktop_version: str | None = None,
+) -> dict[str, dict[str, Any]]:
     """Compatibility wrapper that verifies mappings without performing writes."""
-    mappings = load_verified_flow_mappings()
+    mappings = load_verified_flow_mappings(
+        active_database_name=active_database_name,
+        active_desktop_version=active_desktop_version,
+    )
     if not mappings:
         raise FlowRegistryError(
             "No verified flow mappings are configured; authoritative openLCA "
@@ -65,6 +73,11 @@ def register_product_flows(client: Any) -> dict[str, dict[str, Any]]:
         )
         if flow_property.unit_group is None or not flow_property.unit_group.id:
             raise FlowRegistryError(f"Flow property for configured flow {code} has no unit group.")
+        if flow_property.ref_unit != mapping["openlca_reference_unit"]:
+            raise FlowRegistryError(
+                f"Reference-unit mismatch for configured flow {code}: expected "
+                f"{mapping['openlca_reference_unit']!r}, found {flow_property.ref_unit!r}."
+            )
         unit_group = _get_required(
             client,
             schema.UnitGroup,
@@ -79,8 +92,11 @@ def register_product_flows(client: Any) -> dict[str, dict[str, Any]]:
             raise FlowRegistryError(f"Unit name mismatch for configured flow {code}.")
         if (
             unit.conversion_factor is None
-            or abs(unit.conversion_factor - float(mapping["conversion_factor"])) > 1e-12
+            or abs(unit.conversion_factor - float(mapping["openlca_unit_factor"])) > 1e-12
         ):
-            raise FlowRegistryError(f"Unit conversion mismatch for configured flow {code}.")
+            raise FlowRegistryError(f"openLCA unit factor mismatch for configured flow {code}.")
+
+        if not str(mapping["mapping_evidence"]).strip():
+            raise FlowRegistryError(f"Mapping evidence is missing for configured flow {code}.")
 
     return mappings

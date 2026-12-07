@@ -97,7 +97,7 @@ def test_client_uses_timeout_and_retry_configuration(
         "http://localhost:8080",
         timeout_s=15,
         retries=1,
-        server_version="2.7",
+        server_version="2.7.1",
     )
     client = engine.client()
 
@@ -117,9 +117,9 @@ def test_client_uses_timeout_and_retry_configuration(
 def test_server_version_guard_requires_attestation() -> None:
     with pytest.raises(RuntimeError, match="not verified"):
         openlca_ipc.check_server_version(None)
-    assert openlca_ipc.check_server_version("2.7") == "2.7"
+    assert openlca_ipc.check_server_version("2.7.1") == "2.7.1"
     with pytest.raises(RuntimeError, match="version mismatch"):
-        openlca_ipc.check_server_version("2.8")
+        openlca_ipc.check_server_version("2.7")
 
 
 def test_calculate_returns_ready_result(

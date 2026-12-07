@@ -1,24 +1,35 @@
 schema_version = 1
-openlca_version = "2.7"
+
+[openlca_database]
+name = "MOBIUS_LCA"
+desktop_version = "2.7.1"
+verified_by = "user-provided operator attestation"
+verified_on = "2026-12-08"
+verification_method = "manual_desktop"
+evidence = "User-provided openLCA Desktop screenshots"
 
 [mappings]
 
 [unresolved.co2_fossil_air]
 status = "unresolved"
-reason = "No verified elementary flow UUID or compartment mapping is available."
+reason = "Candidate descriptor is recorded separately; confirm the CEA source defines fossil CO2 before approving this mapping."
+
+[unresolved.co2_non_fossil]
+status = "unresolved"
+reason = "Separate catalog descriptor; no MOBIUS flow code mapping is approved."
 
 [unresolved.steel_part]
 status = "unresolved"
-reason = "No verified matching steel-part product flow found in the current openLCA database."
+reason = "A descriptor candidate exists, but the selected database identity and mapping evidence are not approved."
 
 [unresolved.steel_sheet]
 status = "unresolved"
-reason = "No verified matching steel-sheet product flow found in the current openLCA database."
+reason = "A descriptor candidate exists, but the selected database identity and mapping evidence are not approved."
 
 [unresolved.electricity_grid_in]
 status = "unresolved"
-reason = "No matching electricity flow found in the current openLCA database."
+reason = "A descriptor candidate exists; the MOBIUS kWh to openLCA MJ reference conversion contract requires approval."
 
 [unresolved.transport_road_freight]
 status = "unresolved"
-reason = "No matching road-freight product flow found in the current openLCA database."
+reason = "A descriptor candidate exists, but the selected database identity and mapping evidence are not approved."

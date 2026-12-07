@@ -184,6 +184,8 @@ def build_export(
     units: list[dict[str, Any]],
     flow_mappings: dict[str, dict[str, Any]],
     exchange_sources: list[dict[str, Any]],
+    *,
+    allow_test_mappings: bool = False,
 ) -> ExportBundle:
     """
     Build openLCA Process JSON-LD objects and a provenance manifest.
@@ -200,12 +202,21 @@ def build_export(
             "flow_property_name": "Mass",
             "unit_id": "unit-UUID",
             "unit_name": "kg",
-            "conversion_factor": 1.0
+            "unit_family_code": "mass",
+            "mobius_reference_unit": "kg",
+            "openlca_reference_unit": "kg",
+            "mobius_reference_to_openlca_reference_factor": 1.0,
+            "openlca_unit_factor": 1.0,
+            "mapping_evidence": "authoritative mapping source",
+            "mapping_scope": "production"
         }
     }
 
-    conversion_factor is the openLCA unit's factor to the same
-    reference unit used by MOBIUS unit.factor_to_reference.
+    mobius_reference_to_openlca_reference_factor converts one MOBIUS
+    reference unit into openLCA reference units. openlca_unit_factor
+    converts one selected openLCA unit into openLCA reference units.
+    Both factors and both reference-unit names are explicit; no cross-system
+    reference-unit equivalence is inferred.
     """
 
     if not dataset_version:
@@ -218,6 +229,15 @@ def build_export(
     flow_ids: dict[str, str] = {}
     flow_codes: dict[str, str] = {}
     for code, mapping in flow_mappings.items():
+        scope = _required(mapping, "mapping_scope")
+        if scope not in {"production", "test_only"}:
+            raise ExportError(f"Flow mapping {code} has an invalid mapping_scope.")
+        if scope == "production" and mapping.get("status") != "verified":
+            raise ExportError(f"Production flow mapping {code} must have verified status.")
+        if scope == "test_only" and not allow_test_mappings:
+            raise ExportError(
+                f"Test-only flow mapping {code} cannot be used for a production export."
+            )
         flow_id = str(_required(mapping, "flow_id"))
         prior_code = flow_ids.setdefault(flow_id, code)
         if prior_code != code:
@@ -313,6 +333,23 @@ def build_export(
                 raise ExportError(
                     f"Non-elementary exchange {exchange_id} must map to a product flow."
                 )
+            if is_elementary:
+                compartment = mapping.get("flow_compartment")
+                subcompartment = mapping.get("flow_subcompartment")
+                if not isinstance(compartment, str) or not compartment.strip():
+                    raise ExportError(
+                        f"Elementary flow mapping {flow_code} requires a compartment."
+                    )
+                if not isinstance(subcompartment, str) or not subcompartment.strip():
+                    raise ExportError(
+                        f"Elementary flow mapping {flow_code} requires a subcompartment."
+                    )
+                expected_category = f"Elementary flows/{compartment}/{subcompartment}"
+                if mapping.get("flow_category") != expected_category:
+                    raise ExportError(
+                        f"Elementary flow mapping {flow_code} category does not match "
+                        "its compartment and subcompartment."
+                    )
 
             provider_id = exchange.get("provider_id")
 
@@ -389,12 +426,26 @@ def build_export(
                 f"unit {unit_id} factor_to_reference",
             )
 
-            olca_factor = _positive_number(
-                _required(mapping, "conversion_factor"),
-                f"flow mapping {flow_code} conversion_factor",
+            mobius_reference_unit = str(_required(unit, "reference_unit"))
+            configured_mobius_reference_unit = str(_required(mapping, "mobius_reference_unit"))
+            if configured_mobius_reference_unit != mobius_reference_unit:
+                raise ExportError(
+                    f"Flow mapping {flow_code} expects MOBIUS reference unit "
+                    f"{configured_mobius_reference_unit!r}, but the exchange family "
+                    f"uses {mobius_reference_unit!r}."
+                )
+
+            openlca_reference_unit = str(_required(mapping, "openlca_reference_unit"))
+            reference_bridge = _positive_number(
+                _required(mapping, "mobius_reference_to_openlca_reference_factor"),
+                f"flow mapping {flow_code} reference-unit conversion factor",
+            )
+            openlca_unit_factor = _positive_number(
+                _required(mapping, "openlca_unit_factor"),
+                f"flow mapping {flow_code} openLCA unit factor",
             )
 
-            converted_amount = amount * mobius_factor / olca_factor
+            converted_amount = amount * mobius_factor * reference_bridge / openlca_unit_factor
 
             flow_ref = _ref(
                 _required(mapping, "flow_id"),
@@ -458,6 +509,12 @@ def build_export(
                     "flow_property_id": str(mapping["flow_property_id"]),
                     "openlca_unit_id": str(mapping["unit_id"]),
                     "openlca_unit_name": str(mapping["unit_name"]),
+                    "mapping_status": mapping.get(
+                        "status",
+                        "verified" if mapping.get("mapping_scope") == "production" else "test_only",
+                    ),
+                    "mapping_scope": mapping.get("mapping_scope"),
+                    "mapping_evidence": mapping.get("mapping_evidence"),
                     "required_boundary_tag": _normalize(exchange.get("required_boundary_tag")),
                     "direction": direction,
                     "is_elementary": is_elementary,
@@ -470,7 +527,9 @@ def build_export(
                     "mobius_unit_family": actual_family,
                     "mobius_reference_unit": _normalize(unit.get("reference_unit")),
                     "mobius_factor_to_reference": mobius_factor,
-                    "openlca_conversion_factor": olca_factor,
+                    "openlca_reference_unit": openlca_reference_unit,
+                    "mobius_reference_to_openlca_reference_factor": reference_bridge,
+                    "openlca_unit_factor": openlca_unit_factor,
                     "exported_amount": converted_amount,
                 }
             )
@@ -498,6 +557,8 @@ def build_export(
             "dataset_version_id",
             "stage",
             "boundary",
+            "geography",
+            "embeds_electricity",
             "gas_basis",
             "gwp_set",
             "source_type",
@@ -507,6 +568,7 @@ def build_export(
             "origin_year",
             "reference_year",
             "reference_period",
+            "import_basis",
             "transformation",
             "transformation_note",
             "estimation_basis",
@@ -574,12 +636,14 @@ def build_export(
                     "code": str(process_index[process_id]["code"]),
                     "stage": _normalize(process_index[process_id].get("stage")),
                     "boundary": _normalize(process_index[process_id].get("boundary")),
+                    "geography": _normalize(process_index[process_id].get("geography")),
                     "dataset_version_id": _normalize(
                         process_index[process_id].get("dataset_version_id")
                     ),
                     "metadata": {
                         field: _normalize(process_index[process_id][field])
                         for field in (
+                            "embeds_electricity",
                             "gas_basis",
                             "gwp_set",
                             "source_type",
@@ -589,6 +653,7 @@ def build_export(
                             "origin_year",
                             "reference_year",
                             "reference_period",
+                            "import_basis",
                             "transformation",
                             "transformation_note",
                             "estimation_basis",

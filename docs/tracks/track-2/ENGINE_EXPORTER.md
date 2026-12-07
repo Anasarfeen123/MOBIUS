@@ -22,21 +22,65 @@ does not offer a multi-process transaction, so a transport error during an
 import can leave a partial import in the openLCA database; retrying the same
 stable IDs is safe after inspecting the report.
 
-## Flow mappings
+## Flow mappings and unit conversion
 
-flow_mappings.toml distinguishes verified and provisional entries.
-load_verified_flow_mappings() returns only verified mappings. The current
-fixture establishes five flow codes and their product/elementary distinction,
-but it does not settle the elementary compartment or authoritative ID for
-co2_fossil_air. That mapping is unresolved. Product flow UUIDs in the
-fixture are test-only placeholders, not registered or authoritative
-openLCA flows. register_product_flows() is retained as a compatibility name
-but now only verifies explicitly configured existing mappings. It never
-creates flows or generates UUIDs.
+`flow_mappings.toml` keeps the candidate mappings unresolved. Its
+`[openlca_database]` section is the local record of the exact database name
+that an operator checked in openLCA Desktop, who checked it, the date, and the
+`manual_desktop` verification method. IPC does not expose the active database
+identity. A caller loading verified mappings must also pass the name it
+manually confirmed as `active_database_name`; the registry compares the two.
+This is an operator attestation, not a runtime identity query. Do not fill the
+record with a guessed database name or identifier.
 
-Until the team supplies authoritative flow IDs, flow properties, units and
-elementary-flow compartment semantics, the real PostgreSQL export fails
-closed. The fixture's synthetic mappings are used only by isolated tests.
+Production mappings must include an evidence reference, exact flow UUID/name,
+flow type, category, property and unit, MOBIUS unit family/reference unit,
+openLCA property reference unit, and explicit conversion factors. Elementary
+flows additionally require compartment and subcompartment that exactly match
+the category path. `mapping_scope = "test_only"` fixtures are never returned
+by the production registry and the exporter rejects them unless a test-only
+opt-in is explicitly passed. The mapping registry performs read-only
+descriptor checks; it never creates flows or generates UUIDs.
+
+The exporter uses this dimensional formula:
+
+```text
+exported amount = exchange amount
+                × MOBIUS unit factor to MOBIUS family reference
+                × openLCA reference units per MOBIUS reference unit
+                ÷ openLCA unit factor to its property reference
+```
+
+Mapping fields are named `mobius_reference_unit`,
+`openlca_reference_unit`,
+`mobius_reference_to_openlca_reference_factor`, and
+`openlca_unit_factor`; the old ambiguous `conversion_factor` field is no
+longer accepted. For the documented energy bases, 2 kWh with MOBIUS reference
+kWh maps to 7.2 MJ with openLCA reference MJ using a bridge of 3.6 and target
+unit factor 1. Conversely 2 MJ maps to 0.555… kWh when the target kWh unit
+factor is 3.6. Same-reference kg/kg and t*km/t*km conversions use factors of
+1. Incompatible unit families, mismatched MOBIUS reference units, absent
+bridge definitions, non-finite factors, and non-positive factors are refused.
+
+The current database candidates are not approved mappings. The openLCA energy
+reference is MJ while the fixture’s MOBIUS energy-family reference is kWh; the
+mapping must explicitly declare that bridge. `co2_fossil_air` remains
+unresolved because the fixture/source contract does not establish an
+elementary-flow subcompartment. No generic air compartment may be chosen by
+name similarity.
+
+The user-provided Desktop screenshots attest to database `MOBIUS_LCA` and
+Desktop version `2.7.1`. The separate Python library pins remain
+`olca-ipc==2.7.0` and `olca-schema==2.7.0`; neither library version is used as
+a Desktop version. The attested catalog contains fossil CO2 flow
+`349b29d1-3e58-4c66-98b9-9d1a076efd2e` and non-fossil CO2 flow
+`eba59fd6-f37e-41dc-9ca3-c7ea22d602c7`, both in
+`Elementary flows/Emission to air/unspecified`, with Mass/kg reference units.
+Their characterization-factor tabs are empty. The fixture
+`api/tests/fixtures/openlca_catalog_evidence.json` records these descriptors
+for diagnostics only; it does not approve either mapping. Fossil CO2 stays
+pending until the cited CEA source definition is verified as fossil CO2. The
+non-fossil flow remains a separate unmapped catalog flow.
 
 ## JSON-LD and provenance
 
@@ -74,9 +118,9 @@ IPC error.
 
 ## Engine versions, timeout and errors
 
-api/engine.lock.toml pins olca-ipc and olca-schema to 2.7.0 and records
-openLCA Desktop 2.7 as the operator-verified target. Initialization refuses a
-Python library mismatch. The current Desktop IPC protocol has no compatible
+api/engine.lock.toml records openLCA Desktop 2.7.1 separately from the
+olca-ipc and olca-schema pins, each at 2.7.0. Initialization refuses a Python
+library mismatch. The current Desktop IPC protocol has no compatible
 server-version query in this integration. Set MOBIUS_OPENLCA_SERVER_VERSION
 only after checking the running Desktop version; client creation refuses to
 proceed when the attestation is missing or differs from the lock. The version
@@ -114,9 +158,27 @@ provided explicitly for every elementary flow, with matching exchange units
 and one named/versioned impact method; no default IPCC AR6 factors or implicit
 unit conversions are supplied.
 
-The fallback returns total impact, elementary inventory, process scaling,
-process contributions and seven stage contributions. Stage totals must
-reconcile with the total within relative tolerance 1e-6. The currently
+`build_inventory_model()` constructs the provider-closed technosphere and
+biosphere matrices without characterization factors.
+`NumpyEngine.calculate_inventory()` solves `A s = f`, returns `g = B s`,
+process scaling and per-flow process/stage inventory contributions, and records
+the NumPy engine, solver settings, functional unit, model hash, and snapshot
+hash. Negative exchanges are retained. Stages with no process contribution
+remain zero; processes without a stage are reported as unattributed.
+
+`characterize_inventory()` is a separate LCIA step. It requires an explicit
+requested method/version and matching caller-verified available-method
+descriptor, plus an exact, complete factor set: every inventory flow must
+have one factor with the matching flow ID and unit, and all factors must use
+that named/versioned method and produce kg CO2e. Extra or missing factors,
+unavailable methods, and incompatible units are errors. The legacy
+`build_matrix_model()` and `NumpyEngine.calculate()` combined path remains for
+existing callers; new inventory-only work should use the separated APIs.
+
+The LCIA result contains total impact, per-flow impact, process contributions,
+stage contributions, the selected method, and a hash that incorporates the
+inventory snapshot and factor values. Stage totals must reconcile with the
+total within relative tolerance 1e-6. The currently
 available exchange schema does not distinguish a substitution credit from a
 negative elementary inventory exchange. Consequently the fallback preserves
 negative contributions but cannot yet enforce the MOBIUS rule that
@@ -124,10 +186,10 @@ substitution credits are reported separately below zero and excluded from the
 base lifecycle total. That requires an explicit data contract from the owning
 schema/data tracks.
 
-The generic unit conversion helper requires an explicit same-family
-declaration. Export conversion uses the MOBIUS unit factor and configured
-openLCA mapping factor; PostgreSQL export also reads the unit-family code.
-Mappings should declare unit_family_code so a mismatch is refused.
+The generic unit conversion helper requires an explicit same-dimension
+declaration and cross-reference bridge when reference units differ. PostgreSQL
+export reads the MOBIUS unit-family reference and refuses a mapping that names
+a different source reference unit.
 
 ## Run tests
 

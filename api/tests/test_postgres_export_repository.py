@@ -40,7 +40,7 @@ def test_config_wrapper_uses_verified_mappings(
     monkeypatch.setattr(
         repository,
         "load_verified_flow_mappings",
-        lambda: mappings,
+        lambda **_kwargs: mappings,
     )
     monkeypatch.setattr(
         repository,

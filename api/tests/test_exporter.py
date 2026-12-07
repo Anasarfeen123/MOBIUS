@@ -4,9 +4,15 @@ import pytest
 from app.engine.exporter import (
     ExportError,
     UnmappedFlowError,
-    build_export,
+)
+from app.engine.exporter import (
+    build_export as _build_export,
 )
 from app.provenance.ids import mobius_uuid5, process_id
+
+
+def build_test_export(*args, **kwargs):
+    return _build_export(*args, **kwargs, allow_test_mappings=True)
 
 
 def sample_data():
@@ -40,6 +46,7 @@ def sample_data():
             "id": "kg",
             "factor_to_reference": 1,
             "family_code": "mass",
+            "reference_unit": "kg",
         }
     ]
 
@@ -54,7 +61,12 @@ def sample_data():
             "unit_id": "55555555-5555-4555-8555-555555555555",
             "unit_name": "kg",
             "unit_family_code": "mass",
-            "conversion_factor": 1,
+            "mobius_reference_unit": "kg",
+            "openlca_reference_unit": "kg",
+            "mobius_reference_to_openlca_reference_factor": 1,
+            "openlca_unit_factor": 1,
+            "mapping_evidence": "SYNTHETIC TEST ONLY",
+            "mapping_scope": "test_only",
         }
     }
 
@@ -64,7 +76,7 @@ def sample_data():
 def test_build_export_creates_process_and_reference_output():
     processes, exchanges, units, mappings = sample_data()
 
-    bundle = build_export(
+    bundle = build_test_export(
         "test-v1",
         processes,
         exchanges,
@@ -78,10 +90,17 @@ def test_build_export_creates_process_and_reference_output():
     assert bundle.processes[0].exchanges[0].is_quantitative_reference is True
 
 
+def test_test_only_mapping_is_rejected_without_explicit_test_opt_in():
+    processes, exchanges, units, mappings = sample_data()
+
+    with pytest.raises(ExportError, match="cannot be used for a production export"):
+        _build_export("test-v1", processes, exchanges, units, mappings, [])
+
+
 def test_flow_reference_types_are_explicit():
     processes, exchanges, units, mappings = sample_data()
 
-    bundle = build_export(
+    bundle = build_test_export(
         "test-v1",
         processes,
         exchanges,
@@ -103,7 +122,7 @@ def test_elementary_exchange_rejects_product_flow_mapping():
     exchanges[0]["is_elementary"] = True
 
     with pytest.raises(ExportError, match="elementary flow"):
-        build_export(
+        build_test_export(
             "test-v1",
             processes,
             exchanges,
@@ -117,7 +136,7 @@ def test_missing_flow_mapping_is_rejected():
     processes, exchanges, units, _ = sample_data()
 
     with pytest.raises(UnmappedFlowError):
-        build_export(
+        build_test_export(
             "test-v1",
             processes,
             exchanges,
@@ -132,7 +151,7 @@ def test_process_requires_exactly_one_reference_output():
     exchanges[0]["is_reference"] = False
 
     with pytest.raises(ExportError, match="exactly one"):
-        build_export(
+        build_test_export(
             "test-v1",
             processes,
             exchanges,
@@ -145,7 +164,7 @@ def test_process_requires_exactly_one_reference_output():
 def test_manifest_hash_is_reproducible():
     processes, exchanges, units, mappings = sample_data()
 
-    first = build_export(
+    first = build_test_export(
         "test-v1",
         processes,
         exchanges,
@@ -154,7 +173,7 @@ def test_manifest_hash_is_reproducible():
         [],
     )
 
-    second = build_export(
+    second = build_test_export(
         "test-v1",
         processes,
         exchanges,
@@ -174,25 +193,39 @@ def test_jsonld_and_provenance_metadata_are_deterministic():
             "dataset_version_id": "dataset-id",
             "stage": "components",
             "boundary": "gate_to_gate",
+            "geography": "IN",
+            "embeds_electricity": True,
+            "reference_period": "FY2025-26",
+            "import_basis": "incl_imports",
             "source_type": "primary",
         }
     )
-    first = build_export("test-v1", processes, exchanges, units, mappings, [])
-    second = build_export("test-v1", processes, exchanges, units, mappings, [])
+    first = build_test_export("test-v1", processes, exchanges, units, mappings, [])
+    second = build_test_export("test-v1", processes, exchanges, units, mappings, [])
 
     assert first.jsonld_text() == second.jsonld_text()
     properties = first.processes[0].other_properties
     assert properties["mobius_dataset_version_id"] == "dataset-id"
     assert properties["mobius_stage"] == "components"
+    assert properties["mobius_geography"] == "IN"
+    assert properties["mobius_embeds_electricity"] is True
+    assert properties["mobius_reference_period"] == "FY2025-26"
+    assert properties["mobius_import_basis"] == "incl_imports"
     assert first.manifest["processes"][0]["stage"] == "components"
+    assert first.manifest["processes"][0]["geography"] == "IN"
+    assert first.manifest["processes"][0]["metadata"]["import_basis"] == "incl_imports"
+    exchange_manifest = first.manifest["exchanges"][0]
+    assert exchange_manifest["mapping_status"] == "test_only"
+    assert exchange_manifest["mapping_scope"] == "test_only"
+    assert exchange_manifest["mapping_evidence"] == "SYNTHETIC TEST ONLY"
 
 
 def test_export_hash_includes_openlca_process_content():
     processes, exchanges, units, mappings = sample_data()
-    first = build_export("test-v1", processes, exchanges, units, mappings, [])
+    first = build_test_export("test-v1", processes, exchanges, units, mappings, [])
     processes[0]["openlca_location_id"] = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
     processes[0]["openlca_location_name"] = "India"
-    second = build_export("test-v1", processes, exchanges, units, mappings, [])
+    second = build_test_export("test-v1", processes, exchanges, units, mappings, [])
 
     assert first.manifest["sha256"] != second.manifest["sha256"]
     assert first.manifest["openlca_processes_sha256"] != second.manifest["openlca_processes_sha256"]
@@ -250,7 +283,7 @@ def test_provider_link_is_preserved():
         "flow_name": "Raw material",
     }
 
-    bundle = build_export("test-v1", processes, exchanges, units, mappings, [])
+    bundle = build_test_export("test-v1", processes, exchanges, units, mappings, [])
 
     steel_process = next(p for p in bundle.processes if p.id == processes[0]["id"])
 
@@ -279,7 +312,7 @@ def test_cutoff_exchange_requires_reason_and_has_no_provider():
         }
     )
 
-    bundle = build_export("test-v1", processes, exchanges, units, mappings, [])
+    bundle = build_test_export("test-v1", processes, exchanges, units, mappings, [])
 
     cutoff = next(
         e for e in bundle.processes[0].exchanges if "cutoff_reason=" in (e.description or "")
@@ -309,21 +342,59 @@ def test_cutoff_without_reason_is_rejected():
     )
 
     with pytest.raises(ExportError, match="cutoff_reason"):
-        build_export("test-v1", processes, exchanges, units, mappings, [])
+        build_test_export("test-v1", processes, exchanges, units, mappings, [])
 
 
-def test_unit_conversion_uses_both_conversion_factors():
+def test_unit_conversion_uses_source_and_openlca_unit_factors():
     processes, exchanges, units, mappings = sample_data()
 
     units[0]["factor_to_reference"] = 1000
     exchanges[0]["amount"] = 2
-    mappings["steel_part"]["conversion_factor"] = 1
+    mappings["steel_part"]["openlca_unit_factor"] = 1
 
-    bundle = build_export("test-v1", processes, exchanges, units, mappings, [])
+    bundle = build_test_export("test-v1", processes, exchanges, units, mappings, [])
 
     exported_amount = bundle.processes[0].exchanges[0].amount
 
     assert exported_amount == 2000
+
+
+def test_kwh_to_mj_export_conversion_is_2_to_7_2():
+    version, processes, exchanges, units, mappings, sources = exporter_fixture_data()
+    electricity = mappings["electricity_grid_in"]
+    electricity["unit_id"] = "unit-mj"
+    electricity["unit_name"] = "MJ"
+    electricity["mobius_reference_unit"] = "kWh"
+    electricity["openlca_reference_unit"] = "MJ"
+    electricity["mobius_reference_to_openlca_reference_factor"] = 3.6
+    electricity["openlca_unit_factor"] = 1.0
+    units.append(
+        {
+            "id": "unit-mj",
+            "factor_to_reference": 1.0,
+            "family_code": "energy",
+            "reference_unit": "kWh",
+        }
+    )
+
+    bundle = build_test_export(version, processes, exchanges, units, mappings, sources)
+    steel_process = next(p for p in bundle.processes if p.name.startswith("FIXTURE steel"))
+    electricity_input = next(
+        exchange
+        for exchange in steel_process.exchanges or []
+        if exchange.is_input and exchange.flow.id == electricity["flow_id"]
+    )
+
+    assert electricity_input.amount == pytest.approx(7.2)
+    assert electricity_input.unit.name == "MJ"
+
+
+def test_export_rejects_mismatched_mobius_reference_unit():
+    processes, exchanges, units, mappings = sample_data()
+    mappings["steel_part"]["mobius_reference_unit"] = "g"
+
+    with pytest.raises(ExportError, match="MOBIUS reference unit"):
+        build_test_export("test-v1", processes, exchanges, units, mappings, [])
 
 
 def test_unit_family_mismatch_is_rejected():
@@ -331,7 +402,7 @@ def test_unit_family_mismatch_is_rejected():
     units[0]["family_code"] = "energy"
 
     with pytest.raises(ExportError, match="does not match flow mapping family"):
-        build_export("test-v1", processes, exchanges, units, mappings, [])
+        build_test_export("test-v1", processes, exchanges, units, mappings, [])
 
 
 def test_manifest_preserves_exchange_source_attribution():
@@ -349,7 +420,7 @@ def test_manifest_preserves_exchange_source_attribution():
         }
     ]
 
-    bundle = build_export("test-v1", processes, exchanges, units, mappings, sources)
+    bundle = build_test_export("test-v1", processes, exchanges, units, mappings, sources)
 
     exported_source = bundle.manifest["exchange_sources"][0]
 
@@ -371,7 +442,7 @@ def test_manifest_rejects_source_for_unknown_exchange():
     ]
 
     with pytest.raises(ExportError, match="unknown exchange"):
-        build_export("test-v1", processes, exchanges, units, mappings, sources)
+        build_test_export("test-v1", processes, exchanges, units, mappings, sources)
 
 
 def test_explicit_openlca_location_mapping_is_preserved():
@@ -380,7 +451,7 @@ def test_explicit_openlca_location_mapping_is_preserved():
     processes[0]["openlca_location_id"] = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
     processes[0]["openlca_location_name"] = "India"
 
-    bundle = build_export(
+    bundle = build_test_export(
         "test-v1",
         processes,
         exchanges,
@@ -593,9 +664,24 @@ def exporter_fixture_data():
         )
 
     units = [
-        {"id": "kg", "factor_to_reference": 1.0, "family_code": "mass"},
-        {"id": "kWh", "factor_to_reference": 1.0, "family_code": "energy"},
-        {"id": "t*km", "factor_to_reference": 1.0, "family_code": "transport"},
+        {
+            "id": "kg",
+            "factor_to_reference": 1.0,
+            "family_code": "mass",
+            "reference_unit": "kg",
+        },
+        {
+            "id": "kWh",
+            "factor_to_reference": 1.0,
+            "family_code": "energy",
+            "reference_unit": "kWh",
+        },
+        {
+            "id": "t*km",
+            "factor_to_reference": 1.0,
+            "family_code": "transport",
+            "reference_unit": "t*km",
+        },
     ]
 
     flow_types = {
@@ -612,7 +698,11 @@ def exporter_fixture_data():
         flow_mappings[flow_code] = {
             "flow_id": f"00000000-0000-4000-8000-{index:012d}",
             "flow_name": flow_code,
-            "flow_category": ("Elementary flows" if flow_type == "elementary" else "Product flows"),
+            "flow_category": (
+                "Elementary flows/Emission to air/unspecified"
+                if flow_type == "elementary"
+                else "Product flows"
+            ),
             "flow_type": flow_type,
             "flow_property_id": "10000000-0000-4000-8000-000000000001",
             "flow_property_name": ("Mass" if flow_code != "electricity_grid_in" else "Energy"),
@@ -631,7 +721,32 @@ def exporter_fixture_data():
                 if flow_code == "electricity_grid_in"
                 else "transport"
             ),
-            "conversion_factor": 1.0,
+            "mobius_reference_unit": (
+                "kg"
+                if flow_code in {"steel_part", "steel_sheet", "co2_fossil_air"}
+                else "kWh"
+                if flow_code == "electricity_grid_in"
+                else "t*km"
+            ),
+            "openlca_reference_unit": (
+                "kg"
+                if flow_code in {"steel_part", "steel_sheet", "co2_fossil_air"}
+                else "kWh"
+                if flow_code == "electricity_grid_in"
+                else "t*km"
+            ),
+            "mobius_reference_to_openlca_reference_factor": 1.0,
+            "openlca_unit_factor": 1.0,
+            "mapping_evidence": "SYNTHETIC TEST ONLY",
+            "mapping_scope": "test_only",
+            **(
+                {
+                    "flow_compartment": "Emission to air",
+                    "flow_subcompartment": "unspecified",
+                }
+                if flow_type == "elementary"
+                else {}
+            ),
         }
 
     exchange_sources = []
@@ -679,7 +794,7 @@ def test_exporter_handles_complete_mobius_fixture():
         sources,
     ) = exporter_fixture_data()
 
-    bundle = build_export(
+    bundle = build_test_export(
         version,
         processes,
         exchanges,
@@ -744,7 +859,7 @@ def test_fixture_export_rejects_missing_flow_mapping():
     mappings.pop("co2_fossil_air")
 
     with pytest.raises(UnmappedFlowError):
-        build_export(
+        build_test_export(
             version,
             processes,
             exchanges,

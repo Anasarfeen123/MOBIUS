@@ -20,7 +20,15 @@ def make_bundle():
     }
     for process in processes:
         process["stage"] = stages[process["code"]]
-    return build_export(version, processes, exchanges, units, mappings, sources)
+    return build_export(
+        version,
+        processes,
+        exchanges,
+        units,
+        mappings,
+        sources,
+        allow_test_mappings=True,
+    )
 
 
 def test_product_system_follows_explicit_provider_chain_and_records_cutoff():
@@ -68,7 +76,15 @@ def test_provider_flow_mismatch_is_rejected():
     exchange["provider_id"] = processes[2]["id"]
 
     with pytest.raises(ExportError, match="does not produce reference flow"):
-        build_export(version, processes, exchanges, units, mappings, sources)
+        build_export(
+            version,
+            processes,
+            exchanges,
+            units,
+            mappings,
+            sources,
+            allow_test_mappings=True,
+        )
 
 
 def test_missing_provider_is_rejected_as_provider_error():

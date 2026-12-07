@@ -67,6 +67,57 @@ class MatrixModel:
 
 
 @dataclass(frozen=True)
+class InventoryModel:
+    technology: FloatArray
+    interventions: FloatArray
+    process_ids: tuple[str, ...]
+    product_flow_ids: tuple[str, ...]
+    elementary_flow_ids: tuple[str, ...]
+    elementary_unit_ids: tuple[str, ...]
+    process_stages: tuple[str | None, ...]
+    export_manifest_sha256: str
+    demand_flow_id: str
+    demand_amount: float
+    functional_unit: str
+
+
+@dataclass(frozen=True)
+class InventoryResult:
+    engine: str
+    engine_version: str
+    inventory: Mapping[str, float]
+    inventory_unit_ids: Mapping[str, str]
+    process_scaling: Mapping[str, float]
+    process_contributions: Mapping[str, Mapping[str, float]]
+    stage_contributions: Mapping[str, Mapping[str, float]]
+    unattributed_process_ids: tuple[str, ...]
+    product_flow_ids: tuple[str, ...]
+    elementary_flow_ids: tuple[str, ...]
+    process_ids: tuple[str, ...]
+    demand_flow_id: str
+    demand_amount: float
+    functional_unit: str
+    solver_configuration: Mapping[str, float]
+    export_manifest_sha256: str
+    snapshot_sha256: str
+
+
+@dataclass(frozen=True)
+class ImpactResult:
+    engine: str
+    engine_version: str
+    total_kg_co2e: float
+    impact_by_flow_kg_co2e: Mapping[str, float]
+    process_contributions_kg_co2e: Mapping[str, float]
+    stage_contributions_kg_co2e: Mapping[str, float]
+    method: str
+    method_version: str
+    characterization_factors: Mapping[str, Mapping[str, Any]]
+    inventory_snapshot_sha256: str
+    snapshot_sha256: str
+
+
+@dataclass(frozen=True)
 class MatrixResult:
     engine: str
     engine_version: str
@@ -96,9 +147,20 @@ def convert_amount(
     target_factor_to_reference: float,
     source_dimension: str,
     target_dimension: str,
+    *,
+    reference_conversion_factor: float = 1.0,
 ) -> float:
-    """Convert between units in one declared family, without guessing dimensions."""
-    values = (amount, source_factor_to_reference, target_factor_to_reference)
+    """Convert via explicit reference units and a cross-system reference bridge.
+
+    ``reference_conversion_factor`` is the number of target-system reference
+    units in one source-system reference unit.
+    """
+    values = (
+        amount,
+        source_factor_to_reference,
+        target_factor_to_reference,
+        reference_conversion_factor,
+    )
     if not all(np.isfinite(value) for value in values):
         raise MatrixModelError("Unit conversion values must be finite.")
     if source_factor_to_reference <= 0 or target_factor_to_reference <= 0:
@@ -107,21 +169,26 @@ def convert_amount(
         raise MatrixModelError(
             f"Incompatible unit dimensions: {source_dimension!r} and {target_dimension!r}."
         )
-    converted = amount * source_factor_to_reference / target_factor_to_reference
+    converted = (
+        amount
+        * source_factor_to_reference
+        * reference_conversion_factor
+        / target_factor_to_reference
+    )
     if not np.isfinite(converted):
         raise MatrixModelError("Unit conversion produced a non-finite result.")
     return float(converted)
 
 
-def build_matrix_model(
+def build_inventory_model(
     bundle: ExportBundle,
     demand_flow_id: str,
     demand_amount: float,
-    characterisation_factors: Mapping[str, CharacterisationFactor],
     *,
+    functional_unit: str = "unspecified",
     condition_limit: float = 1e12,
-) -> tuple[MatrixModel, FloatArray, ProductSystemPlan]:
-    """Build A, B, c and functional demand from one validated export bundle.
+) -> tuple[InventoryModel, FloatArray, ProductSystemPlan]:
+    """Build technosphere, biosphere, and demand without LCIA factors.
 
     The input bundle must contain the complete provider closure for the demand.
     Providers come only from explicit default-provider references in the export;
@@ -138,7 +205,7 @@ def build_matrix_model(
         bundle,
         demand_flow_id=demand_flow_id,
         demand_amount=float(demand_amount),
-        functional_unit="unspecified",
+        functional_unit=functional_unit,
         require_all_stages=False,
     )
     selected = set(plan.process_ids)
@@ -232,10 +299,6 @@ def build_matrix_model(
     technology = np.zeros((len(product_ids), len(process_ids)), dtype=np.float64)
     interventions = np.zeros((len(elementary_flow_ids), len(process_ids)), dtype=np.float64)
     elementary_ids = tuple(sorted(elementary_flow_ids))
-    if not elementary_ids:
-        raise MissingCharacterisationFactorError(
-            "The selected product system has no elementary flows to characterize."
-        )
     elementary_index = {flow_id: index for index, flow_id in enumerate(elementary_ids)}
 
     for flow_id, owner_id in reference_owner.items():
@@ -285,36 +348,6 @@ def build_matrix_model(
                 sign = 1.0 if exchange.is_input is False else -1.0
                 interventions[elementary_index[flow_id], column] += sign * float(exchange.amount)
 
-    factors: list[float] = []
-    method_names: set[tuple[str, str]] = set()
-    for flow_id in elementary_ids:
-        factor = characterisation_factors.get(flow_id)
-        if factor is None:
-            raise MissingCharacterisationFactorError(
-                f"No characterisation factor supplied for elementary flow {flow_id}."
-            )
-        if not np.isfinite(factor.value):
-            raise MatrixModelError(f"Characterisation factor for {flow_id} is non-finite.")
-        if factor.flow_id != flow_id:
-            raise MatrixModelError(
-                f"Characterisation factor key does not match elementary flow {flow_id}."
-            )
-        if factor.unit_id != elementary_units[flow_id]:
-            raise MatrixModelError(
-                f"Characterisation factor unit for flow {flow_id} does not match the export unit."
-            )
-        if not factor.method.strip() or not factor.method_version.strip():
-            raise MatrixModelError("Characterisation method name and version are required.")
-        if factor.impact_unit != "kg CO2e":
-            raise MatrixModelError(
-                f"Characterisation factor for {flow_id} must produce kg CO2e, "
-                f"not {factor.impact_unit!r}."
-            )
-        method_names.add((factor.method, factor.method_version))
-        factors.append(float(factor.value))
-    if len(method_names) > 1:
-        raise MatrixModelError("Characterisation factors from multiple methods cannot be mixed.")
-
     demand = np.zeros(len(product_ids), dtype=np.float64)
     demand[product_index[demand_flow_id]] = float(demand_amount)
     stages = tuple(
@@ -325,28 +358,277 @@ def build_matrix_model(
         )
         for process_id in process_ids
     )
-    method, method_version = next(iter(method_names), ("", ""))
-    model = MatrixModel(
+    model = InventoryModel(
         technology=technology,
         interventions=interventions,
-        characterisation=np.asarray(factors, dtype=np.float64),
-        process_ids=process_ids,
+        process_ids=tuple(process_ids),
         product_flow_ids=product_ids,
         elementary_flow_ids=elementary_ids,
+        elementary_unit_ids=tuple(elementary_units[flow_id] for flow_id in elementary_ids),
         process_stages=stages,
-        impact_method=method or None,
-        impact_method_version=method_version or None,
         export_manifest_sha256=str(bundle.manifest.get("sha256", "")),
         demand_flow_id=demand_flow_id,
         demand_amount=float(demand_amount),
+        functional_unit=functional_unit,
     )
-    _validate_model(model, demand)
+    _validate_inventory_model(model, demand)
     condition = float(np.linalg.cond(technology))
     if not np.isfinite(condition) or condition > condition_limit:
         raise SingularTechnosphereError(
             f"Technology matrix is ill-conditioned (condition number {condition:.6g})."
         )
     return model, demand, plan
+
+
+def build_matrix_model(
+    bundle: ExportBundle,
+    demand_flow_id: str,
+    demand_amount: float,
+    characterisation_factors: Mapping[str, CharacterisationFactor],
+    *,
+    condition_limit: float = 1e12,
+) -> tuple[MatrixModel, FloatArray, ProductSystemPlan]:
+    """Compatibility builder for a characterized matrix model.
+
+    New callers that need inventory without LCIA factors should use
+    :func:`build_inventory_model` and :meth:`NumpyEngine.calculate_inventory`.
+    """
+    inventory_model, demand, plan = build_inventory_model(
+        bundle,
+        demand_flow_id,
+        demand_amount,
+        condition_limit=condition_limit,
+    )
+    factor_ids = set(characterisation_factors)
+    expected_ids = set(inventory_model.elementary_flow_ids)
+    if not expected_ids:
+        raise MissingCharacterisationFactorError(
+            "The selected product system has no elementary flows to characterize."
+        )
+    missing = expected_ids - factor_ids
+    extra = factor_ids - expected_ids
+    if missing:
+        raise MissingCharacterisationFactorError(
+            "Missing characterization factors for elementary flows: " + ", ".join(sorted(missing))
+        )
+    if extra:
+        raise MatrixModelError(
+            "Characterization factors reference flows outside this inventory: "
+            + ", ".join(sorted(extra))
+        )
+    factors: list[float] = []
+    method_names: set[tuple[str, str]] = set()
+    unit_by_flow = dict(
+        zip(
+            inventory_model.elementary_flow_ids,
+            inventory_model.elementary_unit_ids,
+            strict=True,
+        )
+    )
+    for flow_id in inventory_model.elementary_flow_ids:
+        factor = characterisation_factors[flow_id]
+        _validate_characterisation_factor(flow_id, unit_by_flow[flow_id], factor)
+        factors.append(float(factor.value))
+        method_names.add((factor.method, factor.method_version))
+    if len(method_names) != 1:
+        raise MatrixModelError("Characterisation factors must use one named, versioned method.")
+    method, method_version = next(iter(method_names))
+    model = MatrixModel(
+        technology=inventory_model.technology,
+        interventions=inventory_model.interventions,
+        characterisation=np.asarray(factors, dtype=np.float64),
+        process_ids=list(inventory_model.process_ids),
+        product_flow_ids=inventory_model.product_flow_ids,
+        elementary_flow_ids=inventory_model.elementary_flow_ids,
+        process_stages=inventory_model.process_stages,
+        impact_method=method,
+        impact_method_version=method_version,
+        export_manifest_sha256=inventory_model.export_manifest_sha256,
+        demand_flow_id=inventory_model.demand_flow_id,
+        demand_amount=inventory_model.demand_amount,
+    )
+    _validate_model(model, demand)
+    return model, demand, plan
+
+
+def _validate_characterisation_factor(
+    flow_id: str,
+    unit_id: str,
+    factor: CharacterisationFactor,
+) -> None:
+    if factor.flow_id != flow_id:
+        raise MatrixModelError(
+            f"Characterisation factor key does not match elementary flow {flow_id}."
+        )
+    if not np.isfinite(factor.value):
+        raise MatrixModelError(f"Characterisation factor for {flow_id} is non-finite.")
+    if factor.unit_id != unit_id:
+        raise MatrixModelError(
+            f"Characterisation factor unit for flow {flow_id} does not match the inventory unit."
+        )
+    if not factor.method.strip() or not factor.method_version.strip():
+        raise MatrixModelError("Characterisation method name and version are required.")
+    if factor.impact_unit != "kg CO2e":
+        raise MatrixModelError(
+            f"Characterisation factor for {flow_id} must produce kg CO2e, "
+            f"not {factor.impact_unit!r}."
+        )
+
+
+def _validate_inventory_model(model: InventoryModel, demand: npt.ArrayLike) -> FloatArray:
+    technology = _finite_array(model.technology, "technology matrix", 2)
+    interventions = _finite_array(model.interventions, "intervention matrix", 2)
+    demand_vector = _finite_array(demand, "demand vector", 1)
+    process_count = len(model.process_ids)
+    if not process_count or technology.shape != (process_count, process_count):
+        raise MatrixModelError(
+            f"Technology matrix must be square with {process_count} processes; "
+            f"got {technology.shape}."
+        )
+    if interventions.shape[1] != process_count:
+        raise MatrixModelError("Intervention matrix process dimension does not match.")
+    if demand_vector.shape != (process_count,):
+        raise MatrixModelError(
+            f"Demand vector must have shape ({process_count},); got {demand_vector.shape}."
+        )
+    if len(set(model.process_ids)) != process_count:
+        raise MatrixModelError("Process IDs must be unique.")
+    if len(model.product_flow_ids) != process_count or len(set(model.product_flow_ids)) != len(
+        model.product_flow_ids
+    ):
+        raise MatrixModelError("Each process must own one unique reference product.")
+    if len(model.elementary_flow_ids) != interventions.shape[0]:
+        raise MatrixModelError("Elementary-flow IDs do not match the intervention rows.")
+    if len(model.elementary_unit_ids) != interventions.shape[0]:
+        raise MatrixModelError("Elementary-flow units do not match the intervention rows.")
+    if len(set(model.elementary_flow_ids)) != len(model.elementary_flow_ids):
+        raise MatrixModelError("Elementary-flow IDs must be unique.")
+    if any(not unit_id for unit_id in model.elementary_unit_ids):
+        raise MatrixModelError("Every elementary flow must have an explicit unit ID.")
+    if not model.demand_flow_id or not np.isfinite(model.demand_amount) or model.demand_amount <= 0:
+        raise MatrixModelError("Inventory model demand must be explicit, finite, and positive.")
+    if not model.functional_unit.strip():
+        raise MatrixModelError("Inventory model functional unit is required.")
+    return demand_vector
+
+
+def characterize_inventory(
+    inventory: InventoryResult,
+    factors: Mapping[str, CharacterisationFactor],
+    *,
+    requested_method: str,
+    requested_version: str,
+    available_method: tuple[str, str] | None,
+) -> ImpactResult:
+    """Apply a complete, unit-compatible method explicitly available to the caller."""
+    if not requested_method.strip() or not requested_version.strip():
+        raise MatrixModelError(
+            "An explicit requested characterization method and version are required."
+        )
+    if available_method != (requested_method, requested_version):
+        raise MatrixModelError(
+            f"Requested characterization method {requested_method!r} version "
+            f"{requested_version!r} is not verified as available."
+        )
+    expected_ids = set(inventory.inventory)
+    supplied_ids = set(factors)
+    missing = expected_ids - supplied_ids
+    extra = supplied_ids - expected_ids
+    if missing:
+        raise MissingCharacterisationFactorError(
+            "Missing characterization factors for elementary flows: " + ", ".join(sorted(missing))
+        )
+    if extra:
+        raise MatrixModelError(
+            "Characterization factors reference flows outside this inventory: "
+            + ", ".join(sorted(extra))
+        )
+    if not expected_ids:
+        raise MissingCharacterisationFactorError(
+            "Inventory contains no elementary flows to characterize."
+        )
+
+    method_versions: set[tuple[str, str]] = set()
+    for flow_id, factor in factors.items():
+        _validate_characterisation_factor(
+            flow_id,
+            inventory.inventory_unit_ids[flow_id],
+            factor,
+        )
+        method_versions.add((factor.method, factor.method_version))
+    if len(method_versions) != 1:
+        raise MatrixModelError("Characterisation factors must use one named, versioned method.")
+    method, method_version = next(iter(method_versions))
+    if (method, method_version) != (requested_method, requested_version):
+        raise MatrixModelError(
+            "Characterisation factors do not match the explicitly requested method and version."
+        )
+
+    impact_by_flow = {
+        flow_id: inventory.inventory[flow_id] * factors[flow_id].value
+        for flow_id in inventory.elementary_flow_ids
+    }
+    process_scores = {
+        process_id: float(
+            sum(amount * factors[flow_id].value for flow_id, amount in contributions.items())
+        )
+        for process_id, contributions in inventory.process_contributions.items()
+    }
+    stage_scores = {
+        stage: float(
+            sum(amount * factors[flow_id].value for flow_id, amount in contributions.items())
+        )
+        for stage, contributions in inventory.stage_contributions.items()
+    }
+    total = float(sum(impact_by_flow.values()))
+    values = [total, *impact_by_flow.values(), *process_scores.values(), *stage_scores.values()]
+    if not np.isfinite(values).all():
+        raise MatrixModelError("Characterization produced a non-finite impact result.")
+    if not np.isclose(sum(process_scores.values()), total, rtol=1e-12, atol=1e-12):
+        raise MatrixModelError("Process impact contributions do not reconcile to total impact.")
+    if not inventory.unattributed_process_ids and not np.isclose(
+        sum(stage_scores.values()), total, rtol=1e-6, atol=1e-12
+    ):
+        raise MatrixModelError("Lifecycle stage impact contributions do not reconcile to total.")
+
+    snapshot = {
+        "inventory_snapshot_sha256": inventory.snapshot_sha256,
+        "method": method,
+        "method_version": method_version,
+        "impact_unit": "kg CO2e",
+        "characterisation_factors": {
+            flow_id: {
+                "value": factors[flow_id].value,
+                "unit_id": factors[flow_id].unit_id,
+                "method": factors[flow_id].method,
+                "method_version": factors[flow_id].method_version,
+                "impact_unit": factors[flow_id].impact_unit,
+            }
+            for flow_id in sorted(factors)
+        },
+    }
+    return ImpactResult(
+        engine=inventory.engine,
+        engine_version=inventory.engine_version,
+        total_kg_co2e=total,
+        impact_by_flow_kg_co2e=impact_by_flow,
+        process_contributions_kg_co2e=process_scores,
+        stage_contributions_kg_co2e=stage_scores,
+        method=method,
+        method_version=method_version,
+        characterization_factors={
+            flow_id: {
+                "value": factors[flow_id].value,
+                "unit_id": factors[flow_id].unit_id,
+                "method": factors[flow_id].method,
+                "method_version": factors[flow_id].method_version,
+                "impact_unit": factors[flow_id].impact_unit,
+            }
+            for flow_id in sorted(factors)
+        },
+        inventory_snapshot_sha256=inventory.snapshot_sha256,
+        snapshot_sha256=snapshot_hash(snapshot),
+    )
 
 
 def _exchange_id(exchange: Any) -> str:
@@ -404,6 +686,99 @@ class NumpyEngine:
 
     def ping(self) -> bool:
         return True
+
+    def calculate_inventory(
+        self,
+        model: InventoryModel,
+        demand: FloatArray,
+    ) -> InventoryResult:
+        """Solve technosphere demand and return inventory without requiring LCIA."""
+        demand_vector = _validate_inventory_model(model, demand)
+        condition = float(np.linalg.cond(model.technology))
+        if not np.isfinite(condition) or condition > self.condition_limit:
+            raise SingularTechnosphereError(
+                f"Technology matrix is ill-conditioned (condition number {condition:.6g})."
+            )
+        try:
+            scaling = np.linalg.solve(model.technology, demand_vector)
+        except np.linalg.LinAlgError as exc:
+            raise SingularTechnosphereError("Technology matrix is singular.") from exc
+        inventory_values = model.interventions @ scaling
+        process_values = model.interventions * scaling[np.newaxis, :]
+        if not np.isfinite(scaling).all() or not np.isfinite(inventory_values).all():
+            raise MatrixModelError("Inventory solution produced a non-finite result.")
+        if not np.allclose(process_values.sum(axis=1), inventory_values, rtol=1e-12, atol=1e-12):
+            raise MatrixModelError("Process inventory contributions do not reconcile to inventory.")
+
+        inventory = dict(zip(model.elementary_flow_ids, inventory_values.tolist(), strict=True))
+        unit_ids = dict(zip(model.elementary_flow_ids, model.elementary_unit_ids, strict=True))
+        process_contributions: dict[str, dict[str, float]] = {}
+        stage_contributions: dict[str, dict[str, float]] = {
+            stage: {flow_id: 0.0 for flow_id in model.elementary_flow_ids} for stage in STAGES
+        }
+        unattributed: list[str] = []
+        for process_index, process_id in enumerate(model.process_ids):
+            contributions = {
+                flow_id: float(process_values[flow_index, process_index])
+                for flow_index, flow_id in enumerate(model.elementary_flow_ids)
+            }
+            process_contributions[process_id] = contributions
+            stage = model.process_stages[process_index]
+            if stage is None:
+                unattributed.append(process_id)
+                continue
+            if stage not in STAGES:
+                raise MatrixModelError(
+                    f"Process {process_id} has an unsupported lifecycle stage {stage!r}."
+                )
+            for flow_id, amount in contributions.items():
+                stage_contributions[stage][flow_id] += amount
+
+        if not unattributed:
+            for flow_id, amount in inventory.items():
+                stage_sum = sum(values[flow_id] for values in stage_contributions.values())
+                if not np.isclose(stage_sum, amount, rtol=1e-12, atol=1e-12):
+                    raise MatrixModelError(
+                        f"Stage inventory for flow {flow_id} does not reconcile to inventory."
+                    )
+
+        solver_configuration = {"condition_limit": self.condition_limit}
+        snapshot = {
+            "export_manifest_sha256": model.export_manifest_sha256,
+            "demand_flow_id": model.demand_flow_id,
+            "demand_amount": model.demand_amount,
+            "functional_unit": model.functional_unit,
+            "demand_vector": demand_vector.tolist(),
+            "technology": model.technology.tolist(),
+            "interventions": model.interventions.tolist(),
+            "process_ids": list(model.process_ids),
+            "product_flow_ids": list(model.product_flow_ids),
+            "elementary_flow_ids": list(model.elementary_flow_ids),
+            "elementary_unit_ids": list(model.elementary_unit_ids),
+            "process_stages": list(model.process_stages),
+            "engine": self.kind,
+            "engine_version": self.version,
+            "solver_configuration": solver_configuration,
+        }
+        return InventoryResult(
+            engine=self.kind,
+            engine_version=self.version,
+            inventory=inventory,
+            inventory_unit_ids=unit_ids,
+            process_scaling=dict(zip(model.process_ids, scaling.tolist(), strict=True)),
+            process_contributions=process_contributions,
+            stage_contributions=stage_contributions,
+            unattributed_process_ids=tuple(unattributed),
+            product_flow_ids=model.product_flow_ids,
+            elementary_flow_ids=model.elementary_flow_ids,
+            process_ids=model.process_ids,
+            demand_flow_id=model.demand_flow_id,
+            demand_amount=model.demand_amount,
+            functional_unit=model.functional_unit,
+            solver_configuration=solver_configuration,
+            export_manifest_sha256=model.export_manifest_sha256,
+            snapshot_sha256=snapshot_hash(snapshot),
+        )
 
     @staticmethod
     def solve(

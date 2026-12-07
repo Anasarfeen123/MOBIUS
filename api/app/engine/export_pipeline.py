@@ -60,6 +60,8 @@ def export_and_calculate_from_database(
     impact_method_id: str,
     impact_method_name: str,
     flow_mappings: dict[str, dict[str, Any]] | None = None,
+    active_database_name: str | None = None,
+    active_desktop_version: str | None = None,
     timeout_s: float | None = None,
 ) -> DatabaseCalculation:
     """Read a PostgreSQL draft export and explicitly calculate it via openLCA IPC.
@@ -70,7 +72,26 @@ def export_and_calculate_from_database(
     """
     mappings = flow_mappings
     if mappings is None:
-        mappings = load_verified_flow_mappings()
+        mappings = load_verified_flow_mappings(
+            active_database_name=active_database_name,
+            active_desktop_version=engine.server_version,
+        )
+    elif any(mapping.get("mapping_scope") == "production" for mapping in mappings.values()):
+        if (
+            active_desktop_version is not None
+            and active_desktop_version.strip() != (engine.server_version or "").strip()
+        ):
+            raise ValueError(
+                "The operator-attested Desktop version must match the engine runtime attestation."
+            )
+        configured_mappings = load_verified_flow_mappings(
+            active_database_name=active_database_name,
+            active_desktop_version=engine.server_version,
+        )
+        if mappings != configured_mappings:
+            raise ValueError(
+                "Explicit production mappings must exactly match the attested mapping registry."
+            )
     bundle = build_export_from_database(
         connection,
         dataset_version_label,

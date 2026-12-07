@@ -155,6 +155,7 @@ def calculate_bundle(
             "engine": engine.kind,
             "engine_version": desktop_version,
             "ipc_library_version": ipc_version,
+            "schema_library_version": _locked_schema_version(),
             "engine_configuration": engine_configuration,
         }
         return OpenLcaRun(
@@ -205,3 +206,9 @@ def _locked_ipc_version() -> str:
     from importlib.metadata import version
 
     return version("olca-ipc")
+
+
+def _locked_schema_version() -> str:
+    from importlib.metadata import version
+
+    return version("olca-schema")

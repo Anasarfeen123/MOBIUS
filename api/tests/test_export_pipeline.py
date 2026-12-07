@@ -110,6 +110,7 @@ def test_pipeline_accepts_real_exporter_bundle():
         units,
         mappings,
         [],
+        allow_test_mappings=True,
     )
 
     client = FakeIPCClient()
@@ -154,7 +155,7 @@ def test_database_export_is_explicitly_connected_to_ipc_runner(
         functional_unit="1 item",
         impact_method_id="gwp-method",
         impact_method_name="Pinned GWP100",
-        flow_mappings={"product": {"flow_id": "verified"}},
+        flow_mappings={"product": {"flow_id": "test", "mapping_scope": "test_only"}},
     )
 
     assert result.export_bundle is bundle

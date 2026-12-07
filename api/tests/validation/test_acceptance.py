@@ -44,7 +44,15 @@ def test_v03_provider_completeness() -> None:
     )
     missing["provider_id"] = None
     with pytest.raises(ExportError, match="requires a provider or an explicit cutoff"):
-        build_export(version, processes, exchanges, units, mappings, sources)
+        build_export(
+            version,
+            processes,
+            exchanges,
+            units,
+            mappings,
+            sources,
+            allow_test_mappings=True,
+        )
 
 
 @pytest.mark.check("V4")
@@ -207,7 +215,15 @@ def test_v16_flow_integrity() -> None:
         "steel_sheet",
         "co2_fossil_air",
     }
-    bundle = build_export(version, processes, exchanges, units, mappings, sources)
+    bundle = build_export(
+        version,
+        processes,
+        exchanges,
+        units,
+        mappings,
+        sources,
+        allow_test_mappings=True,
+    )
     assert len({row["exchange_id"] for row in bundle.manifest["exchanges"]}) == 9
     assert all(row["flow_id"] for row in bundle.manifest["exchanges"])
     assert all(
@@ -217,7 +233,15 @@ def test_v16_flow_integrity() -> None:
     duplicate_mappings = {code: dict(row) for code, row in mappings.items()}
     duplicate_mappings["steel_sheet"]["flow_id"] = duplicate_mappings["steel_part"]["flow_id"]
     with pytest.raises(ExportError, match="share one openLCA flow ID"):
-        build_export(version, processes, exchanges, units, duplicate_mappings, sources)
+        build_export(
+            version,
+            processes,
+            exchanges,
+            units,
+            duplicate_mappings,
+            sources,
+            allow_test_mappings=True,
+        )
     # The real mapping file intentionally withholds the unresolved CO2 compartment.
     assert "co2_fossil_air" not in load_verified_flow_mappings()
     with pytest.raises(UnmappedFlowError):
