@@ -16,6 +16,7 @@ from app.engine.numpy_solver import (
     characterize_inventory,
     convert_amount,
 )
+from readonly_numpy_fixture import _test_only_mappings
 from tests.test_exporter import exporter_fixture_data
 
 
@@ -44,6 +45,29 @@ def make_fixture():
         )
     }
     return bundle, mappings, factors
+
+
+def test_temporary_elementary_mapping_uses_verified_compartment_path():
+    mappings = _test_only_mappings(
+        [
+            {
+                "flow_code": "co2_fossil_air",
+                "unit_family": "mass",
+                "reference_unit": "kg",
+                "is_elementary": True,
+                "unit": "kg",
+                "unit_id": "fixture-kg-unit",
+                "factor_to_reference": 1.0,
+            }
+        ]
+    )
+
+    assert mappings["co2_fossil_air"]["flow_category"] == (
+        "Elementary flows/Emission to air/unspecified"
+    )
+    assert mappings["co2_fossil_air"]["flow_compartment"] == "Emission to air"
+    assert mappings["co2_fossil_air"]["flow_subcompartment"] == "unspecified"
+    assert mappings["co2_fossil_air"]["mapping_scope"] == "test_only"
 
 
 def test_numpy_matrix_from_exported_provider_chain_and_multiple_flows():

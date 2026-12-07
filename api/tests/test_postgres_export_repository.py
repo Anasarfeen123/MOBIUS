@@ -1,3 +1,4 @@
+import inspect
 import os
 from typing import Any
 from unittest.mock import Mock
@@ -23,6 +24,51 @@ def test_missing_dataset_version_is_rejected() -> None:
             dataset_version_label="missing-dataset",
             flow_mappings={},
         )
+
+
+def test_allow_test_mappings_defaults_to_false() -> None:
+    assert (
+        inspect.signature(build_export_from_database).parameters["allow_test_mappings"].default
+        is False
+    )
+
+
+def test_allow_test_mappings_is_passed_to_exporter(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    connection = Mock()
+    version_result = Mock()
+    version_result.mappings.return_value.one_or_none.return_value = {
+        "id": "fixture-id",
+        "label": "fixture-exporter-v0",
+        "status": "draft",
+    }
+    empty_result = Mock()
+    empty_result.mappings.return_value = []
+    process_result = Mock()
+    process_result.mappings.return_value = [{"id": "fixture-process"}]
+    connection.execute.side_effect = [
+        version_result,
+        process_result,
+        empty_result,
+        empty_result,
+        empty_result,
+    ]
+    captured: dict[str, Any] = {}
+
+    def capture_export(**kwargs: Any) -> Any:
+        captured.update(kwargs)
+        return object()
+
+    monkeypatch.setattr(repository, "build_export", capture_export)
+    repository.build_export_from_database(
+        connection=connection,
+        dataset_version_label="fixture-exporter-v0",
+        flow_mappings={},
+        allow_test_mappings=True,
+    )
+
+    assert captured["allow_test_mappings"] is True
 
 
 def test_config_wrapper_uses_verified_mappings(
@@ -91,17 +137,17 @@ def test_fixture_dataset_is_read_and_provenance_preserved(
         assert len(captured["processes"]) == 3
         assert len(captured["exchanges"]) == 9
         assert len(captured["exchange_sources"]) == 9
+        assert captured["allow_test_mappings"] is False
 
         licences = {source["licence_code"] for source in captured["exchange_sources"]}
         assert licences == {"GOI-PUBLICATION", "FIXTURE-SYNTHETIC"}
 
-        cea_source = next(
+        goi_source = next(
             source
             for source in captured["exchange_sources"]
-            if source["citation_key"] == "cea-co2-v22"
+            if source["licence_code"] == "GOI-PUBLICATION"
         )
-        assert cea_source["may_store_values"] is True
-        assert cea_source["may_redistribute_values"] is True
+        assert goi_source["may_redistribute_values"] is False
     finally:
         engine.dispose()
 

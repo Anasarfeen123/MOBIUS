@@ -12,6 +12,8 @@ def build_export_from_database(
     connection: Connection,
     dataset_version_label: str,
     flow_mappings: dict[str, dict[str, Any]],
+    *,
+    allow_test_mappings: bool = False,
 ) -> ExportBundle:
     """Read one draft dataset version and build its openLCA export bundle.
 
@@ -130,6 +132,7 @@ def build_export_from_database(
         units=units,
         flow_mappings=flow_mappings,
         exchange_sources=exchange_sources,
+        allow_test_mappings=allow_test_mappings,
     )
 
 
