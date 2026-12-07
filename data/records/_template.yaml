@@ -8,6 +8,7 @@ value: 0.675
 unit: kg CO2/kWh
 boundary: combustion_only              # combustion_only | well_to_tank | well_to_wheel | cradle_to_gate | gate_to_gate | cradle_to_grave | end_of_life
 gas_basis: co2                         # co2 | co2e
+# carbon_origin: biogenic              # optional for CO2 combustion processes; requires combustion_only and stays separate from fossil CO2
 gwp_set: null                          # required when gas_basis = co2e, e.g. IPCC-AR6-GWP100
 geography: IN
 reference_year: null                   # calendar year (integer) for calendar-year data, else null

@@ -46,9 +46,13 @@ def test_catalogue_coverage_and_run_gate(monkeypatch: pytest.MonkeyPatch) -> Non
         versions = client.get("/api/v1/dataset-versions")
         assert versions.status_code == 200
         assert any(row["label"] == label for row in versions.json())
-        variants = client.get("/api/v1/variants", params={"subcategory": "CAR_COMPACT_SUV"})
+        variants = client.get(
+            "/api/v1/variants",
+            params={"subcategory": "CAR_COMPACT_SUV", "dataset_version": label},
+        )
         assert variants.status_code == 200
         assert any(row["id"] == str(variant_id) for row in variants.json())
+        assert all(row["id"] != str(variant_id) for row in client.get("/api/v1/variants").json())
         coverage = client.get(f"/api/v1/variants/{variant_id}/coverage")
         assert coverage.status_code == 200
         assert coverage.json()["complete"] is False
@@ -200,7 +204,7 @@ def test_restricted_parameter_does_not_hide_permitted_catalogue(
         assert held["base"] is None and held["low"] is None and held["high"] is None
         assert "987654.321" not in catalogue.text
         assert "654321.123" not in catalogue.text
-        vehicle_catalogue = client.get("/api/v1/variants")
+        vehicle_catalogue = client.get("/api/v1/variants", params={"dataset_version": label})
         assert vehicle_catalogue.status_code == 200
         restricted_vehicle = next(
             item for item in vehicle_catalogue.json() if item["id"] == str(variant)

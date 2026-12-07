@@ -1,0 +1,65 @@
+variant_code: tata-motors-nexon-ice-diesel-literature-2020
+variant_uuid: 764ada65-f124-575d-a783-7bcd9d32b5f7
+dataset_version: india-2020-literature-vehicle-reference-v1
+synthetic: false
+subcategory_code: CAR_COMPACT_SUV
+powertrain_code: ICE_DIESEL
+make: Tata Motors
+model: Nexon
+variant: 2020 data cohort — Diesel 1.5 L (Abdul-Manan 2022)
+model_year: null
+matched_pair_group: nexon-2020-literature
+source_citation: abdul-manan-natcomm-2022
+inventory_status: partial_specification
+calculation_ready: false
+kerb_weight_kg: null
+specifications:
+- code: kerb_weight_kg
+  value: 1305
+  unit: kg
+  source_citation: abdul-manan-natcomm-2022
+  locator: PDF p. 3, Table 1, Tata Motors Nexon, Diesel 1.5 L; curb weight; manufacturer
+    website data collected in 2020
+  evidence_class: manufacturer_declared
+  quality:
+    source_type: peer_reviewed
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: estimated
+    publication_status: draft
+- code: wheelbase_mm
+  value: 2498
+  unit: mm
+  source_citation: abdul-manan-natcomm-2022
+  locator: PDF p. 3, Table 1, Tata Motors Nexon, Diesel 1.5 L; wheelbase; manufacturer
+    website data collected in 2020
+  evidence_class: manufacturer_declared
+  quality:
+    source_type: peer_reviewed
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: estimated
+    publication_status: draft
+- code: arai_fuel_efficiency_kmpl
+  value: 23.809523809524
+  unit: km/L
+  source_citation: abdul-manan-natcomm-2022
+  locator: PDF p. 3, Table 1, Tata Motors Nexon, Diesel 1.5 L; fuel consumption; manufacturer
+    website data collected in 2020; original 4.2 L/100 km; converted as 100 / original
+    L per 100 km
+  evidence_class: certified_test
+  quality:
+    source_type: peer_reviewed
+    verification: unverified
+    origin: india
+    transformation: derived
+    estimation_basis: estimated
+    publication_status: draft
+composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: NATURE-CC-BY-4.0

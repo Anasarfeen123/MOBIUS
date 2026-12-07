@@ -144,7 +144,7 @@
   url: https://doi.org/10.1038/s41467-022-29620-x
   accessed_on: '2026-12-06'
   file: s41467-022-29620-x.pdf
-  pages: null
+  pages: 13
   sha256: 83d7f69a72e0354c03a71822fc47d14db009197981bc6a091f6c941a38672aa4
   licence: NATURE-CC-BY-4.0
 - citation_key: shanbag-manjare-2020
@@ -277,6 +277,17 @@
   pages: null
   sha256: d590ff0c550a3de3ae7f77683a474cc7400fb319c16bf0e10a5e0e6cd70f738f
   licence: OEM-OWNER-MANUAL
+- citation_key: tata-nexon-ev-brochure-2026
+  title: Tata Nexon.ev 45 and MR brochure (edition unverified)
+  publisher: Tata Passenger Electric Mobility Limited
+  source_type: manufacturer
+  edition: null
+  url: null
+  accessed_on: '2026-12-06'
+  file: nexon-ev-brochure.pdf
+  pages: 40
+  sha256: 5dd25e65c4b66d440be509631c1166ae6197e2b14fcdcafd186e5f205e9fb8d0
+  licence: OEM-BROCHURE-INDIA
 - citation_key: tata-tiago-ev-manual
   title: Tata Tiago.ev Owner's Manual
   publisher: Tata Motors Passenger Vehicles Limited
