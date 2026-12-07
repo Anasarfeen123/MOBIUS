@@ -302,8 +302,7 @@ def main() -> int:
                     assert first_result.snapshot_sha256 == repeated_result.snapshot_sha256
                     assert first_result.inventory == repeated_result.inventory
                     assert (
-                        first_result.process_contributions
-                        == repeated_result.process_contributions
+                        first_result.process_contributions == repeated_result.process_contributions
                     )
                     assert first_result.stage_contributions == repeated_result.stage_contributions
                     process_names = {
@@ -333,9 +332,9 @@ def main() -> int:
                                 ],
                                 "process_contributions": {
                                     process_names.get(process_id, process_id): dict(values)
-                                        for process_id, values in (
-                                            first_result.process_contributions.items()
-                                        )
+                                    for process_id, values in (
+                                        first_result.process_contributions.items()
+                                    )
                                 },
                                 "stage_contributions": {
                                     stage: dict(values)
