@@ -1,7 +1,9 @@
 """Stored results, immutable reruns, comparison and sensitivity endpoints."""
 
+from collections import OrderedDict
 from copy import deepcopy
 from math import isfinite
+from threading import Lock
 from typing import Annotated, Any
 from uuid import UUID
 
@@ -337,8 +339,37 @@ def comparison(body: PairOfRuns, execution: Execution) -> dict[str, Any]:
     }
 
 
+# A tornado depends only on the two runs' stored snapshots and the engine, so it is computed once
+# per pair; reopening Results reuses it instead of re-running every range.
+_TORNADO_CACHE: OrderedDict[tuple[str, ...], dict[str, Any]] = OrderedDict()
+_TORNADO_CACHE_SIZE = 64
+_TORNADO_LOCKS: dict[tuple[str, ...], Lock] = {}
+_TORNADO_LOCKS_GUARD = Lock()
+
+
 @router.post("/sensitivity/tornado", response_model=Tornado)
 def sensitivity(body: PairOfRuns, execution: Execution) -> dict[str, Any]:
+    key = (
+        *sorted(str(run_id) for run_id in body.run_ids),
+        execution.adapter.kind,
+        execution.adapter.version,
+    )
+    with _TORNADO_LOCKS_GUARD:
+        pair_lock = _TORNADO_LOCKS.setdefault(key, Lock())
+    # Concurrent requests for one pair wait for the first instead of computing it again.
+    with pair_lock:
+        cached = _TORNADO_CACHE.get(key)
+        if cached is not None:
+            _TORNADO_CACHE.move_to_end(key)
+            return cached
+        result = _tornado(body, execution)
+        _TORNADO_CACHE[key] = result
+        if len(_TORNADO_CACHE) > _TORNADO_CACHE_SIZE:
+            _TORNADO_CACHE.popitem(last=False)
+        return result
+
+
+def _tornado(body: PairOfRuns, execution: Execution) -> dict[str, Any]:
     with execution.db() as db:
         ev, ice = _pair(db, body.run_ids, execution)
     a, b = ev[0]["snapshot"], ice[0]["snapshot"]
@@ -372,17 +403,21 @@ def sensitivity(body: PairOfRuns, execution: Execution) -> dict[str, Any]:
 
     def difference_at(code: str, value: float) -> float:
         modified = perturb_snapshots(a, b, code, value)
+        # Queued runs go first: the worker only tries the shared lock, so a long sensitivity
+        # holding it would starve new runs. Take the lock per calculation pair instead.
+        while execution.process_once():
+            pass
         try:
-            ev_calc = calculate_isolated(execution.adapter, modified[0], execution.timeout_s)
-            ice_calc = calculate_isolated(execution.adapter, modified[1], execution.timeout_s)
+            with execution.calculation_guard():
+                ev_calc = calculate_isolated(execution.adapter, modified[0], execution.timeout_s)
+                ice_calc = calculate_isolated(execution.adapter, modified[1], execution.timeout_s)
         except CalculationError as exc:
             status = 504 if exc.code == "ENGINE_TIMEOUT" else 503
             raise MobiusError(exc.code, exc.message, status) from exc
         return ev_calc.engine_result.total_kg_co2e - ice_calc.engine_result.total_kg_co2e
 
     stored_difference = ev[1]["total_kg_co2e"] - ice[1]["total_kg_co2e"]
-    with execution.calculation_guard():
-        baseline, bars = tornado(ranges, difference_at, stored_difference)
+    baseline, bars = tornado(ranges, difference_at, stored_difference)
     return {
         "baseline_difference": baseline,
         "bars": [

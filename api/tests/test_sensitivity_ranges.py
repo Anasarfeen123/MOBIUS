@@ -123,3 +123,68 @@ def test_tornado_api_missing_bound_returns_source_required(monkeypatch):
         assert response.json()["error"]["code"] == "SOURCE_REQUIRED"
     finally:
         app.dependency_overrides.clear()
+
+
+def test_tornado_lets_queued_runs_go_first_and_is_computed_once_per_pair(monkeypatch):
+    """A long sensitivity must not starve new runs (the worker only tries the shared lock),
+    and reopening Results must not recompute the same pair."""
+    from types import SimpleNamespace
+
+    from app.routers import analysis
+
+    ev = snapshot("lifetime_km", 100000, 200000, base=150000)
+    ice = snapshot("lifetime_km", 100000, 200000, base=150000, powertrain="ICE_PETROL")
+    for item in (ev, ice):
+        item["versions"] = {"engine": "synthetic-matrix-v1"}
+        item["scenario"]["user_assumptions"] = []
+
+    events: list[str] = []
+
+    class Service:
+        adapter = SyntheticMatrixAdapter()
+        timeout_s = 1
+        queued = 2
+
+        def db(self):
+            return nullcontext(None)
+
+        def process_once(self):
+            if Service.queued:
+                Service.queued -= 1
+                events.append("run")
+                return True
+            return False
+
+        def calculation_guard(self):
+            events.append("guard")
+            return nullcontext()
+
+    def pair(db, ids, execution):
+        return (
+            ({"snapshot": ev}, {"total_kg_co2e": 10.0}),
+            ({"snapshot": ice}, {"total_kg_co2e": 20.0}),
+        )
+
+    def calculate(adapter, snap, timeout):
+        events.append("calc")
+        km = snap["scenario"]["lifetime_km"]
+        return SimpleNamespace(engine_result=SimpleNamespace(total_kg_co2e=km / 1000))
+
+    monkeypatch.setattr(analysis, "_pair", pair)
+    monkeypatch.setattr(analysis, "calculate_isolated", calculate)
+    analysis._TORNADO_CACHE.clear()
+    app.dependency_overrides[get_execution] = Service
+    try:
+        ids = [str(uuid4()), str(uuid4())]
+        client = TestClient(app)
+        first = client.post("/api/v1/sensitivity/tornado", json={"run_ids": ids})
+        assert first.status_code == 200, first.text
+        # Both queued runs ran before sensitivity took the lock for its first pair.
+        assert events[:3] == ["run", "run", "guard"]
+        calcs = events.count("calc")
+        again = client.post("/api/v1/sensitivity/tornado", json={"run_ids": list(reversed(ids))})
+        assert again.json() == first.json()
+        assert events.count("calc") == calcs
+    finally:
+        app.dependency_overrides.clear()
+        analysis._TORNADO_CACHE.clear()

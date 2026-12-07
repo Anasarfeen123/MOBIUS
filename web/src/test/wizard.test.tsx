@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -28,6 +28,39 @@ async function chooseNexonPair() {
 describe("simulation wizard", () => {
   beforeEach(() => {
     window.localStorage.clear();
+  });
+
+  it("opens at step 1 after a run and offers the earlier results or a fresh start", async () => {
+    // One source for both visits: like the API, it still holds the run when the user comes back.
+    const source = new MockSource(0);
+    window.localStorage.clear();
+    render(
+      <MemoryRouter initialEntries={["/app"]}>
+        <App source={source} />
+      </MemoryRouter>,
+    );
+    await userEvent.click(await screen.findByRole("button", { name: /Load example/ }));
+    const run = await screen.findAllByRole("button", { name: /Run scenario/ });
+    await waitFor(() => expect(run[0]).toBeEnabled());
+    await userEvent.click(run[0]);
+    await waitFor(() => expect(within(steps()).getByRole("button", { name: /Step 5: Results/ })).toHaveAttribute("aria-current", "step"));
+
+    // Arriving again from the site ("Open the simulation", plain /app) starts at the beginning.
+    cleanup();
+    render(
+      <MemoryRouter initialEntries={["/app"]}>
+        <App source={source} />
+      </MemoryRouter>,
+    );
+    await screen.findByText("You have a comparison from before");
+    expect(within(steps()).getByRole("button", { name: /Step 1: Vehicles/ })).toHaveAttribute("aria-current", "step");
+
+    await userEvent.click(screen.getByRole("button", { name: "View results" }));
+    await waitFor(() => expect(within(steps()).getByRole("button", { name: /Step 5: Results/ })).toHaveAttribute("aria-current", "step"));
+    await userEvent.click(within(steps()).getByRole("button", { name: /Step 1: Vehicles/ }));
+    await userEvent.click(await screen.findByRole("button", { name: "Start over" }));
+    expect(screen.queryByText("You have a comparison from before")).not.toBeInTheDocument();
+    expect(screen.queryByText(/of 2 selected/)).not.toBeInTheDocument();
   });
 
   it("keeps a locked step focusable and says what unblocks it", async () => {

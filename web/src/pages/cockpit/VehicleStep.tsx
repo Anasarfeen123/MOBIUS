@@ -1,4 +1,5 @@
 import { useState, type KeyboardEvent } from "react";
+import { useSearchParams } from "react-router-dom";
 import type { Variant } from "../../api/types";
 import { Icon, type IconName } from "../../components/Icon";
 import { InfoTip } from "../../components/Tip";
@@ -48,7 +49,8 @@ function VehicleThumb({ v, alt, onProvider }: { v: Variant; alt: string; onProvi
 /** Step 1: segment → subcategory → variant, inline. Only Tier A pairs with variants can be chosen. */
 export function VehicleStep() {
   const { mode } = useData();
-  const { state, setSegment, setSubcategory, toggleVariant, loadExample } = useAssessment();
+  const { state, setSegment, setSubcategory, toggleVariant, loadExample, reset } = useAssessment();
+  const [, setParams] = useSearchParams();
   const { data } = useCatalog();
   const [providers, setProviders] = useState<Record<string, CarImageProvider | null>>({});
   if (!data) return null;
@@ -69,6 +71,25 @@ export function VehicleStep() {
 
   return (
     <div className="vstep">
+      {state.runIds.length > 0 && (
+        <div className="vstep-resume" role="status">
+          <Icon name="refresh" />
+          <div className="vstep-starter-text">
+            <strong>You have a comparison from before</strong>
+            <span>
+              {selected.length ? selected.map((v) => `${v.make} ${displayName(v)}`).join(" vs ") : "Your last run"}. Its results stay until you run again.
+            </span>
+          </div>
+          <div className="vstep-resume-actions">
+            <button className="btn btn-glass btn-sm" onClick={() => setParams((p) => { const n = new URLSearchParams(p); n.set("step", "results"); return n; })}>
+              View results
+            </button>
+            <button className="btn btn-ghost btn-sm" onClick={reset}>
+              Start over
+            </button>
+          </div>
+        </div>
+      )}
       {mode === "illustrative" && count === 0 && (
         <div className="vstep-starter">
           <span className="vstep-starter-pair" aria-hidden="true">
