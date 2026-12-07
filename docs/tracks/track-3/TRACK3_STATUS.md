@@ -8,9 +8,9 @@ The public staging bundle now has 204 physical draft candidates, 44 separate
 economic screening factors and 100 metadata-only draft vehicles. It excludes
 the 114 source-rights-held values, all 47 USLCI-derived values pending provider
 review, and all 436 OEM numerical specifications pending source permission.
-The latest isolated recovered draft contains 232 processes and 39 parameters,
-including baseline records and 200 admitted scientific candidates. Four
-additional candidates remain on scientific hold. Its 464 exchanges, 256
+The latest isolated recovered draft contains 234 processes and 39 parameters,
+including baseline records and 202 admitted scientific candidates. Two tyre
+candidates remain on scientific hold. Its 468 exchanges, 258
 publication blockers and zero boundary violations were checked by SQL after two
 draft loads. The separate vehicle draft
 contains 100 metadata-only variants and zero numerical specifications. Sixteen

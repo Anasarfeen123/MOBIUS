@@ -1,4 +1,4 @@
-# 200 draft candidates: original 69 plus 131 source-reviewed reference records.
+# 202 draft candidates: original 69 plus 133 source-reviewed reference records.
 abdul-manan-india-diesel-wtt
 abdul-manan-india-gasoline-wtt
 abdul_manan_ambient_temp_penalty_bev
@@ -67,7 +67,9 @@ epa-freight-aircraft-2025
 epa-freight-medium-heavy-truck-2025
 epa-freight-rail-2025
 epa-freight-waterborne-2025
+epa-fuel-biodiesel-b100-biogenic-2025
 epa-fuel-diesel-no2-2025
+epa-fuel-ethanol-e100-biogenic-2025
 epa-fuel-lpg-2025
 epa-fuel-lubricants-2025
 epa-fuel-motor-gasoline-2025

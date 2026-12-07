@@ -36,4 +36,5 @@ reviewed_by: null
 reviewed_at: null
 notes: Biogenic CO2 flagged in name for Ethanol E100 and Biodiesel B100.
 gas_basis: co2
+carbon_origin: biogenic
 gwp_set: null
