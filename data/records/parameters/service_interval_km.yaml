@@ -1,24 +1,39 @@
-# Track 4 parameter draft (Phase 2). Value pending primary read.
+# Track 4 parameter. Value read from both owner's manuals by the Track 1 curator on 7 Dec 2026.
 code: service_interval_km
 name: Scheduled service interval
 group: parameters
-value: null
+value: 7500
 unit: km
 source:
-  citation_key: null
-  locator: null
-  licence: null
-  candidates:
-    - "Tata Motors Nexon / Nexon.ev owner's manuals, service schedule (manufacturer)"
-    - "TERI (2026) PDF page 59, ICE only: engine oil every 10,000 km or one year (15 changes); coolant 6 and brake fluid 7 times over the lifetime. No EV service interval given. sha256 2b95c18b..."
+  citation_key: tata-nexon-petrol-owners-manual-2026
+  locator: >-
+    Maintenance and care, Service schedule, PDF page 317: "Beyond 150000 carry out the same services at the
+    same intervals of 7500 kms"; paid services listed every 7,500 km from 15,000 to 150,000 km
+  document_sha256: a5165935b0ac939229f1672671fe11619b22f015e7af32aef5fb1936da2406f8
+  licence: TATA-OWNERS-MANUAL
 quality:
   source_type: manufacturer
-  verification: unverified
+  verification: verified
   origin: india
   transformation: none
   estimation_basis: measured
   publication_status: draft
 range: { low: null, high: null, distribution: null }
+alternatives:
+  - citation_key: tata-nexon-ev-owners-manual
+    value: 7500
+    unit: km
+    locator: "Service schedule, PDF page 313, same note: intervals of 7500 kms beyond 150000; free services at 1,000-2,000, 7,000-8,000 and 14,500-15,500 km (PDF page 312)"
+    reason: "Nexon.ev has the same 7,500 km interval, so one value serves both cars"
+  - citation_key: teri-2026-lca-rating
+    value: 10000
+    unit: km
+    locator: "PDF page 59, ICE engine oil change every 10,000 km or one year"
+    reason: "Oil-change assumption in a rating framework, not the manufacturer's service interval"
 curated_by: "Track 4 · Anas Arfeen"
 reviewed_by: null
-notes: "Two values: petrol and EV."
+notes: >-
+  Petrol and EV manuals give the same interval (7,500 km), so the earlier plan of two values is not needed.
+  Severe driving conditions shorten the interval (listed at the end of each schedule); not modelled.
+  This is a scheduled-service interval; what is replaced at each service (oil, filters, coolant) is set by
+  the schedule rows and is not part of this parameter.
