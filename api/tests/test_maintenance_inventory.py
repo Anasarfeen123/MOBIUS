@@ -129,7 +129,7 @@ def test_complete_maintenance_checks_coverage_even_without_events() -> None:
     )
     due = calculate_complete_maintenance(
         [schedule],
-        [float(month * 1000) for month in range(13)],
+        [float(month * 1000) for month in range(14)],
         {"synthetic oil"},
         {"synthetic oil": entry},
         {"synthetic oil": eligible},

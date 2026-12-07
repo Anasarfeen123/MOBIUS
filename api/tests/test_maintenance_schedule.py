@@ -4,7 +4,7 @@ from pydantic import ValidationError
 from app.maintenance_schedule import MaintenanceSchedule, schedule_events
 
 
-def test_recurring_endpoint_and_initial_fitment() -> None:
+def test_recurring_retirement_and_initial_fitment_excluded() -> None:
     schedule = MaintenanceSchedule(
         component="synthetic filter",
         operation="replacement",
@@ -12,13 +12,13 @@ def test_recurring_endpoint_and_initial_fitment() -> None:
         time_interval_months=12,
     )
     events = schedule_events(schedule, [float(month * 1000) for month in range(121)])
-    assert len(events) == 10
+    assert len(events) == 9
     assert events[0].month == 12
-    assert events[-1].month == 120
+    assert events[-1].month == 108
     assert all(event.trigger == "both" for event in events)
 
 
-def test_explicit_milestones_include_endpoint() -> None:
+def test_explicit_milestones_exclude_retirement() -> None:
     schedule = MaintenanceSchedule(
         component="synthetic component",
         operation="inspection",
@@ -26,7 +26,7 @@ def test_explicit_milestones_include_endpoint() -> None:
         explicit_month_milestones=[6, 24, 48],
     )
     events = schedule_events(schedule, [float(month * 1000) for month in range(49)])
-    assert [event.month for event in events] == [6, 24, 48]
+    assert [event.month for event in events] == [6, 24]
 
 
 def test_earliest_trigger_on_nonuniform_distance() -> None:

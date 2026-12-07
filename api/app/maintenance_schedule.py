@@ -57,8 +57,8 @@ def schedule_events(
 ) -> list[MaintenanceEvent]:
     """Use piecewise-linear cumulative distance at monthly boundaries.
 
-    Month zero must be zero. An event exactly at the final month/distance is
-    included. Initial fitment at month zero is excluded. No quantities are
+    Month zero must be zero. An event exactly at retirement is excluded,
+    as is initial fitment at month zero. No quantities are
     inferred from the event count.
     """
     distances = list(cumulative_distance_km)
@@ -104,7 +104,7 @@ def schedule_events(
         ):
             distance_time = month_at(distance)
             event_time = min(distance_time, month_limit)
-            if EPSILON < event_time <= horizon + EPSILON:
+            if EPSILON < event_time < horizon - EPSILON:
                 events.append(make_event(event_time, distance_time, month_limit))
         return events
 
@@ -122,7 +122,7 @@ def schedule_events(
             else float("inf")
         )
         event_time = min(distance_time, time_time)
-        if not last_month + EPSILON < event_time <= horizon + EPSILON:
+        if not last_month + EPSILON < event_time < horizon - EPSILON:
             break
         events.append(make_event(event_time, distance_time, time_time))
         last_month = event_time
