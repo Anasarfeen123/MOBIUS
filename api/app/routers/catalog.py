@@ -41,6 +41,7 @@ def dataset_versions(
             text("""SELECT id, label, status, created_at, published_at
                     FROM mobius.dataset_version
                     WHERE is_synthetic = :synthetic
+                    AND NOT research_reference_only
                     ORDER BY created_at DESC"""),
             {"synthetic": execution.adapter.synthetic},
         ).mappings()
@@ -72,6 +73,7 @@ def variants(
                 WHERE (CAST(:subcategory AS text) IS NULL OR v.subcategory_code = :subcategory)
                   AND (CAST(:powertrain AS text) IS NULL OR v.powertrain_code = :powertrain)
                   AND d.is_synthetic = :synthetic
+                  AND NOT d.research_reference_only
                   AND (d.label = CAST(:dataset_version AS text)
                        OR (CAST(:dataset_version AS text) IS NULL
                            AND (d.status = 'published' OR d.is_synthetic)))
@@ -115,10 +117,12 @@ def parameters(
                 WHERE d.label = COALESCE(CAST(:dataset_version AS text),
                     (SELECT label FROM mobius.dataset_version
                      WHERE is_synthetic = :synthetic
+                     AND NOT research_reference_only
                        AND EXISTS (SELECT 1 FROM mobius.parameter p2
                                    WHERE p2.dataset_version_id = dataset_version.id)
                      ORDER BY created_at DESC, id DESC LIMIT 1))
                   AND d.is_synthetic = :synthetic
+                  AND NOT d.research_reference_only
                 ORDER BY p.code, d.created_at DESC
             """),
             {"dataset_version": dataset_version, "synthetic": execution.adapter.synthetic},
@@ -253,9 +257,11 @@ def parameters(
                     JOIN mobius.licence l ON l.id = s.licence_id
                     WHERE p.code = 'grid-cea-v22-fy2025-26'
                       AND d.is_synthetic = :synthetic
+                      AND NOT d.research_reference_only
                       AND d.label = COALESCE(CAST(:version AS text),
                           (SELECT label FROM mobius.dataset_version
                            WHERE is_synthetic = :synthetic
+                           AND NOT research_reference_only
                              AND EXISTS (SELECT 1 FROM mobius.process p2
                                          WHERE p2.dataset_version_id = dataset_version.id
                                            AND p2.code = 'grid-cea-v22-fy2025-26')

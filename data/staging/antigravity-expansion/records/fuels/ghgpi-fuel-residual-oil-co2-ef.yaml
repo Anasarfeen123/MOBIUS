@@ -10,10 +10,9 @@ reference_year: 2012
 reference_period: '2012'
 import_basis: not_applicable
 source:
-  citation_key: ghgpi-fuel-combustion-2016
-  locator: GHGPI-PhaseI-Energy-Fuel-Combustion-Jul2016.xlsx, CO2 EF / Transport EF
-    tab, Transport EF tab NCV=40.19 TJ/kt
-  document_sha256: af115e72e9dae796d650380b7bcbfc0a59c05db3c900be33f3517ddcca157a93
+  citation_key: ghgpi-transport-2016
+  locator: GHGPI Phase I Energy Transport Worksheet, Emission Factors!D11, CO2 EF (t/TJ); C47=40.19 TJ/kt; converted to kg CO2/TJ
+  document_sha256: d859c54d711b6de76d70a00bbd77c51c888b2ca9868a7e3c60ae675bc56cee4f
   licence: GHGPI-OPEN-ATTRIBUTION
 quality:
   source_type: industry
