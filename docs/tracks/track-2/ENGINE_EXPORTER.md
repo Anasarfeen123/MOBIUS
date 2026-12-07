@@ -155,12 +155,22 @@ PostgreSQL or Desktop/IPC parity.
    impact method.
 4. Install the optional locked engine dependencies with uv sync --extra
    engine, then run focused exporter/IPC tests.
-5. Build the export inside a read-only PostgreSQL transaction, call
-   calculate_bundle() with the explicit demand and method ID, and close the
-   client in finally.
+5. After configuring the existing application database connection and
+   verifying the Desktop version, create the configured engine with
+   get_engine(get_settings()). Use
+   export_and_calculate_from_database() with a read-only PostgreSQL connection,
+   draft dataset label, explicit demand, and method ID. This bridge builds the
+   export from PostgreSQL, then run_with_engine() creates and closes the IPC
+   client. For a bundle already built by a caller, use run_with_engine()
+   directly.
 6. Compare only an equivalent Desktop model, boundary, unit, method and
    configuration. V6 remains blocked until that independent comparison is
    actually run.
+
+The current verified flow mapping configuration is intentionally empty. The
+database-to-IPC call therefore stops with an actionable unmapped-flow error
+until the team provides and verifies the flow catalogue mapping and the
+dataset contains a complete provider-linked product system.
 
 This repository currently has no verified flow mappings, no complete
 seven-stage Nexon petrol or Nexon.ev product system, and no supplied complete
