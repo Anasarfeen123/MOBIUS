@@ -642,7 +642,7 @@
       },
       "quality": {
         "source_type": "government",
-        "verification": "unverified",
+        "verification": "verified",
         "origin": "india",
         "transformation": "none",
         "estimation_basis": "measured",
@@ -652,7 +652,7 @@
       "range": null,
       "alternatives": [],
       "curated_by": "Track 3 AI-assisted extraction",
-      "notes": "Historical CEA workbook factor. Excludes upstream and transmission/distribution losses. Human verification pending.",
+      "notes": "Historical CEA workbook factor. Excludes upstream and transmission/distribution losses. Track 1 curator check 8 Dec 2026: workbook downloaded from the CEA website (CDM - CO2 Baseline Database page, Version 22.0 XLSX); sha256 f2341efe... matches. Results!F14 = 0.7693209114, rounds to 0.769321; column header Results!F12 = 2016-17; block header 'Emission Factors (tCO2/MWh) (excl. Imports)'.",
       "file": "data/records/energy/grid-cea-v22-fy2016-17-excl-imports.yaml"
     },
     {
@@ -678,7 +678,7 @@
       },
       "quality": {
         "source_type": "government",
-        "verification": "unverified",
+        "verification": "verified",
         "origin": "india",
         "transformation": "none",
         "estimation_basis": "measured",
@@ -688,7 +688,7 @@
       "range": null,
       "alternatives": [],
       "curated_by": "Track 3 AI-assisted extraction",
-      "notes": "Historical CEA workbook factor. Excludes upstream and transmission/distribution losses. Human verification pending.",
+      "notes": "Historical CEA workbook factor. Excludes upstream and transmission/distribution losses. Track 1 curator check 8 Dec 2026: workbook downloaded from the CEA website (CDM - CO2 Baseline Database page, Version 22.0 XLSX); sha256 f2341efe... matches. Results!R14 = 0.7656118416, rounds to 0.765612; column header Results!R12 = 2016-17; block header 'Emission Factors (tCO2/MWh) (incl. Imports)'.",
       "file": "data/records/energy/grid-cea-v22-fy2016-17-incl-imports.yaml"
     },
     {
@@ -714,7 +714,7 @@
       },
       "quality": {
         "source_type": "government",
-        "verification": "unverified",
+        "verification": "verified",
         "origin": "india",
         "transformation": "none",
         "estimation_basis": "measured",
@@ -724,7 +724,7 @@
       "range": null,
       "alternatives": [],
       "curated_by": "Track 3 AI-assisted extraction",
-      "notes": "Historical CEA workbook factor. Excludes upstream and transmission/distribution losses. Human verification pending.",
+      "notes": "Historical CEA workbook factor. Excludes upstream and transmission/distribution losses. Track 1 curator check 8 Dec 2026: workbook downloaded from the CEA website (CDM - CO2 Baseline Database page, Version 22.0 XLSX); sha256 f2341efe... matches. Results!G14 = 0.7534814241, rounds to 0.753481; column header Results!G12 = 2017-18; block header 'Emission Factors (tCO2/MWh) (excl. Imports)'.",
       "file": "data/records/energy/grid-cea-v22-fy2017-18-excl-imports.yaml"
     },
     {
@@ -750,7 +750,7 @@
       },
       "quality": {
         "source_type": "government",
-        "verification": "unverified",
+        "verification": "verified",
         "origin": "india",
         "transformation": "none",
         "estimation_basis": "measured",
@@ -760,7 +760,7 @@
       "range": null,
       "alternatives": [],
       "curated_by": "Track 3 AI-assisted extraction",
-      "notes": "Historical CEA workbook factor. Excludes upstream and transmission/distribution losses. Human verification pending.",
+      "notes": "Historical CEA workbook factor. Excludes upstream and transmission/distribution losses. Track 1 curator check 8 Dec 2026: workbook downloaded from the CEA website (CDM - CO2 Baseline Database page, Version 22.0 XLSX); sha256 f2341efe... matches. Results!S14 = 0.7500422626, rounds to 0.750042; column header Results!S12 = 2017-18; block header 'Emission Factors (tCO2/MWh) (incl. Imports)'.",
       "file": "data/records/energy/grid-cea-v22-fy2017-18-incl-imports.yaml"
     },
     {
@@ -786,7 +786,7 @@
       },
       "quality": {
         "source_type": "government",
-        "verification": "unverified",
+        "verification": "verified",
         "origin": "india",
         "transformation": "none",
         "estimation_basis": "measured",
@@ -796,7 +796,7 @@
       "range": null,
       "alternatives": [],
       "curated_by": "Track 3 AI-assisted extraction",
-      "notes": "Historical CEA workbook factor. Excludes upstream and transmission/distribution losses. Human verification pending.",
+      "notes": "Historical CEA workbook factor. Excludes upstream and transmission/distribution losses. Track 1 curator check 8 Dec 2026: workbook downloaded from the CEA website (CDM - CO2 Baseline Database page, Version 22.0 XLSX); sha256 f2341efe... matches. Results!H14 = 0.7437754812, rounds to 0.743775; column header Results!H12 = 2018-19; block header 'Emission Factors (tCO2/MWh) (excl. Imports)'.",
       "file": "data/records/energy/grid-cea-v22-fy2018-19-excl-imports.yaml"
     },
     {
@@ -822,7 +822,7 @@
       },
       "quality": {
         "source_type": "government",
-        "verification": "unverified",
+        "verification": "verified",
         "origin": "india",
         "transformation": "none",
         "estimation_basis": "measured",
@@ -832,7 +832,7 @@
       "range": null,
       "alternatives": [],
       "curated_by": "Track 3 AI-assisted extraction",
-      "notes": "Historical CEA workbook factor. Excludes upstream and transmission/distribution losses. Human verification pending.",
+      "notes": "Historical CEA workbook factor. Excludes upstream and transmission/distribution losses. Track 1 curator check 8 Dec 2026: workbook downloaded from the CEA website (CDM - CO2 Baseline Database page, Version 22.0 XLSX); sha256 f2341efe... matches. Results!T14 = 0.7411039744, rounds to 0.741104; column header Results!T12 = 2018-19; block header 'Emission Factors (tCO2/MWh) (incl. Imports)'.",
       "file": "data/records/energy/grid-cea-v22-fy2018-19-incl-imports.yaml"
     },
     {
@@ -858,7 +858,7 @@
       },
       "quality": {
         "source_type": "government",
-        "verification": "unverified",
+        "verification": "verified",
         "origin": "india",
         "transformation": "none",
         "estimation_basis": "measured",
@@ -868,7 +868,7 @@
       "range": null,
       "alternatives": [],
       "curated_by": "Track 3 AI-assisted extraction",
-      "notes": "Historical CEA workbook factor. Excludes upstream and transmission/distribution losses. Human verification pending.",
+      "notes": "Historical CEA workbook factor. Excludes upstream and transmission/distribution losses. Track 1 curator check 8 Dec 2026: workbook downloaded from the CEA website (CDM - CO2 Baseline Database page, Version 22.0 XLSX); sha256 f2341efe... matches. Results!I14 = 0.7121422699, rounds to 0.712142; column header Results!I12 = 2019-20; block header 'Emission Factors (tCO2/MWh) (excl. Imports)'.",
       "file": "data/records/energy/grid-cea-v22-fy2019-20-excl-imports.yaml"
     },
     {
@@ -894,7 +894,7 @@
       },
       "quality": {
         "source_type": "government",
-        "verification": "unverified",
+        "verification": "verified",
         "origin": "india",
         "transformation": "none",
         "estimation_basis": "measured",
@@ -904,7 +904,7 @@
       "range": null,
       "alternatives": [],
       "curated_by": "Track 3 AI-assisted extraction",
-      "notes": "Historical CEA workbook factor. Excludes upstream and transmission/distribution losses. Human verification pending.",
+      "notes": "Historical CEA workbook factor. Excludes upstream and transmission/distribution losses. Track 1 curator check 8 Dec 2026: workbook downloaded from the CEA website (CDM - CO2 Baseline Database page, Version 22.0 XLSX); sha256 f2341efe... matches. Results!U14 = 0.7087053834, rounds to 0.708705; column header Results!U12 = 2019-20; block header 'Emission Factors (tCO2/MWh) (incl. Imports)'.",
       "file": "data/records/energy/grid-cea-v22-fy2019-20-incl-imports.yaml"
     },
     {
@@ -930,7 +930,7 @@
       },
       "quality": {
         "source_type": "government",
-        "verification": "unverified",
+        "verification": "verified",
         "origin": "india",
         "transformation": "none",
         "estimation_basis": "measured",
@@ -940,7 +940,7 @@
       "range": null,
       "alternatives": [],
       "curated_by": "Track 3 AI-assisted extraction",
-      "notes": "Historical CEA workbook factor. Excludes upstream and transmission/distribution losses. Human verification pending.",
+      "notes": "Historical CEA workbook factor. Excludes upstream and transmission/distribution losses. Track 1 curator check 8 Dec 2026: workbook downloaded from the CEA website (CDM - CO2 Baseline Database page, Version 22.0 XLSX); sha256 f2341efe... matches. Results!J14 = 0.7025585998, rounds to 0.702559; column header Results!J12 = 2020-21; block header 'Emission Factors (tCO2/MWh) (excl. Imports)'.",
       "file": "data/records/energy/grid-cea-v22-fy2020-21-excl-imports.yaml"
     },
     {
@@ -966,7 +966,7 @@
       },
       "quality": {
         "source_type": "government",
-        "verification": "unverified",
+        "verification": "verified",
         "origin": "india",
         "transformation": "none",
         "estimation_basis": "measured",
@@ -976,7 +976,7 @@
       "range": null,
       "alternatives": [],
       "curated_by": "Track 3 AI-assisted extraction",
-      "notes": "Historical CEA workbook factor. Excludes upstream and transmission/distribution losses. Human verification pending.",
+      "notes": "Historical CEA workbook factor. Excludes upstream and transmission/distribution losses. Track 1 curator check 8 Dec 2026: workbook downloaded from the CEA website (CDM - CO2 Baseline Database page, Version 22.0 XLSX); sha256 f2341efe... matches. Results!V14 = 0.6975385713, rounds to 0.697539; column header Results!V12 = 2020-21; block header 'Emission Factors (tCO2/MWh) (incl. Imports)'.",
       "file": "data/records/energy/grid-cea-v22-fy2020-21-incl-imports.yaml"
     },
     {
@@ -1002,7 +1002,7 @@
       },
       "quality": {
         "source_type": "government",
-        "verification": "unverified",
+        "verification": "verified",
         "origin": "india",
         "transformation": "none",
         "estimation_basis": "measured",
@@ -1012,7 +1012,7 @@
       "range": null,
       "alternatives": [],
       "curated_by": "Track 3 AI-assisted extraction",
-      "notes": "Historical CEA workbook factor. Excludes upstream and transmission/distribution losses. Human verification pending.",
+      "notes": "Historical CEA workbook factor. Excludes upstream and transmission/distribution losses. Track 1 curator check 8 Dec 2026: workbook downloaded from the CEA website (CDM - CO2 Baseline Database page, Version 22.0 XLSX); sha256 f2341efe... matches. Results!K14 = 0.7152071838, rounds to 0.715207; column header Results!K12 = 2021-22; block header 'Emission Factors (tCO2/MWh) (excl. Imports)'.",
       "file": "data/records/energy/grid-cea-v22-fy2021-22-excl-imports.yaml"
     },
     {
@@ -1038,7 +1038,7 @@
       },
       "quality": {
         "source_type": "government",
-        "verification": "unverified",
+        "verification": "verified",
         "origin": "india",
         "transformation": "none",
         "estimation_basis": "measured",
@@ -1048,7 +1048,7 @@
       "range": null,
       "alternatives": [],
       "curated_by": "Track 3 AI-assisted extraction",
-      "notes": "Historical CEA workbook factor. Excludes upstream and transmission/distribution losses. Human verification pending.",
+      "notes": "Historical CEA workbook factor. Excludes upstream and transmission/distribution losses. Track 1 curator check 8 Dec 2026: workbook downloaded from the CEA website (CDM - CO2 Baseline Database page, Version 22.0 XLSX); sha256 f2341efe... matches. Results!W14 = 0.7113500286, rounds to 0.71135; column header Results!W12 = 2021-22; block header 'Emission Factors (tCO2/MWh) (incl. Imports)'.",
       "file": "data/records/energy/grid-cea-v22-fy2021-22-incl-imports.yaml"
     },
     {
@@ -1074,7 +1074,7 @@
       },
       "quality": {
         "source_type": "government",
-        "verification": "unverified",
+        "verification": "verified",
         "origin": "india",
         "transformation": "none",
         "estimation_basis": "measured",
@@ -1084,7 +1084,7 @@
       "range": null,
       "alternatives": [],
       "curated_by": "Track 3 AI-assisted extraction",
-      "notes": "Historical CEA workbook factor. Excludes upstream and transmission/distribution losses. Human verification pending.",
+      "notes": "Historical CEA workbook factor. Excludes upstream and transmission/distribution losses. Track 1 curator check 8 Dec 2026: workbook downloaded from the CEA website (CDM - CO2 Baseline Database page, Version 22.0 XLSX); sha256 f2341efe... matches. Results!L14 = 0.7191309375, rounds to 0.719131; column header Results!L12 = 2022-23; block header 'Emission Factors (tCO2/MWh) (excl. Imports)'.",
       "file": "data/records/energy/grid-cea-v22-fy2022-23-excl-imports.yaml"
     },
     {
@@ -1110,7 +1110,7 @@
       },
       "quality": {
         "source_type": "government",
-        "verification": "unverified",
+        "verification": "verified",
         "origin": "india",
         "transformation": "none",
         "estimation_basis": "measured",
@@ -1120,7 +1120,7 @@
       "range": null,
       "alternatives": [],
       "curated_by": "Track 3 AI-assisted extraction",
-      "notes": "Historical CEA workbook factor. Excludes upstream and transmission/distribution losses. Human verification pending.",
+      "notes": "Historical CEA workbook factor. Excludes upstream and transmission/distribution losses. Track 1 curator check 8 Dec 2026: workbook downloaded from the CEA website (CDM - CO2 Baseline Database page, Version 22.0 XLSX); sha256 f2341efe... matches. Results!X14 = 0.7160031594, rounds to 0.716003; column header Results!X12 = 2022-23; block header 'Emission Factors (tCO2/MWh) (incl. Imports)'.",
       "file": "data/records/energy/grid-cea-v22-fy2022-23-incl-imports.yaml"
     },
     {
@@ -1146,7 +1146,7 @@
       },
       "quality": {
         "source_type": "government",
-        "verification": "unverified",
+        "verification": "verified",
         "origin": "india",
         "transformation": "none",
         "estimation_basis": "measured",
@@ -1156,7 +1156,7 @@
       "range": null,
       "alternatives": [],
       "curated_by": "Track 3 AI-assisted extraction",
-      "notes": "Historical CEA workbook factor. Excludes upstream and transmission/distribution losses. Human verification pending.",
+      "notes": "Historical CEA workbook factor. Excludes upstream and transmission/distribution losses. Track 1 curator check 8 Dec 2026: workbook downloaded from the CEA website (CDM - CO2 Baseline Database page, Version 22.0 XLSX); sha256 f2341efe... matches. Results!M14 = 0.7288615410, rounds to 0.728862; column header Results!M12 = 2023-24; block header 'Emission Factors (tCO2/MWh) (excl. Imports)'.",
       "file": "data/records/energy/grid-cea-v22-fy2023-24-excl-imports.yaml"
     },
     {
@@ -1182,7 +1182,7 @@
       },
       "quality": {
         "source_type": "government",
-        "verification": "unverified",
+        "verification": "verified",
         "origin": "india",
         "transformation": "none",
         "estimation_basis": "measured",
@@ -1192,7 +1192,7 @@
       "range": null,
       "alternatives": [],
       "curated_by": "Track 3 AI-assisted extraction",
-      "notes": "Historical CEA workbook factor. Excludes upstream and transmission/distribution losses. Human verification pending.",
+      "notes": "Historical CEA workbook factor. Excludes upstream and transmission/distribution losses. Track 1 curator check 8 Dec 2026: workbook downloaded from the CEA website (CDM - CO2 Baseline Database page, Version 22.0 XLSX); sha256 f2341efe... matches. Results!Y14 = 0.7271599041, rounds to 0.72716; column header Results!Y12 = 2023-24; block header 'Emission Factors (tCO2/MWh) (incl. Imports)'.",
       "file": "data/records/energy/grid-cea-v22-fy2023-24-incl-imports.yaml"
     },
     {
@@ -1260,7 +1260,7 @@
       },
       "quality": {
         "source_type": "government",
-        "verification": "unverified",
+        "verification": "verified",
         "origin": "india",
         "transformation": "none",
         "estimation_basis": "measured",
@@ -1270,7 +1270,7 @@
       "range": null,
       "alternatives": [],
       "curated_by": "Track 3 AI-assisted extraction",
-      "notes": "Historical CEA workbook factor. Excludes upstream and transmission/distribution losses. Human verification pending.",
+      "notes": "Historical CEA workbook factor. Excludes upstream and transmission/distribution losses. Track 1 curator check 8 Dec 2026: workbook downloaded from the CEA website (CDM - CO2 Baseline Database page, Version 22.0 XLSX); sha256 f2341efe... matches. Results!N14 = 0.7121402774, rounds to 0.71214; column header Results!N12 = 2024-25; block header 'Emission Factors (tCO2/MWh) (excl. Imports)'. The seed-v0.1 record grid-cea-v22-fy2024-25 (0.710) is the same year including imports (Results!Z14 = 0.7101023036); the two differ only in import basis, not a conflict.",
       "file": "data/records/energy/grid-cea-v22-fy2024-25-excl-imports.yaml"
     },
     {
@@ -1338,7 +1338,7 @@
       },
       "quality": {
         "source_type": "government",
-        "verification": "unverified",
+        "verification": "verified",
         "origin": "india",
         "transformation": "none",
         "estimation_basis": "measured",
@@ -1348,7 +1348,7 @@
       "range": null,
       "alternatives": [],
       "curated_by": "Track 3 AI-assisted extraction",
-      "notes": "Historical CEA workbook factor. Excludes upstream and transmission/distribution losses. Human verification pending.",
+      "notes": "Historical CEA workbook factor. Excludes upstream and transmission/distribution losses. Track 1 curator check 8 Dec 2026: workbook downloaded from the CEA website (CDM - CO2 Baseline Database page, Version 22.0 XLSX); sha256 f2341efe... matches. Results!O14 = 0.6780328931, rounds to 0.678033; column header Results!O12 = 2025-26; block header 'Emission Factors (tCO2/MWh) (excl. Imports)'. The seed-v0.1 record grid-cea-v22-fy2025-26 (0.675) is the same year including imports (Results!AA14 = 0.6750986831); the two differ only in import basis, not a conflict.",
       "file": "data/records/energy/grid-cea-v22-fy2025-26-excl-imports.yaml"
     },
     {
