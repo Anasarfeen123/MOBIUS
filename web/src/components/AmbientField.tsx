@@ -9,7 +9,7 @@ type Field = { ground: string; end: string; colors: Five; pointer: string; amoun
 
 /**
  * Five soft bubbles on the page ground, drawn as a printed dither with grain: Prussian blue, marigold,
- * terracotta, rose and slate on warm stone (light) or graphite (dark). No green: green is kept for
+ * terracotta, rose and slate on warm stone (light); blue, marigold, teal, indigo and rose on graphite (dark). No green: green is kept for
  * actions inside the app, so the ground never reads as one green wash.
  */
 const FIELDS: Record<"light" | "dark", Field> = {
@@ -25,9 +25,11 @@ const FIELDS: Record<"light" | "dark", Field> = {
   dark: {
     ground: "13, 14, 16",
     end: "20, 21, 27",
-    colors: ["44, 70, 120", "122, 92, 36", "112, 62, 46", "104, 50, 84", "54, 62, 76"],
+    // Low-lightness warm hues turn to mud on graphite, so dark leans on cool inks (Prussian blue,
+    // deep teal, indigo) with one marigold glow kept bright enough to read as light, not brown.
+    colors: ["34, 66, 140", "168, 116, 22", "22, 92, 104", "62, 48, 128", "112, 40, 82"],
     pointer: "84, 116, 178",
-    amount: 0.5,
+    amount: 0.42,
     grain: 0.22,
     grainBlend: "overlay",
   },

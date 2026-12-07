@@ -14,14 +14,16 @@ export interface QualityItem {
 
 /** Sourced range as a share of the base value; null when there is no usable range. */
 export function relativeSpread(p: ParameterDef): number | null {
-  if (p.withheld || p.base === null || p.low === null || p.high === null) return null;
+  if (p.withheld || p.base === null || p.low === null || p.high === null)
+    return null;
   if (!(p.high > p.low) || p.base === 0) return null;
   return (p.high - p.low) / Math.abs(p.base);
 }
 
 /** Where the base value sits inside its sourced range, 0 to 1. */
 function basePosition(p: ParameterDef) {
-  if (p.base === null || p.low === null || p.high === null || p.high === p.low) return 0.5;
+  if (p.base === null || p.low === null || p.high === null || p.high === p.low)
+    return 0.5;
   return Math.min(1, Math.max(0, (p.base - p.low) / (p.high - p.low)));
 }
 
@@ -35,7 +37,8 @@ export function RangeGlyph({ p }: { p: ParameterDef }) {
   );
 }
 
-const publisherOf = (p: ParameterDef) => (p.source ? p.source.publisher || p.source.title || null : null);
+const publisherOf = (p: ParameterDef) =>
+  p.source ? p.source.publisher || p.source.title || null : null;
 
 export function Insights({
   all,
@@ -66,7 +69,9 @@ export function Insights({
     const k = publisherOf(p);
     if (k) pubs.set(k, (pubs.get(k) ?? 0) + 1);
   }
-  const sources = [...pubs.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const sources = [...pubs.entries()].sort(
+    (a, b) => b[1] - a[1] || a[0].localeCompare(b[0]),
+  );
   const srcMax = Math.max(1, ...sources.map((s) => s[1]));
 
   return (
@@ -74,27 +79,48 @@ export function Insights({
       <div className="db-insight" data-kind="quality">
         <header>
           <h3>Quality labels</h3>
-          <p>How many parameters carry each label. A parameter can carry several.</p>
+          <p>
+            How many parameters carry each label. A parameter can carry several.
+          </p>
         </header>
-        <ul>
-          {quality.map((q) => (
-            <li key={q.key}>
-              <button type="button" className="insight-row" aria-pressed={activeQuality === q.key} onClick={() => onQuality(activeQuality === q.key ? "ALL" : q.key)}>
-                <span className="insight-name">{q.name}</span>
-                <span className="insight-bar">
-                  <i className={q.cls} style={{ width: `${(q.n / qMax) * 100}%` }} />
-                </span>
-                <span className="insight-n num">{q.n}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
+        {quality.every((q) => q.n === 0) ? (
+          <p className="small ink-3">
+            No parameter carries a quality label yet.
+          </p>
+        ) : (
+          <ul>
+            {quality.map((q) => (
+              <li key={q.key}>
+                <button
+                  type="button"
+                  className="insight-row"
+                  aria-pressed={activeQuality === q.key}
+                  onClick={() =>
+                    onQuality(activeQuality === q.key ? "ALL" : q.key)
+                  }
+                >
+                  <span className="insight-name">{q.name}</span>
+                  <span className="insight-bar">
+                    <i
+                      className={q.cls}
+                      style={{ width: `${(q.n / qMax) * 100}%` }}
+                    />
+                  </span>
+                  <span className="insight-n num">{q.n}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
       <div className="db-insight" data-kind="spread">
         <header>
           <h3>Widest sourced ranges</h3>
-          <p>Range width as a share of the base value: the least certain inputs. The tick marks where the base sits in its range.</p>
+          <p>
+            Range width as a share of the base value: the least certain inputs.
+            The tick marks where the base sits in its range.
+          </p>
         </header>
         {spread.length === 0 ? (
           <p className="small ink-3">No parameter has a sourced range yet.</p>
@@ -102,7 +128,12 @@ export function Insights({
           <ul>
             {spread.slice(0, 6).map(({ p, r }) => (
               <li key={p.code}>
-                <button type="button" className="insight-row" onClick={() => onOpen(p)} title={`${p.label}: ${num(p.low!)}–${num(p.high!)} ${p.unit}, base ${num(p.base!)}`}>
+                <button
+                  type="button"
+                  className="insight-row"
+                  onClick={() => onOpen(p)}
+                  title={`${p.label}: ${num(p.low!)}–${num(p.high!)} ${p.unit}, base ${num(p.base!)}`}
+                >
                   <span className="insight-name">{p.label}</span>
                   <span className="insight-bar">
                     <i style={{ width: `${(r / sMax) * 100}%` }}>
@@ -116,7 +147,8 @@ export function Insights({
           </ul>
         )}
         <p className="insight-foot small ink-3">
-          {spread.length} with a range{noRange > 0 ? ` · ${noRange} single value or withheld` : ""}
+          {spread.length} with a range
+          {noRange > 0 ? ` · ${noRange} single value or withheld` : ""}
         </p>
       </div>
 
@@ -128,7 +160,12 @@ export function Insights({
         <ul>
           {sources.slice(0, 6).map(([name, n]) => (
             <li key={name}>
-              <button type="button" className="insight-row" onClick={() => onSearch(name)} title={name}>
+              <button
+                type="button"
+                className="insight-row"
+                onClick={() => onSearch(name)}
+                title={name}
+              >
                 <span className="insight-name">{name}</span>
                 <span className="insight-bar">
                   <i style={{ width: `${(n / srcMax) * 100}%` }} />
@@ -142,7 +179,9 @@ export function Insights({
           {sources.length} publisher{sources.length === 1 ? "" : "s"}
           {(() => {
             const held = all.filter((p) => p.source && !publisherOf(p)).length;
-            return held > 0 ? ` · ${held} on licence hold, publisher not shown` : "";
+            return held > 0
+              ? ` · ${held} on licence hold, publisher not shown`
+              : "";
           })()}{" "}
           · {all.filter((p) => !p.source).length} without a source
         </p>

@@ -2826,3 +2826,35 @@
 .assume-clear {
   align-self: start;
 }
+
+/* A comparison from an earlier visit: step 1 offers its results or a fresh start. */
+.vstep-resume {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 12px 12px 16px;
+  border: 1px solid var(--edge-strong);
+  border-left: 3px solid var(--spark);
+  border-radius: var(--r-md);
+  background: var(--panel);
+}
+.vstep-resume > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--ink-2);
+}
+.vstep-resume .vstep-starter-text {
+  flex: 1 1 auto;
+}
+.vstep-resume-actions {
+  display: flex;
+  gap: 8px;
+  flex: none;
+}
+@media (max-width: 760px) {
+  .vstep-resume {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

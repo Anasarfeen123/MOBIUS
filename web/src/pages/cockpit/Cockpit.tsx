@@ -238,8 +238,10 @@ export function Cockpit() {
   const nav = useNavigate();
   const main = useRef<HTMLDivElement>(null);
 
-  const fallback: TabId = !sim.variants.length ? "vehicles" : sim.state.runIds.length ? "results" : sim.gaps.length ? "data" : "scenario";
   const requested = params.get("step") as TabId | null;
+  // Arriving without a step (the site's "Open the simulation") always starts at step 1; earlier
+  // choices and results are kept, and step 1 offers them. Only a locked step falls back further on.
+  const fallback: TabId = !requested || !sim.variants.length ? "vehicles" : sim.state.runIds.length ? "results" : sim.gaps.length ? "data" : "scenario";
   const active: TabId = requested && TABS.some((t) => t.id === requested) && sim.tabState[requested] !== "locked" ? requested : fallback;
   const idx = TABS.findIndex((t) => t.id === active);
   // Remember where we came from so the panel slides in from the side we are moving towards.
