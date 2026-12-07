@@ -18,6 +18,18 @@ from urllib3.util.retry import Retry
 LOCK_PATH = Path(__file__).resolve().parents[2] / "engine.lock.toml"
 
 
+class EngineUnavailable(RuntimeError):
+    """The IPC transport or server is unavailable."""
+
+
+class EngineTimeout(TimeoutError):
+    """The IPC operation exceeded its configured deadline."""
+
+
+class EngineCalculationFailure(RuntimeError):
+    """openLCA rejected or failed a calculation."""
+
+
 def check_library_versions() -> None:
     """Refuse to initialize the engine when installed libraries differ from the lock."""
     with LOCK_PATH.open("rb") as lock_file:
@@ -37,6 +49,22 @@ def check_library_versions() -> None:
             )
 
 
+def check_server_version(actual: str | None) -> str:
+    """Require an operator-verified Desktop version matching the engine lock."""
+    with LOCK_PATH.open("rb") as lock_file:
+        expected = str(tomllib.load(lock_file)["engine"]["openlca"])
+    if not actual or not actual.strip():
+        raise RuntimeError(
+            "openLCA Desktop version is not verified; set MOBIUS_OPENLCA_SERVER_VERSION "
+            "after checking the running Desktop version."
+        )
+    if actual.strip() != expected:
+        raise RuntimeError(
+            f"openLCA Desktop version mismatch: expected {expected}, found {actual.strip()}."
+        )
+    return expected
+
+
 class TimeoutSession(requests.Session):
     def __init__(self, timeout_s: float) -> None:
         super().__init__()
@@ -50,19 +78,27 @@ class TimeoutSession(requests.Session):
 class OpenLcaEngine:
     kind = "openlca-ipc"
 
-    def __init__(self, url: str, timeout_s: float = 120.0, retries: int = 1) -> None:
+    def __init__(
+        self,
+        url: str,
+        timeout_s: float = 120.0,
+        retries: int = 1,
+        server_version: str | None = None,
+    ) -> None:
         if timeout_s <= 0:
             raise ValueError("timeout_s must be greater than zero")
-        if retries < 0:
-            raise ValueError("retries cannot be negative")
+        if retries not in {0, 1}:
+            raise ValueError("retries must be zero or one; only one connection retry is supported")
 
         self.url = url.rstrip("/")
         self.timeout_s = timeout_s
         self.retries = retries
+        self.server_version = server_version
 
     def client(self) -> Any:
         """Return a timeout-aware official olca_ipc client."""
         check_library_versions()
+        check_server_version(self.server_version)
 
         import olca_ipc
 
@@ -107,30 +143,48 @@ class OpenLcaEngine:
         if poll_interval_s <= 0:
             raise ValueError("poll_interval_s must be greater than zero")
 
-        result = client.calculate(setup)
+        deadline = time.monotonic() + wait_timeout
+        session = getattr(client, "_s", None)
+        if isinstance(session, TimeoutSession):
+            session.timeout_s = min(self.timeout_s, wait_timeout)
+        try:
+            result = client.calculate(setup)
+        except requests.Timeout as exc:
+            raise EngineTimeout("openLCA IPC request timed out while starting calculation") from exc
+        except requests.RequestException as exc:
+            raise EngineUnavailable(f"openLCA IPC request failed: {exc}") from exc
 
         try:
             if result.error is not None:
-                raise RuntimeError(f"openLCA calculation failed: {result.error}")
-
-            deadline = time.monotonic() + wait_timeout
+                raise EngineCalculationFailure(f"openLCA calculation failed: {result.error}")
 
             while True:
-                state = result.get_state()
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise EngineTimeout(
+                        f"openLCA calculation did not finish within {wait_timeout} seconds"
+                    )
+                session = getattr(client, "_s", None)
+                if isinstance(session, TimeoutSession):
+                    session.timeout_s = min(self.timeout_s, remaining)
+                try:
+                    state = result.get_state()
+                except requests.Timeout as exc:
+                    raise EngineTimeout("openLCA IPC request timed out while polling") from exc
+                except requests.RequestException as exc:
+                    raise EngineUnavailable(f"openLCA IPC request failed: {exc}") from exc
 
                 if state is None:
-                    raise RuntimeError("openLCA returned no calculation state")
+                    raise EngineCalculationFailure("openLCA returned no calculation state")
 
                 if state.error:
-                    raise RuntimeError(f"openLCA calculation failed: {state.error}")
+                    raise EngineCalculationFailure(f"openLCA calculation failed: {state.error}")
 
                 if state.is_ready:
                     return result
 
-                remaining = deadline - time.monotonic()
-
                 if remaining <= 0:
-                    raise TimeoutError(
+                    raise EngineTimeout(
                         f"openLCA calculation did not finish within {wait_timeout} seconds"
                     )
 
@@ -141,14 +195,24 @@ class OpenLcaEngine:
                 result.dispose()
             raise
 
+    @staticmethod
+    def close(client: Any) -> None:
+        """Close the HTTP session owned by an IPC client."""
+        session = getattr(client, "_s", None)
+        if session is not None:
+            session.close()
+
     def ping(self) -> bool:
         """Check IPC availability using a read-only JSON-RPC request."""
         try:
             client = self.client()
-            result, error = client.rpc_call(
-                "data/get/descriptors",
-                {"@type": "Process"},
-            )
-            return error is None and isinstance(result, list)
+            try:
+                result, error = client.rpc_call(
+                    "data/get/descriptors",
+                    {"@type": "Process"},
+                )
+                return error is None and isinstance(result, list)
+            finally:
+                self.close(client)
         except (requests.RequestException, OSError, TimeoutError, ValueError, RuntimeError):
             return False

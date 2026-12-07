@@ -1,0 +1,24 @@
+schema_version = 1
+openlca_version = "2.7"
+
+[mappings]
+
+[unresolved.co2_fossil_air]
+status = "unresolved"
+reason = "No verified elementary flow UUID or compartment mapping is available."
+
+[unresolved.steel_part]
+status = "unresolved"
+reason = "No verified matching steel-part product flow found in the current openLCA database."
+
+[unresolved.steel_sheet]
+status = "unresolved"
+reason = "No verified matching steel-sheet product flow found in the current openLCA database."
+
+[unresolved.electricity_grid_in]
+status = "unresolved"
+reason = "No matching electricity flow found in the current openLCA database."
+
+[unresolved.transport_road_freight]
+status = "unresolved"
+reason = "No matching road-freight product flow found in the current openLCA database."

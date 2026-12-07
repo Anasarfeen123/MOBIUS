@@ -11,14 +11,16 @@ class FakeIPCClient:
     def __init__(self):
         self.calls = []
         self.get_calls = []
+        self.entities = {}
 
     def put(self, model):
         self.calls.append(model)
-        return SimpleNamespace(id=f"ref-{model.id}")
+        self.entities[model.id] = model
+        return SimpleNamespace(id=model.id)
 
     def get(self, model_type, uid=None, name=None):
         self.get_calls.append((model_type, uid, name))
-        return SimpleNamespace(id=uid)
+        return self.entities.get(uid)
 
 
 def make_bundle():
@@ -63,6 +65,7 @@ def test_pipeline_returns_partial_import_failures():
     class PartialFailureClient:
         def __init__(self):
             self.calls = 0
+            self.entities = {}
 
         def put(self, model):
             self.calls += 1
@@ -70,10 +73,11 @@ def test_pipeline_returns_partial_import_failures():
             if self.calls == 1:
                 return None
 
-            return SimpleNamespace(id="ref-p2")
+            self.entities[model.id] = model
+            return SimpleNamespace(id="p2")
 
         def get(self, model_type, uid=None, name=None):
-            return SimpleNamespace(id=uid)
+            return self.entities.get(uid)
 
     result = import_export_bundle(PartialFailureClient(), bundle)
 

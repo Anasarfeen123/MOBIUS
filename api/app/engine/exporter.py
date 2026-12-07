@@ -29,7 +29,7 @@ class ExportBundle:
     def to_jsonld(self) -> list[dict[str, Any]]:
         serialized: list[dict[str, Any]] = []
 
-        for process in self.processes:
+        for process in sorted(self.processes, key=lambda item: str(item.id or "")):
             data = json.loads(process.to_json())
 
             # olca_schema may generate this timestamp dynamically.
@@ -40,6 +40,16 @@ class ExportBundle:
             serialized.append(data)
 
         return serialized
+
+    def jsonld_text(self) -> str:
+        """Return a deterministic JSON representation of the process JSON-LD."""
+        return json.dumps(
+            self.to_jsonld(),
+            sort_keys=True,
+            separators=(",", ":"),
+            ensure_ascii=False,
+            allow_nan=False,
+        )
 
     def manifest_json(self) -> str:
         return json.dumps(
@@ -161,6 +171,7 @@ def _canonical_hash(data: dict[str, Any]) -> str:
         sort_keys=True,
         separators=(",", ":"),
         ensure_ascii=False,
+        allow_nan=False,
     ).encode("utf-8")
 
     return hashlib.sha256(encoded).hexdigest()
@@ -204,6 +215,17 @@ def build_export(
     unit_index = _index(units, "id", "unit")
     exchange_index = _index(exchanges, "id", "exchange")
 
+    flow_ids: dict[str, str] = {}
+    flow_codes: dict[str, str] = {}
+    for code, mapping in flow_mappings.items():
+        flow_id = str(_required(mapping, "flow_id"))
+        prior_code = flow_ids.setdefault(flow_id, code)
+        if prior_code != code:
+            raise ExportError(
+                f"Flow mappings '{prior_code}' and '{code}' share one openLCA flow ID."
+            )
+        flow_codes[code] = flow_id
+
     # Validate process and exchange references before construction.
     exchanges_by_process: dict[str, list[dict[str, Any]]] = {
         process_id: [] for process_id in process_index
@@ -222,25 +244,36 @@ def build_export(
     exported_processes: list[schema.Process] = []
     manifest_exchanges: list[dict[str, Any]] = []
 
+    reference_flow_by_process: dict[str, str] = {}
+    reference_process_by_flow: dict[str, str] = {}
+    for process_id, process in process_index.items():
+        process_exchanges = exchanges_by_process[process_id]
+        references = [
+            exchange for exchange in process_exchanges if exchange.get("is_reference") is True
+        ]
+        if len(references) != 1 or str(references[0].get("direction", "")).lower() != "output":
+            raise ExportError(
+                f"Process {process.get('code')} must have exactly one reference output; "
+                f"found {len(references)}."
+            )
+        code = str(_required(references[0], "flow_code"))
+        if code not in flow_codes:
+            raise UnmappedFlowError(f"No openLCA mapping exists for reference flow_code '{code}'.")
+        flow_id = flow_codes[code]
+        owner = reference_process_by_flow.setdefault(flow_id, process_id)
+        if owner != process_id:
+            raise ExportError(
+                f"Mapped product flow {flow_id} has multiple reference-process owners: "
+                f"{owner} and {process_id}."
+            )
+        reference_flow_by_process[process_id] = code
+
     for process_id in sorted(process_index):
         process = process_index[process_id]
         process_name = str(_required(process, "name"))
         process_code = str(_required(process, "code"))
 
         process_exchanges = exchanges_by_process[process_id]
-
-        reference_outputs = [
-            exchange
-            for exchange in process_exchanges
-            if exchange.get("is_reference") is True
-            and str(exchange.get("direction", "")).lower() == "output"
-        ]
-
-        if len(reference_outputs) != 1:
-            raise ExportError(
-                f"Process {process_code} must have exactly one "
-                f"reference output; found {len(reference_outputs)}."
-            )
 
         olca_exchanges: list[schema.Exchange] = []
 
@@ -283,6 +316,14 @@ def build_export(
 
             provider_id = exchange.get("provider_id")
 
+            if is_reference and (is_input or is_elementary or is_cutoff):
+                raise ExportError(
+                    f"Reference exchange {exchange_id} must be a non-elementary, non-cutoff output."
+                )
+
+            if is_cutoff and (not is_input or is_elementary):
+                raise ExportError(f"Cut-off exchange {exchange_id} must be a non-elementary input.")
+
             if is_input and not is_elementary:
                 if is_cutoff:
                     if not exchange.get("cutoff_reason"):
@@ -308,6 +349,14 @@ def build_export(
                     f"Exchange {exchange_id} references unknown provider process {provider_id}."
                 )
 
+            if is_input and not is_elementary and not is_cutoff:
+                provider_reference_code = reference_flow_by_process.get(str(provider_id))
+                if provider_reference_code != flow_code:
+                    raise ExportError(
+                        f"Provider {provider_id} does not produce reference flow "
+                        f"'{flow_code}' required by exchange {exchange_id}."
+                    )
+
             unit_id = str(_required(exchange, "unit_id"))
 
             if unit_id not in unit_index:
@@ -316,6 +365,19 @@ def build_export(
                 )
 
             unit = unit_index[unit_id]
+            expected_family = mapping.get("unit_family_code")
+            actual_family = unit.get("family_code")
+            if not expected_family:
+                raise ExportError(f"Flow mapping {flow_code} has no unit_family_code.")
+            if not actual_family:
+                raise ExportError(
+                    f"MOBIUS unit {unit_id} has no family_code; load it with its unit family."
+                )
+            if expected_family != actual_family:
+                raise ExportError(
+                    f"Exchange {exchange_id} unit family {actual_family!r} does not match "
+                    f"flow mapping family {expected_family!r}."
+                )
 
             amount = _finite_number(
                 _required(exchange, "amount"),
@@ -391,6 +453,12 @@ def build_export(
                     "exchange_id": exchange_id,
                     "process_id": process_id,
                     "flow_code": flow_code,
+                    "flow_id": str(mapping["flow_id"]),
+                    "flow_type": mapped_type.value,
+                    "flow_property_id": str(mapping["flow_property_id"]),
+                    "openlca_unit_id": str(mapping["unit_id"]),
+                    "openlca_unit_name": str(mapping["unit_name"]),
+                    "required_boundary_tag": _normalize(exchange.get("required_boundary_tag")),
                     "direction": direction,
                     "is_elementary": is_elementary,
                     "is_reference": is_reference,
@@ -399,8 +467,9 @@ def build_export(
                     "cutoff_reason": exchange.get("cutoff_reason"),
                     "original_amount": amount,
                     "mobius_unit_id": unit_id,
+                    "mobius_unit_family": actual_family,
+                    "mobius_reference_unit": _normalize(unit.get("reference_unit")),
                     "mobius_factor_to_reference": mobius_factor,
-                    "openlca_unit_id": str(mapping["unit_id"]),
                     "openlca_conversion_factor": olca_factor,
                     "exported_amount": converted_amount,
                 }
@@ -420,6 +489,42 @@ def build_export(
                 schema.RefType.Location,
             )
 
+        description = (
+            f"MOBIUS dataset={dataset_version}; process_code={process_code}; "
+            f"stage={process.get('stage') or 'unspecified'}; "
+            f"boundary={process.get('boundary') or 'unspecified'}"
+        )
+        provenance_fields = (
+            "dataset_version_id",
+            "stage",
+            "boundary",
+            "gas_basis",
+            "gwp_set",
+            "source_type",
+            "verification",
+            "origin",
+            "origin_geography",
+            "origin_year",
+            "reference_year",
+            "reference_period",
+            "transformation",
+            "transformation_note",
+            "estimation_basis",
+            "estimation_method",
+            "publication_status",
+        )
+        mobius_metadata = {
+            f"mobius_{field}": _normalize(process[field])
+            for field in provenance_fields
+            if process.get(field) is not None
+        }
+        mobius_metadata["mobius_process_id"] = process_id
+        mobius_metadata["mobius_dataset_label"] = dataset_version
+        mobius_metadata["mobius_reference_flow_code"] = reference_flow_by_process[process_id]
+        mobius_metadata["mobius_reference_flow_id"] = flow_codes[
+            reference_flow_by_process[process_id]
+        ]
+
         exported_processes.append(
             schema.Process(
                 id=process_id,
@@ -427,7 +532,8 @@ def build_export(
                 process_type=schema.ProcessType.UNIT_PROCESS,
                 location=location_ref,
                 exchanges=olca_exchanges,
-                description=(f"MOBIUS dataset={dataset_version}; process_code={process_code}"),
+                description=description,
+                other_properties=mobius_metadata,
                 version="01.00.000",
             )
         )
@@ -460,10 +566,52 @@ def build_export(
         "process_count": len(exported_processes),
         "exchange_count": len(manifest_exchanges),
         "process_ids": sorted(process_index),
+        "processes": sorted(
+            (
+                {
+                    "process_id": process_id,
+                    "name": str(process_index[process_id]["name"]),
+                    "code": str(process_index[process_id]["code"]),
+                    "stage": _normalize(process_index[process_id].get("stage")),
+                    "boundary": _normalize(process_index[process_id].get("boundary")),
+                    "dataset_version_id": _normalize(
+                        process_index[process_id].get("dataset_version_id")
+                    ),
+                    "metadata": {
+                        field: _normalize(process_index[process_id][field])
+                        for field in (
+                            "gas_basis",
+                            "gwp_set",
+                            "source_type",
+                            "verification",
+                            "origin",
+                            "origin_geography",
+                            "origin_year",
+                            "reference_year",
+                            "reference_period",
+                            "transformation",
+                            "transformation_note",
+                            "estimation_basis",
+                            "estimation_method",
+                            "publication_status",
+                        )
+                        if process_index[process_id].get(field) is not None
+                    },
+                }
+                for process_id in process_index
+            ),
+            key=lambda item: item["process_id"],
+        ),
         "exchanges": manifest_exchanges,
         "exchange_sources": normalized_sources,
     }
 
+    serialized_processes: list[dict[str, Any]] = []
+    for process in exported_processes:
+        payload = json.loads(process.to_json())
+        payload.pop("lastChange", None)
+        serialized_processes.append(payload)
+    manifest["openlca_processes_sha256"] = _canonical_hash({"processes": serialized_processes})
     manifest["sha256"] = _canonical_hash(manifest)
 
     return ExportBundle(

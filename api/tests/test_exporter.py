@@ -39,6 +39,7 @@ def sample_data():
         {
             "id": "kg",
             "factor_to_reference": 1,
+            "family_code": "mass",
         }
     ]
 
@@ -52,6 +53,7 @@ def sample_data():
             "flow_property_name": "Mass",
             "unit_id": "55555555-5555-4555-8555-555555555555",
             "unit_name": "kg",
+            "unit_family_code": "mass",
             "conversion_factor": 1,
         }
     }
@@ -163,6 +165,37 @@ def test_manifest_hash_is_reproducible():
 
     assert first.manifest["sha256"] == second.manifest["sha256"]
     assert first.manifest_json() == second.manifest_json()
+
+
+def test_jsonld_and_provenance_metadata_are_deterministic():
+    processes, exchanges, units, mappings = sample_data()
+    processes[0].update(
+        {
+            "dataset_version_id": "dataset-id",
+            "stage": "components",
+            "boundary": "gate_to_gate",
+            "source_type": "primary",
+        }
+    )
+    first = build_export("test-v1", processes, exchanges, units, mappings, [])
+    second = build_export("test-v1", processes, exchanges, units, mappings, [])
+
+    assert first.jsonld_text() == second.jsonld_text()
+    properties = first.processes[0].other_properties
+    assert properties["mobius_dataset_version_id"] == "dataset-id"
+    assert properties["mobius_stage"] == "components"
+    assert first.manifest["processes"][0]["stage"] == "components"
+
+
+def test_export_hash_includes_openlca_process_content():
+    processes, exchanges, units, mappings = sample_data()
+    first = build_export("test-v1", processes, exchanges, units, mappings, [])
+    processes[0]["openlca_location_id"] = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+    processes[0]["openlca_location_name"] = "India"
+    second = build_export("test-v1", processes, exchanges, units, mappings, [])
+
+    assert first.manifest["sha256"] != second.manifest["sha256"]
+    assert first.manifest["openlca_processes_sha256"] != second.manifest["openlca_processes_sha256"]
 
 
 def test_provider_link_is_preserved():
@@ -291,6 +324,14 @@ def test_unit_conversion_uses_both_conversion_factors():
     exported_amount = bundle.processes[0].exchanges[0].amount
 
     assert exported_amount == 2000
+
+
+def test_unit_family_mismatch_is_rejected():
+    processes, exchanges, units, mappings = sample_data()
+    units[0]["family_code"] = "energy"
+
+    with pytest.raises(ExportError, match="does not match flow mapping family"):
+        build_export("test-v1", processes, exchanges, units, mappings, [])
 
 
 def test_manifest_preserves_exchange_source_attribution():
@@ -552,9 +593,9 @@ def exporter_fixture_data():
         )
 
     units = [
-        {"id": "kg", "factor_to_reference": 1.0},
-        {"id": "kWh", "factor_to_reference": 1.0},
-        {"id": "t*km", "factor_to_reference": 1.0},
+        {"id": "kg", "factor_to_reference": 1.0, "family_code": "mass"},
+        {"id": "kWh", "factor_to_reference": 1.0, "family_code": "energy"},
+        {"id": "t*km", "factor_to_reference": 1.0, "family_code": "transport"},
     ]
 
     flow_types = {
@@ -582,6 +623,13 @@ def exporter_fixture_data():
                 else "kWh"
                 if flow_code == "electricity_grid_in"
                 else "t*km"
+            ),
+            "unit_family_code": (
+                "mass"
+                if flow_code in {"steel_part", "steel_sheet", "co2_fossil_air"}
+                else "energy"
+                if flow_code == "electricity_grid_in"
+                else "transport"
             ),
             "conversion_factor": 1.0,
         }
