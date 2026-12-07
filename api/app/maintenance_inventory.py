@@ -1,9 +1,7 @@
 """Replacement-production accounting. Pure helper, no database or engine access.
 
-Caller must resolve actual eligible, source-linked quantities and factor records
-from the pinned snapshot. This function does not itself grant rights, verify
-sources, declare production readiness, or replace Track 2. Initial fitment and
-waste burdens belong to separately defined stages.
+Caller resolves eligible, source-linked quantities and factors from a pinned
+snapshot. Initial fitment and waste burdens belong to separate stages.
 """
 
 from __future__ import annotations
@@ -69,6 +67,29 @@ class ReplacementEligibility:
     factor_document_sha256: str
 
 
+def _validate_input(component: str, entry: ReplacementInput, expected_gwp_set: str) -> float:
+    if (
+        isinstance(entry.quantity_per_event, bool)
+        or isinstance(entry.factor_kg_co2e, bool)
+        or not isfinite(entry.quantity_per_event)
+        or entry.quantity_per_event <= 0
+        or not isfinite(entry.factor_kg_co2e)
+        or entry.factor_kg_co2e < 0
+        or entry.quantity_unit not in ("kg", "L", "item")
+        or entry.quantity_unit != entry.factor_denominator
+        or entry.boundary != "cradle_to_gate"
+        or entry.gwp_set != expected_gwp_set
+        or not all(
+            x.strip() for x in (entry.quantity_source, entry.factor_source, entry.provider_code)
+        )
+    ):
+        raise MaintenanceEvidenceError("incompatible replacement input: " + component)
+    value = entry.quantity_per_event * entry.factor_kg_co2e
+    if not isfinite(value):
+        raise MaintenanceEvidenceError("non-finite contribution")
+    return value
+
+
 def calculate_replacement_production(
     events: Iterable[Event],
     inputs: Mapping[str, ReplacementInput],
@@ -96,23 +117,7 @@ def calculate_replacement_production(
         entry = inputs.get(event.component)
         if entry is None:
             raise MaintenanceEvidenceError("missing input: " + event.component)
-        if (
-            not isfinite(entry.quantity_per_event)
-            or entry.quantity_per_event <= 0
-            or not isfinite(entry.factor_kg_co2e)
-            or entry.factor_kg_co2e < 0
-            or entry.quantity_unit not in ("kg", "L", "item")
-            or entry.quantity_unit != entry.factor_denominator
-            or entry.boundary != "cradle_to_gate"
-            or entry.gwp_set != expected_gwp_set
-            or not all(
-                x.strip() for x in (entry.quantity_source, entry.factor_source, entry.provider_code)
-            )
-        ):
-            raise MaintenanceEvidenceError("incompatible replacement input: " + event.component)
-        value = entry.quantity_per_event * entry.factor_kg_co2e
-        if not isfinite(value):
-            raise MaintenanceEvidenceError("non-finite contribution")
+        value = _validate_input(event.component, entry, expected_gwp_set)
         results.append(
             ReplacementContribution(
                 event.component,
@@ -137,16 +142,24 @@ def calculate_complete_maintenance(
     eligibility: Mapping[str, ReplacementEligibility],
     expected_gwp_set: str,
 ) -> tuple[ReplacementContribution, ...]:
-    """Require full eligible replacement coverage before scheduling any events.
+    """Require full eligible replacement coverage even for a zero-event horizon.
 
-    A zero-event horizon still needs all required components and providers.
-    The caller must resolve rights and verification against its pinned sources.
+    All scheduled replacements must be eligible, not just the required subset.
+    Duplicate replacement schedules are ambiguous and therefore refused.
     """
+    if not expected_gwp_set.strip():
+        raise MaintenanceEvidenceError("missing GWP basis")
     schedule_list = list(schedules)
     if not required_components:
         raise MaintenanceEvidenceError("SOURCE_REQUIRED: required maintenance components missing")
-    by_component = {s.component: s for s in schedule_list if s.operation == "replacement"}
-    for component in sorted(required_components):
+    by_component: dict[str, MaintenanceSchedule] = {}
+    for schedule in schedule_list:
+        if schedule.operation != "replacement":
+            continue
+        if schedule.component in by_component:
+            raise MaintenanceEvidenceError("duplicate replacement schedule: " + schedule.component)
+        by_component[schedule.component] = schedule
+    for component in sorted(required_components | set(by_component)):
         if component not in by_component or component not in inputs:
             raise MaintenanceEvidenceError(
                 f"SOURCE_REQUIRED: {component} schedule or input missing"
@@ -154,16 +167,17 @@ def calculate_complete_maintenance(
         status = eligibility.get(component)
         if status is None or not all(
             (
-                status.quantity_verified,
-                status.factor_verified,
-                status.quantity_rights,
-                status.factor_rights,
-                status.provider_compatible,
+                status.quantity_verified is True,
+                status.factor_verified is True,
+                status.quantity_rights is True,
+                status.factor_rights is True,
+                status.provider_compatible is True,
                 re.fullmatch(r"[0-9a-f]{64}", status.quantity_document_sha256) is not None,
                 re.fullmatch(r"[0-9a-f]{64}", status.factor_document_sha256) is not None,
             )
         ):
             raise MaintenanceEvidenceError(f"SOURCE_REQUIRED: {component} evidence ineligible")
+        _validate_input(component, inputs[component], expected_gwp_set)
     events = [
         event
         for schedule in schedule_list

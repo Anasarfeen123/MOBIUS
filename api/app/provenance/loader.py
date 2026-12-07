@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import math
 import os
 import re
 import sys
@@ -180,7 +181,22 @@ def _number(rec_name: str, key: str, value: Any) -> float | None:
         return None
     if isinstance(value, bool) or not isinstance(value, int | float):
         raise LoadError(f"{rec_name}: {key} must be a number, got {value!r}")
-    return float(value)
+    try:
+        result = float(value)
+    except OverflowError as exc:
+        raise LoadError(f"{rec_name}: {key} is outside finite numeric range") from exc
+    if not math.isfinite(result):
+        raise LoadError(f"{rec_name}: {key} must be finite")
+    return result
+
+
+def _permission(code: str, key: str, value: Any) -> bool:
+    """Null is denied; strings and numeric truthiness are not permission grants."""
+    if value is None:
+        return False
+    if not isinstance(value, bool):
+        raise LoadError(f"licence {code}: {key} must be a boolean or null")
+    return value
 
 
 # --------------------------------------------------------------------------- writing
@@ -243,7 +259,7 @@ def _load_licences(cur: psycopg.Cursor[Any], path: Path, report: Report) -> None
                 report.warnings.append(
                     f"licence {code}: {key} not set -> loaded as false (fail closed)"
                 )
-            perms[key] = bool(v)
+            perms[key] = _permission(code, key, v)
         reviewed = lic.get("reviewed_on")
         notes = lic.get("notes") or ""
         if reviewed is None:
