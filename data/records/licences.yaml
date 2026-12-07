@@ -49,21 +49,21 @@
   original_licence: "Tata Motors Passenger Vehicles Limited Integrated Annual Report 2025-26, publicly filed on NSE; no explicit Creative Commons licence or dataset redistribution terms identified."
   may_store_values: true
   may_transform_values: true
-  may_redistribute_values: false
+  may_redistribute_values: true      # isolated values with source and page
   may_redistribute_documents: false
   attribution: "Tata Motors Passenger Vehicles Limited, 81st Integrated Annual Report 2025-26, FY26 energy management, p. 72"
-  reviewed_on: 2026-12-06
-  notes: "Private draft use of isolated factual reported intensities with citation. Numerical redistribution is held pending an explicit rights review; do not redistribute the report PDF."
+  reviewed_on: 2026-12-07
+  notes: "Team decision 7 Dec 2026 (Track 3 agreed): same policy as the 5 Dec decision. Isolated factual values may be stored, transformed and shown with source and page citation. The PDF and any full copyrighted dataset are not redistributed. Earlier (6 Dec) held back as a precaution."
 
 - code: GIZ-FREIGHT-REPORT
   original_licence: "GIZ India Freight Greenhouse Gas Calculator User Instruction Guide, published June 2022 with TERI analysis; no numerical redistribution grant identified in the supplied report."
   may_store_values: true
   may_transform_values: true
-  may_redistribute_values: false
+  may_redistribute_values: true      # isolated values with source and page
   may_redistribute_documents: false
   attribution: "GIZ India and TERI (2022), Freight Greenhouse Gas Calculator User Instruction Guide, p. 10, Table 4"
-  reviewed_on: 2026-12-06
-  notes: "Private draft use of an isolated reported factor; hold public redistribution pending rights review."
+  reviewed_on: 2026-12-07
+  notes: "Team decision 7 Dec 2026 (Track 3 agreed): same policy as the 5 Dec decision. Isolated factual values may be stored, transformed and shown with source and page citation. The PDF and any full copyrighted dataset are not redistributed. Earlier (6 Dec) held back as a precaution."
 
 - code: GOI-PUBLICATION
   original_licence: >-
@@ -162,3 +162,13 @@
   attribution: "International Copper Association (2023), Copper Environmental Profile"
   reviewed_on: 2026-12-05
   notes: "GLOBAL data (not India)."
+
+- code: TATA-OWNERS-MANUAL
+  original_licence: "Tata Motors / Tata Passenger Electric Mobility owner's manuals and brochure, published for customers on the Tata Motors websites; no explicit reuse licence identified."
+  may_store_values: true
+  may_transform_values: true
+  may_redistribute_values: true      # isolated specification values with source and page
+  may_redistribute_documents: false
+  attribution: "Tata Motors, Nexon / Nexon.ev owner's manual or brochure, page as cited"
+  reviewed_on: 2026-12-07
+  notes: "Same policy as the team decisions of 5 and 7 Dec 2026: isolated factual specifications with source and page citation; the PDFs are not redistributed."

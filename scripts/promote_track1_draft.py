@@ -15,11 +15,9 @@ import tempfile
 from pathlib import Path
 
 import yaml
+from track1_promotion_manifest import APPROVED, RECOVERY, codes_from, verify_manifest
 from validate_track1_staging import BASELINE, STAGING, merge_by_key
 from validate_track1_staging import main as validate_staging
-
-APPROVED = STAGING / "approved_codes.txt"
-RECOVERY = STAGING / "recovery_codes.txt"
 
 
 def main() -> None:
@@ -31,42 +29,24 @@ def main() -> None:
     if not args.database_url:
         parser.error("--database-url or MOBIUS_DATABASE_URL is required")
     validate_staging()
-    codes = {
-        line.strip()
-        for line in args.codes_file.read_text(encoding="utf-8").splitlines()
-        if line.strip() and not line.startswith("#")
-    }
+    manifest = verify_manifest()
     if args.codes_file.resolve() not in {APPROVED.resolve(), RECOVERY.resolve()}:
         raise ValueError(
             "only the audited approved or recovery code manifest may be loaded"
         )
-    if args.codes_file.resolve() == RECOVERY.resolve():
-        import csv
-
-        review = list(
-            csv.DictReader(
-                (
-                    STAGING.parents[2] / "docs/audits/track1_135_candidate_review.csv"
-                ).open(encoding="utf-8")
-            )
-        )
-        original = {
-            line.strip()
-            for line in APPROVED.read_text(encoding="utf-8").splitlines()
-            if line.strip() and not line.startswith("#")
-        }
-        eligible = {
-            row["code"]
-            for row in review
-            if row["classification"] == "eligible_for_draft_ingestion"
-        }
-        if len(review) != 135 or len(eligible) != 127 or codes != original | eligible:
-            raise ValueError(
-                "recovery manifest disagrees with the 135-row curator review"
-            )
+    codes = codes_from(args.codes_file)
+    expected = (
+        set(manifest["approved_codes"])
+        if args.codes_file.resolve() == APPROVED.resolve()
+        else set(manifest["recovered_codes"])
+    )
+    if codes != expected:
+        raise ValueError("requested code set differs from pinned promotion manifest")
     candidates = {}
     for path in (STAGING / "records").rglob("*.yaml"):
         item = yaml.safe_load(path.read_text(encoding="utf-8"))
+        if item["code"] in candidates:
+            raise ValueError(f"duplicate candidate code: {item['code']}")
         candidates[item["code"]] = path
     if not codes or codes - candidates.keys():
         raise ValueError(

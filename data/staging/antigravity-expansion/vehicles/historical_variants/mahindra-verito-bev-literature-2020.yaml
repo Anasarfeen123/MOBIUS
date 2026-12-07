@@ -1,0 +1,92 @@
+variant_code: mahindra-verito-bev-literature-2020
+variant_uuid: cd7ed067-1637-5962-84cf-e295f2fca0c2
+dataset_version: india-2020-literature-vehicle-reference-v1
+synthetic: false
+subcategory_code: CAR_SEDAN
+powertrain_code: BEV
+make: Mahindra
+model: Verito
+variant: 2020 data cohort — Electric (Abdul-Manan 2022)
+model_year: null
+matched_pair_group: verito-2020-literature
+source_citation: abdul-manan-natcomm-2022
+inventory_status: partial_specification
+calculation_ready: false
+kerb_weight_kg: null
+specifications:
+- code: kerb_weight_kg
+  value: 1225
+  unit: kg
+  source_citation: abdul-manan-natcomm-2022
+  locator: PDF p. 3, Table 1, Mahindra Verito, Electric; curb weight; manufacturer
+    website data collected in 2020
+  evidence_class: manufacturer_declared
+  quality:
+    source_type: peer_reviewed
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: estimated
+    publication_status: draft
+- code: wheelbase_mm
+  value: 2630
+  unit: mm
+  source_citation: abdul-manan-natcomm-2022
+  locator: PDF p. 3, Table 1, Mahindra Verito, Electric; wheelbase; manufacturer website
+    data collected in 2020
+  evidence_class: manufacturer_declared
+  quality:
+    source_type: peer_reviewed
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: estimated
+    publication_status: draft
+- code: battery_capacity_kwh
+  value: 21.2
+  unit: kWh
+  source_citation: abdul-manan-natcomm-2022
+  locator: PDF p. 3, Table 1, Mahindra Verito, Electric; battery size (nominal versus
+    usable not stated); manufacturer website data collected in 2020
+  evidence_class: manufacturer_declared
+  quality:
+    source_type: peer_reviewed
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: estimated
+    publication_status: draft
+- code: midc_range_km
+  value: 110
+  unit: km
+  source_citation: abdul-manan-natcomm-2022
+  locator: PDF p. 3, Table 1, Mahindra Verito, Electric; electric range; manufacturer
+    website data collected in 2020
+  evidence_class: certified_test
+  quality:
+    source_type: peer_reviewed
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: estimated
+    publication_status: draft
+- code: certified_energy_consumption_wh_per_km
+  value: 164
+  unit: Wh/km
+  source_citation: abdul-manan-natcomm-2022
+  locator: PDF p. 3, Table 1, Mahindra Verito, Electric; energy consumption; battery/wall
+    measurement boundary not stated; manufacturer website data collected in 2020
+  evidence_class: certified_test
+  quality:
+    source_type: peer_reviewed
+    verification: unverified
+    origin: india
+    transformation: none
+    estimation_basis: estimated
+    publication_status: draft
+composition: []
+product_system: null
+quality:
+  verification: unverified
+  publication_status: draft
+licence: NATURE-CC-BY-4.0

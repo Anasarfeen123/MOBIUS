@@ -575,3 +575,40 @@
   pages: 3
   sha256: 945b61cc5aed66c1f1d0017767601ab1695152aa49e3ec0d02b848809bb30048
   licence: GOI-PUBLICATION
+
+# Vehicle documents (sent by Track 3, Udarsh Goyal, 7 Dec 2026; hashes checked by Track 1)
+- citation_key: tata-nexon-ev-owners-manual
+  title: "Nexon.ev Owner's Manual (Tata Passenger Electric Mobility)"
+  publisher: "Tata Passenger Electric Mobility Limited"
+  source_type: manufacturer
+  edition: "PDF created 2026-10-08, 336 pages"
+  url: "https://ev.tatamotors.com/content/dam/tml/ev/pdf/owners-manual/nexon-ev-owner-manual.pdf"
+  accessed_on: 2026-12-07
+  file: "nexon-ev-new-owners-manual.pdf"
+  pages: 336
+  sha256: cd1d11ef2166b2729c1d5c5248affaa229e749f71b86c86ef7419e4145d66994
+  licence: TATA-OWNERS-MANUAL
+
+- citation_key: tata-nexon-petrol-owners-manual-2026
+  title: "Nexon Owner's Manual 2026 (petrol, diesel, DCT)"
+  publisher: "Tata Motors Passenger Vehicles Limited"
+  source_type: manufacturer
+  edition: "2026, 351 pages"
+  url: "https://cars.tatamotors.com/content/dam/tml/pv/general/service/owners-manual/nexon/nexon-owners-manual-2026.pdf"
+  accessed_on: 2026-12-07
+  file: "nexon-owners-manual-2026.pdf"
+  pages: 351
+  sha256: a5165935b0ac939229f1672671fe11619b22f015e7af32aef5fb1936da2406f8
+  licence: TATA-OWNERS-MANUAL
+
+- citation_key: tata-nexon-ev-brochure
+  title: "Nexon.ev brochure (45 and Medium Range technical specifications)"
+  publisher: "Tata Passenger Electric Mobility Limited"
+  source_type: manufacturer
+  edition: "PDF created 2026-10-09, 40 pages"
+  url: null
+  accessed_on: 2026-12-07
+  file: "nexon-ev-brochure.pdf"
+  pages: 40
+  sha256: 5dd25e65c4b66d440be509631c1166ae6197e2b14fcdcafd186e5f205e9fb8d0
+  licence: TATA-OWNERS-MANUAL

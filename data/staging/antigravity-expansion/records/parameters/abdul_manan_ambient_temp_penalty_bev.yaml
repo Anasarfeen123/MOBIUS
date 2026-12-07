@@ -1,17 +1,19 @@
 code: abdul_manan_ambient_temp_penalty_bev
-name: India ambient temperature & cabin AC energy penalty, BEV (Abdul-Manan 2022)
+name: Abdul-Manan 2022 modeled BEV India-average ambient temperature energy increment
 group: parameters
+record_type: parameter
 stage: use
 value: 0.06
 unit: fraction
-boundary: gate_to_gate
+boundary: null
 geography: IN
 reference_year: 2022
 reference_period: '2022'
 import_basis: not_applicable
 source:
   citation_key: abdul-manan-natcomm-2022
-  locator: 'PDF p. 11: India-average ambient temperature penalty +6% BEV'
+  locator: PDF p. 11, Methods, temperature adjustment; India-average ICE 4%, HEV 5%,
+    BEV 6%; p. 13 CC BY 4.0
   document_sha256: 83d7f69a72e0354c03a71822fc47d14db009197981bc6a091f6c941a38672aa4
   licence: NATURE-CC-BY-4.0
 quality:
@@ -22,15 +24,18 @@ quality:
   origin_year: 2022
   transformation: none
   transformation_note: null
-  estimation_basis: measured
-  estimation_method: Direct published specification or parameter extraction
+  estimation_basis: estimated
+  estimation_method: Model-based ambient-temperature correction using official monthly
+    Indian temperature data and Wu et al. approach, not a measured Nexon value.
   publication_status: draft
 range:
   low: null
   high: null
   distribution: null
 alternatives: []
-curated_by: Antigravity Scientific Data Acquisition Team
+curated_by: Track 1/3 AI-assisted source extraction
 reviewed_by: null
 reviewed_at: null
-notes: ''
+notes: Consumption multiplier 1+p, applied to real-world consumption in the original
+  study. Do not apply if measured energy already reflects ambient temperature. Use
+  only in explicit reference scenario.

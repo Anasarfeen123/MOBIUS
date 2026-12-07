@@ -52,6 +52,7 @@ def variants(
     execution: Annotated[ExecutionService, Depends(get_execution)],
     subcategory: str | None = None,
     powertrain: str | None = None,
+    dataset_version: str | None = None,
 ) -> list[dict[str, Any]]:
     with database() as db:
         rows = db.execute(
@@ -61,7 +62,8 @@ def variants(
                        CASE WHEN d.is_synthetic OR (v.source_id IS NOT NULL
                             AND l.may_redistribute_values IS TRUE)
                             THEN v.kerb_weight_kg ELSE NULL END AS kerb_weight_kg,
-                       s.functional_unit, d.label AS dataset_version
+                       s.functional_unit, d.label AS dataset_version,
+                       d.status AS dataset_status
                 FROM mobius.vehicle_variant v
                 JOIN mobius.subcategory s ON s.code = v.subcategory_code
                 JOIN mobius.dataset_version d ON d.id = v.dataset_version_id
@@ -70,12 +72,16 @@ def variants(
                 WHERE (CAST(:subcategory AS text) IS NULL OR v.subcategory_code = :subcategory)
                   AND (CAST(:powertrain AS text) IS NULL OR v.powertrain_code = :powertrain)
                   AND d.is_synthetic = :synthetic
+                  AND (d.label = CAST(:dataset_version AS text)
+                       OR (CAST(:dataset_version AS text) IS NULL
+                           AND (d.status = 'published' OR d.is_synthetic)))
                 ORDER BY v.model, v.variant
             """),
             {
                 "subcategory": subcategory,
                 "powertrain": powertrain,
                 "synthetic": execution.adapter.synthetic,
+                "dataset_version": dataset_version,
             },
         ).mappings()
         result = []
@@ -109,6 +115,8 @@ def parameters(
                 WHERE d.label = COALESCE(CAST(:dataset_version AS text),
                     (SELECT label FROM mobius.dataset_version
                      WHERE is_synthetic = :synthetic
+                       AND EXISTS (SELECT 1 FROM mobius.parameter p2
+                                   WHERE p2.dataset_version_id = dataset_version.id)
                      ORDER BY created_at DESC, id DESC LIMIT 1))
                   AND d.is_synthetic = :synthetic
                 ORDER BY p.code, d.created_at DESC
@@ -248,6 +256,9 @@ def parameters(
                       AND d.label = COALESCE(CAST(:version AS text),
                           (SELECT label FROM mobius.dataset_version
                            WHERE is_synthetic = :synthetic
+                             AND EXISTS (SELECT 1 FROM mobius.process p2
+                                         WHERE p2.dataset_version_id = dataset_version.id
+                                           AND p2.code = 'grid-cea-v22-fy2025-26')
                            ORDER BY created_at DESC, id DESC LIMIT 1))
                 """),
                     {"synthetic": execution.adapter.synthetic, "version": dataset_version},
@@ -348,14 +359,39 @@ def coverage_for(
                 "unit": "kg",
             }
         )
-    required = db.execute(
-        text("""
-            SELECT required_parameters FROM mobius.category_profile
-            WHERE subcategory_code = :subcategory AND powertrain_code = :powertrain
+    profile = (
+        db.execute(
+            text("""
+            SELECT required_parameters, required_specifications
+            FROM mobius.category_profile_production
+            WHERE NOT :synthetic AND subcategory_code = :subcategory
+              AND powertrain_code = :powertrain
+            UNION ALL
+            SELECT required_parameters, required_specifications
+            FROM mobius.category_profile
+            WHERE :synthetic AND subcategory_code = :subcategory
+              AND powertrain_code = :powertrain
+            UNION ALL
+            SELECT required_parameters, required_specifications
+            FROM mobius.category_profile
+            WHERE NOT :synthetic AND subcategory_code = :subcategory
+              AND powertrain_code = :powertrain
+              AND NOT (subcategory_code = 'CAR_COMPACT_SUV'
+                       AND powertrain_code IN ('ICE_PETROL','BEV'))
+              AND NOT EXISTS (SELECT 1 FROM mobius.category_profile_production prod
+                              WHERE prod.subcategory_code = :subcategory
+                                AND prod.powertrain_code = :powertrain)
         """),
-        {"subcategory": variant["subcategory_code"], "powertrain": variant["powertrain_code"]},
-    ).scalar_one_or_none()
-    if required is None:
+            {
+                "subcategory": variant["subcategory_code"],
+                "powertrain": variant["powertrain_code"],
+                "synthetic": variant["is_synthetic"],
+            },
+        )
+        .mappings()
+        .first()
+    )
+    if profile is None:
         gaps.append(
             {
                 "code": "category_profile",
@@ -366,10 +402,11 @@ def coverage_for(
             }
         )
     else:
+        required = profile["required_parameters"]
         parameter_rows = (
             db.execute(
                 text("""
-                SELECT p.code, p.source_id, l.may_redistribute_values
+                SELECT p.code, p.unit_symbol, p.source_id, l.may_redistribute_values
                 FROM mobius.parameter p
                 LEFT JOIN mobius.source s ON s.id = p.source_id
                 LEFT JOIN mobius.licence l ON l.id = s.licence_id
@@ -380,11 +417,18 @@ def coverage_for(
             .mappings()
             .all()
         )
-        available = {item["code"] for item in parameter_rows}
+        normalized_rows = []
+        for item in parameter_rows:
+            try:
+                normalized_rows.append(canonical_parameter(dict(item)))
+            except ValueError:
+                continue
+        available = {item["code"] for item in normalized_rows}
         restricted = {
             item["code"]
-            for item in parameter_rows
-            if item["source_id"] and item["may_redistribute_values"] is not True
+            for item in normalized_rows
+            if not variant["is_synthetic"]
+            and (item["source_id"] is None or item["may_redistribute_values"] is not True)
         }
         for code in sorted(set(required) & restricted):
             gaps.append(
@@ -392,7 +436,9 @@ def coverage_for(
                     "code": code,
                     "label": code,
                     "stage": "parameter",
-                    "reason": "Required parameter has no permission for numerical display",
+                    "reason": (
+                        "Required parameter lacks a source or numerical disclosure permission"
+                    ),
                     "assumable": False,
                 }
             )
@@ -406,6 +452,40 @@ def coverage_for(
                     "assumable": False,
                 }
             )
+        specification_rows = {
+            item["code"]: item
+            for item in db.execute(
+                text("""
+                    SELECT s.code, s.source_id, s.locator,
+                           s.quality->>'verification' AS verification,
+                           l.may_store_values, l.may_redistribute_values
+                    FROM mobius.vehicle_specification s
+                    LEFT JOIN mobius.source src ON src.id = s.source_id
+                    LEFT JOIN mobius.licence l ON l.id = src.licence_id
+                    WHERE s.variant_id = :variant
+                """),
+                {"variant": variant_id},
+            ).mappings()
+        }
+        for code in sorted(set(profile["required_specifications"])):
+            spec_item = specification_rows.get(code)
+            if (
+                spec_item is None
+                or spec_item["source_id"] is None
+                or not spec_item["locator"]
+                or spec_item["verification"] != "verified"
+                or spec_item["may_store_values"] is not True
+                or spec_item["may_redistribute_values"] is not True
+            ):
+                gaps.append(
+                    {
+                        "code": code,
+                        "label": code,
+                        "stage": "parameter",
+                        "reason": "Mandatory vehicle specification is absent or unverified",
+                        "assumable": False,
+                    }
+                )
     composition = (
         db.execute(
             text(

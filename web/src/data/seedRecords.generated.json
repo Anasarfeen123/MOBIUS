@@ -222,8 +222,8 @@
       "name": "Indian 12–16 tonne diesel truck freight CO2 per payload tonne-km",
       "group": "assembly-logistics",
       "stage": "distribution",
-      "value": null,
-      "withheld": "Value withheld: the GIZ-FREIGHT-REPORT licence does not allow redistributing values",
+      "value": 0.05,
+      "withheld": null,
       "unit": "kg CO2/tonne-km",
       "boundary": "combustion_only",
       "geography": "IN",
@@ -234,7 +234,7 @@
         "publisher": "GIZ India; analysis by TERI",
         "edition": "June 2022",
         "url": null,
-        "locator": null,
+        "locator": "PDF p. 26 (printed p. 10), Tables 3–4: diesel 2.6444 kg CO2/L; 12–16 t truck average payload 10 t, mileage 5.10 km/L, reported factor 0.05 kg CO2/tkm",
         "licence": "GIZ-FREIGHT-REPORT",
         "sha256": "1ce1b46d8080eba234fd697d3b40b4a9bc9dc3e6d2e4091bd0db3781a33f13fa"
       },
@@ -250,7 +250,7 @@
       "range": null,
       "alternatives": [],
       "curated_by": "Track 3 AI-assisted extraction",
-      "notes": null,
+      "notes": "This isolated Table 4 value is tailpipe CO2 only despite the calculator's broad WTW description. The 2.6444 kg CO2/L and vehicle mileage yield about 0.05185 kg CO2/tkm; the reported factor rounds to 0.05. Add an appropriate upstream diesel factor separately for WTW and account for empty backhaul only if modeled. Not the null WTW CO2e logistics-road-freight-factor. Track 1 curator check 6 Dec 2026: value matches the source at the locator. Table 4 row 12-16 t: payload 10, mileage 5.10, 0.05 confirmed. Tank-to-wheel CO2 only; Track 4 (6 Dec 2026) needs a well-to-wheel CO2e factor for the logistics slot, so this record is context only.",
       "file": "data/records/assembly-logistics/road-freight-diesel-12-16t-giz-2022.yaml"
     },
     {
@@ -2670,25 +2670,25 @@
       "name": "Scheduled service interval",
       "group": "parameters",
       "stage": null,
-      "value": null,
+      "value": 7500,
       "withheld": null,
       "unit": "km",
       "boundary": null,
       "geography": null,
       "period": null,
       "source": {
-        "citation_key": null,
-        "title": null,
-        "publisher": null,
-        "edition": null,
-        "url": null,
-        "locator": null,
-        "licence": null,
-        "sha256": null
+        "citation_key": "tata-nexon-petrol-owners-manual-2026",
+        "title": "Nexon Owner's Manual 2026 (petrol, diesel, DCT)",
+        "publisher": "Tata Motors Passenger Vehicles Limited",
+        "edition": "2026, 351 pages",
+        "url": "https://cars.tatamotors.com/content/dam/tml/pv/general/service/owners-manual/nexon/nexon-owners-manual-2026.pdf",
+        "locator": "Maintenance and care, Service schedule, PDF page 317: \"Beyond 150000 carry out the same services at the same intervals of 7500 kms\"; paid services listed every 7,500 km from 15,000 to 150,000 km",
+        "licence": "TATA-OWNERS-MANUAL",
+        "sha256": "a5165935b0ac939229f1672671fe11619b22f015e7af32aef5fb1936da2406f8"
       },
       "quality": {
         "source_type": "manufacturer",
-        "verification": "unverified",
+        "verification": "verified",
         "origin": "india",
         "transformation": "none",
         "estimation_basis": "measured",
@@ -2696,9 +2696,20 @@
       },
       "transformation_note": null,
       "range": null,
-      "alternatives": [],
+      "alternatives": [
+        {
+          "value": 7500,
+          "unit": "km",
+          "reason": "Nexon.ev has the same 7,500 km interval, so one value serves both cars"
+        },
+        {
+          "value": 10000,
+          "unit": "km",
+          "reason": "Oil-change assumption in a rating framework, not the manufacturer's service interval"
+        }
+      ],
       "curated_by": "Track 4 · Anas Arfeen",
-      "notes": "Two values: petrol and EV.",
+      "notes": "Petrol and EV manuals give the same interval (7,500 km), so the earlier plan of two values is not needed. Severe driving conditions shorten the interval (listed at the end of each schedule); not modelled. This is a scheduled-service interval; what is replaced at each service (oil, filters, coolant) is set by the schedule rows and is not part of this parameter.",
       "file": "data/records/parameters/service_interval_km.yaml"
     },
     {
@@ -2706,8 +2717,8 @@
       "name": "Tata passenger vehicle company-average operational electricity per vehicle produced FY2025-26",
       "group": "parameters",
       "stage": "assembly",
-      "value": null,
-      "withheld": "Value withheld: the TATA-ANNUAL-REPORT licence does not allow redistributing values",
+      "value": 361.111111,
+      "withheld": null,
       "unit": "kWh/vehicle",
       "boundary": "gate_to_gate",
       "geography": "IN",
@@ -2718,7 +2729,7 @@
         "publisher": "Tata Motors Passenger Vehicles Limited",
         "edition": "FY2025-26; filed on NSE 15 June 2026",
         "url": "https://nsearchives.nseindia.com/annual_reports/AR_29395_TMPV_2025_2026_A_21445169_15062026215933.pdf",
-        "locator": null,
+        "locator": "PDF p. 77 (printed p. 72), Specific energy consumption, FY26 indirect 1.30 GJ/vehicle; energy consumption 834579 GJ electricity; PDF p. 571, vehicle production 640286 (but see conflicting electricity breakout there)",
         "licence": "TATA-ANNUAL-REPORT",
         "sha256": "88bf67991efaa3f1e5330c67fffde7c2232465f5c7af1478098babbea2af9778"
       },
@@ -2730,11 +2741,11 @@
         "estimation_basis": "measured",
         "publication_status": "draft"
       },
-      "transformation_note": null,
+      "transformation_note": "1.30 GJ/vehicle x 277.777778 kWh/GJ = 361.111111 kWh/vehicle",
       "range": null,
       "alternatives": [],
       "curated_by": "Track 3 AI-assisted extraction",
-      "notes": null,
+      "notes": "TMPVL company average, not a Nexon plant or variant allocation. Electricity includes renewable share and must use a matching supply emission factor; do not blindly multiply by national grid factor. PDF p. 571 electricity breakdown conflicts with p. 77 total; curator must reconcile. Track 1 curator check 6 Dec 2026: value matches the source at the locator. 834,579 GJ / 640,286 vehicles = 1.303 GJ/vehicle (report rounds to 1.30). p. 571 conflict reconciled: non-renewable electricity 187,075 GJ + renewable 647,504 GJ = 834,579 GJ, which matches p. 77 and the p. 571 total of 1,306,538 GJ; the line printed '8,96,271' is a misprint (it exceeds the renewable total of 647,504). Renewable share 647,504 / 834,579 = 77.6 %, matching the 78 % on p. 77. Covers TMPVL and its subsidiary TPEML.",
       "file": "data/records/parameters/tata-pv-fy26-electricity-per-vehicle.yaml"
     },
     {
@@ -2742,8 +2753,8 @@
       "name": "Tata passenger vehicle company-average operational fuel energy per vehicle produced FY2025-26",
       "group": "parameters",
       "stage": "assembly",
-      "value": null,
-      "withheld": "Value withheld: the TATA-ANNUAL-REPORT licence does not allow redistributing values",
+      "value": 740,
+      "withheld": null,
       "unit": "MJ/vehicle",
       "boundary": "gate_to_gate",
       "geography": "IN",
@@ -2754,7 +2765,7 @@
         "publisher": "Tata Motors Passenger Vehicles Limited",
         "edition": "FY2025-26; filed on NSE 15 June 2026",
         "url": "https://nsearchives.nseindia.com/annual_reports/AR_29395_TMPV_2025_2026_A_21445169_15062026215933.pdf",
-        "locator": null,
+        "locator": "PDF p. 77 (printed p. 72), Specific energy consumption, FY26 direct 0.74 GJ/vehicle; energy consumption 471959 GJ fuel; PDF p. 571, vehicle production 640286",
         "licence": "TATA-ANNUAL-REPORT",
         "sha256": "88bf67991efaa3f1e5330c67fffde7c2232465f5c7af1478098babbea2af9778"
       },
@@ -2766,11 +2777,11 @@
         "estimation_basis": "measured",
         "publication_status": "draft"
       },
-      "transformation_note": null,
+      "transformation_note": "0.74 GJ/vehicle x 1000 MJ/GJ = 740 MJ/vehicle",
       "range": null,
       "alternatives": [],
       "curated_by": "Track 3 AI-assisted extraction",
-      "notes": null,
+      "notes": "TMPVL company average, not a Nexon plant or variant allocation. Fuel mix includes several gases and liquid fuels; a single thermal emission factor is not defensible without a source-linked mix. Track 1 curator check 6 Dec 2026: value matches the source at the locator. Fuels on p. 571: LPG 4,750 + propane 60,307 + natural gas 389,043 + petrol 10,678 + diesel 7,181 = 471,959 GJ, matching p. 77; 471,959 / 640,286 = 0.737 GJ/vehicle (report 0.74). Covers TMPVL and TPEML.",
       "file": "data/records/parameters/tata-pv-fy26-fuel-energy-per-vehicle.yaml"
     },
     {
@@ -3104,6 +3115,24 @@
       "title": "Handbook of Statistics on Indian States 2024-25, Table 148: State-wise Electricity Transmission & Distribution Losses",
       "publisher": "Reserve Bank of India (RBI); data source stated in the table: Central Electricity Authority, Ministry of Power",
       "url": "https://www.rbi.org.in/scripts/PublicationsView.aspx?id=23597"
+    },
+    {
+      "citation_key": "tata-nexon-ev-brochure",
+      "title": "Nexon.ev brochure (45 and Medium Range technical specifications)",
+      "publisher": "Tata Passenger Electric Mobility Limited",
+      "url": null
+    },
+    {
+      "citation_key": "tata-nexon-ev-owners-manual",
+      "title": "Nexon.ev Owner's Manual (Tata Passenger Electric Mobility)",
+      "publisher": "Tata Passenger Electric Mobility Limited",
+      "url": "https://ev.tatamotors.com/content/dam/tml/ev/pdf/owners-manual/nexon-ev-owner-manual.pdf"
+    },
+    {
+      "citation_key": "tata-nexon-petrol-owners-manual-2026",
+      "title": "Nexon Owner's Manual 2026 (petrol, diesel, DCT)",
+      "publisher": "Tata Motors Passenger Vehicles Limited",
+      "url": "https://cars.tatamotors.com/content/dam/tml/pv/general/service/owners-manual/nexon/nexon-owners-manual-2026.pdf"
     },
     {
       "citation_key": "tata-pv-annual-report-fy26",

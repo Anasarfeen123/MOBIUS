@@ -1,5 +1,24 @@
 # Track 3 status — 6 December 2026
 
+## 7 December historical-reference continuation
+
+A separate disposable PostgreSQL draft contains nine 2020 literature vehicle
+identities and 33 source-linked, unverified specifications from Abdul-Manan
+et al. Table 1. It has zero compositions and product systems, 68 publication
+blockers, and remains draft. The current 2026 metadata-only version remains
+100 identities and zero specifications (485 blockers in the fresh validation
+database). The scientific draft remains 234 processes, 39 parameters and 468
+exchanges (258 blockers). Compact-SUV production requirements are seeded
+separately from synthetic fixtures; historical entries appear in the API only
+when their draft version is requested. Neither draft is calculation-ready.
+Fresh migrations and the upgrade migration passed. The full backend suite
+passed 243 tests with 8 skips; frontend contract tests passed 84 tests with
+cache disabled. Frontend typecheck remains blocked by the existing local
+`three` dependency and root-owned build-info file. Replacement-production
+maintenance event logic is available for source-qualified inputs, but no
+complete source-linked schedule and provider inventory exists for the current
+Nexon pair. Synthetic per-km maintenance behavior is unchanged.
+
 ## Current pre-PR audit
 
 The current Track 1/3 staging disposition and disposable database counts are in
@@ -8,10 +27,17 @@ The public staging bundle now has 204 physical draft candidates, 44 separate
 economic screening factors and 100 metadata-only draft vehicles. It excludes
 the 114 source-rights-held values, all 47 USLCI-derived values pending provider
 review, and all 436 OEM numerical specifications pending source permission.
-The controlled expanded draft contains 113 processes and 28 parameters; the
-separate vehicle draft contains 100 variants and zero specifications. None is
-published or calculation-ready. The historical results below describe earlier
-isolated draft runs and are not current counts for this pre-PR workflow.
+The latest isolated recovered draft contains 234 processes and 39 parameters,
+including baseline records and 202 admitted scientific candidates. Two tyre
+candidates remain on scientific hold. Its 468 exchanges, 258
+publication blockers and zero boundary violations were checked by SQL after two
+draft loads. The separate vehicle draft
+contains 100 metadata-only variants and zero numerical specifications. Sixteen
+OEM source-document hashes are locally matched; individual specification
+locators and numerical reuse permissions remain unverified. All eight exact
+placeholders remain unresolved. None is published or calculation-ready. These
+are disposable-database counts, not results of a production
+run. The historical results below describe earlier isolated draft runs.
 
 The source-rights review is in [LICENCE_REVIEW_20261206.md](LICENCE_REVIEW_20261206.md). The public frontend seed contains 17 permitted records and 63 licence-withheld metadata rows; held values, ranges, alternatives, locators and notes are removed. The earlier generated seed in Git history may have exposed isolated held facts; the prior push did not rewrite history.
 

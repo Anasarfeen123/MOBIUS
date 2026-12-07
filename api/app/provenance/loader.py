@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import math
 import os
 import re
 import sys
@@ -180,7 +181,22 @@ def _number(rec_name: str, key: str, value: Any) -> float | None:
         return None
     if isinstance(value, bool) or not isinstance(value, int | float):
         raise LoadError(f"{rec_name}: {key} must be a number, got {value!r}")
-    return float(value)
+    try:
+        result = float(value)
+    except OverflowError as exc:
+        raise LoadError(f"{rec_name}: {key} is outside finite numeric range") from exc
+    if not math.isfinite(result):
+        raise LoadError(f"{rec_name}: {key} must be finite")
+    return result
+
+
+def _permission(code: str, key: str, value: Any) -> bool:
+    """Null is denied; strings and numeric truthiness are not permission grants."""
+    if value is None:
+        return False
+    if not isinstance(value, bool):
+        raise LoadError(f"licence {code}: {key} must be a boolean or null")
+    return value
 
 
 # --------------------------------------------------------------------------- writing
@@ -243,7 +259,7 @@ def _load_licences(cur: psycopg.Cursor[Any], path: Path, report: Report) -> None
                 report.warnings.append(
                     f"licence {code}: {key} not set -> loaded as false (fail closed)"
                 )
-            perms[key] = bool(v)
+            perms[key] = _permission(code, key, v)
         reviewed = lic.get("reviewed_on")
         notes = lic.get("notes") or ""
         if reviewed is None:
@@ -390,6 +406,8 @@ def _load_parameter(
     report: Report,
 ) -> None:
     name = str(path.relative_to(path.parents[1]))
+    if "carbon_origin" in rec:
+        raise LoadError(f"{name}: carbon_origin is a combustion-process field")
     src = rec.get("source") or {}
     key = src.get("citation_key")
     if key and key not in sources:
@@ -430,6 +448,27 @@ def _load_parameter(
         ),
     )
     report.loaded_parameters.append(rec["code"])
+
+
+def _resolve_elementary_flow(name: str, rec: dict[str, Any], gas: str) -> str:
+    """Keep combustion CO2 of biogenic origin separate from fossil CO2."""
+    origin = rec.get("carbon_origin")
+    identified_biogenic = "biogenic" in str(rec.get("code", "")).lower()
+    if origin is None:
+        if identified_biogenic:
+            raise LoadError(f"{name}: biogenic record requires explicit carbon_origin")
+        return ELEMENTARY_FLOW[gas]
+    if origin not in ("fossil", "biogenic"):
+        raise LoadError(f"{name}: unsupported carbon_origin")
+    if gas != "co2":
+        raise LoadError(f"{name}: carbon_origin requires gas_basis co2")
+    if identified_biogenic and origin != "biogenic":
+        raise LoadError(f"{name}: biogenic code cannot be mapped to fossil CO2")
+    if origin == "biogenic":
+        if rec.get("boundary") != "combustion_only":
+            raise LoadError(f"{name}: biogenic combustion factor requires combustion_only")
+        return "co2_biogenic_air"
+    return "co2_fossil_air"
 
 
 def _load_process(
@@ -506,7 +545,7 @@ def _load_process(
            VALUES (mobius_uuid5(%s), %s, 'output', %s, true, 1, %s)""",
         (f"exchange:{label}:{code}:output:{code}", pid, code, _unit_id(cur, vid, ref_unit, units)),
     )
-    flow = ELEMENTARY_FLOW[gas]
+    flow = _resolve_elementary_flow(name, rec, gas)
     cur.execute(
         """INSERT INTO exchange (id, process_id, direction, flow_code, is_elementary, amount,
           unit_id)
