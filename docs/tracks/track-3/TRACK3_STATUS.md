@@ -1,5 +1,24 @@
 # Track 3 status — 6 December 2026
 
+## 7 December historical-reference continuation
+
+A separate disposable PostgreSQL draft contains nine 2020 literature vehicle
+identities and 33 source-linked, unverified specifications from Abdul-Manan
+et al. Table 1. It has zero compositions and product systems, 68 publication
+blockers, and remains draft. The current 2026 metadata-only version remains
+100 identities and zero specifications (485 blockers in the fresh validation
+database). The scientific draft remains 234 processes, 39 parameters and 468
+exchanges (258 blockers). Compact-SUV production requirements are seeded
+separately from synthetic fixtures; historical entries appear in the API only
+when their draft version is requested. Neither draft is calculation-ready.
+Fresh migrations and the upgrade migration passed. The full backend suite
+passed 243 tests with 8 skips; frontend contract tests passed 84 tests with
+cache disabled. Frontend typecheck remains blocked by the existing local
+`three` dependency and root-owned build-info file. Replacement-production
+maintenance event logic is available for source-qualified inputs, but no
+complete source-linked schedule and provider inventory exists for the current
+Nexon pair. Synthetic per-km maintenance behavior is unchanged.
+
 ## Current pre-PR audit
 
 The current Track 1/3 staging disposition and disposable database counts are in

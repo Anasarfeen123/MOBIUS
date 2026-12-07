@@ -115,6 +115,41 @@ def main() -> None:
         if source["licence"] != item["licence"]:
             raise ValueError(f"vehicle source licence mismatch: {path}")
     counts["vehicle_metadata"] = len(vehicles)
+    historical = sorted((STAGING / "vehicles/historical_variants").glob("*.yaml"))
+    historical_codes = set()
+    for path in historical:
+        item = load(path)
+        if (
+            not isinstance(item, dict)
+            or item["dataset_version"] != "india-2020-literature-vehicle-reference-v1"
+            or item["model_year"] is not None
+            or item["kerb_weight_kg"] is not None
+            or item["composition"]
+            or item["calculation_ready"]
+            or item["quality"]["verification"] != "unverified"
+            or item["source_citation"] != "abdul-manan-natcomm-2022"
+            or sources[item["source_citation"]]["sha256"]
+            != "83d7f69a72e0354c03a71822fc47d14db009197981bc6a091f6c941a38672aa4"
+            or licences[sources[item["source_citation"]]["licence"]][
+                "may_redistribute_values"
+            ]
+            is not True
+            or item["variant_code"] in historical_codes
+        ):
+            raise ValueError(f"invalid historical vehicle draft: {path}")
+        historical_codes.add(item["variant_code"])
+        for spec in item["specifications"]:
+            if (
+                spec["source_citation"] != item["source_citation"]
+                or spec["quality"]["verification"] != "unverified"
+                or spec["quality"]["publication_status"] != "draft"
+                or not spec["locator"].startswith("PDF p. 3, Table 1")
+            ):
+                raise ValueError(
+                    f"unverified historical specification provenance: {path}"
+                )
+        counts["historical_vehicle_specifications"] += len(item["specifications"])
+    counts["historical_vehicle_drafts"] = len(historical)
     with (STAGING / "vehicles/vehicle_specification_review.csv").open(
         newline="", encoding="utf-8"
     ) as stream:
@@ -146,6 +181,8 @@ def main() -> None:
         "private_rights_hold": 114,
         "private_provider_audit": 47,
         "vehicle_metadata": 100,
+        "historical_vehicle_drafts": 9,
+        "historical_vehicle_specifications": 33,
     }:
         raise ValueError(f"unexpected counts: {counts}")
     for name in (

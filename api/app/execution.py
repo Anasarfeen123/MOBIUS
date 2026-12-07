@@ -142,6 +142,18 @@ def resolve_snapshot(
     synthetic = bool(row["is_synthetic"])
     if synthetic != adapter.synthetic or (not synthetic and row["status"] != "published"):
         raise MobiusError("SOURCE_REQUIRED", "Dataset is not eligible for this engine", 409)
+    if not synthetic:
+        missing_spec = db.execute(
+            text(
+                "SELECT code FROM mobius.missing_required_vehicle_specs(:version) "
+                "WHERE variant_id = :variant LIMIT 1"
+            ),
+            {"version": row["dataset_version_id"], "variant": variant_id},
+        ).scalar_one_or_none()
+        if missing_spec is not None:
+            raise MobiusError(
+                "SOURCE_REQUIRED", f"Required vehicle evidence missing: {missing_spec}", 409
+            )
     if not synthetic and (
         row["vehicle_source_id"] is None or row["vehicle_value_disclosure"] is not True
     ):
@@ -182,10 +194,25 @@ def resolve_snapshot(
         )
     required = db.execute(
         text("""
+            SELECT required_parameters FROM mobius.category_profile_production
+            WHERE NOT :synthetic AND subcategory_code = :sub AND powertrain_code = :powertrain
+            UNION ALL
             SELECT required_parameters FROM mobius.category_profile
-            WHERE subcategory_code = :sub AND powertrain_code = :powertrain
+            WHERE :synthetic AND subcategory_code = :sub AND powertrain_code = :powertrain
+            UNION ALL
+            SELECT required_parameters FROM mobius.category_profile
+            WHERE NOT :synthetic AND subcategory_code = :sub AND powertrain_code = :powertrain
+              AND NOT (subcategory_code = 'CAR_COMPACT_SUV'
+                       AND powertrain_code IN ('ICE_PETROL','BEV'))
+              AND NOT EXISTS (SELECT 1 FROM mobius.category_profile_production prod
+                              WHERE prod.subcategory_code = :sub
+                                AND prod.powertrain_code = :powertrain)
         """),
-        {"sub": row["subcategory_code"], "powertrain": row["powertrain_code"]},
+        {
+            "sub": row["subcategory_code"],
+            "powertrain": row["powertrain_code"],
+            "synthetic": synthetic,
+        },
     ).scalar_one_or_none()
     if required is None:
         raise MobiusError("SOURCE_REQUIRED", "Category parameter profile is missing", 409)
@@ -261,7 +288,11 @@ def resolve_snapshot(
     # Every code that is a parameter somewhere: in this dataset or in any category profile.
     known_codes = set(indexed) | set(
         db.execute(
-            text("SELECT DISTINCT unnest(required_parameters) FROM mobius.category_profile")
+            text(
+                "SELECT DISTINCT unnest(required_parameters) FROM mobius.category_profile "
+                "UNION SELECT DISTINCT unnest(required_parameters) "
+                "FROM mobius.category_profile_production"
+            )
         ).scalars()
     )
     # Keep unrelated dataset factors out of the snapshot and permission check.

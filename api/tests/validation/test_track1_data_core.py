@@ -184,6 +184,13 @@ def ready_version(conn: "sa.Connection") -> dict[str, str]:
     """A draft version with one reviewed, verified, licensed process: publishable."""
     lic = make_licence(conn, "TEST-OK")
     src = make_source(conn, "test-src", lic)
+    q(
+        conn,
+        "INSERT INTO source_document (source_id, sha256, storage_path, media_type) "
+        "VALUES (:source, :sha, 'test-source.pdf', 'application/pdf')",
+        source=src,
+        sha=uuid.uuid4().hex * 2,
+    )
     ver = make_version(conn, "test-v1")
     unit = make_unit(conn, ver)
     pid, xid = make_reviewed_process(conn, "test-v1", ver, unit, src)
@@ -233,6 +240,7 @@ def test_published_track3_children_cannot_move_to_draft(conn, ready_version) -> 
     _add_composition(
         conn, published_variant, ready_version["process"], [1000], ready_version["source"]
     )
+    _add_required_bev_specs(conn, published_variant, ready_version["source"])
     q(
         conn,
         """INSERT INTO category_profile
@@ -503,6 +511,27 @@ def _add_composition(
         )
 
 
+def _add_required_bev_specs(conn, variant_id: str, source_id: str) -> None:
+    """Supply synthetic mandatory evidence so V15 isolates mass balance."""
+    for code, value, unit in (
+        ("kerb_weight_kg", 1000, "kg"),
+        ("battery_capacity_kwh", 20, "kWh"),
+        ("battery_pack_mass_kg", 200, "kg"),
+    ):
+        q(
+            conn,
+            """INSERT INTO vehicle_specification
+                 (variant_id, code, value, unit_symbol, source_id, locator, quality)
+               VALUES (:variant, :code, :value, :unit, :source, 'test locator',
+                       '{"verification":"verified"}'::jsonb)""",
+            variant=variant_id,
+            code=code,
+            value=value,
+            unit=unit,
+            source=source_id,
+        )
+
+
 def _add_publishable_vehicle_children(conn, variant_id: str, source_id: str) -> None:
     q(
         conn,
@@ -519,6 +548,7 @@ def _add_publishable_vehicle_children(conn, variant_id: str, source_id: str) -> 
         variant=variant_id,
         source=source_id,
     )
+    _add_required_bev_specs(conn, variant_id, source_id)
     q(
         conn,
         """INSERT INTO vehicle_product_system

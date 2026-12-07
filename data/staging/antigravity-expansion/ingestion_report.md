@@ -5,6 +5,20 @@ The public bundle contains 204 physical draft candidates, 44 separate economic
 screening factors, 161 metadata-only held scientific entries and 100
 metadata-only draft vehicles. The private original retains 436 OEM numerical
 specifications. No public vehicle has a complete composition or product system.
+The separate 2020 literature reference draft contains nine historical car
+identities and 33 Table 1 specifications from Abdul-Manan et al. (2022), all
+unverified. It is not the current Nexon draft and has no composition or
+product system. The 100 current identities still have zero public numerical
+specifications.
+
+Load the historical reference draft separately with the existing partial
+importer, using `--variants-dir data/staging/antigravity-expansion/vehicles/historical_variants`,
+`--sources data/staging/antigravity-expansion/sources_expansion.yaml`,
+`--scientific-sources data/staging/antigravity-expansion/vehicles/vehicle_sources_expansion.yaml`,
+`--licences data/staging/antigravity-expansion/licences_expansion.yaml`, and
+`--source-files-root` pointing to the locally verified publisher PDF directory.
+The exact document SHA-256 is checked before numerical specifications are
+accepted.
 
 `scripts/validate_track1_staging.py` validates the public bundle. The current
 202-code source-reviewed manifest (the original 69 plus 133 recovered candidates) can be

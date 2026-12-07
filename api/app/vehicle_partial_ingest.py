@@ -29,6 +29,8 @@ SPECIFICATION_UNITS = {
     "arai_fuel_efficiency_kmpl": "km/L",
     "arai_range_km": "km",
     "battery_capacity_kwh": "kWh",
+    "battery_pack_mass_kg": "kg",
+    "battery_usable_capacity_kwh": "kWh",
     "boot_space_l": "L",
     "brake_fluid_capacity_l": "L",
     "coolant_capacity_l": "L",
@@ -57,6 +59,23 @@ SPECIFICATION_UNITS = {
     "service_interval_months": "month",
     "transaxle_oil_capacity_l": "L",
     "wltp_range_km": "km",
+    "wheelbase_mm": "mm",
+    "certified_energy_consumption_wh_per_km": "Wh/km",
+    "overall_length_mm": "mm",
+    "overall_width_mm": "mm",
+    "overall_height_mm": "mm",
+    "front_track_mm": "mm",
+    "rear_track_mm": "mm",
+    "laden_ground_clearance_mm": "mm",
+    "unladen_ground_clearance_mm": "mm",
+    "aux_system_voltage_v": "V",
+    "engine_cylinder_count": "item",
+    "ac_compressor_oil_ml": "mL",
+    "initial_service_km": "km",
+    "initial_service_months": "month",
+    "battery_coolant_capacity_l": "L",
+    "traction_coolant_capacity_l": "L",
+    "aux_battery_capacity_ah": "Ah",
 }
 
 MAXIMUM_BY_UNIT = {
@@ -72,6 +91,11 @@ MAXIMUM_BY_UNIT = {
     "V": 2_000,
     "g": 50_000,
     "month": 240,
+    "mm": 20_000,
+    "Wh/km": 5_000,
+    "item": 100,
+    "mL": 100_000,
+    "Ah": 10_000,
 }
 
 
