@@ -49,11 +49,13 @@ export interface DataSource {
 }
 
 const BASE = import.meta.env.VITE_API_BASE ?? "";
+/** Where a second, synthetic-only API answers (the labelled demo dataset), when one is deployed. */
+export const DEMO_BASE = import.meta.env.VITE_DEMO_API_BASE ?? "/demo-api";
 
-async function http<T>(path: string, init?: RequestInit): Promise<T> {
+async function http<T>(path: string, init?: RequestInit, base = BASE): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(`${BASE}${path}`, {
+    res = await fetch(`${base}${path}`, {
       ...init,
       headers: { "content-type": "application/json", ...(init?.headers ?? {}) },
     });
@@ -73,24 +75,27 @@ async function http<T>(path: string, init?: RequestInit): Promise<T> {
 
 export class LiveSource implements DataSource {
   readonly mode = "live" as const;
-  health = () => http<Health>("/health");
-  segments = () => http<Segment[]>("/api/v1/taxonomy/segments");
-  powertrains = () => http<Powertrain[]>("/api/v1/taxonomy/powertrains");
-  pairs = () => http<Pair[]>("/api/v1/taxonomy/pairs");
+  /** `base` picks the API: the default one, or the demo API (`DEMO_BASE`) that serves only synthetic data. */
+  constructor(readonly base: string = BASE) {}
+  private get = <T,>(path: string, init?: RequestInit) => http<T>(path, init, this.base);
+  health = () => this.get<Health>("/health");
+  segments = () => this.get<Segment[]>("/api/v1/taxonomy/segments");
+  powertrains = () => this.get<Powertrain[]>("/api/v1/taxonomy/powertrains");
+  pairs = () => this.get<Pair[]>("/api/v1/taxonomy/pairs");
   variants = (sub?: string) =>
-    http<Variant[]>(`/api/v1/variants${sub ? `?subcategory=${encodeURIComponent(sub)}` : ""}`);
-  datasetVersions = () => http<DatasetVersion[]>("/api/v1/dataset-versions");
+    this.get<Variant[]>(`/api/v1/variants${sub ? `?subcategory=${encodeURIComponent(sub)}` : ""}`);
+  datasetVersions = () => this.get<DatasetVersion[]>("/api/v1/dataset-versions");
   parameters = (version?: string) =>
-    http<ParameterDef[]>(`/api/v1/parameters${version ? `?dataset_version=${encodeURIComponent(version)}` : ""}`);
+    this.get<ParameterDef[]>(`/api/v1/parameters${version ? `?dataset_version=${encodeURIComponent(version)}` : ""}`);
   coverage = (id: string, scenario?: Scenario) =>
-    http<Coverage>(`/api/v1/variants/${encodeURIComponent(id)}/coverage${scenario ? `?scenario=${encodeURIComponent(JSON.stringify(scenario))}` : ""}`);
-  createRun = (body: RunCreate) => http<Run>("/api/v1/runs", { method: "POST", body: JSON.stringify(body) });
-  run = (id: string) => http<Run>(`/api/v1/runs/${encodeURIComponent(id)}`);
-  result = (id: string) => http<RunResult>(`/api/v1/runs/${encodeURIComponent(id)}/results`);
+    this.get<Coverage>(`/api/v1/variants/${encodeURIComponent(id)}/coverage${scenario ? `?scenario=${encodeURIComponent(JSON.stringify(scenario))}` : ""}`);
+  createRun = (body: RunCreate) => this.get<Run>("/api/v1/runs", { method: "POST", body: JSON.stringify(body) });
+  run = (id: string) => this.get<Run>(`/api/v1/runs/${encodeURIComponent(id)}`);
+  result = (id: string) => this.get<RunResult>(`/api/v1/runs/${encodeURIComponent(id)}/results`);
   compare = (ids: [string, string]) =>
-    http<Comparison>("/api/v1/comparisons", { method: "POST", body: JSON.stringify({ run_ids: ids }) });
+    this.get<Comparison>("/api/v1/comparisons", { method: "POST", body: JSON.stringify({ run_ids: ids }) });
   tornado = (ids: [string, string]) =>
-    http<Tornado>("/api/v1/sensitivity/tornado", { method: "POST", body: JSON.stringify({ run_ids: ids }) });
+    this.get<Tornado>("/api/v1/sensitivity/tornado", { method: "POST", body: JSON.stringify({ run_ids: ids }) });
 }
 
 /** Read-only replay of verified run snapshots. Never calculates (ADR 0003). */

@@ -265,6 +265,9 @@
 .mode-pill.illustrative {
   --c: var(--mode-illustrative);
 }
+.mode-pill.demo {
+  --c: var(--spark);
+}
 .mode-strip {
   display: flex;
   align-items: center;

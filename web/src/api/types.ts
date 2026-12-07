@@ -24,6 +24,10 @@ export interface Health {
   database: boolean;
   engine: EngineKind;
   engine_reachable: boolean;
+  /** True when this API can run synthetic (demo) data; a demo API sets only this one. */
+  synthetic_executable?: boolean;
+  /** True when this API can run real, published data. */
+  production_executable?: boolean;
 }
 
 export interface DatasetVersion {

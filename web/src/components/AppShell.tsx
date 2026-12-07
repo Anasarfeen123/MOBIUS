@@ -89,6 +89,32 @@ function ScenarioCard() {
   );
 }
 
+/**
+ * Real or demo dataset, shown only where a demo API is deployed beside the real one. Each dataset keeps
+ * its own comparison, so switching back returns to where you were.
+ */
+function DatasetSwitch() {
+  const { dataset, demoAvailable, setDataset } = useData();
+  if (!demoAvailable) return null;
+  const options = [
+    { id: "real" as const, label: "Real", tip: "Real data: the project database, sourced values only", icon: "database" as IconName },
+    { id: "demo" as const, label: "Demo", tip: "Demo data: synthetic vehicles to try the whole flow; never quote", icon: "layers" as IconName },
+  ];
+  return (
+    <div className="dataset-switch">
+      <span className="dataset-switch-label">Dataset</span>
+      <div className="theme-switch" role="group" aria-label="Dataset">
+        {options.map((o) => (
+          <button key={o.id} type="button" aria-pressed={dataset === o.id} onClick={() => dataset !== o.id && setDataset(o.id)} data-tip={o.tip} aria-label={`${o.label} data`} data-dataset={o.id}>
+            <Icon name={o.icon} />
+            <span>{o.label}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /** Light and dark side by side, the current one pressed; collapsed, only the other one shows. */
 function ThemeToggle() {
   const [theme, setTheme] = useState<Theme>(readTheme);
@@ -198,6 +224,7 @@ export function AppShell() {
               <span>Gallery</span>
             </NavLink>
           )}
+          <DatasetSwitch />
           <ThemeToggle />
         </div>
       </aside>
@@ -241,7 +268,7 @@ export function TopBar({
   /** A second row inside the same card, such as the simulation's step bar. */
   below?: ReactNode;
 }) {
-  const { mode, calculations } = useData();
+  const { mode, calculations, dataset } = useData();
   const h1 = useRef<HTMLHeadingElement>(null);
   const bar = useRef<HTMLElement>(null);
   // Sticky panels below the bar (summary, parameter groups) sit under its real height, which changes
@@ -291,7 +318,7 @@ export function TopBar({
           {actions}
           {mode && (
             <span className="mode-seg">
-              <ModePill mode={mode} />
+              <ModePill mode={mode} demo={dataset === "demo"} />
               {(mode !== "live" || !calculations) && <ModeNote mode={mode} />}
             </span>
           )}

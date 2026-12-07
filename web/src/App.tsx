@@ -5,7 +5,7 @@ import { AppShell } from "./components/AppShell";
 import { SiteSkeleton, TopLoader } from "./components/Skeleton";
 import { AssessmentProvider } from "./context/AssessmentContext";
 import { CatalogProvider } from "./context/CatalogContext";
-import { DataProvider } from "./context/DataContext";
+import { DataProvider, useData } from "./context/DataContext";
 import { InspectorProvider } from "./context/InspectorContext";
 import type { DataSource } from "./data/source";
 
@@ -106,17 +106,25 @@ export function AppRoutes() {
   );
 }
 
+/** Everything that holds data from one API: remounted when the dataset switches, so nothing carries over. */
+function DatasetScope() {
+  const { dataset } = useData();
+  return (
+    <CatalogProvider key={dataset}>
+      <AssessmentProvider key={dataset} scope={dataset === "demo" ? "demo" : undefined}>
+        <InspectorProvider>
+          <AmbientField />
+          <AppRoutes />
+        </InspectorProvider>
+      </AssessmentProvider>
+    </CatalogProvider>
+  );
+}
+
 export default function App({ source }: { source?: DataSource }) {
   return (
     <DataProvider source={source}>
-      <CatalogProvider>
-        <AssessmentProvider>
-          <InspectorProvider>
-            <AmbientField />
-            <AppRoutes />
-          </InspectorProvider>
-        </AssessmentProvider>
-      </CatalogProvider>
+      <DatasetScope />
     </DataProvider>
   );
 }

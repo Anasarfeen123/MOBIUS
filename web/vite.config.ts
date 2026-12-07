@@ -75,6 +75,11 @@ export default defineConfig(({ mode }) => ({
     proxy: {
       "/api": process.env.VITE_API_PROXY ?? "http://localhost:8000",
       "/health": process.env.VITE_API_PROXY ?? "http://localhost:8000",
+      // Optional second API that serves only the synthetic demo dataset; the sidebar's Dataset switch
+      // appears only when it answers. Set VITE_DEMO_API_PROXY (e.g. http://api-demo:8000) to enable it.
+      ...(process.env.VITE_DEMO_API_PROXY
+        ? { "/demo-api": { target: process.env.VITE_DEMO_API_PROXY, rewrite: (p: string) => p.replace(/^\/demo-api/, "") } }
+        : {}),
     },
   },
   test: {

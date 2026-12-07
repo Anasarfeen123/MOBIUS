@@ -123,7 +123,14 @@ const MODE_COPY: Record<DataMode, { word: string; text: string }> = {
   },
 };
 
-export function ModePill({ mode }: { mode: DataMode }) {
+export function ModePill({ mode, demo = false }: { mode: DataMode; demo?: boolean }) {
+  // The demo dataset is LIVE (a real API and engine) but synthetic: it says so instead of LIVE.
+  if (demo && mode === "live")
+    return (
+      <span className="mode-pill demo" title="Demo dataset: synthetic vehicles and values, labelled and never to be quoted. Switch to Real data in the sidebar.">
+        DEMO
+      </span>
+    );
   return (
     <span className={`mode-pill ${mode}`} title={MODE_COPY[mode].text}>
       {MODE_COPY[mode].word}
