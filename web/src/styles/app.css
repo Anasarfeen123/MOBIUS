@@ -2895,3 +2895,23 @@ tr.clickable:focus-visible .db-open svg {
 .shell .method-equations {
   grid-template-columns: minmax(0, 1fr);
 }
+
+/* Real or demo dataset, above the theme switch; only where a demo API is deployed. */
+.dataset-switch {
+  display: grid;
+  gap: 6px;
+}
+.dataset-switch-label {
+  padding-left: 4px;
+  font-family: var(--mono);
+  font-size: 0.625rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.dataset-switch button[data-dataset="demo"][aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px var(--spark-line);
+}
+.shell.is-nav-collapsed .dataset-switch-label {
+  display: none;
+}

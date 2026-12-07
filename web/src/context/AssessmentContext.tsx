@@ -48,9 +48,9 @@ function runContext(scenario: Scenario, variantIds: string[]) {
   return canonicalJson({ scenario, variantIds });
 }
 
-function load(): AssessmentState {
+function load(key: string): AssessmentState {
   try {
-    const raw = window.localStorage.getItem(KEY);
+    const raw = window.localStorage.getItem(key);
     if (!raw) return INITIAL;
     const parsed = JSON.parse(raw) as Partial<AssessmentState>;
     return { ...INITIAL, ...parsed, scenario: { ...DEFAULT_SCENARIO, ...(parsed.scenario ?? {}) } };
@@ -79,16 +79,21 @@ interface Api {
 
 const Ctx = createContext<Api | null>(null);
 
-export function AssessmentProvider({ children, initial }: { children: ReactNode; initial?: Partial<AssessmentState> }) {
-  const [state, setState] = useState<AssessmentState>(() => ({ ...load(), ...initial }));
+/**
+ * `scope` keeps one saved comparison per dataset: vehicle and run IDs belong to the API that made them,
+ * so the demo dataset's comparison is stored apart from the real one's.
+ */
+export function AssessmentProvider({ children, initial, scope }: { children: ReactNode; initial?: Partial<AssessmentState>; scope?: string }) {
+  const key = scope ? `${KEY}:${scope}` : KEY;
+  const [state, setState] = useState<AssessmentState>(() => ({ ...load(key), ...initial }));
 
   useEffect(() => {
     try {
-      window.localStorage.setItem(KEY, JSON.stringify(state));
+      window.localStorage.setItem(key, JSON.stringify(state));
     } catch {
       /* storage unavailable: state still works for this tab */
     }
-  }, [state]);
+  }, [key, state]);
 
   const setSegment = useCallback(
     (code: string) =>
