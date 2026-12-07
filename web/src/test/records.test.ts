@@ -15,8 +15,11 @@ const closed = new Set(
 
 describe("seed records bundle", () => {
   it("knows which licences forbid redistributing values", () => {
-    expect(closed.has("TATA-ANNUAL-REPORT")).toBe(true);
+    // Tata's reports and manuals are open since the 7 Dec team decision (data/records/licences.yaml).
+    expect(closed.has("TATA-ANNUAL-REPORT")).toBe(false);
+    expect(closed.has("TATA-OWNERS-MANUAL")).toBe(false);
     expect(closed.has("GOI-PUBLICATION")).toBe(true);
+    expect(closed.has("IPCC-GUIDELINES")).toBe(true);
   });
 
   it("carries no value, range, locator, notes or transformation note from a licence that forbids redistributing values", () => {
