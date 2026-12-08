@@ -276,7 +276,7 @@
       },
       "quality": {
         "source_type": "peer_reviewed",
-        "verification": "unverified",
+        "verification": "verified",
         "origin": "india",
         "transformation": "none",
         "estimation_basis": "estimated",
@@ -286,7 +286,7 @@
       "range": null,
       "alternatives": [],
       "curated_by": "Track 3 AI-assisted extraction",
-      "notes": "Table 1 excludes raw material extraction, so this cannot be used as a complete cradle-to-gate battery factor. The paper calls its result cradle-to-gate, but this record conservatively preserves the narrower modeled boundary. Do not add manufacturing subcomponents again. Not Nexon-specific. ReCiPe midpoint version requires curator confirmation.",
+      "notes": "Table 1 excludes raw material extraction, so this cannot be used as a complete cradle-to-gate battery factor. The paper calls its result cradle-to-gate, but this record conservatively preserves the narrower modeled boundary. Do not add manufacturing subcomponents again. Not Nexon-specific. ReCiPe midpoint version requires curator confirmation. Track 1 curator check 8 Dec 2026 (open-access article page on mdpi.com, read online): Section 3.3 gives 56.2 kg CO2-eq/kWh for LFP. ReCiPe midpoint method; version and GWP set not named. Upstream mining, beneficiation and primary refining of lithium, nickel and cobalt are excluded (Section 2.1.2), so this is not a full cradle-to-gate value; Table 1 lists material refining as included, which conflicts with the text. LCI from literature and the GREET model.",
       "file": "data/records/batteries/battery-manufacturing-lfp-verma-india-2026.yaml"
     },
     {
@@ -312,7 +312,7 @@
       },
       "quality": {
         "source_type": "peer_reviewed",
-        "verification": "unverified",
+        "verification": "verified",
         "origin": "india",
         "transformation": "none",
         "estimation_basis": "estimated",
@@ -322,7 +322,7 @@
       "range": null,
       "alternatives": [],
       "curated_by": "Track 3 AI-assisted extraction",
-      "notes": "Table 1 excludes raw material extraction; partial manufacturing boundary only. NMC532 chemistry differs from Nexon.ev LFP. Do not add manufacturing subcomponents again. ReCiPe midpoint version requires curator confirmation.",
+      "notes": "Table 1 excludes raw material extraction; partial manufacturing boundary only. NMC532 chemistry differs from Nexon.ev LFP. Do not add manufacturing subcomponents again. ReCiPe midpoint version requires curator confirmation. Track 1 curator check 8 Dec 2026 (open-access article page on mdpi.com, read online): Section 3.3 gives 72.22 kg CO2-eq/kWh for NMC532. Same method and boundary notes as the LFP record (mining and primary refining excluded). NMC chemistry: comparison only, the team target is LFP.",
       "file": "data/records/batteries/battery-manufacturing-nmc532-verma-india-2026.yaml"
     },
     {
@@ -348,7 +348,7 @@
       },
       "quality": {
         "source_type": "peer_reviewed",
-        "verification": "unverified",
+        "verification": "verified",
         "origin": "foreign_or_generic",
         "transformation": "none",
         "estimation_basis": "estimated",
@@ -358,7 +358,7 @@
       "range": null,
       "alternatives": [],
       "curated_by": "Track 3 AI-assisted extraction",
-      "notes": "Complete modeled LFP battery factor includes material/part production (103.8 kg CO2e/kWh) and cell production/assembly (5.5); do not add constituents again. Historical Chinese technology and grid, not direct Nexon.ev 45 kWh or Indian production evidence. Source does not quantify uncertainty. GWP characterisation version needs curator confirmation.",
+      "notes": "Complete modeled LFP battery factor includes material/part production (103.8 kg CO2e/kWh) and cell production/assembly (5.5); do not add constituents again. Historical Chinese technology and grid, not direct Nexon.ev 45 kWh or Indian production evidence. Source does not quantify uncertainty. GWP characterisation version needs curator confirmation. Track 1 curator check 8 Dec 2026 (open-access copy of the same article, mdpi-res.com, read online): Table 6 p. 9 'This Study LFP' 109.3 kgCO2-eq/kWh; p. 6 text 3061 kgCO2-eq for 28 kWh (3061 / 28 = 109.3). Cradle-to-gate, recycling excluded (p. 3, p. 10). The paper does not state which IPCC GWP set converts CH4 and N2O; it cites IPCC 2006 Guidelines only for emission factors. Chinese production, 2017 data: proxy for India.",
       "file": "data/records/batteries/battery-pack-lfp-hao-china-2017.yaml"
     },
     {
@@ -2117,7 +2117,7 @@
       },
       "quality": {
         "source_type": "peer_reviewed",
-        "verification": "unverified",
+        "verification": "verified",
         "origin": "foreign_or_generic",
         "transformation": "none",
         "estimation_basis": "estimated",
@@ -2127,7 +2127,7 @@
       "range": null,
       "alternatives": [],
       "curated_by": "Track 3 AI-assisted extraction",
-      "notes": "Model reference mass only; do not scale to Nexon.ev without matched pack design and gross/usable capacity evidence.",
+      "notes": "Model reference mass only; do not scale to Nexon.ev without matched pack design and gross/usable capacity evidence. Track 1 curator check 8 Dec 2026 (open-access copy, read online): Table 1 p. 4, battery weight 230 kg for the 28 kWh LFP pack. This is the Hao study pack, not the Nexon.ev 45 kWh pack.",
       "file": "data/records/parameters/battery-pack-mass-lfp-hao-2017.yaml"
     },
     {
@@ -2153,17 +2153,17 @@
       },
       "quality": {
         "source_type": "peer_reviewed",
-        "verification": "unverified",
+        "verification": "verified",
         "origin": "foreign_or_generic",
-        "transformation": "none",
+        "transformation": "derived",
         "estimation_basis": "estimated",
         "publication_status": "draft"
       },
-      "transformation_note": null,
+      "transformation_note": "28 kWh / 230 kg = 121.7 Wh/kg, rounded to 122 (Table 1, p. 4)",
       "range": null,
       "alternatives": [],
       "curated_by": "Track 3 AI-assisted extraction",
-      "notes": "Complete battery specific energy; not a measured cell-specific figure or current Nexon.ev pack mass.",
+      "notes": "Complete battery specific energy; not a measured cell-specific figure or current Nexon.ev pack mass. Track 1 curator check 8 Dec 2026 (open-access copy, read online): derived from Table 1 p. 4, 28 kWh / 230 kg = 121.7 Wh/kg, rounded to 122.",
       "file": "data/records/parameters/battery-pack-specific-energy-lfp-hao-2017.yaml"
     },
     {
