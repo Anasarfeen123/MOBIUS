@@ -26,7 +26,7 @@ PAIR = {
 
 def new_id(kind: str, field: str) -> str:
     # All arguments are fixed internal SQL fragments, never CLI input.
-    return f"mobius.mobius_uuid5(:prefix || ':{kind}:' || {field}::text)"
+    return f"mobius.mobius_uuid5(CAST(:prefix AS text) || ':{kind}:' || {field}::text)"
 
 
 def clone_sql(table: str, source: str, condition: str, fields: dict[str, str]) -> str:
@@ -166,7 +166,7 @@ def assemble(
     # Each object gets a version-specific deterministic UUID. Source records,
     # licences and source-document identities are shared, never duplicated.
     for table in ("unit_family", "unit", "process", "parameter"):
-        changes = {"id": new_id(table, "src.id"), "dataset_version_id": ":target"}
+        changes = {"id": new_id(table, "src.id"), "dataset_version_id": "CAST(:target AS uuid)"}
         if table == "unit":
             changes["family_id"] = new_id("unit_family", "src.family_id")
         copy(table, f"mobius.{table} src", "src.dataset_version_id=:science", changes)
@@ -191,7 +191,7 @@ def assemble(
     copy(
         "vehicle_variant", "mobius.vehicle_variant src",
         "src.dataset_version_id=:vehicle AND " + pair_filter,
-        {"id": new_id("vehicle_variant", "src.id"), "dataset_version_id": ":target"},
+        {"id": new_id("vehicle_variant", "src.id"), "dataset_version_id": "CAST(:target AS uuid)"},
     )
     child_filter = "src.variant_id IN (CAST(:ice AS uuid),CAST(:ev AS uuid))"
     copy(

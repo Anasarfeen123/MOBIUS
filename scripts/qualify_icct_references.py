@@ -145,7 +145,7 @@ def qualify(pdf: Path, url: str, apply: bool) -> dict[str, int]:
                 if apply:
                     q(
                         """UPDATE mobius.parameter SET verification='verified',
-                           assumption_note=concat_ws(' | ', assumption_note,:note)
+                           assumption_note=concat_ws(' | ', assumption_note, CAST(:note AS text))
                            WHERE id=:id""",
                         note=MARKER, id=r["id"],
                     )

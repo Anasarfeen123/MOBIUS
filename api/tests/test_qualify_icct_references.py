@@ -35,3 +35,9 @@ def test_source_table_only_india_row():
 def test_source_table_must_be_unique(page):
     with pytest.raises(ValueError):
         load_script().parse_table(page)
+
+
+def test_postgres_note_binding_has_explicit_type():
+    import inspect
+
+    assert "CAST(:note AS text)" in inspect.getsource(load_script().qualify)

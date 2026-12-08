@@ -31,7 +31,7 @@ def test_candidate_uses_new_ids_and_preserves_source_columns():
     )
     assert "jsonb_populate_record(NULL::mobius.parameter" in sql
     assert "to_jsonb(src)" in sql
-    assert "mobius.mobius_uuid5(:prefix" in sql
+    assert "mobius.mobius_uuid5(CAST(:prefix AS text)" in sql
     assert "UPDATE" not in sql and "DELETE" not in sql
 
 
@@ -42,3 +42,9 @@ def test_candidate_refuses_overlapping_versions_before_db_call(scientific, vehic
     mod = load_script()
     with pytest.raises(ValueError, match="distinct"):
         mod.assemble(None, scientific, vehicles, target, False)
+
+
+def test_candidate_version_binding_has_explicit_type():
+    import inspect
+
+    assert "CAST(:target AS uuid)" in inspect.getsource(load_script().assemble)
