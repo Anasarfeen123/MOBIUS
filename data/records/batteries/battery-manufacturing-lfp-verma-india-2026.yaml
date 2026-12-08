@@ -17,7 +17,7 @@ source:
   licence: VERMA-MDPI-CC-BY-4.0
 quality:
   source_type: peer_reviewed
-  verification: unverified
+  verification: verified
   origin: india
   origin_geography: IN
   origin_year: 2026
@@ -31,4 +31,4 @@ alternatives: []
 curated_by: Track 3 AI-assisted extraction
 reviewed_by: null
 reviewed_at: null
-notes: "Table 1 excludes raw material extraction, so this cannot be used as a complete cradle-to-gate battery factor. The paper calls its result cradle-to-gate, but this record conservatively preserves the narrower modeled boundary. Do not add manufacturing subcomponents again. Not Nexon-specific. ReCiPe midpoint version requires curator confirmation."
+notes: "Table 1 excludes raw material extraction, so this cannot be used as a complete cradle-to-gate battery factor. The paper calls its result cradle-to-gate, but this record conservatively preserves the narrower modeled boundary. Do not add manufacturing subcomponents again. Not Nexon-specific. ReCiPe midpoint version requires curator confirmation. Track 1 curator check 8 Dec 2026 (open-access article page on mdpi.com, read online): Section 3.3 gives 56.2 kg CO2-eq/kWh for LFP. ReCiPe midpoint method; version and GWP set not named. Upstream mining, beneficiation and primary refining of lithium, nickel and cobalt are excluded (Section 2.1.2), so this is not a full cradle-to-gate value; Table 1 lists material refining as included, which conflicts with the text. LCI from literature and the GREET model."
