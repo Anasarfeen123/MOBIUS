@@ -1,6 +1,6 @@
 /* Landing hero (pages/site/HeroSheet.tsx): the cover sheet of the drawing set. Same paper, grid and
    ruling as the stage sheets below (variables shared with .sheets in drive.css). Ink does the
-   drawing; marigold marks the plotter head and the note being read; the headline's accent word
+   drawing; marigold marks the note being read; the headline's accent word
    takes the site's Prussian blue. */
 
 /* Full-bleed under the sticky nav (16px top padding + 60px bar), and the stage sheets after it too,
@@ -111,38 +111,6 @@
   margin: 14px auto 30px;
   aspect-ratio: 1118 / 736;
 }
-/* The sketch is a transparency mask, so its pencil lines take the sheet's ink in either theme. */
-.hsheet-car {
-  position: absolute;
-  inset: 0;
-  background: var(--sheet-ink);
-  -webkit-mask: url("/drive/nexon-ev-rear-sketch.webp") center / contain no-repeat;
-  mask: url("/drive/nexon-ev-rear-sketch.webp") center / contain no-repeat;
-}
-.hsheet-head {
-  position: absolute;
-  top: -8%;
-  bottom: -8%;
-  width: 2px;
-  margin-left: -1px;
-  background: var(--spark);
-}
-.hsheet-head::before,
-.hsheet-head::after {
-  content: "";
-  position: absolute;
-  left: -4px;
-  width: 10px;
-  height: 2px;
-  background: var(--spark);
-}
-.hsheet-head::before {
-  top: 0;
-}
-.hsheet-head::after {
-  bottom: 0;
-}
-
 .hsheet-balloons {
   position: absolute;
   inset: 0;
@@ -159,7 +127,17 @@
   transition: opacity 240ms var(--ease);
 }
 
-/* The 3D car draws over the 2D sketch, which fades out once the first 3D frame is on screen. */
+/* The balloons appear with the car. Without WebGL or the model, the drawing closes up. */
+.hsheet-drawing:not([data-3d="ready"]) .hsheet-balloons {
+  visibility: hidden;
+}
+.hsheet-drawing[data-3d="failed"] {
+  grid-template-rows: none;
+  align-content: center;
+}
+.hsheet-drawing[data-3d="failed"] .hsheet-art {
+  display: none;
+}
 .hsheet-3d {
   position: absolute;
   inset: 0;
@@ -173,14 +151,6 @@
 }
 .hsheet-3d-canvas:active {
   cursor: grabbing;
-}
-.hsheet-art .hsheet-car,
-.hsheet-art .hsheet-head {
-  transition: opacity 700ms var(--ease);
-}
-.hsheet-art[data-3d="ready"] .hsheet-car,
-.hsheet-art[data-3d="ready"] .hsheet-head {
-  opacity: 0;
 }
 .hsheet-balloon path {
   fill: none;
