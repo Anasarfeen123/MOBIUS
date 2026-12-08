@@ -141,16 +141,19 @@ export function ModePill({ mode, demo = false }: { mode: DataMode; demo?: boolea
 /** Full-width explanation strip; shown for CACHED and ILLUSTRATIVE, where it changes what numbers mean. */
 /** The short form of the mode explanation, beside the pill in every top bar. */
 export function ModeNote({ mode }: { mode: DataMode }) {
-  const { calculations } = useData();
+  const { calculations, blockers } = useData();
+  const blocked = mode === "live" && !calculations && blockers.length > 0;
   return (
-    <span className="mode-note" role="note">
+    <span className="mode-note" role="note" title={blocked ? `Real runs need:\n• ${blockers.join("\n• ")}` : undefined}>
       {mode === "illustrative"
         ? "Not MOBIUS results · do not quote"
         : mode === "cached"
           ? "Stored snapshots · no new calculation"
           : calculations
             ? "Calculations use a pinned dataset"
-            : "Database live · runs need the calculation engine"}
+            : blocked
+              ? `Database live · real runs blocked (${blockers.length})`
+              : "Database live · runs need the calculation engine"}
     </span>
   );
 }

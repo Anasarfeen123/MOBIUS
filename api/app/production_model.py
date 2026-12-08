@@ -1,0 +1,284 @@
+"""Production product systems for the NumPy engine.
+
+A vehicle's product system is pinned in ``mobius.vehicle_product_system``: ``model_ref`` names the
+root process (one vehicle) in the same dataset version, and ``model_content_sha256`` pins its
+content. When a run is queued, the root and every process it reaches through explicit
+``provider_id`` links are loaded, checked and stored in the run snapshot, so the calculation runs
+on exactly what was pinned. Nothing is inferred: a missing link, stage, factor or approval refuses
+the run with the reason.
+
+The product system covers the six stages that do not depend on distance driven. The use stage is
+calculated from equations (2)-(3) of docs/methodology.md with the run's sourced parameters, so a
+product system that also models use would count it twice and is refused.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import tomllib
+from pathlib import Path
+from typing import Any
+from uuid import UUID
+
+from sqlalchemy import Connection, create_engine, text
+
+from app.errors import MobiusError
+from app.provenance.snapshot import snapshot_hash
+
+MODEL_STAGES = ("materials", "components", "assembly", "distribution", "maintenance", "end_of_life")
+CHARACTERISATION_FILE = Path(__file__).resolve().parent / "engine" / "characterisation.toml"
+
+# Parameters the production calculation reads, by powertrain. Sensitivity varies only these, so
+# every bar in the tornado chart moves a value the calculation actually uses.
+BOUND_PARAMETERS = {
+    "BEV": ("grid_ef", "eta_batt", "eta_chg", "lambda_td", "lifetime_km"),
+    "ICE_PETROL": ("fe_test", "k_rw", "ef_fuel", "ncv", "density", "lifetime_km"),
+}
+
+_QUALITY_FIELDS = (
+    "source_type",
+    "verification",
+    "origin",
+    "transformation",
+    "estimation_basis",
+    "publication_status",
+)
+
+
+def _refuse(message: str, code: str = "SOURCE_REQUIRED", status: int = 409) -> MobiusError:
+    return MobiusError(code, message, status)
+
+
+def load_product_system(db: Connection, dataset_version_id: UUID, root_code: str) -> dict[str, Any]:
+    """Load the root process and its explicit provider closure as plain, hashable data."""
+    rows = (
+        db.execute(
+            text("""
+            WITH RECURSIVE closure(id) AS (
+                SELECT p.id FROM mobius.process p
+                WHERE p.dataset_version_id = :version AND p.code = :root
+                UNION
+                SELECT x.provider_id
+                FROM mobius.exchange x JOIN closure c ON x.process_id = c.id
+                WHERE x.provider_id IS NOT NULL AND x.direction = 'input' AND NOT x.is_elementary
+            )
+            SELECT p.code, p.name, p.stage, p.gas_basis, p.gwp_set,
+                   p.dataset_version_id, p.source_type, p.verification, p.origin,
+                   p.transformation, p.estimation_basis, p.publication_status,
+                   x.id AS exchange_id, x.direction, x.flow_code, x.is_reference,
+                   x.is_elementary, x.amount, u.symbol AS unit, prov.code AS provider_code,
+                   x.is_cutoff, x.cutoff_reason,
+                   es.source_id, es.locator, s.citation_key, s.title, s.publisher,
+                   s.edition, l.code AS licence_code
+            FROM closure c
+            JOIN mobius.process p ON p.id = c.id
+            JOIN mobius.exchange x ON x.process_id = p.id
+            JOIN mobius.unit u ON u.id = x.unit_id
+            LEFT JOIN mobius.process prov ON prov.id = x.provider_id
+            LEFT JOIN mobius.exchange_source es ON es.exchange_id = x.id AND es.role = 'primary'
+            LEFT JOIN mobius.source s ON s.id = es.source_id
+            LEFT JOIN mobius.licence l ON l.id = s.licence_id
+            ORDER BY p.code, x.id
+        """),
+            {"version": dataset_version_id, "root": root_code},
+        )
+        .mappings()
+        .all()
+    )
+    if not rows:
+        raise _refuse(f"Product-system root process {root_code} is not in this dataset version")
+    processes: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        if row["dataset_version_id"] != dataset_version_id:
+            raise _refuse(
+                f"Product system links to {row['code']} in another dataset version",
+                "VERSION_MISMATCH",
+            )
+        process = processes.setdefault(
+            row["code"],
+            {
+                "code": row["code"],
+                "name": row["name"],
+                "stage": row["stage"],
+                "gas_basis": row["gas_basis"],
+                "gwp_set": row["gwp_set"],
+                "quality": {field: row[field] for field in _QUALITY_FIELDS},
+                "reference": None,
+                "inputs": [],
+                "elementary": [],
+                "source": None,
+            },
+        )
+        amount = float(row["amount"])
+        if row["is_reference"]:
+            process["reference"] = {"flow": row["flow_code"], "amount": amount, "unit": row["unit"]}
+        elif row["is_elementary"]:
+            process["elementary"].append(
+                {
+                    "flow": row["flow_code"],
+                    "direction": row["direction"],
+                    "amount": amount,
+                    "unit": row["unit"],
+                }
+            )
+        elif row["direction"] == "input":
+            process["inputs"].append(
+                {
+                    "flow": row["flow_code"],
+                    "amount": amount,
+                    "unit": row["unit"],
+                    "provider": row["provider_code"],
+                    "cutoff": bool(row["is_cutoff"]),
+                }
+            )
+        else:
+            raise _refuse(
+                f"Process {row['code']} has a second product output; no allocation contract exists"
+            )
+        # A process is cited by the source of its emission factor (its elementary exchange).
+        if row["source_id"] is not None and (row["is_elementary"] or process["source"] is None):
+            process["source"] = {
+                "id": str(row["source_id"]),
+                "citation_key": row["citation_key"],
+                "title": row["title"],
+                "publisher": row["publisher"],
+                "edition": row["edition"],
+                "locator": row["locator"] or "",
+                "licence_code": row["licence_code"],
+            }
+    _check_structure(processes, root_code)
+    return {"root": root_code, "processes": [processes[code] for code in sorted(processes)]}
+
+
+def _check_structure(processes: dict[str, dict[str, Any]], root_code: str) -> None:
+    for process in processes.values():
+        code = process["code"]
+        if process["reference"] is None:
+            raise _refuse(f"Process {code} has no reference product")
+        if process["reference"]["amount"] <= 0:
+            raise _refuse(f"Process {code} has a non-positive reference amount")
+        if code != root_code and process["stage"] is None:
+            raise _refuse(f"Process {code} has no lifecycle stage")
+        if process["stage"] == "use":
+            raise _refuse(
+                f"Process {code} models the use stage, which the run calculates from its "
+                "parameters; including it would count use twice",
+                "BOUNDARY_MISMATCH",
+            )
+        for item in process["inputs"]:
+            if item["provider"] is None and not item["cutoff"]:
+                raise _refuse(f"Process {code} has an input without a provider or a cut-off")
+    covered = {p["stage"] for p in processes.values() if p["stage"] is not None}
+    missing = [stage for stage in MODEL_STAGES if stage not in covered]
+    if missing:
+        raise _refuse("Product system lacks stages: " + ", ".join(missing))
+
+
+def model_content_hash(product_system: dict[str, Any]) -> str:
+    """Hash of what the calculation reads. Sources and quality labels are not part of it."""
+    return snapshot_hash(
+        {
+            "root": product_system["root"],
+            "processes": [
+                {
+                    key: process[key]
+                    for key in (
+                        "code",
+                        "stage",
+                        "gas_basis",
+                        "gwp_set",
+                        "reference",
+                        "inputs",
+                        "elementary",
+                    )
+                }
+                for process in product_system["processes"]
+            ],
+        }
+    )
+
+
+def load_characterisation(path: Path = CHARACTERISATION_FILE) -> dict[str, dict[str, Any]]:
+    """Return the approved characterisation factor sets, by method name."""
+    if not path.exists():
+        return {}
+    config = tomllib.loads(path.read_text(encoding="utf-8"))
+    approved: dict[str, dict[str, Any]] = {}
+    for name, method in config.get("methods", {}).items():
+        if method.get("status") != "approved":
+            continue
+        if not method.get("approved_by") or not method.get("approved_on"):
+            raise ValueError(f"Characterisation method {name} is approved without an approver")
+        factors = method.get("factors", {})
+        if not factors:
+            raise ValueError(f"Characterisation method {name} is approved with no factors")
+        approved[name] = {
+            "method": name,
+            "version": str(method["version"]),
+            "accepts_co2e_gwp_sets": list(method.get("accepts_co2e_gwp_sets", [])),
+            "factors": {
+                flow: {"value": float(item["factor"]), "unit": str(item["unit"])}
+                for flow, item in sorted(factors.items())
+            },
+        }
+    return approved
+
+
+def check_characterisation(
+    product_system: dict[str, Any], factor_set: dict[str, Any] | None, method: str
+) -> None:
+    """Refuse a run whose emissions the approved method cannot characterise consistently."""
+    if factor_set is None:
+        raise _refuse(f"Characterisation method {method} is not approved for production runs")
+    factors = factor_set["factors"]
+    accepted = set(factor_set["accepts_co2e_gwp_sets"])
+    for process in product_system["processes"]:
+        for item in process["elementary"]:
+            factor = factors.get(item["flow"])
+            if factor is None:
+                raise _refuse(f"{method} has no approved factor for flow {item['flow']}")
+            if factor["unit"] != item["unit"]:
+                raise _refuse(
+                    f"Flow {item['flow']} in {process['code']} is in {item['unit']}, "
+                    f"but its {method} factor is per {factor['unit']}"
+                )
+        # A CO2e figure already carries a GWP basis; AR5 and AR6 are never mixed (methodology 3).
+        if process["gas_basis"] == "co2e" and process["gwp_set"] not in accepted:
+            raise _refuse(
+                f"Process {process['code']} reports CO2e under {process['gwp_set']}, "
+                f"which {method} does not accept"
+            )
+
+
+def main() -> None:
+    """Print the content hash to pin for a root process, after the same checks a run makes."""
+    parser = argparse.ArgumentParser(description=main.__doc__)
+    parser.add_argument("--database-url", required=True)
+    parser.add_argument("--dataset-version", required=True, help="dataset version label")
+    parser.add_argument("--root", required=True, help="root process code (model_ref)")
+    args = parser.parse_args()
+    url = args.database_url.replace("postgresql://", "postgresql+psycopg://", 1)
+    with create_engine(url).connect() as db:
+        version = db.execute(
+            text("SELECT id FROM mobius.dataset_version WHERE label = :label"),
+            {"label": args.dataset_version},
+        ).scalar_one()
+        try:
+            product_system = load_product_system(db, version, args.root)
+        except MobiusError as error:
+            raise SystemExit(f"Not pinnable: {error.message}") from None
+    print(
+        json.dumps(
+            {
+                "model_ref": args.root,
+                "model_content_sha256": model_content_hash(product_system),
+                "processes": len(product_system["processes"]),
+            },
+            indent=2,
+        )
+    )
+
+
+if __name__ == "__main__":
+    main()
