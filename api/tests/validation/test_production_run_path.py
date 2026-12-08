@@ -1,0 +1,136 @@
+"""Production run path: published dataset → pinned product system → NumPy → API result.
+
+Uses tests/production_fixture.py, a test dataset with hand-checkable numbers.
+"""
+
+import os
+import time
+from uuid import uuid4
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+
+from app import execution as execution_module
+from app.config import get_settings
+from app.engine_adapter import ProductionNumpyAdapter
+from app.execution import ExecutionService
+from app.main import create_app
+from tests.production_fixture import METHOD, TEST_FACTOR_SET, seed_production
+
+pytestmark = pytest.mark.db
+
+USE = 150000 / 6.0 / 0.9 / (1 - 0.1) * 0.7
+
+
+def scenario(label: str) -> dict[str, object]:
+    return {
+        "dataset_version": label,
+        "lifetime_km": 150000,
+        "years": 10,
+        "grid_scenario": "constant",
+        "blend": "E0",
+        "full_chain": False,
+        "occupancy": 1,
+        "battery_replacement": 0,
+        "cell_country": "IN",
+        "overrides": {},
+        "user_assumptions": [],
+    }
+
+
+def wait_run(client: TestClient, run_id: str) -> dict[str, object]:
+    deadline = time.monotonic() + 30
+    while time.monotonic() < deadline:
+        run = client.get(f"/api/v1/runs/{run_id}").json()
+        if run["status"] in {"succeeded", "failed"}:
+            return run
+        time.sleep(0.05)
+    pytest.fail(f"run {run_id} did not finish")
+
+
+@pytest.fixture
+def seeded(monkeypatch: pytest.MonkeyPatch):
+    url = os.environ["MOBIUS_TEST_DATABASE_URL"]
+    monkeypatch.setenv("MOBIUS_DATABASE_URL", url)
+    get_settings.cache_clear()
+    label = f"test-production-{uuid4()}"
+    engine = create_engine(url)
+    with engine.begin() as db:
+        ids = seed_production(db, label)
+    return engine, label, ids
+
+
+def test_a_pinned_product_system_runs_end_to_end(seeded, monkeypatch: pytest.MonkeyPatch) -> None:
+    engine, label, ids = seeded
+    monkeypatch.setattr(
+        execution_module, "load_characterisation", lambda: {METHOD: TEST_FACTOR_SET}
+    )
+    adapter = ProductionNumpyAdapter(approved_methods=(METHOD,))
+    service = ExecutionService(engine, adapter, timeout_s=10, poll_s=0.02)
+    with TestClient(create_app(service)) as client:
+        health = client.get("/health").json()
+        assert health["production_executable"] is True
+        assert health["production_blockers"] == []
+        created = client.post(
+            "/api/v1/runs", json={"variant_id": str(ids["pinned"]), "scenario": scenario(label)}
+        )
+        assert created.status_code == 202, created.text
+        run = wait_run(client, created.json()["id"])
+        assert run["status"] == "succeeded", run
+        result = client.get(f"/api/v1/runs/{run['id']}/results").json()
+        stages = {item["stage"]: item["kg_co2e"] for item in result["stages"]}
+        assert stages == pytest.approx(
+            {
+                "materials": 2000,
+                "components": 3000,
+                "assembly": 150,
+                "distribution": 50,
+                "use": USE,
+                "maintenance": 100,
+                "end_of_life": 50,
+            }
+        )
+        assert result["total_kg_co2e"] == pytest.approx(5350 + USE)
+        assert result["eol_credit_kg_co2e"] == pytest.approx(-150)
+        assert result["illustrative"] is False
+        assert result["engine"] == "numpy-fallback"
+        assert all(item["source"] for item in result["inputs"])
+        assert sum(item["share_of_total"] for item in result["inputs"]) == pytest.approx(1)
+        snapshot = client.get(f"/api/v1/runs/{run['id']}/snapshot").json()
+        pinned = snapshot.get("snapshot", snapshot)
+        # Sensitivity may vary only what the calculation reads: battery_ef is required by the
+        # category profile, but the battery is modelled in the product system.
+        assert "battery_ef" not in pinned["applicable_parameter_codes"]
+        assert "grid_ef" in pinned["applicable_parameter_codes"]
+        assert pinned["product_system"]["root"] == "vehicle"
+
+
+def test_a_stale_pin_is_refused(seeded, monkeypatch: pytest.MonkeyPatch) -> None:
+    engine, label, ids = seeded
+    monkeypatch.setattr(
+        execution_module, "load_characterisation", lambda: {METHOD: TEST_FACTOR_SET}
+    )
+    service = ExecutionService(engine, ProductionNumpyAdapter(approved_methods=(METHOD,)))
+    with TestClient(create_app(service)) as client:
+        response = client.post(
+            "/api/v1/runs", json={"variant_id": str(ids["stale"]), "scenario": scenario(label)}
+        )
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "VERSION_MISMATCH"
+    assert "changed since it was pinned" in response.json()["error"]["message"]
+
+
+def test_an_unapproved_method_refuses_runs_and_shows_in_health(seeded, monkeypatch) -> None:
+    engine, label, ids = seeded
+    monkeypatch.setattr(execution_module, "load_characterisation", lambda: {})
+    service = ExecutionService(engine, ProductionNumpyAdapter())
+    with TestClient(create_app(service)) as client:
+        health = client.get("/health").json()
+        response = client.post(
+            "/api/v1/runs", json={"variant_id": str(ids["pinned"]), "scenario": scenario(label)}
+        )
+    assert health["production_executable"] is False
+    assert any("characterisation" in item for item in health["production_blockers"])
+    assert response.status_code == 409
+    assert "not approved" in response.json()["error"]["message"]
