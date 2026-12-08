@@ -179,6 +179,7 @@ def run(args: argparse.Namespace) -> None:
                 "--reference-sqlite",
                 str(root("TRACK13_INDEPENDENT") / "private/private_reference.sqlite"),
                 "--report-out", str(out / "private_disposition.csv"),
+                *target,
                 *source_flags,
             )
             call(

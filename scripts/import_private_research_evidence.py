@@ -224,7 +224,9 @@ def classify_reference(group: str, unit: str) -> tuple[str, str]:
     raise ValueError(f"unknown private reference group: {group}")
 
 
-def cea_match(db, row: dict[str, str], value: Decimal) -> UUID:
+def cea_match(
+    db, row: dict[str, str], value: Decimal, dataset_version_id: UUID | None = None
+) -> UUID:
     suffix = (
         "excl-imports"
         if row["field"] == "weighted_average_excl_imports"
@@ -243,8 +245,9 @@ def cea_match(db, row: dict[str, str], value: Decimal) -> UUID:
             JOIN mobius.exchange ref ON ref.process_id=p.id AND ref.is_reference
             JOIN mobius.unit ref_u ON ref_u.id=ref.unit_id
             WHERE p.code=:code
+              AND (CAST(:version AS uuid) IS NULL OR p.dataset_version_id=CAST(:version AS uuid))
         """),
-            {"code": code},
+            {"code": code, "version": dataset_version_id},
         )
         .mappings()
         .all()
@@ -266,8 +269,9 @@ def cea_match(db, row: dict[str, str], value: Decimal) -> UUID:
                 JOIN mobius.exchange ref ON ref.process_id=p.id AND ref.is_reference
                 JOIN mobius.unit ref_u ON ref_u.id=ref.unit_id
                 WHERE p.code=:code
+                  AND (CAST(:version AS uuid) IS NULL OR p.dataset_version_id=CAST(:version AS uuid))
             """),
-                {"code": f"grid-cea-v22-fy{row['scope']}"},
+                {"code": f"grid-cea-v22-fy{row['scope']}", "version": dataset_version_id},
             )
             .mappings()
             .all()
@@ -415,6 +419,7 @@ def ingest(
     reference_sqlite: Path,
     source_registers: list[Path],
     report_out: Path,
+    scientific_version: str | None = None,
 ) -> dict[str, Any]:
     verify_manifest(old_root)
     verify_manifest(delta_root)
@@ -465,6 +470,12 @@ def ingest(
                 "SELECT pg_advisory_xact_lock(hashtext('private-research-evidence-v1'))"
             )
         )
+        version_id = None
+        if scientific_version is not None:
+            version_id = db.execute(
+                text("SELECT id FROM mobius.dataset_version WHERE label=:label"),
+                {"label": scientific_version},
+            ).scalar_one()
         source_ids: dict[tuple[str, str], UUID] = {}
         for bundle, sources in (
             (BUNDLE_OLD, old_sources),
@@ -512,7 +523,7 @@ def ingest(
                 raise ValueError(f"unexpected eligibility: {row['record_id']}")
             value = number(row["value"])
             crosscheck = row["source_id"] == "cea_v22_guide"
-            matched = cea_match(db, row, value) if crosscheck else None
+            matched = cea_match(db, row, value, version_id) if crosscheck else None
             store_observation(
                 db,
                 BUNDLE_DELTA,
@@ -705,6 +716,7 @@ if __name__ == "__main__":
     parser.add_argument("--reference-sqlite", type=Path, required=True)
     parser.add_argument("--source-register", type=Path, action="append", default=[])
     parser.add_argument("--report-out", type=Path, required=True)
+    parser.add_argument("--scientific-version", help="Exact dataset label for CEA cross-checks")
     args = parser.parse_args()
     print(
         json.dumps(
@@ -715,6 +727,7 @@ if __name__ == "__main__":
                 args.reference_sqlite,
                 args.source_register,
                 args.report_out,
+                args.scientific_version,
             )
         )
     )
