@@ -211,8 +211,18 @@ def _connect(url: str) -> psycopg.Connection[Any]:
     return psycopg.connect(url.replace("postgresql+psycopg://", "postgresql://"))
 
 
-def _prepare_version(cur: psycopg.Cursor[Any], label: str, note: str) -> str:
-    cur.execute("SELECT id, status FROM dataset_version WHERE label = %s", (label,))
+def _prepare_version(
+    cur: psycopg.Cursor[Any],
+    label: str,
+    note: str,
+    incoming: dict[tuple[str, str], str],
+) -> str:
+    cur.execute(
+        """SELECT id, status,
+                  COALESCE((to_jsonb(d)->>'research_reference_only')::boolean, false)
+           FROM dataset_version d WHERE label = %s FOR UPDATE""",
+        (label,),
+    )
     row = cur.fetchone()
     if row and row[1] != "draft":
         raise LoadError(
@@ -220,6 +230,35 @@ def _prepare_version(cur: psycopg.Cursor[Any], label: str, note: str) -> str:
         )
     if row:
         vid = row[0]
+        if row[2]:
+            raise LoadError("Reference-only versions cannot be rebuilt by the scientific loader")
+        # Never replace an enriched draft with an older seed. The loader rebuilds rows,
+        # so extra integrations and later verification would otherwise be silently lost.
+        for table in ("process", "parameter"):
+            cur.execute(
+                f"SELECT code, verification::text FROM {table} WHERE dataset_version_id = %s",
+                (vid,),
+            )
+            for code, verification in cur.fetchall():
+                if (table, code) not in incoming:
+                    raise LoadError(
+                        f"Draft '{label}' contains an input missing from this seed: {code}; "
+                        "use a new version, not a destructive reload"
+                    )
+                if verification == "verified" and incoming[(table, code)] != "verified":
+                    raise LoadError(
+                        f"Draft '{label}' has later verification for {code}; "
+                        "use a new version, not a verification downgrade"
+                    )
+        cur.execute(
+            """SELECT EXISTS (SELECT 1 FROM vehicle_variant WHERE dataset_version_id = %s)
+                   OR EXISTS (SELECT 1 FROM calc_run WHERE dataset_version_id = %s)""",
+            (vid, vid),
+        )
+        if _one(cur)[0]:
+            raise LoadError(
+                f"Draft '{label}' has vehicle inventories or runs; use a new version"
+            )
         cur.execute(
             "DELETE FROM exchange_source WHERE exchange_id IN (SELECT e.id FROM exchange e "
             "JOIN process p ON p.id = e.process_id WHERE p.dataset_version_id = %s)",
@@ -597,7 +636,22 @@ def load_into(cur: psycopg.Cursor[Any], records_dir: Path, label: str) -> Report
     report = Report()
     records = read_records(records_dir)
     cur.execute("SET search_path = mobius, public")
-    vid = _prepare_version(cur, label, f"Loaded from {records_dir.name}/ by app.provenance.loader")
+    incoming: dict[tuple[str, str], str] = {}
+    for path, rec in records:
+        code = rec.get("code")
+        if not isinstance(code, str) or rec.get("value") is None:
+            continue
+        table = (
+            "parameter"
+            if rec.get("group") == "parameters"
+            or path.parent.name == "parameters"
+            or rec.get("record_type") == "parameter"
+            else "process"
+        )
+        incoming[(table, code)] = (rec.get("quality") or {}).get("verification") or "unverified"
+    vid = _prepare_version(
+        cur, label, f"Loaded from {records_dir.name}/ by app.provenance.loader", incoming
+    )
     _load_licences(cur, records_dir / "licences.yaml", report)
     sources = _load_sources(cur, records_dir / "sources.yaml")
     units: dict[str, str] = {}
