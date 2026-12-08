@@ -151,10 +151,12 @@ These are the rules `api/app/provenance/loader.py` applies to `data/records/`. T
 | Item | Convention |
 |---|---|
 | Record kinds | Files under `data/records/parameters/` and any record with `record_type: parameter` become `parameter` rows; all other records become processes |
-| Process shape | One process per record, reference output 1 unit of the record's reference unit; one elementary-flow exchange; one `exchange_source` with locator and document sha256 |
+| Process shape | One process per record, reference output 1 unit of the record's reference unit; one elementary-flow exchange; one `primary` `exchange_source` with locator and document sha256 (plus optional `supporting` rows, below) |
 | Process units | Only `<mass> CO2[e]/<ref>`, e.g. `kg CO2e/t`, `kg CO2/kWh`; anything else stops the load |
 | Elementary flows | `gas_basis: co2` → `co2_fossil_air`; `gas_basis: co2e` → `ghg_co2e_air` (already characterised) |
 | GWP basis labels (`gwp_set`) | `EF 3.1 (IPCC 2021 / AR6)` for EPDs that state the EN 15804 package based on EF 3.1; `EF 3.0 (IPCC 2013 / AR5)`; `IPCC-AR5-GWP100`; `EN 15804+A2, reference package not stated`; `as reported by NITI (...)` for the NITI aluminium roadmap; study labels ending in `unconfirmed` (Hao, Verma). Team decision 8 Dec 2026: the project method is IPCC AR6 GWP100; only AR6-labelled CO2e is accepted in the base case; Hao LFP, NITI aluminium and ICA copper may be used for the Nexon only with their basis shown as "GWP basis not confirmed as AR6"; CO2-only records count at factor 1 |
+| Supporting sources | A derived process (an activity amount from one document × a factor from another) may list `supporting_sources: [{citation_key, locator, value, unit}]`. Each becomes an `exchange_source` row with role `supporting` on the emission exchange, next to the `primary` row. The key must be in `sources.yaml`, must differ from the primary source and may appear only once |
+| Per-vehicle processes | Unit `kg CO2[e]/vehicle`; `vehicle` loads as the reference unit `item` (1 vehicle). Example: `assembly-electricity-tata-pv-fy26-grid` and `assembly-fuel-tata-pv-fy26` (stage `assembly`, boundary `gate_to_gate`); a root buys 1 item of each |
 | Missing values | `value: null` records are skipped and listed as "waiting for a value" |
 | Alternatives | `value` is a number or null; a source range goes in `reason`, never as text in `value` |
 | Shares | Fractions (0.70), not per cent (70) |
