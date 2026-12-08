@@ -123,6 +123,11 @@ def run(args: argparse.Namespace) -> None:
         [str(REPO / "api"), env.get("PYTHONPATH", "")]
     )
     roots = [outside_repo(root) for root in args.source_root]
+    args.source_register = [outside_repo(path) for path in args.source_register]
+    if args.check_icct_references and (
+        args.phase not in ("qualification", "final", "all") or not args.accept_source_checks
+    ):
+        raise ValueError("ICCT reference check requires qualification phase and source-check acceptance")
     with tempfile.TemporaryDirectory(prefix="mobius-replay-", dir=out) as folder:
         temp = Path(folder)
         packages = {
@@ -150,6 +155,22 @@ def run(args: argparse.Namespace) -> None:
         )
 
         if args.phase in ("integration", "all"):
+            # The 37 older reference rows depend on these exact source registers.
+            prior = root("TRACK13_INDEPENDENT") / "private"
+            nested = prior / "MOBIUS_Track13_Tyre_Freight_PRIVATE.zip"
+            register = temp / "tyre_freight_source_register.csv"
+            with zipfile.ZipFile(nested) as archive:
+                register.write_bytes(archive.read("04_source_register.csv"))
+            registers = (
+                register,
+                prior / "prior_source_review.csv",
+                prior / "new_source_screening.csv",
+                *args.source_register,
+            )
+            source_flags = tuple(
+                flag for path in registers
+                for flag in ("--source-register", str(path.resolve(strict=True)))
+            )
             call(
                 REPO / "scripts/import_private_research_evidence.py",
                 "--database-url", url,
@@ -158,6 +179,7 @@ def run(args: argparse.Namespace) -> None:
                 "--reference-sqlite",
                 str(root("TRACK13_INDEPENDENT") / "private/private_reference.sqlite"),
                 "--report-out", str(out / "private_disposition.csv"),
+                *source_flags,
             )
             call(
                 root("PUBLIC_INTEGRATION") / "promote_verified.py",
@@ -204,6 +226,14 @@ def run(args: argparse.Namespace) -> None:
                     *review, *extras, "--report-dir", str(out / report), "--apply",
                 )
 
+        if args.check_icct_references:
+            call(
+                REPO / "scripts/qualify_icct_references.py",
+                "--pdf", str(root("FINAL_38") / "sources_PRIVATE"
+                             / "Global-LCA-passenger-cars-jul2021_0.pdf"),
+                "--confirm-disposable-db", "--accept-source-checks", "--apply",
+            )
+
     print("Replay finished; read the actual private reports. No publication attempted.")
 
 
@@ -214,6 +244,8 @@ def main() -> None:
     p.add_argument("--phase", choices=PHASES, default="all")
     p.add_argument("--version", default="track13-scientific-20261207")
     p.add_argument("--source-root", type=Path, action="append", default=[])
+    p.add_argument("--source-register", type=Path, action="append", default=[])
+    p.add_argument("--check-icct-references", action="store_true")
     p.add_argument("--apply", action="store_true")
     p.add_argument("--confirm-disposable-db", action="store_true")
     p.add_argument("--noncommercial-only", action="store_true")

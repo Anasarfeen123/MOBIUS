@@ -40,3 +40,28 @@ validated production product systems remain independent requirements.
 
 Use make db-audit to inspect actual counts. Never treat successful replay or
 zero blockers for a factor-only version as a complete vehicle LCA.
+
+
+## Additional exact ICCT reference transcription
+
+The July 2021 ICCT original from the final-38 archive has now been inspected
+at PDF page 76 (printed page 71), Table A.9. Four existing reference-only
+parameters can be source-checked by parsing the India gasoline row locally
+using pdftotext and the pinned original hash. No numerical payload is
+committed. This is an opt-in reference qualification, not a public licence
+repair or a current-year fuel default.
+
+After the 253 integration is complete, use the final phase with
+--check-icct-references --accept-source-checks (plus the normal write flags).
+The original 253 importer intentionally expects its original unverified
+state for these four; do not replay that original integration over this
+later qualification. Use the qualification/final phase instead. This will
+make the four reference flags verified if all original identity, value,
+unit, source and version checks pass. The immutable private original evidence
+stays untouched. It does not make any reference production-eligible.
+
+The integration runner supplies the three archived prior source registers.
+If the actual original import used additional registers or a different
+register ordering, supply the exact previously used source registers as
+--source-register arguments; preserve existing source identities. Never force
+a different URL or rekey an existing observation merely to get a matching count.
