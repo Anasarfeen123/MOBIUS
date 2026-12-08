@@ -202,7 +202,7 @@ def health(
         and internal_auth_ok
         and db
         and readiness.production_executable
-        and method_approved
+        and bool(internal_methods)
         and pinned_internal_ok
         and not internal_blockers
     )

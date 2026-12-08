@@ -18,6 +18,7 @@ from app.execution import ExecutionService
 from app.main import create_app
 from app.production_model import load_product_system, model_content_hash
 from app.provenance.ids import mobius_uuid5
+from app.routers import health as health_router
 from app.routers.analysis import _TORNADO_CACHE
 from tests import test_track3_hardening as _hardening_mod
 from tests.production_fixture import METHOD, TEST_FACTOR_SET, seed_production
@@ -434,5 +435,30 @@ def test_health_validates_pin_hashes_and_requires_approved_toml(
             assert h2["pinned_product_system_available"] is False
             assert h2["production_executable"] is False
             assert any("Pinned hash mismatch" in b for b in h2["production_blockers"])
+
+        token = "internal-research-health-test"
+        monkeypatch.setattr(
+            execution_module,
+            "load_characterisation",
+            lambda *_args, include_research=False, **_kwargs: (
+                {"RESEARCH-ONLY": TEST_FACTOR_SET} if include_research else {}
+            ),
+        )
+        monkeypatch.setattr(
+            health_router, "_data_status", lambda *_args: (True, True, True, [], [])
+        )
+        internal_service = ExecutionService(
+            engine,
+            mem_adapter,
+            allow_internal_educational_use=True,
+            internal_access_token=token,
+        )
+        with TestClient(
+            create_app(internal_service), headers={"X-Mobius-Internal-Token": token}
+        ) as client:
+            internal_health = client.get("/health").json()
+            assert internal_health["method_approved"] is False
+            assert internal_health["internal_calculation_executable"] is True
+            assert internal_health["production_executable"] is False
     finally:
         engine.dispose()

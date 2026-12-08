@@ -506,7 +506,8 @@ def coverage_for(
         parameter_rows = (
             db.execute(
                 text("""
-                SELECT p.code, p.unit_symbol, p.source_id, l.may_redistribute_values
+                SELECT p.code, p.unit_symbol, p.source_id, l.may_store_values,
+                       l.may_transform_values, l.may_redistribute_values
                 FROM mobius.parameter p
                 LEFT JOIN mobius.source s ON s.id = p.source_id
                 LEFT JOIN mobius.licence l ON l.id = s.licence_id
@@ -528,7 +529,12 @@ def coverage_for(
             item["code"]
             for item in normalized_rows
             if not variant["is_synthetic"]
-            and (item["source_id"] is None or item["may_redistribute_values"] is not True)
+            and (
+                item["source_id"] is None
+                or item["may_store_values"] is not True
+                or item["may_transform_values"] is not True
+                or (not allow_internal_research and item["may_redistribute_values"] is not True)
+            )
         }
         for code in sorted(set(required) & restricted):
             gaps.append(
@@ -558,7 +564,8 @@ def coverage_for(
                 text("""
                     SELECT s.code, s.source_id, s.locator,
                            s.quality->>'verification' AS verification,
-                           l.may_store_values, l.may_redistribute_values
+                           l.may_store_values, l.may_transform_values,
+                           l.may_redistribute_values
                     FROM mobius.vehicle_specification s
                     LEFT JOIN mobius.source src ON src.id = s.source_id
                     LEFT JOIN mobius.licence l ON l.id = src.licence_id
@@ -575,7 +582,10 @@ def coverage_for(
                 or not spec_item["locator"]
                 or spec_item["verification"] != "verified"
                 or spec_item["may_store_values"] is not True
-                or spec_item["may_redistribute_values"] is not True
+                or spec_item["may_transform_values"] is not True
+                or (
+                    not allow_internal_research and spec_item["may_redistribute_values"] is not True
+                )
             ):
                 gaps.append(
                     {
