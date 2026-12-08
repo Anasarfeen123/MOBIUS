@@ -27,7 +27,10 @@ from uuid import UUID, uuid5
 import psycopg
 
 REPO = Path(__file__).resolve().parents[1]
-PRIVATE_DIR = Path.home() / "mobius-private"
+PRIVATE_DIR = Path(os.environ.get("MOBIUS_PRIVATE_DIR") or (Path.home() / "mobius-private"))
+EXTERNAL_SOURCES_DIR = Path(
+    os.environ.get("MOBIUS_EXTERNAL_SOURCES_DIR") or (PRIVATE_DIR / "external-oem-pdfs")
+)
 CATALOG_JSON = (
     REPO
     / "data/private/antigravity-expansion-original-20261206/vehicles/vehicles_catalog.json"
@@ -51,13 +54,38 @@ class PdfMeta:
 PDF_CACHE: dict[str, PdfMeta] = {}
 
 
-def load_pdf(path_str: str) -> PdfMeta:
-    if path_str in PDF_CACHE:
-        return PDF_CACHE[path_str]
-    p = Path(path_str)
+def _resolve_doc_path(
+    path_str: str,
+    private_dir: Path | None = None,
+    external_dir: Path | None = None,
+) -> Path:
+    pdir = private_dir or PRIVATE_DIR
+    edir = external_dir or EXTERNAL_SOURCES_DIR
+    if path_str.startswith("private://"):
+        return pdir / path_str.removeprefix("private://")
+    if path_str.startswith("ext://"):
+        rel = path_str.removeprefix("ext://")
+        cand = edir / rel
+        if cand.is_file():
+            return cand
+        alt = pdir / "nexon-originals" / rel
+        return alt if alt.is_file() else cand
+    return Path(path_str)
+
+
+def load_pdf(
+    path_str: str,
+    *,
+    private_dir: Path | None = None,
+    external_dir: Path | None = None,
+) -> PdfMeta:
+    p = _resolve_doc_path(path_str, private_dir=private_dir, external_dir=external_dir)
+    cache_key = str(p)
+    if cache_key in PDF_CACHE:
+        return PDF_CACHE[cache_key]
     if not p.is_file():
         meta = PdfMeta(p, "", False, [], "file_missing")
-        PDF_CACHE[path_str] = meta
+        PDF_CACHE[cache_key] = meta
         return meta
     with p.open("rb") as f:
         sha = hashlib.file_digest(f, "sha256").hexdigest()
@@ -65,7 +93,7 @@ def load_pdf(path_str: str) -> PdfMeta:
     if info.returncode != 0:
         err = (info.stderr or "pdfinfo_failed").strip().splitlines()[0]
         meta = PdfMeta(p, sha, False, [], f"corrupt_or_unreadable_pdf:{err}")
-        PDF_CACHE[path_str] = meta
+        PDF_CACHE[cache_key] = meta
         return meta
     txt = subprocess.run(
         ["pdftotext", "-layout", str(p), "-"],
@@ -76,7 +104,7 @@ def load_pdf(path_str: str) -> PdfMeta:
     ).stdout
     pages = txt.split("\x0c")
     meta = PdfMeta(p, sha, True, pages, None)
-    PDF_CACHE[path_str] = meta
+    PDF_CACHE[cache_key] = meta
     return meta
 
 
@@ -115,42 +143,42 @@ def _num_rx(val: float) -> str:
 VERIFIED_RULES: dict[tuple[str, str], tuple[str, int | None, str, str, str]] = {
     # --- Ather 450S / 450X (Batch 01 ather.pdf p.1) ---
     ("ather-450s-29kwh-2025", "kerb_weight_kg"): (
-        "/home/udarsh/mobius-private/batch01/ather.pdf",
+        "private://batch01/ather.pdf",
         1,
         r"Kerb\s+weight\s+108\s*kg\s*/\s*111\.6\s*kg",
         "PDF p. 1, Specifications & Features, Kerb weight (450S column 1: 108 kg)",
         "manufacturer_declared",
     ),
     ("ather-450s-29kwh-2025", "battery_capacity_kwh"): (
-        "/home/udarsh/mobius-private/batch01/ather.pdf",
+        "private://batch01/ather.pdf",
         1,
         r"Installed\s+capacity\s+2\.9\s*kWh\s*/\s*3\.7\s*kWh",
         "PDF p. 1, Range & Battery, Installed capacity (450S column 1: 2.9 kWh)",
         "manufacturer_declared",
     ),
     ("ather-450s-29kwh-2025", "idc_range_km"): (
-        "/home/udarsh/mobius-private/batch01/ather.pdf",
+        "private://batch01/ather.pdf",
         1,
         r"Certified\s+Range\s+122\s*km\s*/\s*161\s*km",
         "PDF p. 1, Range & Battery, Certified Range (450S column 1: 122 km IDC)",
         "certified_test",
     ),
     ("ather-450x-37kwh-2025", "kerb_weight_kg"): (
-        "/home/udarsh/mobius-private/batch01/ather.pdf",
+        "private://batch01/ather.pdf",
         1,
         r"Kerb\s+weight\s+108\s*kg\s*/\s*111\.6\s*kg\s+108\s*kg\s*/\s*111\.6\s*kg",
         "PDF p. 1, Specifications & Features, Kerb weight (450X middle column: 111.6 kg)",
         "manufacturer_declared",
     ),
     ("ather-450x-37kwh-2025", "battery_capacity_kwh"): (
-        "/home/udarsh/mobius-private/batch01/ather.pdf",
+        "private://batch01/ather.pdf",
         1,
         r"Installed\s+capacity\s+2\.9\s*kWh\s*/\s*3\.7\s*kWh\s+2\.9\s*kWh\s*/\s*3\.7\s*kWh",
         "PDF p. 1, Range & Battery, Installed capacity (450X middle column: 3.7 kWh)",
         "manufacturer_declared",
     ),
     ("ather-450x-37kwh-2025", "idc_range_km"): (
-        "/home/udarsh/mobius-private/batch01/ather.pdf",
+        "private://batch01/ather.pdf",
         1,
         r"Certified\s+Range\s+122\s*km\s*/\s*161\s*km\s+126\s*km\s*/\s*161\s*km",
         "PDF p. 1, Range & Battery, Certified Range (450X middle column: 161 km IDC)",
@@ -158,28 +186,28 @@ VERIFIED_RULES: dict[tuple[str, str], tuple[str, int | None, str, str, str]] = {
     ),
     # --- Maruti Swift Petrol MT & CNG (Batch 01 swift.pdf p.6) ---
     ("maruti-swift-z12e-petrol-mt-2025", "engine_displacement_cc"): (
-        "/home/udarsh/mobius-private/batch01/swift.pdf",
+        "private://batch01/swift.pdf",
         6,
         r"Engine\s+Capacity\s*\(cc\)\s+1197",
         "PDF p. 6, Technical Specifications, Engine Capacity (cc): 1197",
         "manufacturer_declared",
     ),
     ("maruti-swift-z12e-petrol-mt-2025", "arai_fuel_efficiency_kmpl"): (
-        "/home/udarsh/mobius-private/batch01/swift.pdf",
+        "private://batch01/swift.pdf",
         6,
         r"Fuel\s+Efficiency.*?24\.8\s*km/l\s*\(MT\)",
         "PDF p. 6, Technical Specifications, Fuel Efficiency: 24.8 km/l (MT)",
         "certified_test",
     ),
     ("maruti-swift-z12e-cng-2025", "engine_displacement_cc"): (
-        "/home/udarsh/mobius-private/batch01/swift.pdf",
+        "private://batch01/swift.pdf",
         6,
         r"Engine\s+Capacity\s*\(cc\)\s+1197",
         "PDF p. 6, Technical Specifications, Engine Capacity (cc): 1197",
         "manufacturer_declared",
     ),
     ("maruti-swift-z12e-cng-2025", "arai_fuel_efficiency_km_per_kg"): (
-        "/home/udarsh/mobius-private/batch01/swift.pdf",
+        "private://batch01/swift.pdf",
         6,
         r"32\.85\s*km/kg\s*\(MT\)",
         "PDF p. 6, Technical Specifications, CNG Fuel Efficiency: 32.85 km/kg (MT)",
@@ -187,42 +215,42 @@ VERIFIED_RULES: dict[tuple[str, str], tuple[str, int | None, str, str, str]] = {
     ),
     # --- Honda Amaze 3G ZX CVT ---
     ("honda-amaze-3g-zx-cvt-2025", "kerb_weight_min_kg"): (
-        "/mnt/d/MOBIUS/EV/honda_amaze.pdf",
+        "ext://honda_amaze.pdf",
         32,
         r"Kerb\s+Weight\s*\(kg\)\s+952\s*-\s*986",
         "PDF p. 32, Technical Specifications, Kerb Weight lower bound: 952 kg",
         "model_family_range",
     ),
     ("honda-amaze-3g-zx-cvt-2025", "kerb_weight_max_kg"): (
-        "/mnt/d/MOBIUS/EV/honda_amaze.pdf",
+        "ext://honda_amaze.pdf",
         32,
         r"Kerb\s+Weight\s*\(kg\)\s+952\s*-\s*986",
         "PDF p. 32, Technical Specifications, Kerb Weight upper bound: 986 kg",
         "model_family_range",
     ),
     ("honda-amaze-3g-zx-cvt-2025", "max_power_kw"): (
-        "/mnt/d/MOBIUS/EV/honda_amaze.pdf",
+        "ext://honda_amaze.pdf",
         32,
         r"Power\s*\(kW\s*\[PS\]\s*@\s*rpm\)\s+66\s*\[90\]",
         "PDF p. 32, Technical Specifications, Power: 66 kW @ 6000 rpm",
         "manufacturer_declared",
     ),
     ("honda-amaze-3g-zx-cvt-2025", "max_torque_nm"): (
-        "/mnt/d/MOBIUS/EV/honda_amaze.pdf",
+        "ext://honda_amaze.pdf",
         32,
         r"Torque\s*\(Nm\s*@\s*rpm\)\s+110\s*@\s*4\s*800",
         "PDF p. 32, Technical Specifications, Torque: 110 Nm @ 4800 rpm",
         "manufacturer_declared",
     ),
     ("honda-amaze-3g-zx-cvt-2025", "fuel_tank_capacity_l"): (
-        "/mnt/d/MOBIUS/EV/honda_amaze.pdf",
+        "ext://honda_amaze.pdf",
         32,
         r"Fuel\s+Tank\s+Capacity\s*\(Litres\)\s+35",
         "PDF p. 32, Technical Specifications, Fuel Tank Capacity: 35 L",
         "manufacturer_declared",
     ),
     ("honda-amaze-3g-zx-cvt-2025", "arai_fuel_efficiency_kmpl"): (
-        "/mnt/d/MOBIUS/EV/honda_amaze.pdf",
+        "ext://honda_amaze.pdf",
         32,
         r"Fuel\s+Efficiency.*?19\.46\s*\(CVT\)",
         "PDF p. 32, Technical Specifications, Fuel Efficiency: 19.46 km/l (CVT)",
@@ -230,28 +258,28 @@ VERIFIED_RULES: dict[tuple[str, str], tuple[str, int | None, str, str, str]] = {
     ),
     # --- Mahindra Thar LXT Diesel 4WD ---
     ("mahindra-thar-lxt-diesel-4wd-2025", "engine_displacement_cc"): (
-        "/mnt/d/MOBIUS/EV/mahindra_thar.pdf",
+        "ext://mahindra_thar.pdf",
         18,
         r"Engine\s+Capacity\s*\(cm3\).*?2184",
         "PDF p. 18, Technical Specifications, mHawk 2184 cm3",
         "manufacturer_declared",
     ),
     ("mahindra-thar-lxt-diesel-4wd-2025", "max_power_kw"): (
-        "/mnt/d/MOBIUS/EV/mahindra_thar.pdf",
+        "ext://mahindra_thar.pdf",
         18,
         r"Max\s+Power\s*\(kW\s*@\s*r/min\).*?111\.9\s*kW\s*@\s*3750",
         "PDF p. 18, Technical Specifications, 2.2L mHawk Max Power: 111.9 kW @ 3750 rpm",
         "manufacturer_declared",
     ),
     ("mahindra-thar-lxt-diesel-4wd-2025", "max_torque_nm"): (
-        "/mnt/d/MOBIUS/EV/mahindra_thar.pdf",
+        "ext://mahindra_thar.pdf",
         18,
         r"Max\s+Torque\s*\(Nm\s*@\s*r/min\).*?330\s*Nm\s*@\s*1500-3000",
         "PDF p. 18, Technical Specifications, 2.2L mHawk Max Torque: 330 Nm",
         "manufacturer_declared",
     ),
     ("mahindra-thar-lxt-diesel-4wd-2025", "fuel_tank_capacity_l"): (
-        "/mnt/d/MOBIUS/EV/mahindra_thar.pdf",
+        "ext://mahindra_thar.pdf",
         18,
         r"Fuel\s+Tank\s+Capacity\s*\(litre\).*?2\.2\s*L\s*mHawk:\s*55",
         "PDF p. 18, Technical Specifications, Fuel Tank Capacity 2.2L mHawk: 55 L",
@@ -259,21 +287,21 @@ VERIFIED_RULES: dict[tuple[str, str], tuple[str, int | None, str, str, str]] = {
     ),
     # --- Mahindra Scorpio-N Z8L Diesel 4WD ---
     ("mahindra-scorpion-z8l-diesel-4wd-2025", "max_power_kw"): (
-        "/mnt/d/MOBIUS/EV/mahindra_scorpion.pdf",
+        "ext://mahindra_scorpion.pdf",
         23,
         r"128\.6\s*kW\s*@\s*3500",
         "PDF p. 23, Technical Specifications, Diesel AT/4WD Max Power: 128.6 kW @ 3500 rpm",
         "manufacturer_declared",
     ),
     ("mahindra-scorpion-z8l-diesel-4wd-2025", "max_torque_nm"): (
-        "/mnt/d/MOBIUS/EV/mahindra_scorpion.pdf",
+        "ext://mahindra_scorpion.pdf",
         23,
         r"400\s*Nm\s*@\s*1750-2750",
         "PDF p. 23, Technical Specifications, Diesel Z8L 4WD Torque: 400 Nm",
         "manufacturer_declared",
     ),
     ("mahindra-scorpion-z8l-diesel-4wd-2025", "fuel_tank_capacity_l"): (
-        "/mnt/d/MOBIUS/EV/mahindra_scorpion.pdf",
+        "ext://mahindra_scorpion.pdf",
         23,
         r"Ventilated\s+Disc\s+Front\s*&\s*Rear\s+57\s*L",
         "PDF p. 23, Technical Specifications, Fuel Tank Capacity: 57 L",
@@ -281,42 +309,42 @@ VERIFIED_RULES: dict[tuple[str, str], tuple[str, int | None, str, str, str]] = {
     ),
     # --- Mahindra XUV 3XO ---
     ("mahindra-xuv3xo-ax5-diesel-2025", "max_power_kw"): (
-        "/mnt/d/MOBIUS/EV/mahindra_xuv3xo.pdf",
+        "ext://mahindra_xuv3xo.pdf",
         28,
         r"Max\.\s*Power.*?85\.8\s*kW\s*@\s*3750",
         "PDF p. 28, Technical Specifications, 1.5L Diesel Max Power: 85.8 kW",
         "manufacturer_declared",
     ),
     ("mahindra-xuv3xo-ax5-diesel-2025", "max_torque_nm"): (
-        "/mnt/d/MOBIUS/EV/mahindra_xuv3xo.pdf",
+        "ext://mahindra_xuv3xo.pdf",
         28,
         r"Max\.\s*Torque.*?300\s*Nm\s*@\s*1500-2500",
         "PDF p. 28, Technical Specifications, 1.5L Diesel Max Torque: 300 Nm",
         "manufacturer_declared",
     ),
     ("mahindra-xuv3xo-ax5-diesel-2025", "fuel_tank_capacity_l"): (
-        "/mnt/d/MOBIUS/EV/mahindra_xuv3xo.pdf",
+        "ext://mahindra_xuv3xo.pdf",
         28,
         r"Fuel\s+Tank\s*\(L\)\s+42",
         "PDF p. 28, Technical Specifications, Fuel Tank: 42 L",
         "manufacturer_declared",
     ),
     ("mahindra-xuv3xo-mx1-petrol-2025", "max_power_kw"): (
-        "/mnt/d/MOBIUS/EV/mahindra_xuv3xo.pdf",
+        "ext://mahindra_xuv3xo.pdf",
         28,
         r"Max\.\s*Power\s+82\s*kW\s*@\s*5000",
         "PDF p. 28, Technical Specifications, 1.2L TCMPFi Max Power: 82 kW",
         "manufacturer_declared",
     ),
     ("mahindra-xuv3xo-mx1-petrol-2025", "max_torque_nm"): (
-        "/mnt/d/MOBIUS/EV/mahindra_xuv3xo.pdf",
+        "ext://mahindra_xuv3xo.pdf",
         28,
         r"Max\.\s*Torque\s+200\s*Nm\s*@\s*1500-3500",
         "PDF p. 28, Technical Specifications, 1.2L TCMPFi Max Torque: 200 Nm",
         "manufacturer_declared",
     ),
     ("mahindra-xuv3xo-mx1-petrol-2025", "fuel_tank_capacity_l"): (
-        "/mnt/d/MOBIUS/EV/mahindra_xuv3xo.pdf",
+        "ext://mahindra_xuv3xo.pdf",
         28,
         r"Fuel\s+Tank\s*\(L\)\s+42",
         "PDF p. 28, Technical Specifications, Fuel Tank: 42 L",
@@ -324,35 +352,35 @@ VERIFIED_RULES: dict[tuple[str, str], tuple[str, int | None, str, str, str]] = {
     ),
     # --- Skoda Kylaq ---
     ("skoda-kylaq-prestige-10tsi-mt-2025", "kerb_weight_min_kg"): (
-        "/mnt/d/MOBIUS/EV/skoda_kylaq.pdf",
+        "ext://skoda_kylaq.pdf",
         21,
         r"Kerb\s+weight\s+\[kg\]\s+1\s*169\s*-\s*1\s*219",
         "PDF p. 21, Technical Specifications, Kerb weight MT lower bound: 1169 kg",
         "model_family_range",
     ),
     ("skoda-kylaq-prestige-10tsi-mt-2025", "gvw_kg_min"): (
-        "/mnt/d/MOBIUS/EV/skoda_kylaq.pdf",
+        "ext://skoda_kylaq.pdf",
         21,
         r"Gross\s+weight\s+\[kg\]\s+1\s*630",
         "PDF p. 21, Technical Specifications, Gross weight: 1630 kg",
         "manufacturer_declared",
     ),
     ("skoda-kylaq-prestige-10tsi-mt-2025", "engine_displacement_cc"): (
-        "/mnt/d/MOBIUS/EV/skoda_kylaq.pdf",
+        "ext://skoda_kylaq.pdf",
         21,
         r"Displacement\s+\[cm3\]\s+999",
         "PDF p. 21, Technical Specifications, Displacement: 999 cm3",
         "manufacturer_declared",
     ),
     ("skoda-kylaq-prestige-10tsi-mt-2025", "max_power_kw"): (
-        "/mnt/d/MOBIUS/EV/skoda_kylaq.pdf",
+        "ext://skoda_kylaq.pdf",
         21,
         r"Max\.\s*power\s+\[kW\s+at\s+rpm\]\s+85\s*/",
         "PDF p. 21, Technical Specifications, Max power: 85 kW",
         "manufacturer_declared",
     ),
     ("skoda-kylaq-prestige-10tsi-mt-2025", "arai_fuel_efficiency_kmpl"): (
-        "/mnt/d/MOBIUS/EV/skoda_kylaq.pdf",
+        "ext://skoda_kylaq.pdf",
         21,
         r"Fuel\s+consumption\s+\[Kmpl\]\s+MT\s*-\s*19\.31",
         "PDF p. 21, Technical Specifications, Fuel consumption MT: 19.31 km/l",
@@ -360,98 +388,98 @@ VERIFIED_RULES: dict[tuple[str, str], tuple[str, int | None, str, str, str]] = {
     ),
     # --- Toyota Urban Cruiser Hyryder & Innova Hycross ---
     ("toyota-hyryder-s-cng-2025", "kerb_weight_kg"): (
-        "/mnt/d/MOBIUS/EV/toyota_hyryder.pdf",
+        "ext://toyota_hyryder.pdf",
         14,
         r"Kerb\s+Weight\s+1245\s*kg",
         "PDF p. 14, Specifications, E-CNG Kerb Weight: 1245 kg",
         "manufacturer_declared",
     ),
     ("toyota-hyryder-s-cng-2025", "engine_displacement_cc"): (
-        "/mnt/d/MOBIUS/EV/toyota_hyryder.pdf",
+        "ext://toyota_hyryder.pdf",
         14,
         r"Displacement\s+1462\s*cm3",
         "PDF p. 14, Specifications, E-CNG Displacement: 1462 cm3",
         "manufacturer_declared",
     ),
     ("toyota-hyryder-s-cng-2025", "arai_fuel_efficiency_km_per_kg"): (
-        "/mnt/d/MOBIUS/EV/toyota_hyryder.pdf",
+        "ext://toyota_hyryder.pdf",
         14,
         r"Fuel\s+Efficiency\s+26\.6\s*km/kg\s*\[CNG\s*mode\]",
         "PDF p. 14, Specifications, CNG Fuel Efficiency: 26.6 km/kg",
         "certified_test",
     ),
     ("toyota-hyryder-s-neodrive-2025", "kerb_weight_min_kg"): (
-        "/mnt/d/MOBIUS/EV/toyota_hyryder.pdf",
+        "ext://toyota_hyryder.pdf",
         14,
         r"2WD\s+5MT:\s*1155kg\s*~\s*1185kg",
         "PDF p. 14, Specifications, NeoDrive 2WD 5MT lower bound: 1155 kg",
         "model_family_range",
     ),
     ("toyota-hyryder-s-neodrive-2025", "kerb_weight_max_kg"): (
-        "/mnt/d/MOBIUS/EV/toyota_hyryder.pdf",
+        "ext://toyota_hyryder.pdf",
         14,
         r"2WD\s+6AT:\s*1190kg\s*~\s*1210kg",
         "PDF p. 14, Specifications, NeoDrive 2WD max bound across 5MT/6AT table: 1210 kg",
         "model_family_range",
     ),
     ("toyota-hyryder-s-neodrive-2025", "engine_displacement_cc"): (
-        "/mnt/d/MOBIUS/EV/toyota_hyryder.pdf",
+        "ext://toyota_hyryder.pdf",
         14,
         r"Displacement\s+1462\s*cm3",
         "PDF p. 14, Specifications, NeoDrive Displacement: 1462 cm3",
         "manufacturer_declared",
     ),
     ("toyota-hyryder-s-neodrive-2025", "arai_fuel_efficiency_kmpl"): (
-        "/mnt/d/MOBIUS/EV/toyota_hyryder.pdf",
+        "ext://toyota_hyryder.pdf",
         14,
         r"2WD\s+5MT:\s*21\.12\s*km/l",
         "PDF p. 14, Specifications, NeoDrive 2WD 5MT Fuel Efficiency: 21.12 km/l",
         "certified_test",
     ),
     ("toyota-hyryder-v-strong-hybrid-2025", "kerb_weight_min_kg"): (
-        "/mnt/d/MOBIUS/EV/toyota_hyryder.pdf",
+        "ext://toyota_hyryder.pdf",
         14,
         r"1265\s*kg\s*~\s*1295\s*kg",
         "PDF p. 14, Specifications, Strong Hybrid Kerb Weight lower bound: 1265 kg",
         "model_family_range",
     ),
     ("toyota-hyryder-v-strong-hybrid-2025", "kerb_weight_max_kg"): (
-        "/mnt/d/MOBIUS/EV/toyota_hyryder.pdf",
+        "ext://toyota_hyryder.pdf",
         14,
         r"1265\s*kg\s*~\s*1295\s*kg",
         "PDF p. 14, Specifications, Strong Hybrid Kerb Weight upper bound: 1295 kg",
         "model_family_range",
     ),
     ("toyota-hyryder-v-strong-hybrid-2025", "engine_displacement_cc"): (
-        "/mnt/d/MOBIUS/EV/toyota_hyryder.pdf",
+        "ext://toyota_hyryder.pdf",
         14,
         r"1490\s*cm3",
         "PDF p. 14, Specifications, Strong Hybrid Displacement: 1490 cm3",
         "manufacturer_declared",
     ),
     ("toyota-hyryder-v-strong-hybrid-2025", "pack_voltage_v"): (
-        "/mnt/d/MOBIUS/EV/toyota_hyryder.pdf",
+        "ext://toyota_hyryder.pdf",
         14,
         r"Battery\s+Voltage\s*\(Nominal\).*?177\.6\s*V",
         "PDF p. 14, Specifications, Nominal Battery Voltage: 177.6 V",
         "manufacturer_declared",
     ),
     ("toyota-hyryder-v-strong-hybrid-2025", "arai_fuel_efficiency_kmpl"): (
-        "/mnt/d/MOBIUS/EV/toyota_hyryder.pdf",
+        "ext://toyota_hyryder.pdf",
         14,
         r"27\.97\s*km/l",
         "PDF p. 14, Specifications, Strong Hybrid Fuel Efficiency: 27.97 km/l",
         "certified_test",
     ),
     ("toyota-innova-hycross-zx-hybrid-2025", "engine_displacement_cc"): (
-        "/mnt/d/MOBIUS/EV/toyota_innova_hycross.pdf",
+        "ext://toyota_innova_hycross.pdf",
         1,
         r"Displacement\s+1987\s*cm3",
         "PDF p. 1, Specifications, Displacement: 1987 cm3",
         "manufacturer_declared",
     ),
     ("toyota-innova-hycross-zx-hybrid-2025", "max_power_kw"): (
-        "/mnt/d/MOBIUS/EV/toyota_innova_hycross.pdf",
+        "ext://toyota_innova_hycross.pdf",
         1,
         r"Max\s+Output.*?147\s*kW\s*\(197\.13\s*HP\)",
         "PDF p. 1, Specifications, Hybrid Combined Max Output: 147 kW",
@@ -459,35 +487,35 @@ VERIFIED_RULES: dict[tuple[str, str], tuple[str, int | None, str, str, str]] = {
     ),
     # --- Tata Tigor.ev ---
     ("tata-tigor-ev-26-2025", "battery_capacity_kwh"): (
-        "/mnt/d/MOBIUS/EV/tigor-ev-brochure.pdf",
+        "ext://tigor-ev-brochure.pdf",
         24,
         r"Battery\s+Pack\s+26\s*kWh",
         "PDF p. 24, Technical Specifications, Battery Pack: 26 kWh",
         "manufacturer_declared",
     ),
     ("tata-tigor-ev-26-2025", "max_power_kw"): (
-        "/mnt/d/MOBIUS/EV/tigor-ev-brochure.pdf",
+        "ext://tigor-ev-brochure.pdf",
         24,
         r"Electric\s+Motor\s+Power\s*\(kW/PS\)\s+55\s*kW",
         "PDF p. 24, Technical Specifications, Electric Motor Power: 55 kW",
         "manufacturer_declared",
     ),
     ("tata-tigor-ev-26-2025", "max_torque_nm"): (
-        "/mnt/d/MOBIUS/EV/tigor-ev-brochure.pdf",
+        "ext://tigor-ev-brochure.pdf",
         24,
         r"Electric\s+Motor\s+Torque\s*\(Nm\)\s+170\s*Nm",
         "PDF p. 24, Technical Specifications, Electric Motor Torque: 170 Nm",
         "manufacturer_declared",
     ),
     ("tata-tigor-ev-26-2025", "arai_range_km"): (
-        "/mnt/d/MOBIUS/EV/tigor-ev-brochure.pdf",
+        "ext://tigor-ev-brochure.pdf",
         25,
         r"ARAI\s+Certified\s+Full\s+Charge\s+Range\s*\(km\)\s+315",
         "PDF p. 25, Technical Specifications, ARAI Range: 315 km",
         "certified_test",
     ),
     ("tata-tigor-ev-26-2025", "boot_space_l"): (
-        "/mnt/d/MOBIUS/EV/tigor-ev-brochure.pdf",
+        "ext://tigor-ev-brochure.pdf",
         24,
         r"Boot\s+Space\s*\(litre\)\s+316",
         "PDF p. 24, Technical Specifications, Boot Space: 316 L",
@@ -495,63 +523,63 @@ VERIFIED_RULES: dict[tuple[str, str], tuple[str, int | None, str, str, str]] = {
     ),
     # --- Tata Tiago.ev LR 24 ---
     ("tata-tiago-ev-lr-24-2025", "kerb_weight_min_kg"): (
-        "/mnt/d/MOBIUS/EV/tiago-ev-mce-2.pdf",
+        "ext://tiago-ev-mce-2.pdf",
         214,
         r"Kerb\s+weight\s*\(unladen\),\s*kg\s+1104-1176\s*kg",
         "PDF p. 214, Owner Manual Specifications, Kerb weight lower bound: 1104 kg",
         "model_family_range",
     ),
     ("tata-tiago-ev-lr-24-2025", "kerb_weight_max_kg"): (
-        "/mnt/d/MOBIUS/EV/tiago-ev-mce-2.pdf",
+        "ext://tiago-ev-mce-2.pdf",
         214,
         r"Kerb\s+weight\s*\(unladen\),\s*kg\s+1104-1176\s*kg",
         "PDF p. 214, Owner Manual Specifications, Kerb weight upper bound: 1176 kg",
         "model_family_range",
     ),
     ("tata-tiago-ev-lr-24-2025", "battery_capacity_kwh"): (
-        "/mnt/d/MOBIUS/EV/tiago-brouchure-evf-final.pdf",
+        "ext://tiago-brouchure-evf-final.pdf",
         30,
         r"24\s*kWh\s+battery\s+pack",
         "PDF p. 30, Brochure Specifications, LR Battery Pack: 24 kWh",
         "manufacturer_declared",
     ),
     ("tata-tiago-ev-lr-24-2025", "pack_voltage_v"): (
-        "/mnt/d/MOBIUS/EV/tiago-ev-mce-2.pdf",
+        "ext://tiago-ev-mce-2.pdf",
         212,
         r"Nominal\s+voltage\s+320\s*V",
         "PDF p. 212, Owner Manual Specifications, Nominal voltage: 320 V",
         "manufacturer_declared",
     ),
     ("tata-tiago-ev-lr-24-2025", "max_power_kw"): (
-        "/mnt/d/MOBIUS/EV/tiago-brouchure-evf-final.pdf",
+        "ext://tiago-brouchure-evf-final.pdf",
         33,
         r"Electric\s+Motor\s+Power\s*\(kW\)\s+45\s+55",
         "PDF p. 33, Brochure Specifications, LR Motor Power: 55 kW",
         "manufacturer_declared",
     ),
     ("tata-tiago-ev-lr-24-2025", "max_torque_nm"): (
-        "/mnt/d/MOBIUS/EV/tiago-brouchure-evf-final.pdf",
+        "ext://tiago-brouchure-evf-final.pdf",
         33,
         r"Electric\s+Motor\s+Torque\s*\(Nm\)\s+110\s+114",
         "PDF p. 33, Brochure Specifications, LR Motor Torque: 114 Nm",
         "manufacturer_declared",
     ),
     ("tata-tiago-ev-lr-24-2025", "midc_range_km"): (
-        "/mnt/d/MOBIUS/EV/tiago-ev-mce-2.pdf",
+        "ext://tiago-ev-mce-2.pdf",
         106,
         r"\(24kWh\):\s*285\s*Km\s*\(P1\s*\+\s*P2\)",
         "PDF p. 106, Owner Manual, MIDC (P1+P2) 24 kWh Range: 285 km",
         "certified_test",
     ),
     ("tata-tiago-ev-lr-24-2025", "coolant_capacity_l"): (
-        "/mnt/d/MOBIUS/EV/tiago-ev-mce-2.pdf",
+        "ext://tiago-ev-mce-2.pdf",
         211,
         r"BCS\s+4\.3\s*±\s*0\.1\s*L.*?TCS\s+Coolant\s+qty\.:\s*3\s*L",
         "PDF p. 211, Fluids & Capacities, BCS 4.3 L + TCS 3 L = 7.3 L",
         "calculated",
     ),
     ("tata-tiago-ev-lr-24-2025", "refrigerant_charge_g"): (
-        "/mnt/d/MOBIUS/EV/tiago-ev-mce-2.pdf",
+        "ext://tiago-ev-mce-2.pdf",
         211,
         r"Refrigerant\s+R-134a.*?490\s*±\s*20\s*gm",
         "PDF p. 211, Fluids & Capacities, Refrigerant R-134a: 490 g",
@@ -559,112 +587,112 @@ VERIFIED_RULES: dict[tuple[str, str], tuple[str, int | None, str, str, str]] = {
     ),
     # --- Tata Punch.ev LR 40 & MR 30 ---
     ("tata-punch-ev-lr-40-2026", "kerb_weight_max_kg"): (
-        "/mnt/d/MOBIUS/EV/punch-ev-mce-546858409904-rev00-14-10-26-web.pdf",
+        "ext://punch-ev-mce-546858409904-rev00-14-10-26-web.pdf",
         270,
         r"Kerb\s+weight\s*\(unladen\),\s*kg\s+1260-1365",
         "PDF p. 270, Owner Manual Weight Table, Kerb upper bound: 1365 kg",
         "model_family_range",
     ),
     ("tata-punch-ev-lr-40-2026", "gvw_kg_max"): (
-        "/mnt/d/MOBIUS/EV/punch-ev-mce-546858409904-rev00-14-10-26-web.pdf",
+        "ext://punch-ev-mce-546858409904-rev00-14-10-26-web.pdf",
         270,
         r"Gross\s+vehicle\s+weight\s*\(Laden\),\s*kg\s+1670-1775",
         "PDF p. 270, Owner Manual Weight Table, GVW upper bound: 1775 kg",
         "model_family_range",
     ),
     ("tata-punch-ev-lr-40-2026", "battery_capacity_kwh"): (
-        "/mnt/d/MOBIUS/EV/punch-ev-brochure-june.pdf",
+        "ext://punch-ev-brochure-june.pdf",
         4,
         r"40kWh\s+LFP\s+prismatic\s+cell",
         "PDF p. 4, Brochure Highlights, Battery Pack: 40 kWh LFP",
         "manufacturer_declared",
     ),
     ("tata-punch-ev-lr-40-2026", "max_power_kw"): (
-        "/mnt/d/MOBIUS/EV/punch-ev-brochure-june.pdf",
+        "ext://punch-ev-brochure-june.pdf",
         24,
         r"Electric\s+Motor\s+Power\s*\(kW\)\s+65\s+95",
         "PDF p. 24, Technical Specifications, 40 kWh Motor Power: 95 kW",
         "manufacturer_declared",
     ),
     ("tata-punch-ev-lr-40-2026", "midc_range_km"): (
-        "/mnt/d/MOBIUS/EV/punch-ev-mce-546858409904-rev00-14-10-26-web.pdf",
+        "ext://punch-ev-mce-546858409904-rev00-14-10-26-web.pdf",
         141,
         r"For\s+40\s*kWh\s*-\s*UP\s+TO\s+468\s*km\*\s*\(P1\+P2\)",
         "PDF p. 141, Owner Manual, MIDC P1+P2 40 kWh Range: 468 km",
         "certified_test",
     ),
     ("tata-punch-ev-lr-40-2026", "transaxle_oil_capacity_l"): (
-        "/mnt/d/MOBIUS/EV/punch-ev-mce-546858409904-rev00-14-10-26-web.pdf",
+        "ext://punch-ev-mce-546858409904-rev00-14-10-26-web.pdf",
         267,
         r"0\.67\s*\+\s*0\.03\s*L",
         "PDF p. 267, Fluids & Capacities, Transaxle Oil: 0.67 L",
         "manufacturer_declared",
     ),
     ("tata-punch-ev-lr-40-2026", "refrigerant_charge_g"): (
-        "/mnt/d/MOBIUS/EV/punch-ev-mce-546858409904-rev00-14-10-26-web.pdf",
+        "ext://punch-ev-mce-546858409904-rev00-14-10-26-web.pdf",
         267,
         r"Refrigerant\s+R-134a.*?540±20\s*gms",
         "PDF p. 267, Fluids & Capacities, Refrigerant R-134a: 540 g",
         "manufacturer_declared",
     ),
     ("tata-punch-ev-lr-40-2026", "service_interval_km"): (
-        "/mnt/d/MOBIUS/EV/punch-ev-mce-546858409904-rev00-14-10-26-web.pdf",
+        "ext://punch-ev-mce-546858409904-rev00-14-10-26-web.pdf",
         274,
         r"at\s+the\s+same\s+intervals\s+of\s+7500\s*kms",
         "PDF p. 274, Service Schedule, Maintenance Interval: 7500 km",
         "manufacturer_declared",
     ),
     ("tata-punch-ev-mr-30-2026", "kerb_weight_min_kg"): (
-        "/mnt/d/MOBIUS/EV/punch-ev-mce-546858409904-rev00-14-10-26-web.pdf",
+        "ext://punch-ev-mce-546858409904-rev00-14-10-26-web.pdf",
         270,
         r"Kerb\s+weight\s*\(unladen\),\s*kg\s+1260-1365",
         "PDF p. 270, Owner Manual Weight Table, Kerb lower bound: 1260 kg",
         "model_family_range",
     ),
     ("tata-punch-ev-mr-30-2026", "gvw_kg_min"): (
-        "/mnt/d/MOBIUS/EV/punch-ev-mce-546858409904-rev00-14-10-26-web.pdf",
+        "ext://punch-ev-mce-546858409904-rev00-14-10-26-web.pdf",
         270,
         r"Gross\s+vehicle\s+weight\s*\(Laden\),\s*kg\s+1670-1775",
         "PDF p. 270, Owner Manual Weight Table, GVW lower bound: 1670 kg",
         "model_family_range",
     ),
     ("tata-punch-ev-mr-30-2026", "battery_capacity_kwh"): (
-        "/mnt/d/MOBIUS/EV/punch-ev-brochure-june.pdf",
+        "ext://punch-ev-brochure-june.pdf",
         24,
         r"Electric\s+Drivetrain\s+Punch\.ev\s+30\s+Punch\.ev\s+40",
         "PDF p. 24, Technical Specifications, Punch.ev 30 kWh",
         "manufacturer_declared",
     ),
     ("tata-punch-ev-mr-30-2026", "pack_voltage_v"): (
-        "/mnt/d/MOBIUS/EV/punch-ev-mce-546858409904-rev00-14-10-26-web.pdf",
+        "ext://punch-ev-mce-546858409904-rev00-14-10-26-web.pdf",
         268,
         r"Option\s+II\s*\(30\s*kWh\)\s*:302\.68\s*V",
         "PDF p. 268, Owner Manual Specs, Option II 30 kWh Voltage: 302.68 V",
         "manufacturer_declared",
     ),
     ("tata-punch-ev-mr-30-2026", "max_power_kw"): (
-        "/mnt/d/MOBIUS/EV/punch-ev-mce-546858409904-rev00-14-10-26-web.pdf",
+        "ext://punch-ev-mce-546858409904-rev00-14-10-26-web.pdf",
         268,
         r"Maximum\s+power,\s*kW\s+Option\s+I\s*:\s*95\s*kW,\s*Option\s+II\s*:\s*65\s*kW",
         "PDF p. 268, Owner Manual Specs, Option II 30 kWh Motor Power: 65 kW",
         "manufacturer_declared",
     ),
     ("tata-punch-ev-mr-30-2026", "transaxle_oil_capacity_l"): (
-        "/mnt/d/MOBIUS/EV/punch-ev-mce-546858409904-rev00-14-10-26-web.pdf",
+        "ext://punch-ev-mce-546858409904-rev00-14-10-26-web.pdf",
         267,
         r"0\.67\s*\+\s*0\.03\s*L",
         "PDF p. 267, Fluids & Capacities, Transaxle Oil: 0.67 L",
         "manufacturer_declared",
     ),
     ("tata-punch-ev-mr-30-2026", "refrigerant_charge_g"): (
-        "/mnt/d/MOBIUS/EV/punch-ev-mce-546858409904-rev00-14-10-26-web.pdf",
+        "ext://punch-ev-mce-546858409904-rev00-14-10-26-web.pdf",
         267,
         r"Refrigerant\s+R-134a.*?540±20\s*gms",
         "PDF p. 267, Fluids & Capacities, Refrigerant R-134a: 540 g",
         "manufacturer_declared",
     ),
     ("tata-punch-ev-mr-30-2026", "service_interval_km"): (
-        "/mnt/d/MOBIUS/EV/punch-ev-mce-546858409904-rev00-14-10-26-web.pdf",
+        "ext://punch-ev-mce-546858409904-rev00-14-10-26-web.pdf",
         274,
         r"at\s+the\s+same\s+intervals\s+of\s+7500\s*kms",
         "PDF p. 274, Service Schedule, Maintenance Interval: 7500 km",
@@ -672,98 +700,98 @@ VERIFIED_RULES: dict[tuple[str, str], tuple[str, int | None, str, str, str]] = {
     ),
     # --- Tata Curvv.ev 45 & 55 ---
     ("tata-curvv-ev-45-2025", "pack_voltage_v"): (
-        "/mnt/d/MOBIUS/EV/curvv-ev-owners-manual.pdf",
+        "ext://curvv-ev-owners-manual.pdf",
         324,
         r"Nominal\s+voltage\s+Option\s+I\s*-\s*326\.4\s*V",
         "PDF p. 324, Owner Manual Specs, Option I Nominal voltage: 326.4 V",
         "manufacturer_declared",
     ),
     ("tata-curvv-ev-45-2025", "max_power_kw"): (
-        "/mnt/d/MOBIUS/EV/curvv-ev-owners-manual.pdf",
+        "ext://curvv-ev-owners-manual.pdf",
         324,
         r"Maximum\s+power,\s*kW\s+Option\s+I\s*\(a\)\s*110\s*kW",
         "PDF p. 324, Owner Manual Specs, Option I (a) Maximum power: 110 kW",
         "manufacturer_declared",
     ),
     ("tata-curvv-ev-45-2025", "max_torque_nm"): (
-        "/mnt/d/MOBIUS/EV/curvv-ev-owners-manual.pdf",
+        "ext://curvv-ev-owners-manual.pdf",
         324,
         r"Maximum\s+torque,\s*Nm\s+215\s*Nm",
         "PDF p. 324, Owner Manual Specs, Maximum torque: 215 Nm",
         "manufacturer_declared",
     ),
     ("tata-curvv-ev-45-2025", "midc_range_km"): (
-        "/mnt/d/MOBIUS/EV/curvv-ev-x-web-brochure.pdf",
+        "ext://curvv-ev-x-web-brochure.pdf",
         33,
         r"502#\s*Kms",
         "PDF p. 33, Brochure Specs, Curvv.ev 45 MIDC Range: 502 km",
         "certified_test",
     ),
     ("tata-curvv-ev-45-2025", "transaxle_oil_capacity_l"): (
-        "/mnt/d/MOBIUS/EV/curvv-ev-owners-manual.pdf",
+        "ext://curvv-ev-owners-manual.pdf",
         323,
         r"Gearbox\s+Oil.*?0\.9\s*±\s*0\.1\s*L",
         "PDF p. 323, Fluids & Capacities, Gearbox Oil: 0.9 L",
         "manufacturer_declared",
     ),
     ("tata-curvv-ev-45-2025", "refrigerant_charge_g"): (
-        "/mnt/d/MOBIUS/EV/curvv-ev-owners-manual.pdf",
+        "ext://curvv-ev-owners-manual.pdf",
         323,
         r"Refrigerant\s+R-134a.*?560±20\s*gms",
         "PDF p. 323, Fluids & Capacities, Refrigerant R-134a: 560 g",
         "manufacturer_declared",
     ),
     ("tata-curvv-ev-45-2025", "service_interval_km"): (
-        "/mnt/d/MOBIUS/EV/curvv-ev-owners-manual.pdf",
+        "ext://curvv-ev-owners-manual.pdf",
         330,
         r"Service\s+Intervals\s+In\s+Km.*?1500\s+7500\s+15000",
         "PDF p. 330, Service Schedule, Regular Interval: 7500 km",
         "manufacturer_declared",
     ),
     ("tata-curvv-ev-55-2025", "battery_capacity_kwh"): (
-        "/mnt/d/MOBIUS/EV/curvv-ev-x-web-brochure.pdf",
+        "ext://curvv-ev-x-web-brochure.pdf",
         33,
         r"55\s*kWh\s+Battery\s+Pack",
         "PDF p. 33, Brochure Specs, Battery Pack: 55 kWh",
         "manufacturer_declared",
     ),
     ("tata-curvv-ev-55-2025", "pack_voltage_v"): (
-        "/mnt/d/MOBIUS/EV/curvv-ev-owners-manual.pdf",
+        "ext://curvv-ev-owners-manual.pdf",
         324,
         r"Option\s+II\s*-345\.6\s*V",
         "PDF p. 324, Owner Manual Specs, Option II Nominal voltage: 345.6 V",
         "manufacturer_declared",
     ),
     ("tata-curvv-ev-55-2025", "max_power_kw"): (
-        "/mnt/d/MOBIUS/EV/curvv-ev-owners-manual.pdf",
+        "ext://curvv-ev-owners-manual.pdf",
         324,
         r"Option\s+II\s*\(a\)\s*123kW",
         "PDF p. 324, Owner Manual Specs, Option II Maximum power: 123 kW",
         "manufacturer_declared",
     ),
     ("tata-curvv-ev-55-2025", "max_torque_nm"): (
-        "/mnt/d/MOBIUS/EV/curvv-ev-owners-manual.pdf",
+        "ext://curvv-ev-owners-manual.pdf",
         324,
         r"Maximum\s+torque,\s*Nm\s+215\s*Nm",
         "PDF p. 324, Owner Manual Specs, Maximum torque: 215 Nm",
         "manufacturer_declared",
     ),
     ("tata-curvv-ev-55-2025", "transaxle_oil_capacity_l"): (
-        "/mnt/d/MOBIUS/EV/curvv-ev-owners-manual.pdf",
+        "ext://curvv-ev-owners-manual.pdf",
         323,
         r"Gearbox\s+Oil.*?0\.9\s*±\s*0\.1\s*L",
         "PDF p. 323, Fluids & Capacities, Gearbox Oil: 0.9 L",
         "manufacturer_declared",
     ),
     ("tata-curvv-ev-55-2025", "refrigerant_charge_g"): (
-        "/mnt/d/MOBIUS/EV/curvv-ev-owners-manual.pdf",
+        "ext://curvv-ev-owners-manual.pdf",
         323,
         r"Refrigerant\s+R-134a.*?560±20\s*gms",
         "PDF p. 323, Fluids & Capacities, Refrigerant R-134a: 560 g",
         "manufacturer_declared",
     ),
     ("tata-curvv-ev-55-2025", "service_interval_km"): (
-        "/mnt/d/MOBIUS/EV/curvv-ev-owners-manual.pdf",
+        "ext://curvv-ev-owners-manual.pdf",
         330,
         r"Service\s+Intervals\s+In\s+Km.*?1500\s+7500\s+15000",
         "PDF p. 330, Service Schedule, Regular Interval: 7500 km",
@@ -771,112 +799,112 @@ VERIFIED_RULES: dict[tuple[str, str], tuple[str, int | None, str, str, str]] = {
     ),
     # --- Tata Harrier.ev 65 RWD & 75 AWD ---
     ("tata-harrier-ev-65-rwd-2026", "kerb_weight_min_kg"): (
-        "/mnt/d/MOBIUS/EV/harrier-ev-onwers-manual.pdf",
+        "ext://harrier-ev-onwers-manual.pdf",
         373,
         r"Kerb\s+weight\s*\(unladen\),\s*kg\s+RWD:\s*2113-2182\s*kg",
         "PDF p. 373, Owner Manual Weight Table, RWD 65 lower bound: 2113 kg",
         "model_family_range",
     ),
     ("tata-harrier-ev-65-rwd-2026", "kerb_weight_max_kg"): (
-        "/mnt/d/MOBIUS/EV/harrier-ev-onwers-manual.pdf",
+        "ext://harrier-ev-onwers-manual.pdf",
         373,
         r"RWD:\s*2169\s*-\s*2237\s*kg",
         "PDF p. 373, Owner Manual Weight Table, RWD upper bound: 2237 kg",
         "model_family_range",
     ),
     ("tata-harrier-ev-65-rwd-2026", "battery_capacity_kwh"): (
-        "/mnt/d/MOBIUS/EV/harrier-ev-brochure-oct-26.pdf",
+        "ext://harrier-ev-brochure-oct-26.pdf",
         41,
         r"Battery\s+Pack\s*\(kWh\)\s+65",
         "PDF p. 41, Brochure Specs, Battery Pack: 65 kWh",
         "manufacturer_declared",
     ),
     ("tata-harrier-ev-65-rwd-2026", "pack_voltage_v"): (
-        "/mnt/d/MOBIUS/EV/harrier-ev-onwers-manual.pdf",
+        "ext://harrier-ev-onwers-manual.pdf",
         371,
         r"Nominal\s+voltage\s+384\s*V\s+377\.6\s*V",
         "PDF p. 371, Owner Manual Specs, Option I Nominal voltage: 384 V",
         "manufacturer_declared",
     ),
     ("tata-harrier-ev-65-rwd-2026", "max_power_kw"): (
-        "/mnt/d/MOBIUS/EV/harrier-ev-onwers-manual.pdf",
+        "ext://harrier-ev-onwers-manual.pdf",
         371,
         r"Rear\s+Motor\s+175\s*kW",
         "PDF p. 371, Owner Manual Specs, RWD Rear Motor: 175 kW",
         "manufacturer_declared",
     ),
     ("tata-harrier-ev-65-rwd-2026", "midc_range_km"): (
-        "/mnt/d/MOBIUS/EV/harrier-ev-onwers-manual.pdf",
+        "ext://harrier-ev-onwers-manual.pdf",
         151,
         r"538\s*Km\s*\(P1\+P2\)",
         "PDF p. 151, Owner Manual, 65 kWh RWD MIDC P1+P2 Range: 538 km",
         "certified_test",
     ),
     ("tata-harrier-ev-65-rwd-2026", "refrigerant_charge_g"): (
-        "/mnt/d/MOBIUS/EV/harrier-ev-onwers-manual.pdf",
+        "ext://harrier-ev-onwers-manual.pdf",
         370,
         r"Refrigerant\s+R-134a.*?660\s*gm\s*\+/-20",
         "PDF p. 370, Fluids & Capacities, Refrigerant R-134a: 660 g",
         "manufacturer_declared",
     ),
     ("tata-harrier-ev-65-rwd-2026", "service_interval_km"): (
-        "/mnt/d/MOBIUS/EV/harrier-ev-onwers-manual.pdf",
+        "ext://harrier-ev-onwers-manual.pdf",
         377,
         r"Service\s+Intervals\s+In\s+Km.*?1500\s+7500\s+15000",
         "PDF p. 377, Service Schedule, Regular Interval: 7500 km",
         "manufacturer_declared",
     ),
     ("tata-harrier-ev-75-awd-2026", "kerb_weight_min_kg"): (
-        "/mnt/d/MOBIUS/EV/harrier-ev-onwers-manual.pdf",
+        "ext://harrier-ev-onwers-manual.pdf",
         373,
         r"AWD:\s*2317-\s*2335\s*kg",
         "PDF p. 373, Owner Manual Weight Table, AWD 75 lower bound: 2317 kg",
         "model_family_range",
     ),
     ("tata-harrier-ev-75-awd-2026", "kerb_weight_max_kg"): (
-        "/mnt/d/MOBIUS/EV/harrier-ev-onwers-manual.pdf",
+        "ext://harrier-ev-onwers-manual.pdf",
         373,
         r"AWD:\s*2317-\s*2335\s*kg",
         "PDF p. 373, Owner Manual Weight Table, AWD 75 upper bound: 2335 kg",
         "model_family_range",
     ),
     ("tata-harrier-ev-75-awd-2026", "battery_capacity_kwh"): (
-        "/mnt/d/MOBIUS/EV/harrier-ev-brochure-oct-26.pdf",
+        "ext://harrier-ev-brochure-oct-26.pdf",
         37,
         r"Empowered\s+75\s+and\s+Empowered\s+QWD\s+75",
         "PDF p. 37, Brochure Specs, 75 kWh Pack",
         "manufacturer_declared",
     ),
     ("tata-harrier-ev-75-awd-2026", "pack_voltage_v"): (
-        "/mnt/d/MOBIUS/EV/harrier-ev-onwers-manual.pdf",
+        "ext://harrier-ev-onwers-manual.pdf",
         371,
         r"Nominal\s+voltage\s+384\s*V\s+377\.6\s*V",
         "PDF p. 371, Owner Manual Specs, Option II Nominal voltage: 377.6 V",
         "manufacturer_declared",
     ),
     ("tata-harrier-ev-75-awd-2026", "max_power_kw"): (
-        "/mnt/d/MOBIUS/EV/harrier-ev-onwers-manual.pdf",
+        "ext://harrier-ev-onwers-manual.pdf",
         371,
         r"AWD:\s*Front\s+Motor\s+116\s*kW.*?AWD\s*&\s*RWD\s*:\s*Rear\s+Motor\s+175\s*kW",
         "PDF p. 371, Owner Manual Specs, AWD Front 116 kW + Rear 175 kW = 291 kW",
         "calculated",
     ),
     ("tata-harrier-ev-75-awd-2026", "midc_range_km"): (
-        "/mnt/d/MOBIUS/EV/harrier-ev-onwers-manual.pdf",
+        "ext://harrier-ev-onwers-manual.pdf",
         151,
         r"622\s*Km\s*\(P1\+P2\)",
         "PDF p. 151, Owner Manual, QWD 75 MIDC P1+P2 Range: 622 km",
         "certified_test",
     ),
     ("tata-harrier-ev-75-awd-2026", "refrigerant_charge_g"): (
-        "/mnt/d/MOBIUS/EV/harrier-ev-onwers-manual.pdf",
+        "ext://harrier-ev-onwers-manual.pdf",
         370,
         r"Refrigerant\s+R-134a.*?660\s*gm\s*\+/-20",
         "PDF p. 370, Fluids & Capacities, Refrigerant R-134a: 660 g",
         "manufacturer_declared",
     ),
     ("tata-harrier-ev-75-awd-2026", "service_interval_km"): (
-        "/mnt/d/MOBIUS/EV/harrier-ev-onwers-manual.pdf",
+        "ext://harrier-ev-onwers-manual.pdf",
         377,
         r"Service\s+Intervals\s+In\s+Km.*?1500\s+7500\s+15000",
         "PDF p. 377, Service Schedule, Regular Interval: 7500 km",
@@ -884,63 +912,63 @@ VERIFIED_RULES: dict[tuple[str, str], tuple[str, int | None, str, str, str]] = {
     ),
     # --- Tata Sierra.ev 63 RWD ---
     ("tata-sierra-ev-63-rwd-2026", "kerb_weight_min_kg"): (
-        "/mnt/d/MOBIUS/EV/sierra-ev.pdf",
+        "ext://sierra-ev.pdf",
         370,
         r"Kerb\s+weight\s*\(unladen\),\s*kg\s+RWD:\s*1900\s*-\s*1967\s*kg",
         "PDF p. 370, Owner Manual Weight Table, RWD lower bound: 1900 kg",
         "model_family_range",
     ),
     ("tata-sierra-ev-63-rwd-2026", "kerb_weight_max_kg"): (
-        "/mnt/d/MOBIUS/EV/sierra-ev.pdf",
+        "ext://sierra-ev.pdf",
         370,
         r"Kerb\s+weight\s*\(unladen\),\s*kg\s+RWD:\s*1900\s*-\s*1967\s*kg",
         "PDF p. 370, Owner Manual Weight Table, RWD upper bound: 1967 kg",
         "model_family_range",
     ),
     ("tata-sierra-ev-63-rwd-2026", "battery_capacity_kwh"): (
-        "/mnt/d/MOBIUS/EV/sierra-ev-brochure.pdf",
+        "ext://sierra-ev-brochure.pdf",
         41,
         r"63\s*kWh\s+8\.9\s*hrs",
         "PDF p. 41, Brochure Specs, Battery Pack: 63 kWh",
         "manufacturer_declared",
     ),
     ("tata-sierra-ev-63-rwd-2026", "pack_voltage_v"): (
-        "/mnt/d/MOBIUS/EV/sierra-ev.pdf",
+        "ext://sierra-ev.pdf",
         368,
         r"Nominal\s+voltage\s+403\.2\s*V",
         "PDF p. 368, Owner Manual Specs, Nominal voltage: 403.2 V",
         "manufacturer_declared",
     ),
     ("tata-sierra-ev-63-rwd-2026", "midc_range_km"): (
-        "/mnt/d/MOBIUS/EV/sierra-ev.pdf",
+        "ext://sierra-ev.pdf",
         150,
         r"RWD\s*-\s*566\s*Km\*\s*\(P1\+P2\)",
         "PDF p. 150, Owner Manual, RWD 63 MIDC P1+P2 Range: 566 km",
         "certified_test",
     ),
     ("tata-sierra-ev-63-rwd-2026", "brake_fluid_capacity_l"): (
-        "/mnt/d/MOBIUS/EV/sierra-ev.pdf",
+        "ext://sierra-ev.pdf",
         367,
         r"Brake\s+Fluid.*?0\.850\s*L\s*\(850\s*ml\)",
         "PDF p. 367, Fluids & Capacities, Brake Fluid: 0.85 L",
         "manufacturer_declared",
     ),
     ("tata-sierra-ev-63-rwd-2026", "refrigerant_charge_g"): (
-        "/mnt/d/MOBIUS/EV/sierra-ev.pdf",
+        "ext://sierra-ev.pdf",
         367,
         r"Refrigerant\s+R-134a.*?670\s*\+/-\s*20\s*gm",
         "PDF p. 367, Fluids & Capacities, Refrigerant R-134a: 670 g",
         "manufacturer_declared",
     ),
     ("tata-sierra-ev-63-rwd-2026", "service_interval_km"): (
-        "/mnt/d/MOBIUS/EV/sierra-ev.pdf",
+        "ext://sierra-ev.pdf",
         373,
         r"3rd\s+free\s+service\s*-\s*At\s+10,000\s*kms",
         "PDF p. 373, Service Schedule, Maintenance Interval: 10000 km",
         "manufacturer_declared",
     ),
     ("tata-sierra-ev-63-rwd-2026", "service_interval_months"): (
-        "/mnt/d/MOBIUS/EV/sierra-ev.pdf",
+        "ext://sierra-ev.pdf",
         373,
         r"10,000\s*kms\.\s*OR\s*12\s*months",
         "PDF p. 373, Service Schedule, Maintenance Interval: 12 months",
@@ -948,196 +976,196 @@ VERIFIED_RULES: dict[tuple[str, str], tuple[str, int | None, str, str, str]] = {
     ),
     # --- Tata Nexon.ev 45 & Tata Nexon Petrol 1.2L 6MT (non-blocker verified specs only!) ---
     ("tata-nexon-ev-45-2026", "kerb_weight_kg"): (
-        "/mnt/d/MOBIUS/EV/nexon-ev-owner-manual-official.pdf",
+        "ext://nexon-ev-owner-manual-official.pdf",
         290,
         r"Option\s+I\s*-\s*1585",
         "PDF p. 290, Owner Manual Weight Table, Option I (45 kWh): 1585 kg",
         "manufacturer_declared",
     ),
     ("tata-nexon-ev-45-2026", "gvw_kg"): (
-        "/mnt/d/MOBIUS/EV/nexon-ev-owner-manual-official.pdf",
+        "ext://nexon-ev-owner-manual-official.pdf",
         290,
         r"Option\s+I\s*-\s*1995",
         "PDF p. 290, Owner Manual Weight Table, Option I (45 kWh) GVW: 1995 kg",
         "manufacturer_declared",
     ),
     ("tata-nexon-ev-45-2026", "battery_capacity_kwh"): (
-        "/mnt/d/MOBIUS/EV/nexon-ev-brochure.pdf",
+        "ext://nexon-ev-brochure.pdf",
         38,
         r"Battery\s+pack\s*\(kWh\)\s+45\s+30",
         "PDF p. 38, Brochure Technical Specifications, Battery pack (kWh): 45",
         "manufacturer_declared",
     ),
     ("tata-nexon-ev-45-2026", "pack_voltage_v"): (
-        "/mnt/d/MOBIUS/EV/nexon-ev-owner-manual-official.pdf",
+        "ext://nexon-ev-owner-manual-official.pdf",
         288,
         r"Option\s+I\s*-\s*307\.2\s*V",
         "PDF p. 288, Owner Manual Specs, Option I Nominal voltage: 307.2 V",
         "manufacturer_declared",
     ),
     ("tata-nexon-ev-45-2026", "max_power_kw"): (
-        "/mnt/d/MOBIUS/EV/nexon-ev-brochure.pdf",
+        "ext://nexon-ev-brochure.pdf",
         38,
         r"Electric\s+motor\s+power\s*\(kW\)\s+106\s+95",
         "PDF p. 38, Brochure Specs, 45 kWh Electric motor power: 106 kW",
         "manufacturer_declared",
     ),
     ("tata-nexon-ev-45-2026", "max_torque_nm"): (
-        "/mnt/d/MOBIUS/EV/nexon-ev-brochure.pdf",
+        "ext://nexon-ev-brochure.pdf",
         38,
         r"Electric\s+motor\s+torque\s*\(Nm\)\s+215",
         "PDF p. 38, Brochure Specs, Electric motor torque: 215 Nm",
         "manufacturer_declared",
     ),
     ("tata-nexon-ev-45-2026", "midc_range_km"): (
-        "/mnt/d/MOBIUS/EV/nexon-ev-brochure.pdf",
+        "ext://nexon-ev-brochure.pdf",
         38,
         r"489#\s+275#",
         "PDF p. 38, Brochure Specs, 45 kWh Certified MIDC P1+P2 Range: 489 km",
         "certified_test",
     ),
     ("tata-nexon-ev-45-2026", "real_world_c75_range_km_low"): (
-        "/mnt/d/MOBIUS/EV/nexon-ev-brochure.pdf",
+        "ext://nexon-ev-brochure.pdf",
         38,
         r"C75\s+real-world\s+range\s*\(km\)\s+350-375",
         "PDF p. 38, Brochure Specs, C75 real-world range lower bound: 350 km",
         "manufacturer_declared",
     ),
     ("tata-nexon-ev-45-2026", "real_world_c75_range_km_high"): (
-        "/mnt/d/MOBIUS/EV/nexon-ev-brochure.pdf",
+        "ext://nexon-ev-brochure.pdf",
         38,
         r"C75\s+real-world\s+range\s*\(km\)\s+350-375",
         "PDF p. 38, Brochure Specs, C75 real-world range upper bound: 375 km",
         "manufacturer_declared",
     ),
     ("tata-nexon-ev-45-2026", "transaxle_oil_capacity_l"): (
-        "/mnt/d/MOBIUS/EV/nexon-ev-owner-manual-official.pdf",
+        "ext://nexon-ev-owner-manual-official.pdf",
         287,
         r"Gearbox\s+Oil.*?0\.9\s*±\s*0\.1\s*L",
         "PDF p. 287, Fluids & Capacities, Gearbox Oil: 0.9 L",
         "manufacturer_declared",
     ),
     ("tata-nexon-ev-45-2026", "brake_fluid_capacity_l"): (
-        "/mnt/d/MOBIUS/EV/nexon-ev-owner-manual-official.pdf",
+        "ext://nexon-ev-owner-manual-official.pdf",
         287,
         r"Genuine\s+Brake\s+Oil\s+DOT\s+4S\s+0\.69\s*L",
         "PDF p. 287, Fluids & Capacities, Brake Fluid: 0.69 L",
         "manufacturer_declared",
     ),
     ("tata-nexon-ev-45-2026", "refrigerant_charge_g"): (
-        "/mnt/d/MOBIUS/EV/nexon-ev-owner-manual-official.pdf",
+        "ext://nexon-ev-owner-manual-official.pdf",
         287,
         r"560\s*±\s*20\s*gms",
         "PDF p. 287, Fluids & Capacities, Refrigerant R-134a: 560 g",
         "manufacturer_declared",
     ),
     ("tata-nexon-ev-45-2026", "service_interval_km"): (
-        "/mnt/d/MOBIUS/EV/nexon-ev-owner-manual-official.pdf",
+        "ext://nexon-ev-owner-manual-official.pdf",
         305,
         r"Service\s+Intervals\s+To\s+Be\s+Km\s+1,500\s+7,500\s+15,000",
         "PDF p. 305, Service Schedule, Regular Interval: 7500 km",
         "manufacturer_declared",
     ),
     ("tata-nexon-ev-45-2026", "service_interval_months"): (
-        "/mnt/d/MOBIUS/EV/nexon-ev-owner-manual-official.pdf",
+        "ext://nexon-ev-owner-manual-official.pdf",
         305,
         r"\b6\s+12\s+18\b",
         "PDF p. 305, Service Schedule, Month row: 6 months",
         "manufacturer_declared",
     ),
     ("tata-nexon-petrol-12mt-2026", "kerb_weight_min_kg"): (
-        "/mnt/d/MOBIUS/EV/nexon-owners-manual-2026.pdf",
+        "ext://nexon-owners-manual-2026.pdf",
         296,
         r"Kerb\s+weight\s*\(unladen\)\s+1258\s+to\s+1342\s+1180\s+to\s+1278",
         "PDF p. 296, Owner Manual Weight Table, Petrol lower bound: 1180 kg",
         "model_family_range",
     ),
     ("tata-nexon-petrol-12mt-2026", "kerb_weight_max_kg"): (
-        "/mnt/d/MOBIUS/EV/nexon-owners-manual-2026.pdf",
+        "ext://nexon-owners-manual-2026.pdf",
         296,
         r"Kerb\s+weight\s*\(unladen\)\s+1258\s+to\s+1342\s+1180\s+to\s+1278",
         "PDF p. 296, Owner Manual Weight Table, Petrol upper bound: 1278 kg",
         "model_family_range",
     ),
     ("tata-nexon-petrol-12mt-2026", "gvw_kg_min"): (
-        "/mnt/d/MOBIUS/EV/nexon-owners-manual-2026.pdf",
+        "ext://nexon-owners-manual-2026.pdf",
         296,
         r"Gross\s+vehicle\s+weight\s*\(Laden\)\s+1668\s+to\s+1752\s+1590\s+to\s+1688",
         "PDF p. 296, Owner Manual Weight Table, Petrol GVW lower bound: 1590 kg",
         "model_family_range",
     ),
     ("tata-nexon-petrol-12mt-2026", "gvw_kg_max"): (
-        "/mnt/d/MOBIUS/EV/nexon-owners-manual-2026.pdf",
+        "ext://nexon-owners-manual-2026.pdf",
         296,
         r"Gross\s+vehicle\s+weight\s*\(Laden\)\s+1668\s+to\s+1752\s+1590\s+to\s+1688",
         "PDF p. 296, Owner Manual Weight Table, Petrol GVW upper bound: 1688 kg",
         "model_family_range",
     ),
     ("tata-nexon-petrol-12mt-2026", "engine_displacement_cc"): (
-        "/mnt/d/MOBIUS/EV/nexon-owners-manual-2026.pdf",
+        "ext://nexon-owners-manual-2026.pdf",
         294,
         r"Capacity\s+1497\s*cc\s+1199\s*cc",
         "PDF p. 294, Owner Manual Engine Specs, Petrol capacity: 1199 cc",
         "manufacturer_declared",
     ),
     ("tata-nexon-petrol-12mt-2026", "max_power_kw"): (
-        "/mnt/d/MOBIUS/EV/nexon-owners-manual-2026.pdf",
+        "ext://nexon-owners-manual-2026.pdf",
         294,
         r"Max\.\s+Engine\s+output\s+84\.5\s*kW\s*@\s*4000\s*RPM\s+88\.2\s*KW\s*@\s*5500\s*RPM",
         "PDF p. 294, Owner Manual Engine Specs, Petrol Max power: 88.2 kW @ 5500 RPM",
         "manufacturer_declared",
     ),
     ("tata-nexon-petrol-12mt-2026", "max_torque_nm"): (
-        "/mnt/d/MOBIUS/EV/nexon-owners-manual-2026.pdf",
+        "ext://nexon-owners-manual-2026.pdf",
         294,
         r"Max\.\s+Torque\s+260\s*Nm.*?170\s*Nm\s*@\s*1750-4000\s*rpm",
         "PDF p. 294, Owner Manual Engine Specs, Petrol Max torque: 170 Nm",
         "manufacturer_declared",
     ),
     ("tata-nexon-petrol-12mt-2026", "fuel_tank_capacity_l"): (
-        "/mnt/d/MOBIUS/EV/nexon-ice-brochure-may-2026.pdf",
+        "ext://nexon-ice-brochure-may-2026.pdf",
         40,
         r"Fuel\s+Tank\s+Capacity\s*\(L\)\s+44",
         "PDF p. 40, Brochure Specs, Fuel Tank Capacity: 44 L",
         "manufacturer_declared",
     ),
     ("tata-nexon-petrol-12mt-2026", "engine_oil_capacity_l"): (
-        "/mnt/d/MOBIUS/EV/nexon-owners-manual-2026.pdf",
+        "ext://nexon-owners-manual-2026.pdf",
         292,
         r"3\.5\s*Litres\s*\(Petrol\)",
         "PDF p. 292, Fluids & Capacities, Engine Oil Petrol: 3.5 L",
         "manufacturer_declared",
     ),
     ("tata-nexon-petrol-12mt-2026", "coolant_capacity_l"): (
-        "/mnt/d/MOBIUS/EV/nexon-owners-manual-2026.pdf",
+        "ext://nexon-owners-manual-2026.pdf",
         292,
         r"5\.5\s*Litres\s*\(Petrol\)",
         "PDF p. 292, Fluids & Capacities, Coolant Petrol: 5.5 L",
         "manufacturer_declared",
     ),
     ("tata-nexon-petrol-12mt-2026", "transaxle_oil_capacity_l"): (
-        "/mnt/d/MOBIUS/EV/nexon-owners-manual-2026.pdf",
+        "ext://nexon-owners-manual-2026.pdf",
         292,
         r"Transaxle\s+Oil\s+2\.3\s*Litres",
         "PDF p. 292, Fluids & Capacities, Transaxle Oil: 2.3 L",
         "manufacturer_declared",
     ),
     ("tata-nexon-petrol-12mt-2026", "refrigerant_charge_g"): (
-        "/mnt/d/MOBIUS/EV/nexon-owners-manual-2026.pdf",
+        "ext://nexon-owners-manual-2026.pdf",
         293,
         r"Refrigerant\s+R-134a.*?500±20\s*gms",
         "PDF p. 293, Fluids & Capacities, Refrigerant R-134a: 500 g",
         "manufacturer_declared",
     ),
     ("tata-nexon-petrol-12mt-2026", "service_interval_km"): (
-        "/mnt/d/MOBIUS/EV/nexon-owners-manual-2026.pdf",
+        "ext://nexon-owners-manual-2026.pdf",
         317,
         r"Service\s+Intervals\s+In\s+Km\s+Km\s+1500\s+7500\s+15000",
         "PDF p. 317, Service Schedule, Maintenance Interval: 15000 km",
         "manufacturer_declared",
     ),
     ("tata-nexon-petrol-12mt-2026", "service_interval_months"): (
-        "/mnt/d/MOBIUS/EV/nexon-owners-manual-2026.pdf",
+        "ext://nexon-owners-manual-2026.pdf",
         317,
         r"\b2\s+6\s+12\s+18\b",
         "PDF p. 317, Service Schedule, Maintenance Interval: 12 months",
@@ -1174,12 +1202,12 @@ CITATION_WITH_PDFS = {
 }
 LOCAL_PDF_VARIANT_GROUPS = {
     "maruti-suzuki-india-specs": {
-        "maruti-swift-z12e-petrol-mt-2025": "/home/udarsh/mobius-private/batch01/swift.pdf",
-        "maruti-swift-z12e-cng-2025": "/home/udarsh/mobius-private/batch01/swift.pdf",
-        "maruti-ertiga-cng-2025": "/home/udarsh/mobius-private/batch02_pdfs/ertiga_pdf.pdf",
+        "maruti-swift-z12e-petrol-mt-2025": "private://batch01/swift.pdf",
+        "maruti-swift-z12e-cng-2025": "private://batch01/swift.pdf",
+        "maruti-ertiga-cng-2025": "private://batch02_pdfs/ertiga_pdf.pdf",
     },
     "mahindra-auto-ev-specs": {
-        "mahindra-treo-hrt-ev-2025": "/mnt/d/MOBIUS/EV/mahindra_treo_xtra.pdf",
+        "mahindra-treo-hrt-ev-2025": "ext://mahindra_treo_xtra.pdf",
     },
 }
 
@@ -1339,9 +1367,9 @@ def evaluate_all(conn: psycopg.Connection[Any]) -> tuple[list[dict[str, Any]], l
             note = meta.error or "Local PDF is truncated/unreadable."
         elif vc in OTHER_MODEL_IN_PDF:
             pdf_path = (
-                "/home/udarsh/mobius-private/batch01/ather.pdf"
+                "private://batch01/ather.pdf"
                 if vc.startswith("ather")
-                else "/mnt/d/MOBIUS/EV/mahindra_treo_xtra.pdf"
+                else "ext://mahindra_treo_xtra.pdf"
             )
             meta = load_pdf(pdf_path)
             pdf_sha = meta.sha256
@@ -1419,7 +1447,7 @@ def evaluate_all(conn: psycopg.Connection[Any]) -> tuple[list[dict[str, Any]], l
         )
         raw_gaps = cur.fetchall()
 
-    icap_meta = load_pdf("/home/udarsh/mobius-private/batch02_pdfs/icap.pdf")
+    icap_meta = load_pdf("private://batch02_pdfs/icap.pdf")
     gaps_26: list[dict[str, Any]] = []
     for bundle_id, code, payload in raw_gaps:
         decision = payload.get("decision", "")
@@ -1470,8 +1498,8 @@ def evaluate_all(conn: psycopg.Connection[Any]) -> tuple[list[dict[str, Any]], l
         "corrupt_batch02_pdfs": {
             "icap.pdf": {"sha256": icap_meta.sha256, "error": icap_meta.error, "affected_253_records": len(icap_rows)},
             "ertiga_pdf.pdf": {
-                "sha256": load_pdf("/home/udarsh/mobius-private/batch02_pdfs/ertiga_pdf.pdf").sha256,
-                "error": load_pdf("/home/udarsh/mobius-private/batch02_pdfs/ertiga_pdf.pdf").error,
+                "sha256": load_pdf("private://batch02_pdfs/ertiga_pdf.pdf").sha256,
+                "error": load_pdf("private://batch02_pdfs/ertiga_pdf.pdf").error,
             },
         },
         "nexon_blockers_preserved": True,
@@ -1624,13 +1652,19 @@ def apply_integration(conn: psycopg.Connection[Any], inserts: list[dict[str, Any
 
 
 def main() -> int:
+    global PRIVATE_DIR, EXTERNAL_SOURCES_DIR
     ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--database-url", default=os.environ.get("MOBIUS_DATABASE_URL", ""))
     ap.add_argument("--apply", action="store_true")
     ap.add_argument("--confirm-db", action="store_true")
-    ap.add_argument("--private-out-dir", type=Path, default=PRIVATE_DIR)
+    ap.add_argument("--private-dir", type=Path, default=PRIVATE_DIR)
+    ap.add_argument("--external-sources-dir", type=Path, default=EXTERNAL_SOURCES_DIR)
+    ap.add_argument("--private-out-dir", type=Path, default=None)
     args = ap.parse_args()
+    PRIVATE_DIR = args.private_dir
+    EXTERNAL_SOURCES_DIR = args.external_sources_dir
 
-    url = os.environ.get("MOBIUS_DATABASE_URL", "postgresql://mobius:mobius@127.0.0.1:55441/mobius")
+    url = args.database_url or "postgresql://mobius:mobius@127.0.0.1:55441/mobius"
     if args.apply:
         if not args.confirm_db:
             ap.error("--apply requires --confirm-db")
@@ -1649,7 +1683,7 @@ def main() -> int:
             disps, gaps, full = evaluate_all(conn)
             conn.rollback()
 
-    out_dir = args.private_out_dir
+    out_dir = args.private_out_dir or args.private_dir
     out_dir.mkdir(parents=True, exist_ok=True)
     csv_436 = out_dir / "oem_436_disposition_PRIVATE.csv"
     with csv_436.open("w", newline="", encoding="utf-8") as f:

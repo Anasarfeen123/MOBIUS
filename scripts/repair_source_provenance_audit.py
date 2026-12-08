@@ -31,14 +31,21 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
-def build_real_file_index() -> dict[str, Path]:
-    """Index existing real files by SHA-256 across repo, mobius-private, and /mnt/d/MOBIUS/EV."""
+def _default_private_dir() -> Path:
+    return Path(os.environ.get("MOBIUS_PRIVATE_DIR") or (Path.home() / "mobius-private"))
+
+
+def _default_external_dir(private_dir: Path) -> Path:
+    env_val = os.environ.get("MOBIUS_EXTERNAL_SOURCES_DIR")
+    if env_val:
+        return Path(env_val)
+    return private_dir / "external-oem-pdfs"
+
+
+def build_real_file_index(private_dir: Path, external_dir: Path) -> dict[str, Path]:
+    """Index existing real files by SHA-256 across repo, private_dir, and external_dir."""
     by_hash: dict[str, Path] = {}
-    for root in (
-        ROOT / "data",
-        Path("/home/udarsh/mobius-private"),
-        Path("/mnt/d/MOBIUS/EV"),
-    ):
+    for root in (ROOT / "data", private_dir, external_dir):
         if not root.exists():
             continue
         for p in root.rglob("*"):
@@ -52,6 +59,8 @@ def build_real_file_index() -> dict[str, Path]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--database-url", default=os.environ.get("MOBIUS_DATABASE_URL", ""))
+    parser.add_argument("--private-dir", type=Path, default=_default_private_dir())
+    parser.add_argument("--external-sources-dir", type=Path, default=None)
     parser.add_argument("--apply", action="store_true")
     parser.add_argument("--confirm-db", action="store_true")
     args = parser.parse_args()
@@ -60,8 +69,10 @@ def main() -> int:
     if args.apply and not args.confirm_db:
         raise SystemExit("Refusing to write without --confirm-db.")
 
+    private_dir = args.private_dir
+    external_dir = args.external_sources_dir or _default_external_dir(private_dir)
     db_url = args.database_url.replace("postgresql+psycopg://", "postgresql://")
-    real_by_hash = build_real_file_index()
+    real_by_hash = build_real_file_index(private_dir, external_dir)
 
     with psycopg.connect(db_url) as conn:  # noqa: SIM117
         with conn.cursor() as cur:
@@ -167,10 +178,10 @@ def main() -> int:
 
             # 3. Also pin local Batch-02 PDFs & Abdul-Manan if missing real doc paths
             extra_real_docs = {
-                "local-ref-35054bd49c82c269b2d5ed8f": Path("/home/udarsh/mobius-private/batch02_pdfs/icct.pdf"),
-                "local-ref-e046216cd0d88626cf588800": Path("/home/udarsh/mobius-private/batch02_pdfs/rubber_kerala.pdf"),
-                "local-ref-ab6b4cc2e6028bc3631108e1": Path("/home/udarsh/mobius-private/batch02_pdfs/jk_truck.pdf"),
-                "local-ref-eee096c1d1d4a394ec27b439": Path("/home/udarsh/mobius-private/batch02_pdfs/jk_bus.pdf"),
+                "local-ref-35054bd49c82c269b2d5ed8f": private_dir / "batch02_pdfs" / "icct.pdf",
+                "local-ref-e046216cd0d88626cf588800": private_dir / "batch02_pdfs" / "rubber_kerala.pdf",
+                "local-ref-ab6b4cc2e6028bc3631108e1": private_dir / "batch02_pdfs" / "jk_truck.pdf",
+                "local-ref-eee096c1d1d4a394ec27b439": private_dir / "batch02_pdfs" / "jk_bus.pdf",
                 "local-ref-fe4ae9367867968c426cdc86": (
                     ROOT / "data" / "private" / "track13-provider-integration-20261207" / "source_documents" / "JK_UX_ROYALE_EPD_2026.pdf"
                 ),

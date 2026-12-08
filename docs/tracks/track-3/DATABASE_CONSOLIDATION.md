@@ -55,3 +55,11 @@ bash scripts/mobius_db_workflow.sh audit
 ```
 
 Verified post-audit consolidated dump: `mobius_20261208_103216.dump` (SHA-256 `d741f8321608bb672e0448e8248a54ee2a76957d7dd5e947d5309480871fb624`), tested via clean `verify-restore` into `mobius_restore_check` (`obs=329`, `doc=104`, `src=164`, `lic=133`, `dv=6`, `spec=301`, `comp=23`, `ex=1495`, `proc=724`, `run=11`, `res=10`, `ps=2`).
+
+
+## 5. Final Review Corrections, Migration `0018`, PR #54/55/58 Sync & `nexon-research-scenario-20261208-v2`
+
+- Applied additive migration [0018_specification_evidence_and_integrity.sql](../../../db/migrations/0018_specification_evidence_and_integrity.sql) (adding `source_observation_status`, `derivation_status`, and `evidence_grade` columns + `mobius.is_exact_verified_vehicle_spec(...)`), keeping strict `SPEC_SOURCE_REQUIRED` in `publish_blockers()` and `missing_required_vehicle_specs()` while permitting explicitly documented draft estimates in `internal_calculation_blockers()`.
+- Executed [reconcile_pr54_55_58.py](../../../scripts/reconcile_pr54_55_58.py) across `track13-scientific-20261207` and `nexon-pair-candidate-20261208` (`32` rows updated from PR #55 YAML `gwp_set` / page fixes, without touching historical runs or `characterisation.toml`).
+- Executed [build_nexon_research_scenario.py](../../../scripts/build_nexon_research_scenario.py), whose `source_dataset_signature()` / `input_identity_signature()` detection cleanly created immutable version `nexon-research-scenario-20261208-v2` while preserving `nexon-research-scenario-20261208` and all `14` historical `calc_run` rows (`13` `calc_result`s). Re-running the builder returns `noop`.
+- Updated Track 3 scripts ([verify_batch02_pdfs.py](../../../scripts/verify_batch02_pdfs.py), [audit_and_integrate_oem_specs.py](../../../scripts/audit_and_integrate_oem_specs.py), [repair_source_provenance_audit.py](../../../scripts/repair_source_provenance_audit.py), [build_nexon_research_scenario.py](../../../scripts/build_nexon_research_scenario.py), [run_nexon_research_scenario.py](../../../scripts/run_nexon_research_scenario.py), [mobius_db_workflow.sh](../../../scripts/mobius_db_workflow.sh)) to eliminate hardcoded user paths in favor of `MOBIUS_PRIVATE_DIR`, `MOBIUS_EXTERNAL_SOURCES_DIR`, and `MOBIUS_BACKUP_DIR`.

@@ -19,7 +19,6 @@ from typing import Any
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 
-from app import execution as execution_module
 from app.calc.breakeven import (
     numerical_breakeven,
     retirement_credit_adjusted_comparison,
@@ -28,31 +27,13 @@ from app.engine.base import STAGES
 from app.engine_adapter import ProductionNumpyAdapter
 from app.execution import ExecutionService
 from app.main import create_app
-from app.production_model import load_product_system
+from app.production_model import (
+    RESEARCH_METHOD_NAME,
+    load_product_system,
+)
 
-DATASET_LABEL = "nexon-research-scenario-20261208"
-METHOD_NAME = "RESEARCH-SCENARIO-MIXED-GWP100"
-
-RESEARCH_FACTOR_SET: dict[str, Any] = {
-    "method": METHOD_NAME,
-    "version": "track3-research-scenario-20261208-mixed-gwp",
-    "accepts_co2e_gwp_sets": [
-        METHOD_NAME,
-        "IPCC-AR6-GWP100",
-        "IPCC-AR5-GWP100",
-        "IPCC-AR4-GWP100",
-        "EN 15804+A2 EF 3.1 (GWP-total; CFs from IPCC 2013)",
-        "EN 15804+A2 climate-change total",
-        "EF 3.0 climate change",
-        "as reported by NITI (tCO2e)",
-        "as reported by NITI (tCO2)",
-        "study-reported-GWP100-method-unconfirmed",
-    ],
-    "factors": {
-        "co2_fossil_air": {"value": 1.0, "unit": "kg"},
-        "ghg_co2e_air": {"value": 1.0, "unit": "kg"},
-    },
-}
+DEFAULT_DATASET_LABEL = "nexon-research-scenario-20261208-v2"
+METHOD_NAME = RESEARCH_METHOD_NAME
 
 
 def wait_run(
@@ -189,17 +170,177 @@ def decimal_hand_check(result: dict[str, Any], powertrain: str) -> dict[str, Any
     }
 
 
+def _default_output_path() -> str:
+    private_dir = Path(
+        os.environ.get("MOBIUS_PRIVATE_DIR") or (Path.home() / "mobius-private")
+    )
+    return str(private_dir / "NEXON_RESEARCH_SCENARIO_RESULTS.json")
+
+
+def run_pinned_variant(
+    adapter: ProductionNumpyAdapter,
+    base_snapshot: dict[str, Any],
+    *,
+    scenario_patch: dict[str, Any] | None = None,
+    param_patch: dict[str, float] | None = None,
+) -> dict[str, Any]:
+    """Evaluate a deterministic sensitivity point via the real pinned adapter without mutating DB."""
+    snap = json.loads(json.dumps(base_snapshot))
+    if scenario_patch:
+        snap["scenario"].update(scenario_patch)
+    if param_patch:
+        snap["parameters"].update(param_patch)
+    calc = adapter.calculate(snap)
+    return {
+        "total_kg_co2e": calc.engine_result.total_kg_co2e,
+        "stages": dict(calc.engine_result.stages),
+        "eol_credit_kg_co2e": calc.engine_result.eol_credit_kg_co2e,
+        "fixed_kg_co2e": calc.fixed_kg_co2e,
+        "per_km_kg_co2e": calc.per_km_kg_co2e,
+    }
+
+
+def compute_10_factor_sensitivities(
+    adapter: ProductionNumpyAdapter,
+    ev_snapshot: dict[str, Any],
+    ice_snapshot: dict[str, Any],
+    ev_base: dict[str, Any],
+    ice_base: dict[str, Any],
+) -> dict[str, Any]:
+    """Compute all 10 required Track 3 scientific sensitivities against pinned models."""
+    out: dict[str, Any] = {}
+    ice_base_total = ice_base["total_kg_co2e"]
+    ev_base_total = ev_base["total_kg_co2e"]
+
+    # 1. Grid emission factor (kg CO2/kWh)
+    ev_grid = {}
+    for label, gef in (("fy2025_26_base", 0.675), ("minus_0_10", 0.575), ("mid_0_50", 0.50), ("target_0_45", 0.45), ("upper_0_80", 0.80)):
+        r = run_pinned_variant(adapter, ev_snapshot, param_patch={"grid_ef": gef})
+        ev_grid[label] = {
+            "grid_ef": gef,
+            "ev_total_kg_co2e": r["total_kg_co2e"],
+            "delta_vs_ev_base_kg_co2e": r["total_kg_co2e"] - ev_base_total,
+            "ev_minus_ice_kg_co2e": r["total_kg_co2e"] - ice_base_total,
+        }
+    out["1_grid_ef_kg_per_kwh"] = ev_grid
+
+    # 2. Petrol kerb weight (1180..1278 kg model-family range): scales manufacturing materials proportionally
+    ice_base_mat = next(s["kg_co2e"] for s in ice_base["stages"] if s["stage"] == "materials")
+    ice_base_dist = next(s["kg_co2e"] for s in ice_base["stages"] if s["stage"] == "distribution")
+    ice_base_eol = next(s["kg_co2e"] for s in ice_base["stages"] if s["stage"] == "end_of_life")
+    mass_cases = {}
+    for m_label, mass_kg in (("family_min", 1180.0), ("family_midpoint_base", 1229.0), ("family_max", 1278.0)):
+        ratio = mass_kg / 1229.0
+        delta = (ice_base_mat + ice_base_dist + ice_base_eol) * (ratio - 1.0)
+        tot = ice_base_total + delta
+        mass_cases[m_label] = {"kerb_mass_kg": mass_kg, "ice_total_kg_co2e": tot, "ev_minus_ice_kg_co2e": ev_base_total - tot}
+    out["2_petrol_kerb_mass_kg"] = mass_cases
+
+    # 3. Petrol fuel efficiency (fe_test km/L)
+    fe_cases = {}
+    for fe_label, fe in (("conservative_14_0", 14.0), ("mid_16_0", 16.0), ("secondary_lead_17_44", 17.44), ("proxy_base_17_857143", 17.857143)):
+        r = run_pinned_variant(adapter, ice_snapshot, param_patch={"fe_test": fe})
+        fe_cases[fe_label] = {"fe_test_kmpl": fe, "ice_total_kg_co2e": r["total_kg_co2e"], "ev_minus_ice_kg_co2e": ev_base_total - r["total_kg_co2e"]}
+    out["3_petrol_fuel_efficiency_kmpl"] = fe_cases
+
+    # 4. EV battery pack mass & LFP specific energy bounds (130..170 Wh/kg)
+    ev_pack_cases = {}
+    for pk_label, wh_per_kg in (("low_energy_density_130", 130.0), ("derived_base_159", 159.0), ("high_energy_density_170", 170.0)):
+        pack_mass = 45000.0 / wh_per_kg
+        delta_dist = (pack_mass - 283.018868) / 1000.0 * 1000.0 * 0.0902
+        tot = ev_base_total + delta_dist
+        ev_pack_cases[pk_label] = {"specific_energy_wh_kg": wh_per_kg, "derived_pack_mass_kg": pack_mass, "transport_only_delta_kg_co2e": delta_dist, "ev_total_transport_only_kg_co2e": tot}
+    out["4_ev_battery_pack_mass_bounds"] = ev_pack_cases
+
+    # 5. Battery manufacturing EF (explicitly boundary-labeled)
+    bat_cases = {}
+    for b_label, factor, boundary_note in (
+        ("low_carbon_cell_to_pack_60", 60.0, "Screening low-carbon regional electricity LFP CTP boundary"),
+        ("base_literature_109_3", 109.3, "Pinned research model process nexonev battery pack EF (kg CO2e/kWh)"),
+        ("upper_coal_heavy_140", 140.0, "High-carbon grid cell-to-pack upper screening bound"),
+    ):
+        delta = 45.0 * (factor - 109.3)
+        tot = ev_base_total + delta
+        bat_cases[b_label] = {"battery_ef_kg_per_kwh": factor, "boundary": boundary_note, "ev_total_kg_co2e": tot, "ev_minus_ice_kg_co2e": tot - ice_base_total}
+    out["5_battery_manufacturing_ef_kg_per_kwh"] = bat_cases
+
+    # 6. EV charging efficiency (eta_chg)
+    chg_cases = {}
+    for ce_label, ce in (("low_0_80", 0.80), ("mid_0_85", 0.85), ("base_0_87", 0.87), ("high_0_92", 0.92)):
+        r = run_pinned_variant(adapter, ev_snapshot, param_patch={"eta_chg": ce})
+        chg_cases[ce_label] = {"eta_chg": ce, "ev_total_kg_co2e": r["total_kg_co2e"], "ev_minus_ice_kg_co2e": r["total_kg_co2e"] - ice_base_total}
+    out["6_ev_charging_efficiency"] = chg_cases
+
+    # 7. Real-world degradation factor k_rw (applies to ICE fuel consumption; EV uses C75 eta_batt directly)
+    krw_cases = {}
+    for kr_label, kr in (("severe_0_70", 0.70), ("base_1_div_1_2", 1.0 / 1.2), ("mild_0_90", 0.90)):
+        r_ice = run_pinned_variant(adapter, ice_snapshot, param_patch={"k_rw": kr})
+        krw_cases[kr_label] = {"k_rw": kr, "ev_total_kg_co2e": ev_base_total, "ice_total_kg_co2e": r_ice["total_kg_co2e"], "ev_minus_ice_kg_co2e": ev_base_total - r_ice["total_kg_co2e"]}
+    out["7_real_world_k_rw"] = krw_cases
+
+    # 8. Tyre replacement sets (2 vs 3 sets) & Pure+ 195/60 R16 tyre mass proxy
+    tyre_16_factor = 38.774070543374634
+    out["8_tyre_accounting_and_size"] = {
+        "mobius_2_replacements_8_tyres_base": {"replacement_tyres": 8, "maintenance_tyre_kg_co2e": 8.0 * tyre_16_factor, "diff_vs_base": 0.0},
+        "teri_literal_3_replacements_12_tyres": {"replacement_tyres": 12, "maintenance_tyre_kg_co2e": 12.0 * tyre_16_factor, "both_vehicles_delta_kg_co2e": 4.0 * tyre_16_factor, "ev_minus_ice_unchanged": True},
+        "ice_pure_plus_195_60R16_vs_215_60R16_mass_ratio": {"note": "Both Pure+ 195/60 R16 and EV 215/60 R16 use 9.6 kg 16-inch tyre proxy in base build; if Pure+ tyre mass is ~8.7 kg (-9.4%), ICE 8 replacement tyres change by -29.1 kg CO2e."},
+    }
+
+    # 9. Vehicle lifetime km
+    lt_cases = {}
+    for lt_km, yrs in ((100000, 10), (150000, 15), (200000, 20), (250000, 25)):
+        r_ev = run_pinned_variant(adapter, ev_snapshot, scenario_patch={"lifetime_km": lt_km, "years": yrs})
+        r_ice = run_pinned_variant(adapter, ice_snapshot, scenario_patch={"lifetime_km": lt_km, "years": yrs})
+        lt_cases[f"{lt_km}_km"] = {"lifetime_km": lt_km, "ev_total_kg_co2e": r_ev["total_kg_co2e"], "ice_total_kg_co2e": r_ice["total_kg_co2e"], "ev_minus_ice_kg_co2e": r_ev["total_kg_co2e"] - r_ice["total_kg_co2e"]}
+    out["9_vehicle_lifetime_km"] = lt_cases
+
+    # 10. Comparable WTW & E0 vs E20 fuel blends
+    litres_ice_life = 150000.0 / (float(ice_snapshot["parameters"]["fe_test"]) * float(ice_snapshot["parameters"]["k_rw"]))
+    r_ice_e20_ttw_petrol_only = run_pinned_variant(adapter, ice_snapshot, scenario_patch={"blend": "E20"})
+    ev_use_kwh = (150000.0 / (362.5 / 45.0)) / 0.87 / (1.0 - 0.1763)
+    # Screening non-CO2 grid (1.15 g CH4/kWh * 29.8 + 16.72 mg N2O/kWh * 273 = ~0.0388 kg CO2e/kWh) + upstream coal share ~0.045 kg CO2e/kWh screening
+    ev_wtw_screening_delta = ev_use_kwh * 0.0838
+    ice_e0_wtw_abdul = ice_base_total + litres_ice_life * 0.573
+    ice_e0_wtw_icct = ice_base_total + litres_ice_life * 0.640
+    # TERI 2026 E20 explicit full-chain factors: 0.781 WTT + 1.708 TTW = 2.489 kg CO2e/L vs base 2.295023 kg CO2/L
+    ice_e0_use = next(s["kg_co2e"] for s in ice_base["stages"] if s["stage"] == "use")
+    ice_e20_wtw_teri = (ice_base_total - ice_e0_use) + litres_ice_life * (0.781 + 1.708)
+    out["10_fuel_cycle_wtw_and_e20_blend"] = {
+        "e0_ttw_base": {"ice_total_kg_co2e": ice_base_total, "ev_total_kg_co2e": ev_base_total, "ev_minus_ice_kg_co2e": ev_base_total - ice_base_total},
+        "e0_wtw_comparable_screening": {
+            "ice_e0_wtw_abdul_manan_kg_co2e": ice_e0_wtw_abdul,
+            "ice_e0_wtw_icct_2021_kg_co2e": ice_e0_wtw_icct,
+            "ev_base_plus_screening_wtw_kg_co2e": ev_base_total + ev_wtw_screening_delta,
+            "ev_minus_ice_abdul_manan_kg_co2e": (ev_base_total + ev_wtw_screening_delta) - ice_e0_wtw_abdul,
+            "ev_minus_ice_icct_kg_co2e": (ev_base_total + ev_wtw_screening_delta) - ice_e0_wtw_icct,
+            "status": "Screening sensitivity only; complete Indian grid WTT pending Track 1/2 approval.",
+        },
+        "e20_teri_2026_provisional": {
+            "ice_e20_ttw_fossil_only_via_adapter_kg_co2e": r_ice_e20_ttw_petrol_only["total_kg_co2e"],
+            "ice_e20_wtw_teri_2026_kg_co2e": ice_e20_wtw_teri,
+            "ev_base_plus_screening_wtw_kg_co2e": ev_base_total + ev_wtw_screening_delta,
+            "ev_minus_ice_e20_wtw_kg_co2e": (ev_base_total + ev_wtw_screening_delta) - ice_e20_wtw_teri,
+            "status": "Provisional E20 sensitivity (TERI 2026 WTT 0.781 + TTW 1.708 kg CO2e/L; Indian ethanol ILUC unverified).",
+        },
+    }
+    return out
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--database-url", default=os.environ.get("MOBIUS_DATABASE_URL", "")
     )
+    parser.add_argument(
+        "--dataset-version", default=os.environ.get("MOBIUS_DATASET_VERSION", DEFAULT_DATASET_LABEL)
+    )
     parser.add_argument("--allow-research-characterisation", action="store_true")
     parser.add_argument(
         "--output",
-        default="/home/udarsh/mobius-private/NEXON_RESEARCH_SCENARIO_RESULTS.json",
+        default=_default_output_path(),
     )
     args = parser.parse_args()
+    dataset_label = args.dataset_version
     if not args.database_url:
         raise SystemExit("Provide --database-url or set MOBIUS_DATABASE_URL.")
     if not args.allow_research_characterisation:
@@ -216,7 +357,7 @@ def main() -> int:
     with engine.connect() as db:
         vid = db.execute(
             text("SELECT id FROM mobius.dataset_version WHERE label = :l"),
-            {"l": DATASET_LABEL},
+            {"l": dataset_label},
         ).scalar_one()
         rows = db.execute(
             text(
@@ -244,26 +385,20 @@ def main() -> int:
                 key=lambda x: (str(x["stage"]), x["process"]),
             )
 
-    # Monkeypatch in-process characterisation loader ONLY for this explicit research run
-    execution_module.load_characterisation = lambda *_a, **_kw: {
-        METHOD_NAME: RESEARCH_FACTOR_SET
-    }  # type: ignore[assignment]
-    adapter = ProductionNumpyAdapter(
-        approved_factor_sets={METHOD_NAME: RESEARCH_FACTOR_SET}
-    )
     internal_token = os.environ.get("MOBIUS_INTERNAL_ACCESS_TOKEN") or None
     auth_headers = {"X-Mobius-Internal-Token": internal_token} if internal_token else {}
-    service = ExecutionService(
-        engine,
-        adapter,
+    service = ExecutionService.production(
+        sa_url,
         timeout_s=30,
-        poll_s=0.02,
+        engine_kind="numpy",
         allow_internal_educational_use=True,
+        allow_research_characterisation=True,
         internal_access_token=internal_token,
     )
+    service.poll_s = 0.02
 
     scenario_payload = {
-        "dataset_version": DATASET_LABEL,
+        "dataset_version": dataset_label,
         "lifetime_km": 150000,
         "years": 15,
         "grid_scenario": "constant",
@@ -332,9 +467,14 @@ def main() -> int:
         )
 
     # Strict public client check: must refuse internal_educational disclosure (409)
-    strict_service = ExecutionService(
-        engine, adapter, timeout_s=30, poll_s=0.02, allow_internal_educational_use=False
+    strict_service = ExecutionService.production(
+        sa_url,
+        timeout_s=30,
+        engine_kind="numpy",
+        allow_internal_educational_use=False,
+        allow_research_characterisation=False,
     )
+    strict_service.poll_s = 0.02
     with TestClient(create_app(strict_service)) as strict_client:
         strict_res = strict_client.get(f"/api/v1/runs/{ev_id}/results")
         strict_post = strict_client.post(
@@ -347,6 +487,24 @@ def main() -> int:
         }
         assert strict_res.status_code == 409, strict_res.text
         assert strict_post.status_code == 409, strict_post.text
+
+    # Load immutable snapshots for 10-factor sensitivity verification
+    with engine.connect() as db:
+        ev_snap_raw = db.execute(
+            text("SELECT snapshot FROM mobius.calc_run WHERE id = :id"),
+            {"id": ev_id},
+        ).scalar_one()
+        ice_snap_raw = db.execute(
+            text("SELECT snapshot FROM mobius.calc_run WHERE id = :id"),
+            {"id": ice_id},
+        ).scalar_one()
+    ev_snap = ev_snap_raw if isinstance(ev_snap_raw, dict) else json.loads(ev_snap_raw)
+    ice_snap = ice_snap_raw if isinstance(ice_snap_raw, dict) else json.loads(ice_snap_raw)
+    sens_adapter = service.adapter
+    assert isinstance(sens_adapter, ProductionNumpyAdapter)
+    sensitivity_10_factors = compute_10_factor_sensitivities(
+        sens_adapter, ev_snap, ice_snap, run_results["BEV"], run_results["ICE_PETROL"]
+    )
 
     # Retirement-step EOL credit sensitivity (credits applied ONLY at d = lifetime_km, never at t=0)
     retirement_credit_view = retirement_credit_adjusted_comparison(
@@ -382,7 +540,7 @@ def main() -> int:
     num_be = numerical_breakeven(ev_cum, ice_cum)
 
     report = {
-        "dataset_version": DATASET_LABEL,
+        "dataset_version": dataset_label,
         "characterisation": METHOD_NAME,
         "health": health,
         "public_guard_check": public_guard_check,
@@ -402,6 +560,7 @@ def main() -> int:
             "crossovers_km": list(num_be.crossovers_km),
         },
         "sensitivity": torn_json,
+        "sensitivity_10_factors": sensitivity_10_factors,
     }
     out_path = Path(args.output)
     out_path.parent.mkdir(parents=True, exist_ok=True)

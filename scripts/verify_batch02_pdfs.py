@@ -4,7 +4,7 @@
 Verifies exact PDF digests (SHA-256), page counts, anchored page/table/row extractions,
 exact units, reproducible Decimal derivations, applicability, and scientific boundaries
 for ``research-reference-253-20261207`` against local PDFs under
-``/home/udarsh/mobius-private`` and ``/home/udarsh/MOBIUS/data/private``.
+``MOBIUS_PRIVATE_DIR`` (default ``~/mobius-private``) and ``data/private``.
 
 Unsupported verification claims (e.g. unitless JK tyre content-declaration tables and
 Dzire combined MT/AMT kerb weight ranges assigned to an MT-only family scope) are
@@ -35,6 +35,23 @@ VERSION_LABEL = "research-reference-253-20261207"
 REVIEWER = "Udarsh (Track 3 Guarded PDF Audit v2)"
 CORRECTION_CODE = "AUDIT-2026-BATCH02-01"
 SIX_DP = Decimal("0.000001")
+REPO = Path(__file__).resolve().parents[1]
+
+
+def default_private_dir() -> Path:
+    return Path(os.environ.get("MOBIUS_PRIVATE_DIR") or (Path.home() / "mobius-private"))
+
+
+def resolve_spec_pdf_path(raw_path: Path | str, private_dir: Path | None = None) -> Path:
+    pdir = private_dir or default_private_dir()
+    s = str(raw_path)
+    for prefix in ("private://", "private:/"):
+        if s.startswith(prefix):
+            return pdir / s.removeprefix(prefix)
+    for prefix in ("repo://", "repo:/"):
+        if s.startswith(prefix):
+            return REPO / s.removeprefix(prefix)
+    return Path(raw_path)
 
 
 @dataclass(frozen=True)
@@ -53,7 +70,7 @@ SOURCE_SPECS: dict[str, SourceSpec] = {
     "icct": SourceSpec(
         source_key="icct",
         citation_key="local-ref-35054bd49c82c269b2d5ed8f",
-        pdf_path=Path("/home/udarsh/mobius-private/batch02_pdfs/icct.pdf"),
+        pdf_path=Path("private://batch02_pdfs/icct.pdf"),
         expected_sha256="8bea61713d49c9884fc80c11d5ad934f928f378d29274d3dce58872beb276713",
         expected_pages=30,
         expected_total_records=24,
@@ -63,7 +80,7 @@ SOURCE_SPECS: dict[str, SourceSpec] = {
     "rubber_kerala": SourceSpec(
         source_key="rubber_kerala",
         citation_key="local-ref-e046216cd0d88626cf588800",
-        pdf_path=Path("/home/udarsh/mobius-private/batch02_pdfs/rubber_kerala.pdf"),
+        pdf_path=Path("private://batch02_pdfs/rubber_kerala.pdf"),
         expected_sha256="17c04626d33178b6fa6ad515328743174aaad5972e4dc0e1e1eef8994cb94cdf",
         expected_pages=7,
         expected_total_records=15,
@@ -73,7 +90,7 @@ SOURCE_SPECS: dict[str, SourceSpec] = {
     "jk_truck": SourceSpec(
         source_key="jk_truck",
         citation_key="local-ref-ab6b4cc2e6028bc3631108e1",
-        pdf_path=Path("/home/udarsh/mobius-private/batch02_pdfs/jk_truck.pdf"),
+        pdf_path=Path("private://batch02_pdfs/jk_truck.pdf"),
         expected_sha256="204b16b738e4b389930e5663035af8d86b8e9b9cd80ab2dd6fa0616416319eee",
         expected_pages=11,
         expected_total_records=9,
@@ -83,7 +100,7 @@ SOURCE_SPECS: dict[str, SourceSpec] = {
     "jk_bus": SourceSpec(
         source_key="jk_bus",
         citation_key="local-ref-eee096c1d1d4a394ec27b439",
-        pdf_path=Path("/home/udarsh/mobius-private/batch02_pdfs/jk_bus.pdf"),
+        pdf_path=Path("private://batch02_pdfs/jk_bus.pdf"),
         expected_sha256="33b66abb6223ff9082dbbccc1e94937f492a7be6b5bd31bd3586e663a10ce290",
         expected_pages=11,
         expected_total_records=9,
@@ -94,7 +111,7 @@ SOURCE_SPECS: dict[str, SourceSpec] = {
         source_key="jk_ux",
         citation_key="local-ref-fe4ae9367867968c426cdc86",
         pdf_path=Path(
-            "/home/udarsh/MOBIUS/data/private/track13-provider-integration-20261207/"
+            "repo://data/private/track13-provider-integration-20261207/"
             "source_documents/JK_UX_ROYALE_EPD_2026.pdf"
         ),
         expected_sha256="235548b4e8ed9f45ea8e836f87c1013f78273ba8d68ce453bcae2a41b62fe635",
@@ -106,7 +123,7 @@ SOURCE_SPECS: dict[str, SourceSpec] = {
     "dzire": SourceSpec(
         source_key="dzire",
         citation_key="local-ref-8e651c1d1028d80f5121c956",
-        pdf_path=Path("/home/udarsh/mobius-private/batch01/dzire.pdf"),
+        pdf_path=Path("private://batch01/dzire.pdf"),
         expected_sha256="18d02a096869c6643d9dac38da32179ae6d102072bfbd32ce9e3e0809a2fe418",
         expected_pages=6,
         expected_total_records=4,
@@ -193,31 +210,32 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
-def extract_pdf_pages(spec: SourceSpec) -> tuple[str, list[str]]:
+def extract_pdf_pages(spec: SourceSpec, private_dir: Path | None = None) -> tuple[str, list[str]]:
     """Verify PDF existence, page count, SHA-256, and extract per-page layout text."""
-    if not spec.pdf_path.is_file():
-        raise FileNotFoundError(f"Missing PDF for {spec.source_key}: {spec.pdf_path}")
+    resolved_path = resolve_spec_pdf_path(spec.pdf_path, private_dir)
+    if not resolved_path.is_file():
+        raise FileNotFoundError(f"Missing PDF for {spec.source_key}: {resolved_path}")
 
-    actual_sha = sha256_file(spec.pdf_path)
+    actual_sha = sha256_file(resolved_path)
     if actual_sha != spec.expected_sha256:
         raise ValueError(
-            f"SHA-256 mismatch for {spec.pdf_path}: got {actual_sha}, expected {spec.expected_sha256}"
+            f"SHA-256 mismatch for {resolved_path}: got {actual_sha}, expected {spec.expected_sha256}"
         )
 
     info = subprocess.run(
-        ["pdfinfo", str(spec.pdf_path)], capture_output=True, text=True, check=True
+        ["pdfinfo", str(resolved_path)], capture_output=True, text=True, check=True
     ).stdout
     pages_line = next((line for line in info.splitlines() if line.startswith("Pages:")), None)
     if not pages_line:
-        raise ValueError(f"Missing Pages header in pdfinfo output for {spec.pdf_path}")
+        raise ValueError(f"Missing Pages header in pdfinfo output for {resolved_path}")
     actual_pages = int(pages_line.split(":", 1)[1].strip())
     if actual_pages != spec.expected_pages:
         raise ValueError(
-            f"Page count mismatch for {spec.pdf_path}: got {actual_pages}, expected {spec.expected_pages}"
+            f"Page count mismatch for {resolved_path}: got {actual_pages}, expected {spec.expected_pages}"
         )
 
     txt = subprocess.run(
-        ["pdftotext", "-layout", str(spec.pdf_path), "-"],
+        ["pdftotext", "-layout", str(resolved_path), "-"],
         capture_output=True,
         text=True,
         check=True,
@@ -225,7 +243,7 @@ def extract_pdf_pages(spec: SourceSpec) -> tuple[str, list[str]]:
     pages = txt.split("\f")
     if len(pages) < spec.expected_pages:
         raise ValueError(
-            f"Extracted page splits ({len(pages)}) < expected pages ({spec.expected_pages}) for {spec.pdf_path}"
+            f"Extracted page splits ({len(pages)}) < expected pages ({spec.expected_pages}) for {resolved_path}"
         )
     identity_text = pages[spec.identity_page - 1]
     if spec.identity_marker not in identity_text:
@@ -1250,8 +1268,11 @@ def main() -> int:
     parser.add_argument("--database-url", default=os.environ.get("MOBIUS_DATABASE_URL", ""))
     parser.add_argument("--apply", action="store_true", help="Persist audit updates to PostgreSQL.")
     parser.add_argument("--confirm-db", action="store_true", help="Confirm target database write.")
+    parser.add_argument("--private-dir", type=Path, default=None, help="Override MOBIUS_PRIVATE_DIR.")
     parser.add_argument("--report", type=Path, default=None, help="Optional JSON report path.")
     args = parser.parse_args()
+    if args.private_dir is not None:
+        os.environ["MOBIUS_PRIVATE_DIR"] = str(args.private_dir)
 
     if not args.database_url:
         raise SystemExit("Provide --database-url or set MOBIUS_DATABASE_URL.")
