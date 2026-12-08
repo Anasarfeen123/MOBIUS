@@ -1,6 +1,6 @@
 # Track 1 → Track 3 database contract
 
-Owner: Susnata (Track 1). Last updated: 3 Dec 2026, migration 0003.
+Owner: Susnata (Track 1). Last updated: 8 Dec 2026, migrations 0001–0014.
 
 This page lists what the API can rely on from the database: migrations, error codes,
 the audit log, functions and the columns added since the Day-1 schema. Every item
@@ -14,6 +14,20 @@ here is covered by `api/tests/validation/test_track1_data_core.py`.
 | `db/migrations/0002_track1_review_and_guards.sql` | Two-person review columns, publish gate, source-link lock, fiscal year and import basis, `assert_comparable()` |
 | `db/migrations/0003_track1_team_decisions.sql` | Team decisions of 3 Dec: `required_boundary_tag` (V2), SQLSTATEs MB001–MB004, empty versions blocked, same-segment/subcategory comparisons |
 | `db/migrations/0004_track1_drop_second_review.sql` | Team decision of 4 Dec: second-person review removed (two-person CHECKs and `NOT_REVIEWED` blocker dropped) |
+| `db/migrations/0005_track3_execution.sql` | Track 3: execution and vehicle-specification storage; child rows inherit publication protection from their variant |
+| `db/migrations/0006_track3_child_guard.sql` | Track 3: checks both sides of a child move (0005 checked only the destination) |
+| `db/migrations/0007_block_unverified_modeled_processes.sql` | Source-derived modeled processes need curator verification like measured ones |
+| `db/migrations/0008_parameter_quality_fields.sql` | Stores the four remaining quality fields on `parameter` (source_type, origin, transformation, estimation_basis) |
+| `db/migrations/0009_vehicle_publication_guards.sql` | Blocks incomplete or unlicensed vehicle inventories; factor-only versions still publishable |
+| `db/migrations/0010_partial_vehicle_provenance.sql` | Marks source-backed, explicitly incomplete draft vehicles |
+| `db/migrations/0011_vehicle_spec_evidence_class.sql` | Keeps a source claim's evidence class separate from the six quality fields |
+| `db/migrations/0012_required_vehicle_specifications.sql` | Category-specific mandatory specifications |
+| `db/migrations/0013_production_category_profiles.sql` | Production compact-SUV requirements (petrol: kerb weight, ARAI km/L; BEV: kerb weight, battery kWh, battery pack mass) |
+| `db/migrations/0014_private_vehicle_evidence.sql` | Private (non-redistributable) vehicle evidence schema |
+
+**Status (8 Dec 2026):** Track 1 plans no new migration before the finale. 0001–0004 are Track 1's;
+0005–0014 belong to the tracks named above. Any new migration must be numbered after the last one on
+`main` and announced in the team chat before merging.
 
 Apply on a fresh database with `make migrate seed`, or rebuild with `make db-reset`.
 
@@ -129,3 +143,22 @@ licence_code, may_store_values)`.
 "Compatible subcategory" is implemented as **the same subcategory** (e.g. both
 `CAR_COMPACT_SUV`). If the team later wants certain different subcategories to be comparable,
 that needs a small compatibility table in a new migration.
+
+## 7. Record and ingestion conventions (loader, `make load-records`)
+
+These are the rules `api/app/provenance/loader.py` applies to `data/records/`. They are current as of 8 Dec 2026.
+
+| Item | Convention |
+|---|---|
+| Record kinds | Files under `data/records/parameters/` and any record with `record_type: parameter` become `parameter` rows; all other records become processes |
+| Process shape | One process per record, reference output 1 unit of the record's reference unit; one elementary-flow exchange; one `exchange_source` with locator and document sha256 |
+| Process units | Only `<mass> CO2[e]/<ref>`, e.g. `kg CO2e/t`, `kg CO2/kWh`; anything else stops the load |
+| Elementary flows | `gas_basis: co2` → `co2_fossil_air`; `gas_basis: co2e` → `ghg_co2e_air` (already characterised) |
+| GWP basis labels (`gwp_set`) | `EF 3.1 (IPCC 2021 / AR6)` for EPDs that state the EN 15804 package based on EF 3.1; `EF 3.0 (IPCC 2013 / AR5)`; `IPCC-AR5-GWP100`; `EN 15804+A2, reference package not stated`; `as reported by NITI (...)` for the NITI aluminium roadmap; study labels ending in `unconfirmed` (Hao, Verma). Team decision 8 Dec 2026: the project method is IPCC AR6 GWP100; only AR6-labelled CO2e is accepted in the base case; Hao LFP, NITI aluminium and ICA copper may be used for the Nexon only with their basis shown as "GWP basis not confirmed as AR6"; CO2-only records count at factor 1 |
+| Missing values | `value: null` records are skipped and listed as "waiting for a value" |
+| Alternatives | `value` is a number or null; a source range goes in `reason`, never as text in `value` |
+| Shares | Fractions (0.70), not per cent (70) |
+| Withdrawn values | A value no longer in force (e.g. a repealed legal target) is removed from `data/records`, with the reason kept on the source entry in `sources.yaml` and in git history |
+| Licences | Null permissions load as false (fail closed). Team decision 5 Dec, confirmed 7–8 Dec: isolated values open with citation; documents never redistributed |
+| Verification | The curator sets `verification: verified` after reading the value at its locator; no second review (since 4 Dec) |
+| Versions | `seed-v0.1` is published and never reloaded; new loads go to `seed-v0.2` (`VERSION=seed-v0.2 make load-records`) |

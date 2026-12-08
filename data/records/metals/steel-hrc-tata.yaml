@@ -7,13 +7,13 @@ value: 2859.6
 unit: kg CO2e/t
 boundary: cradle_to_gate
 gas_basis: co2e
-gwp_set: EN 15804+A2 EF 3.1 (GWP-total; CFs from IPCC 2013)
+gwp_set: "EN 15804+A2, reference package not stated"
 geography: IN
 reference_year: null
 reference_period: null
 source:
   citation_key: epd-tata-hrc
-  locator: Table 11, GWP-total, columns A1 324 + A2 95.6 + A3 2440; PDF page 10
+  locator: Table 11, GWP-total, columns A1 324 + A2 95.6 + A3 2440; PDF page 15
 quality:
   source_type: manufacturer
   verification: verified
@@ -33,4 +33,4 @@ alternatives: []
 curated_by: Track 1 · Susnata Mandal (materials entered on team agreement, 5 Dec 2026)
 reviewed_by: null
 reviewed_at: null
-notes: 'Module D (recycling credit, reported separately, never netted): -1480 kg CO2e/t.'
+notes: "Module D (recycling credit, reported separately, never netted): -1480 kg CO2e/t. GWP basis checked 8 Dec 2026: the EPD does not state its EF reference-package version, so AR6 is not confirmed. Kept out of the AR6 base case (team decision 8 Dec 2026)."

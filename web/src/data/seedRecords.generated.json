@@ -1387,7 +1387,7 @@
       },
       "alternatives": [],
       "curated_by": "Track 1 · Susnata Mandal (materials entered on team agreement, 5 Dec 2026)",
-      "notes": "Building float glass used as PROXY for car glass. Other thicknesses give 1.26-1.30 kg CO2e/kg.",
+      "notes": "Building float glass used as PROXY for car glass. Other thicknesses give 1.26-1.30 kg CO2e/kg. GWP basis checked 8 Dec 2026 (Track 1 and Track 4): the EPD states 'EN 15804 reference package based on EF 3.1'; EF 3.1 climate-change factors follow IPCC 2021 (AR6). The 'IPCC (2013)' line in the EPD belongs to the separate GWP-GHG indicator; this record uses GWP-total.",
       "file": "data/records/glass/glass-float-planilux.yaml"
     },
     {
@@ -1423,7 +1423,7 @@
       "range": null,
       "alternatives": [],
       "curated_by": "Track 3 AI-assisted extraction",
-      "notes": "Plant data Aug 2021–Aug 2022. Building body-tinted float glass, not finished automotive glazing. EPD p. 4 has a stray 'to 6 mm' sentence, while its title, functional unit and thickness table consistently say 4 mm. Track 1 curator check 6 Dec 2026: value matches the source at the locator. 13.6 / 10 = 1.36 confirmed (p. 12 row 'Climate Change', p. 4 10 kg/m2, 4 mm).",
+      "notes": "Plant data Aug 2021–Aug 2022. Building body-tinted float glass, not finished automotive glazing. EPD p. 4 has a stray 'to 6 mm' sentence, while its title, functional unit and thickness table consistently say 4 mm. Track 1 curator check 6 Dec 2026: value matches the source at the locator. 13.6 / 10 = 1.36 confirmed (p. 12 row 'Climate Change', p. 4 10 kg/m2, 4 mm). GWP basis checked 8 Dec 2026: the EPD does not state its EF reference-package version, so AR6 is not confirmed. Kept out of the AR6 base case (team decision 8 Dec 2026).",
       "file": "data/records/glass/glass-parsol-4mm-sg.yaml"
     },
     {
@@ -1459,7 +1459,7 @@
       "range": null,
       "alternatives": [],
       "curated_by": "Track 3 AI-assisted extraction",
-      "notes": "Plant data cover Aug 2021–Aug 2022. Building body-tinted float glass. Not a finished automotive windscreen; lamination, tempering, shaping and vehicle-specific composition are excluded. Track 1 curator check 6 Dec 2026: value matches the source at the locator. 18.5 / 12.5 = 1.48 confirmed.",
+      "notes": "Plant data cover Aug 2021–Aug 2022. Building body-tinted float glass. Not a finished automotive windscreen; lamination, tempering, shaping and vehicle-specific composition are excluded. Track 1 curator check 6 Dec 2026: value matches the source at the locator. 18.5 / 12.5 = 1.48 confirmed. GWP basis checked 8 Dec 2026 (Track 1 and Track 4): the EPD states 'EN 15804 reference package based on EF 3.1'; EF 3.1 climate-change factors follow IPCC 2021 (AR6). The 'IPCC (2013)' line in the EPD belongs to the separate GWP-GHG indicator; this record uses GWP-total.",
       "file": "data/records/glass/glass-parsol-5mm-sg.yaml"
     },
     {
@@ -1495,7 +1495,7 @@
       "range": null,
       "alternatives": [],
       "curated_by": "Track 3 AI-assisted extraction",
-      "notes": "Plant data Aug 2021–Aug 2022. Building body-tinted float glass, not finished automotive glazing. Module D credit excluded. Track 1 curator check 6 Dec 2026: value matches the source at the locator. 20.5 / 15 = 1.3667 confirmed.",
+      "notes": "Plant data Aug 2021–Aug 2022. Building body-tinted float glass, not finished automotive glazing. Module D credit excluded. Track 1 curator check 6 Dec 2026: value matches the source at the locator. 20.5 / 15 = 1.3667 confirmed. GWP basis checked 8 Dec 2026: the EPD does not state its EF reference-package version, so AR6 is not confirmed. Kept out of the AR6 base case (team decision 8 Dec 2026).",
       "file": "data/records/glass/glass-parsol-6mm-sg.yaml"
     },
     {
@@ -1554,7 +1554,7 @@
         "publisher": "Vedanta Aluminium; The International EPD System (EPD India)",
         "edition": "EF 3.1; data Apr 2024-Mar 2025; valid to 2030-11-10",
         "url": null,
-        "locator": "Environmental impacts for 1 tonne of average Restora product, GWP-total, A1-A3; PDF page 10",
+        "locator": "Environmental impacts for 1 tonne of average Restora product, GWP-total, A1-A3; PDF page 9",
         "licence": "EPD-INTERNATIONAL",
         "sha256": "1f1ba1d1aa5bf3fa066cf88fb89d84a49e565a8ae77b0f4bcc271999170d4af7"
       },
@@ -1570,7 +1570,7 @@
       "range": null,
       "alternatives": [],
       "curated_by": "Track 1 · Susnata Mandal (materials entered on team agreement, 5 Dec 2026)",
-      "notes": "Module D (recycling credit, reported separately, never netted): -18700 kg CO2e/t. SCENARIO ONLY: premium low-carbon product, not the Indian average (see aluminium-primary-india).",
+      "notes": "Module D (recycling credit, reported separately, never netted): -18700 kg CO2e/t. SCENARIO ONLY: premium low-carbon product, not the Indian average (see aluminium-primary-india). GWP basis checked 8 Dec 2026 (Track 1 and Track 4): the EPD states 'EN 15804 reference package based on EF 3.1'; EF 3.1 climate-change factors follow IPCC 2021 (AR6). The 'IPCC (2013)' line in the EPD belongs to the separate GWP-GHG indicator; this record uses GWP-total.",
       "file": "data/records/metals/aluminium-restora-vedanta.yaml"
     },
     {
@@ -1645,7 +1645,7 @@
       "range": null,
       "alternatives": [],
       "curated_by": "Track 1 · Susnata Mandal (materials entered on team agreement, 5 Dec 2026)",
-      "notes": "GLOBAL proxy (no Indian copper LCA found). EF 3.0.",
+      "notes": "GLOBAL proxy (no Indian copper LCA found). EF 3.0. GWP basis checked 8 Dec 2026: the report uses EF 3.0 (IPCC 2013, AR5), so AR6 is not confirmed. Team decision 8 Dec 2026: may be used for the Nexon only with its basis shown as 'GWP basis not confirmed as AR6'.",
       "file": "data/records/metals/copper-cathode-global.yaml"
     },
     {
@@ -1681,7 +1681,7 @@
       "range": null,
       "alternatives": [],
       "curated_by": "Track 1 · Susnata Mandal (materials entered on team agreement, 5 Dec 2026)",
-      "notes": "Module D (recycling credit, reported separately, never netted): -1500 kg CO2e/t.",
+      "notes": "Module D (recycling credit, reported separately, never netted): -1500 kg CO2e/t. GWP basis checked 8 Dec 2026 (Track 1 and Track 4): the EPD states 'EN 15804 reference package based on EF 3.1'; EF 3.1 climate-change factors follow IPCC 2021 (AR6). The 'IPCC (2013)' line in the EPD belongs to the separate GWP-GHG indicator; this record uses GWP-total.",
       "file": "data/records/metals/steel-crca-amns.yaml"
     },
     {
@@ -1717,7 +1717,7 @@
       "range": null,
       "alternatives": [],
       "curated_by": "Track 1 · Susnata Mandal (materials entered on team agreement, 5 Dec 2026)",
-      "notes": "Module D (recycling credit, reported separately, never netted): -1320 kg CO2e/t. EPD INCONSISTENCY: another table gives GWP-GHG 3210 although GWP-biogenic is 0; main table value used.",
+      "notes": "Module D (recycling credit, reported separately, never netted): -1320 kg CO2e/t. EPD INCONSISTENCY: another table gives GWP-GHG 3210 although GWP-biogenic is 0; main table value used. GWP basis checked 8 Dec 2026 (Track 1 and Track 4): the EPD states 'EN 15804 reference package based on EF 3.1'; EF 3.1 climate-change factors follow IPCC 2021 (AR6). The 'IPCC (2013)' line in the EPD belongs to the separate GWP-GHG indicator; this record uses GWP-total.",
       "file": "data/records/metals/steel-crca-jsw.yaml"
     },
     {
@@ -1767,7 +1767,7 @@
         }
       ],
       "curated_by": "Track 1 · Susnata Mandal (materials entered on team agreement, 5 Dec 2026)",
-      "notes": "Module D (recycling credit, reported separately, never netted): -1450 kg CO2e/t. Car body sheet. Indian CRCA range 2790-3250 across three producers. Which producer is the base case is a TEAM DECISION.",
+      "notes": "Module D (recycling credit, reported separately, never netted): -1450 kg CO2e/t. Car body sheet. Indian CRCA range 2790-3250 across three producers. Which producer is the base case is a TEAM DECISION. GWP basis checked 8 Dec 2026 (Track 1 and Track 4): the EPD states 'EN 15804 reference package based on EF 3.1'; EF 3.1 climate-change factors follow IPCC 2021 (AR6). The 'IPCC (2013)' line in the EPD belongs to the separate GWP-GHG indicator; this record uses GWP-total.",
       "file": "data/records/metals/steel-crca-tata.yaml"
     },
     {
@@ -1775,7 +1775,7 @@
       "name": "Galvanized iron wire, Tata Steel, A1-A3",
       "group": "metals",
       "stage": "materials",
-      "value": 2680,
+      "value": 3170,
       "withheld": null,
       "unit": "kg CO2e/t",
       "boundary": "cradle_to_gate",
@@ -1787,7 +1787,7 @@
         "publisher": "Tata Steel Limited; The International EPD System (EPD India)",
         "edition": "data year 2023",
         "url": null,
-        "locator": "Results table, GWP-total, A1-A3; PDF pages 8-9",
+        "locator": "Results per 1 tonne of GI wire, GWP-total, Total column 3.17E+03 (Upstream 2.68E+03 + Core 4.89E+02); PDF page 8",
         "licence": "EPD-INTERNATIONAL",
         "sha256": "67c501a46bbb85c93225b4ef1bafad7951ffa14a7df7f5e3e788dde4a078582a"
       },
@@ -1803,7 +1803,7 @@
       "range": null,
       "alternatives": [],
       "curated_by": "Track 1 · Susnata Mandal (materials entered on team agreement, 5 Dec 2026)",
-      "notes": "Module D 489 reported in this EPD as a separate column; check column order before use.",
+      "notes": "GWP basis checked 8 Dec 2026: the EPD does not state its EF reference-package version, so AR6 is not confirmed. Kept out of the AR6 base case (team decision 8 Dec 2026). CORRECTION 8 Dec 2026 (found by Track 4, checked by Track 1): the earlier value 2,680 was only the Upstream column; cradle-to-gate is the Total column, 3,170 kg CO2e/t. 489 is the Core column, not Module D.",
       "file": "data/records/metals/steel-gi-wire-tata.yaml"
     },
     {
@@ -1839,7 +1839,7 @@
       "range": null,
       "alternatives": [],
       "curated_by": "Track 1 · Susnata Mandal (materials entered on team agreement, 5 Dec 2026)",
-      "notes": "Module D (recycling credit, reported separately, never netted): -1500 kg CO2e/t.",
+      "notes": "Module D (recycling credit, reported separately, never netted): -1500 kg CO2e/t. GWP basis checked 8 Dec 2026 (Track 1 and Track 4): the EPD states 'EN 15804 reference package based on EF 3.1'; EF 3.1 climate-change factors follow IPCC 2021 (AR6). The 'IPCC (2013)' line in the EPD belongs to the separate GWP-GHG indicator; this record uses GWP-total.",
       "file": "data/records/metals/steel-hrc-amns.yaml"
     },
     {
@@ -1875,7 +1875,7 @@
       "range": null,
       "alternatives": [],
       "curated_by": "Track 1 · Susnata Mandal (materials entered on team agreement, 5 Dec 2026)",
-      "notes": "Module D (recycling credit, reported separately, never netted): -1320 kg CO2e/t.",
+      "notes": "Module D (recycling credit, reported separately, never netted): -1320 kg CO2e/t. GWP basis checked 8 Dec 2026 (Track 1 and Track 4): the EPD states 'EN 15804 reference package based on EF 3.1'; EF 3.1 climate-change factors follow IPCC 2021 (AR6). The 'IPCC (2013)' line in the EPD belongs to the separate GWP-GHG indicator; this record uses GWP-total.",
       "file": "data/records/metals/steel-hrc-jsw.yaml"
     },
     {
@@ -1895,7 +1895,7 @@
         "publisher": "Tata Steel Limited; The International EPD System",
         "edition": "published 2023-02-10, valid to 2028-02-10",
         "url": null,
-        "locator": "Table 11, GWP-total, columns A1 324 + A2 95.6 + A3 2440; PDF page 10",
+        "locator": "Table 11, GWP-total, columns A1 324 + A2 95.6 + A3 2440; PDF page 15",
         "licence": "EPD-INTERNATIONAL",
         "sha256": "f45ea62ad2654ca55e6df3acafc020017167c09d271ec797695e41592be1cac3"
       },
@@ -1911,7 +1911,7 @@
       "range": null,
       "alternatives": [],
       "curated_by": "Track 1 · Susnata Mandal (materials entered on team agreement, 5 Dec 2026)",
-      "notes": "Module D (recycling credit, reported separately, never netted): -1480 kg CO2e/t.",
+      "notes": "Module D (recycling credit, reported separately, never netted): -1480 kg CO2e/t. GWP basis checked 8 Dec 2026: the EPD does not state its EF reference-package version, so AR6 is not confirmed. Kept out of the AR6 base case (team decision 8 Dec 2026).",
       "file": "data/records/metals/steel-hrc-tata.yaml"
     },
     {
@@ -1947,7 +1947,7 @@
       "range": null,
       "alternatives": [],
       "curated_by": "Track 1 · Susnata Mandal (materials entered on team agreement, 5 Dec 2026)",
-      "notes": "Module D (recycling credit, reported separately, never netted): -1500 kg CO2e/t.",
+      "notes": "Module D (recycling credit, reported separately, never netted): -1500 kg CO2e/t. GWP basis checked 8 Dec 2026 (Track 1 and Track 4): the EPD states 'EN 15804 reference package based on EF 3.1'; EF 3.1 climate-change factors follow IPCC 2021 (AR6). The 'IPCC (2013)' line in the EPD belongs to the separate GWP-GHG indicator; this record uses GWP-total.",
       "file": "data/records/metals/steel-hrpo-amns.yaml"
     },
     {
@@ -1983,7 +1983,7 @@
       "range": null,
       "alternatives": [],
       "curated_by": "Track 1 · Susnata Mandal (materials entered on team agreement, 5 Dec 2026)",
-      "notes": "Module D (recycling credit, reported separately, never netted): -1450 kg CO2e/t.",
+      "notes": "Module D (recycling credit, reported separately, never netted): -1450 kg CO2e/t. GWP basis checked 8 Dec 2026 (Track 1 and Track 4): the EPD states 'EN 15804 reference package based on EF 3.1'; EF 3.1 climate-change factors follow IPCC 2021 (AR6). The 'IPCC (2013)' line in the EPD belongs to the separate GWP-GHG indicator; this record uses GWP-total.",
       "file": "data/records/metals/steel-slab-tata.yaml"
     },
     {
@@ -2019,7 +2019,7 @@
       "range": null,
       "alternatives": [],
       "curated_by": "Track 3 AI-assisted extraction",
-      "notes": "Historical average of finished wire-rod products and grades, not automotive sheet steel. EPD validity expired 20 October 2026; use only as a historical draft factor pending source and applicability review. Module D recycling credit excluded. Track 1 curator check 6 Dec 2026: value matches the source at the locator. Table 15, GWP-total A1-A3 = 2.59E+03 confirmed; module D (-1.36E+03) excluded as stated.",
+      "notes": "Historical average of finished wire-rod products and grades, not automotive sheet steel. EPD validity expired 20 October 2026; use only as a historical draft factor pending source and applicability review. Module D recycling credit excluded. Track 1 curator check 6 Dec 2026: value matches the source at the locator. Table 15, GWP-total A1-A3 = 2.59E+03 confirmed; module D (-1.36E+03) excluded as stated. GWP basis checked 8 Dec 2026: the EPD does not state its EF reference-package version, so AR6 is not confirmed. Kept out of the AR6 base case (team decision 8 Dec 2026).",
       "file": "data/records/metals/steel-wire-rod-jsw-2021.yaml"
     },
     {

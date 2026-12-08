@@ -7,7 +7,7 @@ value: 1.288
 unit: kg CO2e/kg
 boundary: cradle_to_gate
 gas_basis: co2e
-gwp_set: EN 15804+A2 EF 3.1 (GWP-total; CFs from IPCC 2013)
+gwp_set: "EF 3.1 (IPCC 2021 / AR6)"
 geography: IN
 reference_year: null
 reference_period: null
@@ -34,4 +34,4 @@ alternatives: []
 curated_by: Track 1 · Susnata Mandal (materials entered on team agreement, 5 Dec 2026)
 reviewed_by: null
 reviewed_at: null
-notes: Building float glass used as PROXY for car glass. Other thicknesses give 1.26-1.30 kg CO2e/kg.
+notes: "Building float glass used as PROXY for car glass. Other thicknesses give 1.26-1.30 kg CO2e/kg. GWP basis checked 8 Dec 2026 (Track 1 and Track 4): the EPD states 'EN 15804 reference package based on EF 3.1'; EF 3.1 climate-change factors follow IPCC 2021 (AR6). The 'IPCC (2013)' line in the EPD belongs to the separate GWP-GHG indicator; this record uses GWP-total."
