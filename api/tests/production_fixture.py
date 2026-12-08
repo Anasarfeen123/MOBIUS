@@ -34,7 +34,7 @@ VERIFIED = Quality(
     estimation_basis="measured",
     publication_status="draft",
 )
-UNITS = {"mass": "kg", "items": "item", "energy": "kWh", "transport": "t*km"}
+UNITS = {"mass": "kg", "items": "item", "energy": "kWh", "transport": "t*km", "distance": "km"}
 
 # code: (stage, reference (flow, amount, unit), inputs [(flow, amount, unit, provider)],
 #        emissions [(flow, kg)], co2e gwp_set or None for CO2 only)
@@ -47,13 +47,28 @@ PROCESSES: dict[str, tuple[Any, ...]] = {
             ("battery", 1, "item", "battery"),
             ("assembly", 1, "item", "assembly"),
             ("freight", 500, "t*km", "freight"),
-            ("service", 1, "item", "service"),
+            ("service", 1, "km", "service"),
             ("dismantling", 1, "item", "dismantling"),
             ("recycling", 1, "item", "recycling"),
         ],
         [],
         None,
     ),
+    "vehicle-petrol": (
+        None,
+        ("vehicle", 1, "item"),
+        [
+            ("steel", 1000, "kg", "steel"),
+            ("engine", 1, "item", "engine"),
+            ("assembly", 1, "item", "assembly"),
+            ("freight", 500, "t*km", "freight"),
+            ("service", 1, "km", "service"),
+            ("dismantling", 1, "item", "dismantling"),
+        ],
+        [],
+        None,
+    ),
+    "engine": ("components", ("engine", 1, "item"), [], [("ghg_co2e_air", 500)], METHOD),
     "steel": ("materials", ("steel", 1, "kg"), [], [("co2_fossil_air", 2.0)], None),
     "battery": ("components", ("battery", 1, "item"), [], [("ghg_co2e_air", 3000)], METHOD),
     "assembly": (
@@ -65,7 +80,7 @@ PROCESSES: dict[str, tuple[Any, ...]] = {
     ),
     "grid": ("assembly", ("electricity", 1, "kWh"), [], [("co2_fossil_air", 0.7)], None),
     "freight": ("distribution", ("freight", 1, "t*km"), [], [("co2_fossil_air", 0.1)], None),
-    "service": ("maintenance", ("service", 1, "item"), [], [("ghg_co2e_air", 100)], METHOD),
+    "service": ("maintenance", ("service", 1, "km"), [], [("ghg_co2e_air", 0.002)], METHOD),
     "dismantling": ("end_of_life", ("dismantling", 1, "item"), [], [("co2_fossil_air", 50)], None),
     "recycling": ("end_of_life", ("recycling", 1, "item"), [], [("co2_fossil_air", -150)], None),
 }
@@ -75,6 +90,11 @@ PARAMETERS = {
     "eta_chg": (0.9, 0.85, 0.95, "fraction"),
     "lambda_td": (0.1, 0.05, 0.15, "fraction"),
     "battery_ef": (100.0, 80.0, 120.0, "kg CO2e/kWh"),
+    "fe_test": (15.0, 12.0, 18.0, "km/L"),
+    "k_rw": (0.8, 0.7, 0.9, "ratio"),
+    "ef_fuel": (70.0, 65.0, 75.0, "kg CO2/GJ"),
+    "ncv": (44.0, 43.0, 45.0, "MJ/kg"),
+    "density": (0.75, 0.72, 0.78, "kg/L"),
     "lifetime_km": (150000.0, 100000.0, 200000.0, "km"),
 }
 
@@ -244,16 +264,20 @@ def seed_production(db: Connection, label: str) -> dict[str, UUID]:
                 "source": source,
             },
         )
-    pinned = model_content_hash(load_product_system(db, version, "vehicle"))
+    pinned = {
+        root: model_content_hash(load_product_system(db, version, root))
+        for root in ("vehicle", "vehicle-petrol")
+    }
 
-    def variant(name: str, model_hash: str) -> UUID:
+    def variant(name: str, model_hash: str, powertrain: str = "BEV") -> UUID:
+        bev = powertrain == "BEV"
         return ingest_variant(
             db,
             VariantDraft(
                 dataset_version=label,
                 synthetic=False,
                 subcategory_code="CAR_COMPACT_SUV",
-                powertrain_code="BEV",
+                powertrain_code=powertrain,
                 make="Test",
                 model="Run-path fixture",
                 variant=name,
@@ -270,8 +294,14 @@ def seed_production(db: Connection, label: str) -> dict[str, UUID]:
                     )
                     for code, value, unit in (
                         ("kerb_weight_kg", 1000, "kg"),
-                        ("battery_capacity_kwh", 30, "kWh"),
-                        ("battery_pack_mass_kg", 200, "kg"),
+                        *(
+                            (
+                                ("battery_capacity_kwh", 30, "kWh"),
+                                ("battery_pack_mass_kg", 200, "kg"),
+                            )
+                            if bev
+                            else (("arai_fuel_efficiency_kmpl", 15, "km/L"),)
+                        ),
                     )
                 ],
                 composition=[
@@ -289,21 +319,22 @@ def seed_production(db: Connection, label: str) -> dict[str, UUID]:
                 ],
                 engine="numpy-fallback",
                 engine_version=NumpyEngine().version,
-                model_ref="vehicle",
+                model_ref="vehicle" if bev else "vehicle-petrol",
                 model_content_sha256=model_hash,
                 boundary="cradle_to_grave",
                 characterisation=METHOD,
             ),
         )
 
-    pinned_id = variant("pinned", pinned)
+    pinned_id = variant("pinned", pinned["vehicle"])
+    petrol_id = variant("petrol", pinned["vehicle-petrol"], "ICE_PETROL")
     stale_id = variant("stale pin", "f" * 64)
     db.execute(
         text("UPDATE mobius.vehicle_variant SET source_id = :source WHERE id = ANY(:ids)"),
-        {"source": source, "ids": [pinned_id, stale_id]},
+        {"source": source, "ids": [pinned_id, petrol_id, stale_id]},
     )
     db.execute(
         text("UPDATE mobius.dataset_version SET status = 'published' WHERE id = :id"),
         {"id": version},
     )
-    return {"pinned": pinned_id, "stale": stale_id, "version": version}
+    return {"pinned": pinned_id, "petrol": petrol_id, "stale": stale_id, "version": version}

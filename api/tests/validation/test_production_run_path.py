@@ -87,11 +87,11 @@ def test_a_pinned_product_system_runs_end_to_end(seeded, monkeypatch: pytest.Mon
                 "assembly": 150,
                 "distribution": 50,
                 "use": USE,
-                "maintenance": 100,
+                "maintenance": 300,
                 "end_of_life": 50,
             }
         )
-        assert result["total_kg_co2e"] == pytest.approx(5350 + USE)
+        assert result["total_kg_co2e"] == pytest.approx(5550 + USE)
         assert result["eol_credit_kg_co2e"] == pytest.approx(-150)
         assert result["illustrative"] is False
         assert result["engine"] == "numpy-fallback"
@@ -134,3 +134,39 @@ def test_an_unapproved_method_refuses_runs_and_shows_in_health(seeded, monkeypat
     assert any("characterisation" in item for item in health["production_blockers"])
     assert response.status_code == 409
     assert "not approved" in response.json()["error"]["message"]
+
+
+def test_an_ev_and_petrol_pair_compares_and_ranks_only_used_parameters(seeded, monkeypatch) -> None:
+    engine, label, ids = seeded
+    monkeypatch.setattr(
+        execution_module, "load_characterisation", lambda: {METHOD: TEST_FACTOR_SET}
+    )
+    adapter = ProductionNumpyAdapter(approved_methods=(METHOD,))
+    service = ExecutionService(engine, adapter, timeout_s=10, poll_s=0.02)
+    with TestClient(create_app(service)) as client:
+        runs = []
+        for name in ("pinned", "petrol"):
+            created = client.post(
+                "/api/v1/runs", json={"variant_id": str(ids[name]), "scenario": scenario(label)}
+            )
+            assert created.status_code == 202, created.text
+            run = wait_run(client, created.json()["id"])
+            assert run["status"] == "succeeded", run
+            runs.append(run["id"])
+        compared = client.post("/api/v1/comparisons", json={"run_ids": runs})
+        assert compared.status_code == 200, compared.text
+        body = compared.json()
+        # Fixed: EV 5,250, petrol 2,750. Maintenance per km is the same for both and cancels out.
+        petrol_per_km = 70 * 44 * 0.75 / 1000 / (15 * 0.8)
+        d_star = (5250 - 2750) / (petrol_per_km - USE / 150000)
+        assert body["breakeven"]["d_star_km"] == pytest.approx(d_star)
+        assert body["cumulative"][0]["points"][0][1] == pytest.approx(5250)
+        assert body["cumulative"][0]["points"][-1][1] == pytest.approx(5550 + USE)
+        tornado = client.post("/api/v1/sensitivity/tornado", json={"run_ids": runs})
+        assert tornado.status_code == 200, tornado.text
+        bars = {bar["code"] for bar in tornado.json()["bars"]}
+        assert {"grid_ef", "fe_test", "lifetime_km"} <= bars
+        assert "battery_ef" not in bars
+        assert {"code": "battery_ef", "reason": "Not used by this calculation"} in tornado.json()[
+            "excluded"
+        ]
