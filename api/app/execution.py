@@ -426,7 +426,12 @@ def resolve_snapshot(
             product_system,
             allow_internal_educational_use=allow_internal_educational_use,
         )
-        factor_set = load_characterisation().get(row["characterisation"])
+        factor_sets = (
+            load_characterisation(include_research=True)
+            if allow_internal_educational_use
+            else load_characterisation()
+        )
+        factor_set = factor_sets.get(row["characterisation"])
         if (
             factor_set is None
             and allow_internal_educational_use
