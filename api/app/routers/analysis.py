@@ -8,7 +8,7 @@ from threading import Lock
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy import Connection, text
 
 from app.calc.breakeven import breakeven, numerical_breakeven
@@ -21,7 +21,7 @@ from app.execution import (
     enforce_internal_auth_state,
     get_execution,
     require_run_disclosure,
-    scenario_classification_for_snapshot,
+    scenario_limitations_with_codes,
 )
 from app.production_model import load_characterisation, model_content_hash
 from app.provenance.snapshot import snapshot_hash
@@ -194,8 +194,8 @@ def stored_result(
     )
     if row is None or row["payload"] is None:
         raise MobiusError("RESULT_MISSING", "Completed run has no full result", 500)
-    research_scenario, classification, limitations = scenario_classification_for_snapshot(
-        run["snapshot"]
+    research_scenario, classification, limitation_codes, limitations = (
+        scenario_limitations_with_codes(run["snapshot"])
     )
     payload = {
         **row["payload"],
@@ -205,6 +205,10 @@ def stored_result(
         "research_scenario": row["payload"].get("research_scenario", research_scenario),
         "scenario_classification": row["payload"].get("scenario_classification", classification),
         "limitations": row["payload"].get("limitations", limitations),
+        "limitation_codes": row["payload"].get(
+            "limitation_codes",
+            limitation_codes if "limitations" not in row["payload"] else [],
+        ),
     }
     try:
         validated = RunResult.model_validate(payload)
@@ -239,16 +243,37 @@ def stored_result(
     return run, payload
 
 
+def _apply_restricted_cache_headers(
+    response: Response,
+    *,
+    restricted: bool,
+) -> None:
+    if restricted:
+        response.headers["Cache-Control"] = "no-store, private"
+        response.headers["Pragma"] = "no-cache"
+        response.headers["Vary"] = "Cookie, Authorization, X-Mobius-Internal-Token"
+
+
 @router.get("/runs/{run_id}/results", response_model=RunResult)
-def result(run_id: UUID, request: Request, execution: Execution) -> dict[str, Any]:
+def result(
+    run_id: UUID, request: Request, response: Response, execution: Execution
+) -> dict[str, Any]:
     allowed_internal, auth_denied = enforce_internal_auth_state(request, execution)
     with execution.db() as db:
-        _, payload = stored_result(
+        run, payload = stored_result(
             db,
             run_id,
             execution,
             allow_internal_educational_use=allowed_internal,
             internal_auth_denied=auth_denied,
+        )
+        _apply_restricted_cache_headers(
+            response,
+            restricted=(
+                payload.get("disclosure_scope") != "public"
+                or bool(run["snapshot"].get("disclosure_scope") != "public")
+                or allowed_internal
+            ),
         )
         return payload
 
@@ -283,20 +308,40 @@ def rerun(run_id: UUID, request: Request, execution: Execution) -> dict[str, Any
             fs = snapshot.get("characterisation_set")
             if ps is None or fs is None:
                 raise MobiusError("SOURCE_REQUIRED", "Historical snapshot lacks pinned model", 409)
+            if (
+                not ps.get("model_content_sha256")
+                or not snapshot.get("model_content_sha256")
+                or not snapshot.get("characterisation_sha256")
+                or not snapshot.get("characterisation")
+                or not fs.get("method")
+                or not fs.get("version")
+            ):
+                raise MobiusError(
+                    "SNAPSHOT_CORRUPT",
+                    "Historical snapshot is missing mandatory model or factor integrity fields",
+                    409,
+                )
+            if fs.get("method") != snapshot.get("characterisation"):
+                raise MobiusError("SNAPSHOT_CORRUPT", "Historical snapshot method mismatch", 409)
             if ps.get("model_content_sha256") != snapshot.get("model_content_sha256") or (
                 model_content_hash(ps) != ps.get("model_content_sha256")
             ):
                 raise MobiusError(
                     "SNAPSHOT_CORRUPT", "Historical product system hash mismatch", 409
                 )
-            if snapshot.get("characterisation_sha256") and (
-                snapshot_hash(fs) != snapshot["characterisation_sha256"]
-            ):
+            if snapshot_hash(fs) != snapshot["characterisation_sha256"]:
                 raise MobiusError("SNAPSHOT_CORRUPT", "Historical factor set hash mismatch", 409)
             approved = getattr(execution.adapter, "approved_factor_sets", None)
             if approved is None:
                 approved = load_characterisation()
             current = approved.get(fs.get("method"))
+            if current is None and (
+                allowed_internal_educational_use := allowed_internal
+                and snapshot.get("disclosure_scope") == "internal_educational"
+            ):
+                research_sets = getattr(execution.adapter, "research_factor_sets", None) or {}
+                if allowed_internal_educational_use:
+                    current = research_sets.get(fs.get("method"))
             if current is None or snapshot_hash(current) != snapshot_hash(fs):
                 raise MobiusError(
                     "VERSION_MISMATCH",
@@ -437,7 +482,9 @@ def _curve(run: dict[str, Any], payload: dict[str, Any]) -> list[tuple[float, fl
 
 
 @router.post("/comparisons", response_model=Comparison)
-def comparison(body: PairOfRuns, request: Request, execution: Execution) -> dict[str, Any]:
+def comparison(
+    body: PairOfRuns, request: Request, response: Response, execution: Execution
+) -> dict[str, Any]:
     allowed_internal, auth_denied = enforce_internal_auth_state(request, execution)
     with execution.db() as db:
         ev, ice = _call_pair(
@@ -449,6 +496,14 @@ def comparison(body: PairOfRuns, request: Request, execution: Execution) -> dict
         )
     ev_run, ev_result = ev
     ice_run, ice_result = ice
+    _apply_restricted_cache_headers(
+        response,
+        restricted=(
+            ev_result.get("disclosure_scope") != "public"
+            or ice_result.get("disclosure_scope") != "public"
+            or allowed_internal
+        ),
+    )
     ev_curve, ice_curve = _curve(ev_run, ev_result), _curve(ice_run, ice_result)
     scenario = ev_result["scenario"]
     if scenario["grid_scenario"] == "constant" and not scenario["battery_replacement"]:
@@ -473,6 +528,11 @@ def comparison(body: PairOfRuns, request: Request, execution: Execution) -> dict
     limitations = list(
         dict.fromkeys([*ev_result.get("limitations", []), *ice_result.get("limitations", [])])
     )
+    limitation_codes = list(
+        dict.fromkeys(
+            [*ev_result.get("limitation_codes", []), *ice_result.get("limitation_codes", [])]
+        )
+    )
     return {
         "run_ids": [ev_run["id"], ice_run["id"]],
         "comparable": True,
@@ -492,6 +552,7 @@ def comparison(body: PairOfRuns, request: Request, execution: Execution) -> dict
         "research_scenario": research_scenario,
         "scenario_classification": classification,
         "limitations": limitations,
+        "limitation_codes": limitation_codes,
     }
 
 
@@ -504,7 +565,9 @@ _TORNADO_LOCKS_GUARD = Lock()
 
 
 @router.post("/sensitivity/tornado", response_model=Tornado)
-def sensitivity(body: PairOfRuns, request: Request, execution: Execution) -> dict[str, Any]:
+def sensitivity(
+    body: PairOfRuns, request: Request, response: Response, execution: Execution
+) -> dict[str, Any]:
     allowed_internal, auth_denied = enforce_internal_auth_state(request, execution)
     # Authenticate and enforce disclosure / comparability BEFORE inspecting _TORNADO_CACHE.
     with execution.db() as db:
@@ -515,6 +578,14 @@ def sensitivity(body: PairOfRuns, request: Request, execution: Execution) -> dic
             allow_internal_educational_use=allowed_internal,
             internal_auth_denied=auth_denied,
         )
+    _apply_restricted_cache_headers(
+        response,
+        restricted=(
+            ev[1].get("disclosure_scope") != "public"
+            or ice[1].get("disclosure_scope") != "public"
+            or allowed_internal
+        ),
+    )
     a, b = ev[0]["snapshot"], ice[0]["snapshot"]
     fs_sig = tuple(
         sorted(
@@ -629,12 +700,16 @@ def _tornado(
 
     stored_difference = ev[1]["total_kg_co2e"] - ice[1]["total_kg_co2e"]
     baseline, bars = tornado(ranges, difference_at, stored_difference)
-    research_scenario, classification, limitations = scenario_classification_for_snapshot(a)
-    if not research_scenario:
-        research_scenario, _, ice_limitations = scenario_classification_for_snapshot(b)
-        if research_scenario:
-            classification = "internal_research_scenario"
-            limitations = ice_limitations
+    ev_res, _ev_class, ev_codes, ev_lims = scenario_limitations_with_codes(a)
+    ice_res, _ice_class, ice_codes, ice_lims = scenario_limitations_with_codes(b)
+    research_scenario = ev_res or ice_res
+    classification = (
+        "illustrative_synthetic"
+        if a["synthetic"] or b["synthetic"]
+        else ("internal_research_scenario" if research_scenario else "validated_production")
+    )
+    limitations = list(dict.fromkeys([*ev_lims, *ice_lims]))
+    limitation_codes = list(dict.fromkeys([*ev_codes, *ice_codes]))
     return {
         "baseline_difference": baseline,
         "bars": [
@@ -653,5 +728,6 @@ def _tornado(
         "research_scenario": research_scenario,
         "scenario_classification": classification,
         "limitations": limitations,
+        "limitation_codes": limitation_codes,
         "excluded": excluded,
     }

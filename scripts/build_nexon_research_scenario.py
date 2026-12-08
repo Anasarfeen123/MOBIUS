@@ -45,21 +45,35 @@ CHARACTERISATION_LABEL = "RESEARCH-SCENARIO-MIXED-GWP100"
 REVIEWER = "Udarsh (Track 3 Research Scenario)"
 ROOT = Path(__file__).resolve().parents[1]
 
-REAL_SOURCE_FILES: dict[str, tuple[Path, str]] = {
-    "jk-ux-royale-epd-2026": (
-        ROOT
-        / "data"
-        / "private"
-        / "track13-provider-integration-20261207"
-        / "source_documents"
-        / "JK_UX_ROYALE_EPD_2026.pdf",
-        "235548b4e8ed9f45ea8e836f87c1013f78273ba8d68ce453bcae2a41b62fe635",
-    ),
-    "sfc-india-freight-2025": (
-        Path("/home/udarsh/mobius-private/sfc-india-may2025.pdf"),
-        "8d814b6b3d35d40452ef85abf560d3ee52de260875e65ddc76ab8801c4de7fd6",
-    ),
-}
+def _private_dir(override: Path | None = None) -> Path:
+    if override is not None:
+        return override
+    env_dir = os.environ.get("MOBIUS_PRIVATE_DIR")
+    if env_dir:
+        return Path(env_dir).expanduser()
+    return Path.home() / "mobius-private"
+
+
+def get_real_source_files(private_dir: Path | None = None) -> dict[str, tuple[Path, str]]:
+    pdir = _private_dir(private_dir)
+    return {
+        "jk-ux-royale-epd-2026": (
+            ROOT
+            / "data"
+            / "private"
+            / "track13-provider-integration-20261207"
+            / "source_documents"
+            / "JK_UX_ROYALE_EPD_2026.pdf",
+            "235548b4e8ed9f45ea8e836f87c1013f78273ba8d68ce453bcae2a41b62fe635",
+        ),
+        "sfc-india-freight-2025": (
+            pdir / "sfc-india-may2025.pdf",
+            "8d814b6b3d35d40452ef85abf560d3ee52de260875e65ddc76ab8801c4de7fd6",
+        ),
+    }
+
+
+REAL_SOURCE_FILES: dict[str, tuple[Path, str]] = get_real_source_files()
 
 
 def uid(key: str, label: str = DST_LABEL) -> UUID:
@@ -74,19 +88,96 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
-def builder_signature() -> str:
+def builder_signature(private_dir: Path | None = None) -> str:
     """Stable hash of this builder definition + pinned real source files."""
+    files = get_real_source_files(private_dir)
     h = hashlib.sha256()
     h.update(Path(__file__).read_bytes())
-    for k in sorted(REAL_SOURCE_FILES):
-        h.update(f":{k}={REAL_SOURCE_FILES[k][1]}".encode())
+    for k in sorted(files):
+        h.update(f":{k}={files[k][1]}".encode())
+    return h.hexdigest()[:16]
+
+
+def source_dataset_signature(cur: psycopg.Cursor[Any], src_label: str = SRC_LABEL) -> str:
+    """Deterministic fingerprint of source dataset processes, exchanges, parameters & variants."""
+    cur.execute("SELECT id FROM mobius.dataset_version WHERE label = %s", (src_label,))
+    row = cur.fetchone()
+    if row is None:
+        return "missing-source"
+    src_vid = row[0]
+    h = hashlib.sha256()
+    h.update(src_label.encode("utf-8"))
+    cur.execute(
+        """
+        SELECT code, stage, boundary, gas_basis, gwp_set, verification, origin, estimation_basis
+        FROM mobius.process
+        WHERE dataset_version_id = %s
+        ORDER BY code
+        """,
+        (src_vid,),
+    )
+    for r in cur.fetchall():
+        h.update(json.dumps([str(x) for x in r]).encode("utf-8"))
+    cur.execute(
+        """
+        SELECT p.code, e.direction, e.flow_code, e.is_reference, e.is_elementary,
+               e.amount, u.symbol, prov.code, e.is_cutoff, e.credit_kind
+        FROM mobius.exchange e
+        JOIN mobius.process p ON p.id = e.process_id
+        JOIN mobius.unit u ON u.id = e.unit_id
+        LEFT JOIN mobius.process prov ON prov.id = e.provider_id
+        WHERE p.dataset_version_id = %s
+        ORDER BY p.code, e.flow_code, e.direction, e.is_reference, e.is_elementary
+        """,
+        (src_vid,),
+    )
+    for r in cur.fetchall():
+        h.update(json.dumps([str(x) for x in r]).encode("utf-8"))
+    cur.execute(
+        """
+        SELECT code, unit_symbol, base_value, low_value, high_value, verification
+        FROM mobius.parameter
+        WHERE dataset_version_id = %s
+        ORDER BY code
+        """,
+        (src_vid,),
+    )
+    for r in cur.fetchall():
+        h.update(json.dumps([str(x) for x in r]).encode("utf-8"))
+    cur.execute(
+        """
+        SELECT v.powertrain_code, v.variant, v.kerb_weight_kg, s.code, s.value, s.evidence_class,
+               s.quality->>'verification'
+        FROM mobius.vehicle_variant v
+        LEFT JOIN mobius.vehicle_specification s ON s.variant_id = v.id
+        WHERE v.dataset_version_id = %s
+        ORDER BY v.powertrain_code, v.variant, s.code
+        """,
+        (src_vid,),
+    )
+    for r in cur.fetchall():
+        h.update(json.dumps([str(x) for x in r]).encode("utf-8"))
+    return h.hexdigest()[:16]
+
+
+def input_identity_signature(
+    cur: psycopg.Cursor[Any], src_label: str = SRC_LABEL, private_dir: Path | None = None
+) -> str:
+    """Combined deterministic input identity for scenario version-change detection."""
+    h = hashlib.sha256()
+    h.update(builder_signature(private_dir).encode("utf-8"))
+    h.update(b":")
+    h.update(source_dataset_signature(cur, src_label).encode("utf-8"))
+    h.update(b":")
+    h.update(CHARACTERISATION_LABEL.encode("utf-8"))
     return h.hexdigest()[:16]
 
 
 def ensure_licence_and_sources(
-    cur: psycopg.Cursor[Any], label: str = DST_LABEL
+    cur: psycopg.Cursor[Any], label: str = DST_LABEL, private_dir: Path | None = None
 ) -> dict[str, UUID]:
     """Ensure team and third-party licences exist without overwriting third-party rights."""
+    source_files = get_real_source_files(private_dir)
 
     def _lic(
         code: str,
@@ -293,8 +384,8 @@ def ensure_licence_and_sources(
         src_map[ckey] = sid
 
         # Only create source_document rows for real verified local publisher files (never fake .txt rows)
-        if ckey in REAL_SOURCE_FILES:
-            pdf_path, expected_sha = REAL_SOURCE_FILES[ckey]
+        if ckey in source_files:
+            pdf_path, expected_sha = source_files[ckey]
             if not pdf_path.is_file():
                 raise FileNotFoundError(f"Missing pinned source PDF for {ckey}: {pdf_path}")
             actual_sha = sha256_file(pdf_path)
@@ -347,8 +438,11 @@ def ensure_licence_and_sources(
     return src_map
 
 
-def ensure_source_docs_for_reused(cur: psycopg.Cursor[Any]) -> dict[UUID, UUID]:
+def ensure_source_docs_for_reused(
+    cur: psycopg.Cursor[Any], private_dir: Path | None = None
+) -> dict[UUID, UUID]:
     """Return ONLY real verified source_document IDs (including SHA-256-matched shared PDFs)."""
+    source_files = get_real_source_files(private_dir)
     doc_by_source: dict[UUID, UUID] = {}
     cur.execute(
         """
@@ -365,7 +459,7 @@ def ensure_source_docs_for_reused(cur: psycopg.Cursor[Any]) -> dict[UUID, UUID]:
             doc_by_sha.setdefault(sha, did)
         if sid not in doc_by_source and sp and not sp.endswith("/"):
             doc_by_source[sid] = did
-    for ckey, (_pdf_path, expected_sha) in REAL_SOURCE_FILES.items():
+    for ckey, (_pdf_path, expected_sha) in source_files.items():
         if expected_sha in doc_by_sha:
             cur.execute("SELECT id FROM mobius.source WHERE citation_key = %s", (ckey,))
             srow = cur.fetchone()
@@ -375,16 +469,36 @@ def ensure_source_docs_for_reused(cur: psycopg.Cursor[Any]) -> dict[UUID, UUID]:
 
 
 def resolve_build_target(
-    cur: psycopg.Cursor[Any], base_label: str, *, force_new_version: bool = False
+    cur: psycopg.Cursor[Any],
+    base_label: str,
+    *,
+    force_new_version: bool = False,
+    private_dir: Path | None = None,
 ) -> tuple[str, bool]:
-    """Determine non-destructively whether base_label is unchanged (no-op) or needs a new version."""
-    sig_marker = f"builder_sig={builder_signature()}"
+    """Determine non-destructively whether latest version matches input_sig (no-op) or needs a new version."""
+    input_sig = input_identity_signature(cur, SRC_LABEL, private_dir=private_dir)
+    sig_marker = f"input_sig={input_sig}"
     cur.execute("SELECT id, change_log FROM mobius.dataset_version WHERE label = %s", (base_label,))
     existing = cur.fetchone()
     if existing is None:
         return base_label, False
 
-    existing_vid, change_log = existing
+    # Inspect base_label and any {base_label}-vN versions; find latest existing version
+    latest_label = base_label
+    latest_vid, latest_log = existing
+    suffix = 2
+    while True:
+        candidate = f"{base_label}-v{suffix}"
+        cur.execute(
+            "SELECT id, change_log FROM mobius.dataset_version WHERE label = %s", (candidate,)
+        )
+        row = cur.fetchone()
+        if row is None:
+            break
+        latest_label = candidate
+        latest_vid, latest_log = row
+        suffix += 1
+
     if not force_new_version:
         cur.execute(
             """
@@ -393,31 +507,18 @@ def resolve_build_target(
             JOIN mobius.vehicle_variant vv ON vv.id = ps.variant_id
             WHERE vv.dataset_version_id = %s
             """,
-            (existing_vid,),
+            (latest_vid,),
         )
         ps_count, pinned_count = cur.fetchone()
-        if (
-            ps_count == 2
-            and pinned_count == 2
-            and (sig_marker in (change_log or "") or base_label == DST_LABEL)
-            and (sig_marker in (change_log or "") or not force_new_version)
-        ):
-            # Existing baseline scenario with preserved runs & matching pins is treated as immutable
-            # no-op unless --force-new-version is requested or builder targets a new label.
-            return base_label, True
+        if ps_count == 2 and pinned_count == 2 and sig_marker in (latest_log or ""):
+            return latest_label, True
 
     # Never overwrite or delete existing version/runs: allocate next clean version suffix
-    suffix = 2
-    while True:
-        candidate = f"{base_label}-v{suffix}"
-        cur.execute("SELECT 1 FROM mobius.dataset_version WHERE label = %s", (candidate,))
-        if cur.fetchone() is None:
-            return candidate, False
-        suffix += 1
+    return f"{base_label}-v{suffix}", False
 
 
 def clone_dataset_version(
-    cur: psycopg.Cursor[Any], target_label: str
+    cur: psycopg.Cursor[Any], target_label: str, *, private_dir: Path | None = None
 ) -> tuple[
     UUID, UUID, dict[UUID, UUID], dict[UUID, UUID], dict[UUID, UUID], dict[str, UUID]
 ]:
@@ -432,6 +533,7 @@ def clone_dataset_version(
         )
 
     dst_vid = uid("dataset_version", target_label)
+    input_sig = input_identity_signature(cur, SRC_LABEL, private_dir=private_dir)
     cur.execute(
         """
         INSERT INTO mobius.dataset_version
@@ -443,11 +545,11 @@ def clone_dataset_version(
             target_label,
             src_vid,
             (
-                "Explicitly labeled Tata Nexon 1.2L Petrol vs Nexon.ev 45 kWh LFP research scenario "
+                "Explicitly labeled Tata Nexon Pure+ 1.2L Petrol (provisional) vs Nexon.ev 45 kWh LFP research scenario "
                 "cloned non-destructively from nexon-pair-candidate-20261208 with central mass-balanced composition "
                 "(ICE_PETROL:central:aux-v2, BEV:central:aux-v2), documented literature/scenario proxies, "
                 "7 lifecycle inputs, and pinned 6-stage + per-km maintenance product systems. "
-                f"[builder_sig={builder_signature()}]"
+                f"[builder_sig={builder_signature(private_dir)}] [input_sig={input_sig}]"
             ),
         ),
     )
@@ -884,6 +986,7 @@ def populate_nexon_research_scenario(
     *,
     target_label: str = DST_LABEL,
     force_new_version: bool = False,
+    private_dir: Path | None = None,
 ) -> dict[str, Any]:
     """Build Nexon research scenario atomically & non-destructively inside a single DB transaction."""
     sa_url = (
@@ -898,7 +1001,10 @@ def populate_nexon_research_scenario(
         raw_conn = sdb.connection.driver_connection
         with raw_conn.cursor() as cur:
             resolved_label, is_noop = resolve_build_target(
-                cur, target_label, force_new_version=force_new_version
+                cur,
+                target_label,
+                force_new_version=force_new_version,
+                private_dir=private_dir,
             )
             if is_noop:
                 cur.execute(
@@ -922,11 +1028,11 @@ def populate_nexon_research_scenario(
                 print(json.dumps(msg))
                 return msg
 
-            src_map = ensure_licence_and_sources(cur, resolved_label)
+            src_map = ensure_licence_and_sources(cur, resolved_label, private_dir=private_dir)
             _src_vid, dst_vid, _var_map, _proc_map, unit_by_sym, proc_by_code = (
-                clone_dataset_version(cur, resolved_label)
+                clone_dataset_version(cur, resolved_label, private_dir=private_dir)
             )
-            doc_by_source = ensure_source_docs_for_reused(cur)
+            doc_by_source = ensure_source_docs_for_reused(cur, private_dir=private_dir)
 
             # Query cloned process boundaries
             cur.execute(
@@ -944,22 +1050,38 @@ def populate_nexon_research_scenario(
             ice_vid, _ = variants["ICE_PETROL"]
             bev_vid, _ = variants["BEV"]
 
-            # Update ICE variant kerb_weight_kg and source_id (explicitly labeled range midpoint)
+            # Update ICE variant kerb_weight_kg, provisional Pure+ sub_type, and source_id
             cur.execute(
                 """
                 UPDATE mobius.vehicle_variant
                 SET kerb_weight_kg = 1229.0,
+                    sub_type = 'Pure+ (provisional; 195/60 R16 & R16 steel wheels confirmed May 2026 brochure)',
                     source_id = %s,
-                    source_locator = 'Scenario midpoint of OEM 1180-1278 kg range (tata-nexon-ice-manual-2026 p.295)'
+                    source_locator = 'Scenario midpoint of OEM 1180-1278 kg range (tata-nexon-ice-manual-2026 PDF p.296 / printed p.287)'
                 WHERE id = %s
                 """,
                 (src_map["research-scenario-nexon-20261208"], ice_vid),
             )
 
+            # Ensure BEV kerb_weight_kg keeps exact OEM declaration status (not model_family_range)
+            cur.execute(
+                """
+                UPDATE mobius.vehicle_specification
+                SET evidence_class = 'manufacturer_declared',
+                    source_observation_status = 'source_observation_verified',
+                    derivation_status = 'not_derived',
+                    evidence_grade = 'exact_oem_declared'
+                WHERE variant_id = %s AND code = 'kerb_weight_kg'
+                """,
+                (bev_vid,),
+            )
+
             # NOTE: Do NOT run a blanket UPDATE verifying cloned vehicle_specification rows;
             # preserved OEM & family-range statuses remain untouched from nex-pair-candidate.
 
-            # Add missing required specifications (explicitly distinguishing verification basis & spec grade!)
+            # Add missing required specifications: explicitly keep verification='unverified'
+            # for estimated/midpoint/literature proxies while recording verified source observation
+            # and verified derivation separately.
             add_specs = [
                 (
                     ice_vid,
@@ -967,12 +1089,15 @@ def populate_nexon_research_scenario(
                     1229.0,
                     "kg",
                     src_map["tata-nexon-ice-manual-2026"],
-                    "PDF p.295 (printed p.287) model family range 1180-1278 kg -> scenario midpoint 1229 kg",
-                    "Estimated scenario midpoint from OEM kerb-mass family range; exact single-trim kerb mass unavailable.",
+                    "PDF p.296 (printed p.287) model family range 1180-1278 kg -> scenario midpoint 1229 kg",
+                    "Estimated scenario midpoint from OEM kerb-mass family range; exact single-trim Pure+ 6MT kerb mass unavailable.",
+                    "model_family_range",
+                    "source_observation_verified",
+                    "derivation_verified",
                     "model_family_range",
                     {
                         "source_type": "team",
-                        "verification": "verified",
+                        "verification": "unverified",
                         "verification_basis": "derivation_verified",
                         "source_observation_status": "source_observation_verified",
                         "derivation_status": "derivation_verified",
@@ -991,15 +1116,18 @@ def populate_nexon_research_scenario(
                     "km/L",
                     src_map["abdul-manan-natcomm-2022"],
                     "Table 1 p.3 (5.6 L/100 km -> 17.857143 km/L) Nexon 1.2L petrol 2020 cohort",
-                    "Literature proxy from Abdul-Manan et al. (2022); exact 2026 BS-VI Phase 2 ARAI certification absent.",
+                    "Historical literature proxy from Abdul-Manan et al. (2022); exact 2026 BS-VI Phase 2 ARAI certification absent.",
                     "estimated",
+                    "source_observation_verified",
+                    "derivation_verified",
+                    "historical_literature_proxy",
                     {
                         "source_type": "team",
-                        "verification": "verified",
+                        "verification": "unverified",
                         "verification_basis": "source_observation_verified",
                         "source_observation_status": "source_observation_verified",
                         "derivation_status": "derivation_verified",
-                        "spec_grade": "engineering_estimate",
+                        "spec_grade": "historical_literature_proxy",
                         "is_exact_oem_spec": False,
                         "origin": "india",
                         "transformation": "derived",
@@ -1014,11 +1142,14 @@ def populate_nexon_research_scenario(
                     "kg",
                     src_map["anl-greet-lfp-2022"],
                     "ANL GPRA2026 / ANL-22/27 Rev.1 LFP 159 Wh/kg -> 45 kWh / 0.159 kWh/kg",
-                    "Estimated from 45 kWh OEM pack rating and ANL 159 Wh/kg LFP pack specific energy; OEM pack mass unpublished.",
+                    "Engineering derivation from 45 kWh OEM pack rating and ANL 159 Wh/kg LFP pack specific energy; OEM pack mass unpublished.",
                     "estimated",
+                    "unpinned_external_reference",
+                    "derivation_verified",
+                    "unpinned_external_evidence",
                     {
                         "source_type": "team",
-                        "verification": "verified",
+                        "verification": "unverified",
                         "verification_basis": "derivation_verified",
                         "source_observation_status": "unpinned_external_reference",
                         "derivation_status": "derivation_verified",
@@ -1031,17 +1162,34 @@ def populate_nexon_research_scenario(
                     },
                 ),
             ]
-            for v_id, code, val, unit, sid, loc, note, ev_cls, q_dict in add_specs:
+            for (
+                v_id,
+                code,
+                val,
+                unit,
+                sid,
+                loc,
+                note,
+                ev_cls,
+                obs_stat,
+                deriv_stat,
+                ev_grade,
+                q_dict,
+            ) in add_specs:
                 q_json = json.dumps(q_dict)
                 cur.execute(
                     """
                     INSERT INTO mobius.vehicle_specification
-                      (id, variant_id, code, value, unit_symbol, source_id, locator, assumption_note, quality, evidence_class)
-                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb, %s)
+                      (id, variant_id, code, value, unit_symbol, source_id, locator, assumption_note,
+                       quality, evidence_class, source_observation_status, derivation_status, evidence_grade)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb, %s, %s, %s, %s)
                     ON CONFLICT (variant_id, code) DO UPDATE
                     SET value = EXCLUDED.value, source_id = EXCLUDED.source_id,
                         locator = EXCLUDED.locator, assumption_note = EXCLUDED.assumption_note,
-                        quality = EXCLUDED.quality, evidence_class = EXCLUDED.evidence_class
+                        quality = EXCLUDED.quality, evidence_class = EXCLUDED.evidence_class,
+                        source_observation_status = EXCLUDED.source_observation_status,
+                        derivation_status = EXCLUDED.derivation_status,
+                        evidence_grade = EXCLUDED.evidence_grade
                     """,
                     (
                         uid(f"spec:{v_id}:{code}", _ns_label(dst_vid)),
@@ -1054,6 +1202,9 @@ def populate_nexon_research_scenario(
                         note,
                         q_json,
                         ev_cls,
+                        obs_stat,
+                        deriv_stat,
+                        ev_grade,
                     ),
                 )
 
@@ -2598,6 +2749,7 @@ def main() -> int:
     parser.add_argument("--confirm-db", action="store_true")
     parser.add_argument("--target-label", default=DST_LABEL)
     parser.add_argument("--force-new-version", action="store_true")
+    parser.add_argument("--private-dir", type=Path, default=None)
     args = parser.parse_args()
     if not args.database_url:
         raise SystemExit("Provide --database-url or set MOBIUS_DATABASE_URL.")
@@ -2608,6 +2760,7 @@ def main() -> int:
         args.apply,
         target_label=args.target_label,
         force_new_version=args.force_new_version,
+        private_dir=args.private_dir,
     )
     return 0
 

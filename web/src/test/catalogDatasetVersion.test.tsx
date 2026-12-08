@@ -22,16 +22,19 @@ describe("dataset-aware catalogue loading", () => {
     await new LiveSource("/api").variants("CAR_COMPACT_SUV", "draft & history");
   });
 
-  it("sends internal credentials only from runtime session input", async () => {
+  it("submits internal token through HttpOnly session login without long-lived headers", async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      expect(input).toBe("/api/api/v1/dataset-versions");
-      expect(new Headers(init?.headers).get("X-Mobius-Internal-Token")).toBe("session-only-token");
-      return new Response("[]", { status: 200 });
+      expect(input).toBe("/api/api/v1/internal/session");
+      expect(init?.method).toBe("POST");
+      expect(init?.credentials).toBe("same-origin");
+      expect(init?.body).toBe(JSON.stringify({ token: "session-only-token" }));
+      expect(new Headers(init?.headers).get("X-Mobius-Internal-Token")).toBeNull();
+      return new Response(JSON.stringify({ authorized: true }), { status: 200 });
     });
     vi.stubGlobal("fetch", fetchMock);
     const source = new LiveSource("/api");
-    source.setInternalToken?.("session-only-token");
-    await source.datasetVersions?.();
+    const login = await source.internalLogin?.("session-only-token");
+    expect(login?.authorized).toBe(true);
     vi.unstubAllGlobals();
   });
 

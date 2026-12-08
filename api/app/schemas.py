@@ -114,6 +114,14 @@ class QualityShares(BaseModel):
     adapted: float = Field(ge=0, le=1.000001, allow_inf_nan=False)
     estimated: float = Field(ge=0, le=1.000001, allow_inf_nan=False)
     user_assumption: float = Field(ge=0, le=1.000001, allow_inf_nan=False)
+    attribution_basis: Literal[
+        "positive_contributions",
+        "absolute_negative_contributions",
+    ] = "positive_contributions"
+    positive_total_kg_co2e: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+    negative_total_kg_co2e: float = Field(default=0.0, le=0, allow_inf_nan=False)
+    negative_by_kind: dict[str, float] = Field(default_factory=dict)
+    negative_by_field: dict[str, dict[str, float]] = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def complete_fields(self) -> "QualityShares":
@@ -129,6 +137,17 @@ class QualityShares(BaseModel):
                 raise ValueError("quality shares must be finite fractions")
             if abs(sum(shares.values()) - 1) > 1e-6:
                 raise ValueError("quality shares must sum to one")
+        if self.negative_by_field:
+            if set(self.negative_by_field) != set(FIELDS):
+                raise ValueError("negative quality shares require all six fields")
+            for field, shares in self.negative_by_field.items():
+                allowed = set(get_args(Quality.model_fields[field].annotation))
+                if set(shares) - allowed:
+                    raise ValueError(f"unknown {field} quality category")
+                if not all(isfinite(value) and 0 <= value <= 1.000001 for value in shares.values()):
+                    raise ValueError("negative quality shares must be finite fractions")
+                if abs(sum(shares.values()) - 1) > 1e-6:
+                    raise ValueError("negative quality shares must sum to one")
         return self
 
 
@@ -136,9 +155,13 @@ class InputUse(BaseModel):
     code: str
     label: str
     stage: StageCode
-    value: float = Field(ge=0, allow_inf_nan=False)
+    value: float = Field(allow_inf_nan=False)
     unit: str
-    share_of_total: float = Field(ge=0, allow_inf_nan=False)
+    share_of_total: float = Field(allow_inf_nan=False)
+    contribution_kind: Literal["positive", "biogenic_removal", "negative_elementary_flow"] = (
+        "positive"
+    )
+    share_of_positive: float | None = Field(default=None, ge=0, allow_inf_nan=False)
     source: dict[str, Any] | None
     quality: Quality
     assumption_codes: list[str] = Field(default_factory=list)
@@ -160,6 +183,7 @@ class RunResult(BaseModel):
         "validated_production",
     ] = "validated_production"
     limitations: list[str] = Field(default_factory=list)
+    limitation_codes: list[str] = Field(default_factory=list)
     functional_unit: Literal["vehicle_km", "passenger_km", "tonne_km"]
     lifetime_km: float = Field(gt=0, allow_inf_nan=False)
     total_kg_co2e: float = Field(allow_inf_nan=False)
@@ -227,6 +251,7 @@ class Comparison(BaseModel):
         "validated_production",
     ] = "validated_production"
     limitations: list[str] = Field(default_factory=list)
+    limitation_codes: list[str] = Field(default_factory=list)
 
 
 class TornadoBarResult(BaseModel):
@@ -250,4 +275,5 @@ class Tornado(BaseModel):
         "validated_production",
     ] = "validated_production"
     limitations: list[str] = Field(default_factory=list)
+    limitation_codes: list[str] = Field(default_factory=list)
     excluded: list[dict[str, str]] = Field(default_factory=list)

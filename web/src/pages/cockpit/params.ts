@@ -72,9 +72,7 @@ export function useCoverage(variantIds: string[]) {
 const POLL_MS = 250;
 const TIMEOUT_MS = 125_000; // engine timeout is 120 s (architecture.md)
 
-/** Create one run per variant and wait for all of them (V8: no stuck jobs, timeout surfaced). */
-export async function runAll(source: DataSource, variantIds: string[], scenario: Parameters<DataSource["createRun"]>[0]["scenario"]) {
-  const created = await Promise.all(variantIds.map((id) => source.createRun({ variant_id: id, scenario })));
+async function pollRuns(source: DataSource, created: Run[]) {
   const t0 = Date.now();
   const done: Run[] = [];
   for (const r of created) {
@@ -91,6 +89,21 @@ export async function runAll(source: DataSource, variantIds: string[], scenario:
   const failed = done.find((r) => r.status === "failed");
   if (failed) throw new ApiError(500, failed.error?.code ?? "RUN_FAILED", failed.error?.message ?? "The run failed.");
   return done;
+}
+
+/** Create one run per variant and wait for all of them (V8: no stuck jobs, timeout surfaced). */
+export async function runAll(source: DataSource, variantIds: string[], scenario: Parameters<DataSource["createRun"]>[0]["scenario"]) {
+  const created = await Promise.all(variantIds.map((id) => source.createRun({ variant_id: id, scenario })));
+  return pollRuns(source, created);
+}
+
+/** Re-run existing runs from their stored immutable snapshots and wait for completion. */
+export async function rerunAll(source: DataSource, runIds: string[]) {
+  if (!source.rerun) {
+    throw new ApiError(409, "RERUN_UNAVAILABLE", "Re-running from an immutable snapshot is only available against the LIVE backend.");
+  }
+  const created = await Promise.all(runIds.map((id) => source.rerun!(id)));
+  return pollRuns(source, created);
 }
 
 /** Open gaps across vehicles, one entry per code; scenario-wide gaps are tagged as such. */

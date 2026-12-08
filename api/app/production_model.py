@@ -20,7 +20,7 @@ import argparse
 import json
 import tomllib
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 from sqlalchemy import Connection, create_engine, text
@@ -326,17 +326,19 @@ def model_content_hash(product_system: dict[str, Any]) -> str:
     )
 
 
-def load_characterisation(
-    path: Path = CHARACTERISATION_FILE, *, include_research: bool = False
+RESEARCH_METHOD_NAME = "RESEARCH-SCENARIO-MIXED-GWP100"
+
+
+def _load_characterisation_by_status(
+    path: Path, *, target_status: Literal["approved", "research"]
 ) -> dict[str, dict[str, Any]]:
-    """Return approved factors; optionally include explicitly marked internal research sets."""
     if not path.exists():
         return {}
     config = tomllib.loads(path.read_text(encoding="utf-8"))
-    approved: dict[str, dict[str, Any]] = {}
+    out: dict[str, dict[str, Any]] = {}
     for name, method in config.get("methods", {}).items():
         status = method.get("status")
-        if status != "approved" and not (include_research and status == "research"):
+        if status != target_status:
             continue
         if status == "approved" and (
             not method.get("approved_by") or not method.get("approved_on")
@@ -345,7 +347,7 @@ def load_characterisation(
         factors = method.get("factors", {})
         if not factors:
             raise ValueError(f"Characterisation method {name} has no factors")
-        approved[name] = {
+        entry: dict[str, Any] = {
             "method": name,
             "version": str(method["version"]),
             "accepts_co2e_gwp_sets": list(method.get("accepts_co2e_gwp_sets", [])),
@@ -354,7 +356,20 @@ def load_characterisation(
                 for flow, item in sorted(factors.items())
             },
         }
-    return approved
+        if target_status == "research":
+            entry["research_only"] = True
+        out[name] = entry
+    return out
+
+
+def load_characterisation(path: Path = CHARACTERISATION_FILE) -> dict[str, dict[str, Any]]:
+    """Return only formally approved characterisation factor sets, by method name."""
+    return _load_characterisation_by_status(path, target_status="approved")
+
+
+def load_research_characterisation(path: Path = CHARACTERISATION_FILE) -> dict[str, dict[str, Any]]:
+    """Return explicit opt-in research factor sets (never treated as production-approved)."""
+    return _load_characterisation_by_status(path, target_status="research")
 
 
 def check_characterisation(

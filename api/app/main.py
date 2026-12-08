@@ -38,6 +38,7 @@ def create_app(execution: ExecutionService | None = None) -> FastAPI:
         settings.engine_timeout_s,
         settings.engine,
         allow_internal_educational_use=settings.allow_internal_educational_use,
+        allow_research_characterisation=settings.allow_research_characterisation,
         internal_access_token=settings.internal_access_token,
     )
     if execution is None:

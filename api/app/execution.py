@@ -1,6 +1,7 @@
 """Pinned request resolution, isolated engine execution and one PostgreSQL worker."""
 
 import asyncio
+import hashlib
 import hmac
 import logging
 import multiprocessing as mp
@@ -32,6 +33,7 @@ from app.production_model import (
     BOUND_PARAMETERS,
     check_characterisation,
     load_product_system,
+    load_research_characterisation,
     model_content_hash,
 )
 from app.production_model import load_characterisation as load_characterisation
@@ -142,7 +144,7 @@ def require_run_disclosure(
         .mappings()
         .first()
     )
-    if row is None or (row["research_reference_only"] and not allow_internal_educational_use):
+    if row is None or row["research_reference_only"]:
         raise MobiusError("SOURCE_REQUIRED", "Run sources do not permit numerical disclosure", 409)
     if row["is_synthetic"]:
         return
@@ -221,6 +223,7 @@ def resolve_snapshot(
     adapter: CalculationAdapter,
     *,
     allow_internal_educational_use: bool = False,
+    allow_research_characterisation: bool = False,
     internal_auth_denied: bool = False,
 ) -> tuple[UUID, dict[str, Any]]:
     row = (
@@ -254,7 +257,7 @@ def resolve_snapshot(
         raise MobiusError("NOT_AVAILABLE", "Variant does not exist", 404)
     if row["label"] != scenario.dataset_version:
         raise MobiusError("VERSION_MISMATCH", "Scenario and variant versions differ", 409)
-    if row["research_reference_only"] and not allow_internal_educational_use:
+    if row["research_reference_only"]:
         raise MobiusError(
             "SOURCE_REQUIRED", "Reference-only dataset cannot be used for calculation", 409
         )
@@ -307,15 +310,29 @@ def resolve_snapshot(
                     LEFT JOIN mobius.source src ON src.id = s.source_id
                     LEFT JOIN mobius.licence l ON l.id = src.licence_id
                     WHERE s.id IS NULL
-                       OR s.quality->>'verification' IS DISTINCT FROM 'verified'
                        OR s.source_id IS NULL OR nullif(s.locator, '') IS NULL
                        OR l.may_store_values IS DISTINCT FROM true
                        OR l.may_transform_values IS DISTINCT FROM true
+                       OR NOT mobius.is_permitted_internal_research_spec(
+                           :dataset_status,
+                           s.quality,
+                           s.assumption_note,
+                           s.evidence_class,
+                           s.source_observation_status,
+                           s.derivation_status,
+                           s.evidence_grade,
+                           s.legacy_classification_exempt
+                       )
                        OR (req.code = 'kerb_weight_kg'
                            AND (:kerb IS NULL OR :kerb <> s.value))
                     LIMIT 1
                 """),
-                {"reqs": req_specs, "variant": variant_id, "kerb": row["kerb_weight_kg"]},
+                {
+                    "reqs": req_specs,
+                    "variant": variant_id,
+                    "kerb": row["kerb_weight_kg"],
+                    "dataset_status": str(row["status"]),
+                },
             ).scalar_one_or_none()
             if missing_internal is not None:
                 raise MobiusError(
@@ -397,12 +414,17 @@ def resolve_snapshot(
                         f"Product-system source {perm['citation_key']} does not permit disclosure",
                         409,
                     )
-        factor_sets = (
-            load_characterisation(include_research=True)
-            if allow_internal_educational_use
-            else load_characterisation()
-        )
-        factor_set = factor_sets.get(row["characterisation"])
+        factor_set = load_characterisation().get(row["characterisation"])
+        if (
+            factor_set is None
+            and allow_internal_educational_use
+            and row["status"] == "draft"
+            and (allow_research_characterisation or getattr(adapter, "research_factor_sets", None))
+        ):
+            research_sets = (
+                getattr(adapter, "research_factor_sets", None) or load_research_characterisation()
+            )
+            factor_set = research_sets.get(row["characterisation"])
         check_characterisation(product_system, factor_set, row["characterisation"])
     boundary_problem = db.execute(
         text("SELECT problem FROM mobius.boundary_violations(:version) LIMIT 1"),
@@ -618,6 +640,17 @@ def resolve_snapshot(
         db.execute(
             text("""
             SELECT v.code, v.value, v.unit_symbol, v.quality, v.source_id, v.locator,
+                   v.assumption_note, v.evidence_class, v.source_observation_status,
+                   v.derivation_status, v.evidence_grade,
+                   mobius.is_exact_verified_vehicle_spec(
+                       v.quality, v.evidence_class, v.source_observation_status,
+                       v.derivation_status, v.evidence_grade, v.legacy_classification_exempt
+                   ) AS is_exact_oem_verified,
+                   mobius.is_permitted_internal_research_spec(
+                       :dataset_status, v.quality, v.assumption_note, v.evidence_class,
+                       v.source_observation_status, v.derivation_status,
+                       v.evidence_grade, v.legacy_classification_exempt
+                   ) AS is_internal_permitted,
                    s.citation_key, s.title, s.publisher, s.edition,
                    l.code AS licence_code, l.may_store_values, l.may_transform_values,
                    l.may_redistribute_values
@@ -626,7 +659,7 @@ def resolve_snapshot(
             LEFT JOIN mobius.licence l ON l.id = s.licence_id
             WHERE v.variant_id = :id
         """),
-            {"id": variant_id},
+            {"id": variant_id, "dataset_status": str(row["status"])},
         )
         .mappings()
         .all()
@@ -644,14 +677,24 @@ def resolve_snapshot(
         raise MobiusError("VALIDATION_ERROR", "Invalid physical vehicle specification", 422)
     if not specs:
         raise MobiusError("SOURCE_REQUIRED", "Vehicle specifications are missing", 409)
-    if not synthetic and any(
-        item["source_id"] is None
-        or not item["locator"]
-        or not isinstance(item["quality"], dict)
-        or item["quality"].get("verification") != "verified"
-        for item in specs
-    ):
-        raise MobiusError("SOURCE_REQUIRED", "Vehicle specifications need verified sources", 409)
+    if not synthetic:
+        for spec_row in specs:
+            q: dict[str, Any] = spec_row["quality"] if isinstance(spec_row["quality"], dict) else {}
+            if spec_row["source_id"] is None or not spec_row["locator"] or not q:
+                raise MobiusError(
+                    "SOURCE_REQUIRED", "Vehicle specifications need verified sources", 409
+                )
+            is_exact_oem = bool(spec_row["is_exact_oem_verified"])
+            is_permitted_research_est = bool(
+                allow_internal_educational_use and spec_row["is_internal_permitted"]
+            )
+            if not is_exact_oem and not is_permitted_research_est:
+                raise MobiusError(
+                    "SOURCE_REQUIRED",
+                    f"Vehicle specification {spec_row['code']} requires exact verified OEM "
+                    "evidence",
+                    409,
+                )
     kerb = row["kerb_weight_kg"]
     composition_mass = db.execute(
         text("SELECT sum(mass_kg) FROM mobius.vehicle_composition WHERE variant_id = :id"),
@@ -873,6 +916,33 @@ def resolve_snapshot(
         }
         for code, item in indexed.items()
     }
+    specification_metadata = {
+        item["code"]: {
+            "evidence_class": item["evidence_class"],
+            "evidence_grade": item["evidence_grade"],
+            "source_observation_status": item["source_observation_status"],
+            "derivation_status": item["derivation_status"],
+            "verification": (
+                item["quality"].get("verification") if isinstance(item["quality"], dict) else None
+            ),
+            "estimation_basis": (
+                item["quality"].get("estimation_basis")
+                if isinstance(item["quality"], dict)
+                else None
+            ),
+            "is_exact_oem_spec": (
+                item["quality"].get("is_exact_oem_spec")
+                if isinstance(item["quality"], dict)
+                else None
+            ),
+            "spec_grade": (
+                item["quality"].get("spec_grade") if isinstance(item["quality"], dict) else None
+            ),
+            "citation_key": item["citation_key"],
+            "locator": item["locator"] or "",
+        }
+        for item in specs
+    }
     snapshot = {
         "dataset_version_id": str(row["dataset_version_id"]),
         "dataset_version": row["label"],
@@ -901,6 +971,7 @@ def resolve_snapshot(
         "excluded_parameter_codes": unapplied_model_codes,
         "specifications": specifications,
         "specification_units": {item["code"]: item["unit_symbol"] for item in specs},
+        "specification_metadata": specification_metadata,
         "composition": composition,
         "process_inputs": process_inputs,
         "source_documents": [
@@ -935,8 +1006,18 @@ def resolve_snapshot(
     return row["dataset_version_id"], snapshot
 
 
+INTERNAL_SESSION_COOKIE = "mobius_internal_session"
+
+
+def internal_session_cookie_value(token: str) -> str:
+    """Derive deterministic HMAC token for HttpOnly browser session cookie."""
+    return hmac.new(
+        token.encode("utf-8"), b"mobius-internal-session-v1", hashlib.sha256
+    ).hexdigest()
+
+
 def internal_access_authorized(request: Request | None, execution: "ExecutionService") -> bool:
-    """Authorize internal educational access via explicit token or verified local loopback."""
+    """Authorize internal educational access via explicit token, HttpOnly session, or loopback."""
     if not getattr(execution, "allow_internal_educational_use", False):
         return False
     token = getattr(execution, "internal_access_token", None)
@@ -948,7 +1029,11 @@ def internal_access_authorized(request: Request | None, execution: "ExecutionSer
             auth = request.headers.get("authorization") or ""
             if auth.lower().startswith("bearer "):
                 supplied = auth[7:].strip()
-        return bool(supplied) and hmac.compare_digest(supplied, token)
+        if supplied and hmac.compare_digest(supplied, token):
+            return True
+        cookie_val = request.cookies.get(INTERNAL_SESSION_COOKIE) or ""
+        expected_cookie = internal_session_cookie_value(token)
+        return bool(cookie_val) and hmac.compare_digest(cookie_val, expected_cookie)
     if request is None:
         return True
     # Reject proxied requests attempting to reach local-only internal endpoints remotely
@@ -970,6 +1055,182 @@ def enforce_internal_auth_state(
     return authorized, (not authorized)
 
 
+def scenario_limitations_with_codes(
+    snapshot: dict[str, Any],
+) -> tuple[
+    bool,
+    Literal["illustrative_synthetic", "internal_research_scenario", "validated_production"],
+    list[str],
+    list[str],
+]:
+    """Classify snapshot and derive limitations strictly from its actual pinned evidence."""
+    if snapshot.get("synthetic"):
+        return (
+            False,
+            "illustrative_synthetic",
+            ["SYNTHETIC_ILLUSTRATIVE"],
+            ["Synthetic illustrative fixture; values do not describe real Indian vehicles."],
+        )
+
+    char_name = str(snapshot.get("characterisation") or "")
+    factor_set = snapshot.get("characterisation_set") or {}
+    scope = str(snapshot.get("disclosure_scope") or "public")
+    spec_meta: dict[str, dict[str, Any]] = snapshot.get("specification_metadata") or {}
+    product_system = snapshot.get("product_system") or {}
+    processes: list[dict[str, Any]] = product_system.get("processes") or []
+    process_inputs: list[dict[str, Any]] = snapshot.get("process_inputs") or []
+    powertrain = str((snapshot.get("variant") or {}).get("powertrain_code") or "")
+    scenario = snapshot.get("scenario") or {}
+    params = snapshot.get("parameters") or {}
+
+    codes: list[str] = []
+    messages: list[str] = []
+
+    def add_lim(code: str, msg: str) -> None:
+        if code not in codes:
+            codes.append(code)
+            messages.append(msg)
+
+    if scope == "internal_educational":
+        add_lim(
+            "INTERNAL_NON_REDISTRIBUTABLE",
+            "Internal research scenario (non-redistributable draft): "
+            "not validated for public or production ranking.",
+        )
+
+    ar6_compatible = {"IPCC-AR6-GWP100", "EF 3.1 (IPCC 2021 / AR6)"}
+    non_ar6_gwp_sets: set[str] = set()
+    for proc in processes:
+        gwp = proc.get("gwp_set")
+        if (
+            proc.get("gas_basis") == "co2e"
+            and gwp
+            and gwp not in ar6_compatible
+            and gwp != char_name
+        ):
+            non_ar6_gwp_sets.add(str(gwp))
+    if not processes:
+        for pi in process_inputs:
+            gwp = pi.get("gwp_set")
+            if (
+                pi.get("gas_basis") == "co2e"
+                and gwp
+                and gwp not in ar6_compatible
+                and gwp != char_name
+            ):
+                non_ar6_gwp_sets.add(str(gwp))
+    if "RESEARCH" in char_name.upper() or factor_set.get("research_only") or non_ar6_gwp_sets:
+        gwp_detail = f" ({', '.join(sorted(non_ar6_gwp_sets))})" if non_ar6_gwp_sets else ""
+        add_lim(
+            "MIXED_GWP_CHARACTERISATION",
+            f"Uses mixed GWP100 / study-reported factors{gwp_detail} outside formal "
+            "AR6 approval in characterisation.toml.",
+        )
+
+    kerb_meta = spec_meta.get("kerb_weight_kg") or {}
+    if (
+        kerb_meta.get("evidence_class") == "model_family_range"
+        or kerb_meta.get("evidence_grade") == "model_family_range"
+        or kerb_meta.get("spec_grade") == "model_family_range"
+    ):
+        add_lim(
+            "KERB_MASS_MIDPOINT",
+            "Kerb mass uses a model-family range midpoint rather than a single-trim OEM kerb mass.",
+        )
+
+    fe_meta = spec_meta.get("arai_fuel_efficiency_kmpl") or {}
+    if fe_meta and (
+        fe_meta.get("evidence_class") in {"estimated", "calculated"}
+        or fe_meta.get("evidence_grade") == "historical_literature_proxy"
+        or fe_meta.get("spec_grade") == "engineering_estimate"
+        or fe_meta.get("is_exact_oem_spec") is False
+    ):
+        add_lim(
+            "HISTORICAL_FE_PROXY",
+            "Fuel efficiency uses a historical literature cohort proxy rather than an official "
+            "OEM ARAI certificate.",
+        )
+
+    batt_meta = spec_meta.get("battery_pack_mass_kg") or {}
+    if batt_meta and (
+        batt_meta.get("evidence_class") in {"estimated", "calculated"}
+        or batt_meta.get("source_observation_status") == "unpinned_external_reference"
+        or batt_meta.get("is_exact_oem_spec") is False
+    ):
+        add_lim(
+            "ESTIMATED_BATTERY_MASS",
+            "EV traction battery pack mass is an engineering specific-energy derivation "
+            "(external reference unpinned locally); not an OEM-declared pack mass.",
+        )
+
+    cutoff_flows: list[str] = []
+    if processes:
+        for proc in processes:
+            for item in proc.get("inputs") or []:
+                if item.get("cutoff"):
+                    cutoff_flows.append(str(item.get("flow") or item.get("process") or "cutoff"))
+    else:
+        for pi in process_inputs:
+            if pi.get("is_cutoff") and pi.get("flow_code"):
+                cutoff_flows.append(str(pi["flow_code"]))
+    if cutoff_flows:
+        unique_cutoffs = sorted(set(cutoff_flows))
+        add_lim(
+            "MODEL_CUTOFFS",
+            f"Contains explicit lifecycle cut-offs ({', '.join(unique_cutoffs)}); "
+            "those flows are excluded rather than zero-filled.",
+        )
+
+    foreign_procs: list[str] = []
+    if processes:
+        for proc in processes:
+            if (proc.get("quality") or {}).get("origin") == "foreign_or_generic":
+                foreign_procs.append(str(proc["code"]))
+    else:
+        for pi in process_inputs:
+            if pi.get("origin") == "foreign_or_generic":
+                foreign_procs.append(str(pi["process_code"]))
+    if foreign_procs:
+        unique_foreign = sorted(set(foreign_procs))
+        add_lim(
+            "FOREIGN_MATERIAL_PROVIDERS",
+            f"Uses foreign or generic screening/material providers ({len(unique_foreign)} "
+            f"processes, e.g. {', '.join(unique_foreign[:4])}).",
+        )
+
+    if powertrain == "ICE_PETROL" and not scenario.get("full_chain") and not params.get("ef_wtt"):
+        add_lim(
+            "FUEL_CYCLE_BOUNDARY_ASYMMETRY",
+            "Petrol use phase covers Tank-to-Wheel (TTW) combustion only (WTT applied only to "
+            "initial factory tank fill), whereas EV grid electricity is generation CO2 with T&D "
+            "losses; see full-chain WTW sensitivity.",
+        )
+    if powertrain == "ICE_PETROL" and scenario.get("blend") == "E0":
+        add_lim(
+            "E0_BASELINE_BENCHMARK",
+            "Petrol use phase is evaluated at E0 fossil gasoline benchmark pending verified Indian "
+            "sugarcane/grain ethanol WTT and ILUC lifecycle factors for E20.",
+        )
+
+    is_research = bool(
+        scope == "internal_educational"
+        or "RESEARCH" in char_name.upper()
+        or factor_set.get("research_only")
+        or any(
+            code in codes
+            for code in (
+                "MIXED_GWP_CHARACTERISATION",
+                "KERB_MASS_MIDPOINT",
+                "HISTORICAL_FE_PROXY",
+                "ESTIMATED_BATTERY_MASS",
+            )
+        )
+    )
+    if is_research:
+        return True, "internal_research_scenario", codes, messages
+    return False, "validated_production", [], []
+
+
 def scenario_classification_for_snapshot(
     snapshot: dict[str, Any],
 ) -> tuple[
@@ -977,54 +1238,45 @@ def scenario_classification_for_snapshot(
     Literal["illustrative_synthetic", "internal_research_scenario", "validated_production"],
     list[str],
 ]:
-    """Classify synthetic fixtures vs mixed-GWP internal research scenarios vs production runs."""
-    if snapshot.get("synthetic"):
-        return (
-            False,
-            "illustrative_synthetic",
-            ["Synthetic illustrative fixture; values do not describe real Indian vehicles."],
-        )
-    char_name = str(snapshot.get("characterisation") or "")
-    scope = str(snapshot.get("disclosure_scope") or "public")
-    if scope == "internal_educational" or "RESEARCH" in char_name.upper():
-        return (
-            True,
-            "internal_research_scenario",
-            [
-                (
-                    "Internal research scenario (non-redistributable draft): "
-                    "not validated for public or production ranking."
-                ),
-                (
-                    "Uses mixed GWP100 / study-reported factors outside formal "
-                    "AR6 approval in characterisation.toml."
-                ),
-                (
-                    "Includes model-family-range kerb mass midpoint and literature/proxy "
-                    "estimates; do not quote as exact OEM data."
-                ),
-            ],
-        )
-    return (False, "validated_production", [])
+    """Classify synthetic fixtures vs internal research scenarios vs production runs."""
+    research_scenario, classification, _codes, limitations = scenario_limitations_with_codes(
+        snapshot
+    )
+    return research_scenario, classification, limitations
 
 
 def build_payload(claim: Claim, calculated: Calculated) -> dict[str, Any]:
     snapshot = claim.snapshot
     result = calculated.engine_result
-    inputs = [
+    raw_inputs = [
         {
             **item,
+            "contribution_kind": item.get("contribution_kind", "positive"),
             "quality": {k: item["quality"][k] for k in QUALITY_FIELDS if k in item["quality"]}
             if isinstance(item.get("quality"), dict)
             else item.get("quality"),
-            "share_of_total": item["value"] / result.total_kg_co2e,
+            "share_of_total": (
+                item["value"] / result.total_kg_co2e if abs(result.total_kg_co2e) > 1e-12 else 0.0
+            ),
         }
         for item in calculated.inputs
     ]
     shares = quality_shares(
-        inputs, result.total_kg_co2e, set(snapshot["scenario"]["user_assumptions"])
+        raw_inputs, result.total_kg_co2e, set(snapshot["scenario"]["user_assumptions"])
     )
-    research_scenario, classification, limitations = scenario_classification_for_snapshot(snapshot)
+    pos_total = float(shares.get("positive_total_kg_co2e") or 0.0)
+    inputs = [
+        {
+            **item,
+            "share_of_positive": (
+                item["value"] / pos_total if item["value"] >= 0 and pos_total > 0 else None
+            ),
+        }
+        for item in raw_inputs
+    ]
+    research_scenario, classification, limitation_codes, limitations = (
+        scenario_limitations_with_codes(snapshot)
+    )
     payload = RunResult.model_validate(
         {
             "run_id": claim.id,
@@ -1038,6 +1290,7 @@ def build_payload(claim: Claim, calculated: Calculated) -> dict[str, Any]:
             "research_scenario": research_scenario,
             "scenario_classification": classification,
             "limitations": limitations,
+            "limitation_codes": limitation_codes,
             "functional_unit": snapshot["variant"]["functional_unit"],
             "lifetime_km": snapshot["scenario"]["lifetime_km"],
             "total_kg_co2e": result.total_kg_co2e,
@@ -1063,6 +1316,7 @@ class ExecutionService:
     poll_s: float = 0.1
     max_attempts: int = 1
     allow_internal_educational_use: bool = False
+    allow_research_characterisation: bool = False
     internal_access_token: str | None = None
     calculation_lock: Lock = field(default_factory=Lock)
 
@@ -1074,16 +1328,23 @@ class ExecutionService:
         engine_kind: str = "openlca",
         *,
         allow_internal_educational_use: bool = False,
+        allow_research_characterisation: bool = False,
         internal_access_token: str | None = None,
     ) -> "ExecutionService":
         if engine_kind not in {"openlca", "numpy"}:
             raise ValueError("unsupported engine setting")
         adapter: CalculationAdapter
         if engine_kind == "numpy":
-            factor_sets = load_characterisation(include_research=allow_internal_educational_use)
+            factor_sets = load_characterisation()
+            research_sets = (
+                load_research_characterisation()
+                if (allow_internal_educational_use and allow_research_characterisation)
+                else None
+            )
             adapter = ProductionNumpyAdapter(
                 approved_methods=tuple(factor_sets),
                 approved_factor_sets=factor_sets,
+                research_factor_sets=research_sets,
             )
         else:
             adapter = ProductionAdapter(kind="openlca-ipc")
@@ -1092,6 +1353,7 @@ class ExecutionService:
             adapter,
             timeout_s,
             allow_internal_educational_use=allow_internal_educational_use,
+            allow_research_characterisation=allow_research_characterisation,
             internal_access_token=internal_access_token,
         )
 

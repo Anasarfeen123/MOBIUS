@@ -208,9 +208,13 @@ def test_restricted_parameter_does_not_hide_permitted_catalogue(
                 db.execute(
                     text("""
                         INSERT INTO mobius.vehicle_specification
-                          (variant_id, code, value, unit_symbol, source_id, locator, quality)
+                          (variant_id, code, value, unit_symbol, source_id, locator, quality,
+                           evidence_class, source_observation_status, derivation_status,
+                           evidence_grade)
                         VALUES (:variant, :code, :value, :unit, :source, 'test spec',
-                                '{"verification":"verified"}'::jsonb)
+                                '{"verification":"verified","estimation_basis":"measured"}'::jsonb,
+                                'measured', 'source_observation_verified', 'not_derived',
+                                'exact_oem_measurement')
                     """),
                     {
                         "variant": variant,
