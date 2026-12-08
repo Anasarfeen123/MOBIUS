@@ -25,7 +25,7 @@ migrate: ## Apply db/migrations in order
 migrate-after: ## Upgrade from a confirmed migration number (AFTER=0014); never guess the number
 	@[[ "$(AFTER)" =~ ^[0-9]{4}$ ]] || { echo 'Set AFTER to the last confirmed applied migration (four digits).' >&2; exit 2; }
 	@compgen -G "db/migrations/$(AFTER)_*.sql" >/dev/null || { echo 'Unknown migration number.' >&2; exit 2; }
-	@for f in db/migrations/*.sql; do base=$(basename "$f"); if [[ "${base:0:4}" > "$(AFTER)" ]]; then echo "→ $f"; $(PSQL) -q -f /$f || exit 1; fi; done
+	@for f in db/migrations/*.sql; do base=$$(basename "$$f"); if [[ "$${base:0:4}" > "$(AFTER)" ]]; then echo "→ $$f"; $(PSQL) -q -f /$$f || exit 1; fi; done
 
 db-audit: ## Read-only counts and blocker totals for all dataset versions (migrations through 0016)
 	$(PSQL) -f /db/audit_database.sql
