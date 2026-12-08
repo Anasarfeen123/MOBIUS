@@ -69,8 +69,8 @@ load-records: ## Load data/records/*.yaml into a draft dataset version (VERSION=
 		--database-url $${MOBIUS_DATABASE_URL:-postgresql://mobius:mobius@localhost:5432/mobius}
 
 validate: ## Run the V1–V18 acceptance suite and print status
-	cd api && MOBIUS_TEST_DATABASE_URL=$${MOBIUS_TEST_DATABASE_URL:-postgresql+psycopg://mobius:mobius@localhost:5432/mobius} \
-		uv run pytest tests/validation -q -rs
+	@test -n "$MOBIUS_TEST_DATABASE_URL" || { echo "Set a dedicated MOBIUS_TEST_DATABASE_URL first." >&2; exit 2; }
+	cd api && uv run pytest tests/validation -q -rs
 
 lint: ## Lint and type-check everything
 	cd api && uv run ruff check . && uv run ruff format --check . && uv run mypy app

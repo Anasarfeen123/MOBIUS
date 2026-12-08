@@ -35,3 +35,15 @@ totals, plus private schema counts, without printing private numerical evidence.
 reference-only version is excluded from scientific blocker counts and cannot be
 published or bound to a production model. The local integration packages and original
 source documents must be backed up separately; a Git checkout alone does not recreate them.
+
+## Separate research and test databases
+
+Backend tests commit fixture versions. Never point MOBIUS_TEST_DATABASE_URL
+at a populated research database, even if the latter was originally described
+as disposable. Use a separate migrated PostgreSQL database named mobius_test
+(or another explicit test name). The pytest session guard refuses research
+versions and private evidence before fixtures run. CI uses mobius_test.
+To run only the tests that do not require PostgreSQL, unset
+MOBIUS_TEST_DATABASE_URL. Do not delete pre-existing fixture versions blindly:
+first take a backup and audit dependent rows and runs. No existing data is
+removed by this guard.
