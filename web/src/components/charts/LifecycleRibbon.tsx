@@ -34,6 +34,9 @@ export function LifecycleRibbon({ series, stale = false }: { series: RibbonSerie
   const scale = maxTotal + maxCredit || 1;
   const creditZone = (maxCredit / scale) * 100;
   const illustrative = series.some((s) => s.run.illustrative);
+  const researchScenario = series.some(
+    (s) => Boolean(s.run.research_scenario || s.run.scenario_classification === "internal_research_scenario"),
+  );
 
   return (
     <ChartFrame
@@ -47,6 +50,7 @@ export function LifecycleRibbon({ series, stale = false }: { series: RibbonSerie
         </>
       }
       illustrative={illustrative}
+      researchScenario={researchScenario}
       table={<StageTable series={series} perKm={perKm} />}
       actions={
         <div className="unit-toggle" role="radiogroup" aria-label="Units">
