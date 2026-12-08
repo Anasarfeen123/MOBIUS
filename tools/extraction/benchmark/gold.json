@@ -1,5 +1,5 @@
 {
-  "_note": "Answer key for the Track 5 extraction benchmark. Values read by a human from the preserved PDFs. Do NOT show this file to the extractor.",
+  "_note": "Answer key for the Track 5 extraction benchmark. Values are as PRINTED in the preserved original PDFs (percent items are scored as fractions too, see score.py canon()). Do NOT show this file to the extractor. The recovery item tests reading the original document: Rule 10(4) was later omitted by S.O. 4669(E), item 6(c).",
   "items": [
     {
       "id": "elv-nontransport-2025-26",
@@ -35,7 +35,8 @@
       "boundary": "end_of_life",
       "pdf_page": 6,
       "printed_page": 32,
-      "locator": "Rule 10(4) table, Electric Vehicle row, 2026-27 and onwards"
+      "locator": "Rule 10(4) table, Electric Vehicle row, 2026-27 and onwards",
+      "note": "Rule 10(4) omitted by S.O. 4669(E) item 6(c); this item only tests reading the preserved original."
     },
     {
       "id": "bwm-ev-recycled-content-2030-31",

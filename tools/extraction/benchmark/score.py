@@ -27,7 +27,18 @@ def norm_unit(u):
         return "days"
     if u in ("year", "years"):
         return "years"
+    if u in ("fraction", "ratio"):
+        return "fraction"
     return u
+
+
+def canon(value, unit):
+    """Bring (value, unit) to the form the project stores: a percent becomes a fraction.
+    8 '%' and 0.08 'fraction' are the same fact; 8 'fraction' is not."""
+    u = norm_unit(unit)
+    if isinstance(value, (int, float)) and not isinstance(value, bool) and u == "%":
+        return value / 100.0, "fraction"
+    return value, u
 
 
 def wilson(k, n, z=1.96):
@@ -53,11 +64,12 @@ def load_proposals(folder):
 def judge(gold_item, p):
     if p is None:
         return None
-    val = p.get("value")
-    ok_value = isinstance(val, (int, float)) and not isinstance(val, bool) and abs(val - gold_item["value"]) < 1e-9
+    pv, pu = canon(p.get("value"), p.get("unit"))
+    gv, gu = canon(gold_item["value"], gold_item["unit"])
+    ok_value = isinstance(pv, (int, float)) and not isinstance(pv, bool) and abs(pv - gv) < 1e-9
     return {
         "value": ok_value,
-        "unit": norm_unit(p.get("unit")) == gold_item["unit"],
+        "unit": pu == gu,
         "boundary": p.get("boundary") == gold_item["boundary"],
         "locator": p.get("pdf_page") == gold_item["pdf_page"],
     }
@@ -117,7 +129,7 @@ def report(rows):
         return pct(r["wrong_accepted"], r["wrong"])
 
     line("False-acceptance rate", fa)
-    out += ["", "Notes: a missing proposal counts as a failure. Locator is page-level only. "
+    out += ["", "Notes: a missing proposal counts as a failure. Percent and fraction forms of the same value both count as correct. Locator is page-level only. "
             "Boundary has little discriminating power because every gold item is end_of_life. "
             "Samples are tiny; treat these as a smoke test, not as general accuracy."]
     return "\n".join(out)
@@ -139,6 +151,14 @@ def selftest():
     assert r["prose"]["value"] == 2 and r["prose"]["wrong"] == 1 and r["prose"]["wrong_accepted"] == 1
     assert r["table"]["locator"] == 4 and r["table"]["proposed"] == 5 and r["table"]["wrong"] == 1
     assert norm_unit("% of battery dry weight") == "%" and norm_unit("Years") == "years"
+    # percent vs fraction: the same fact in either form is correct; a wrong scale is not
+    g = {"id": "t", "value": 8, "unit": "%", "boundary": "end_of_life", "pdf_page": 30}
+    base = {"boundary": "end_of_life", "pdf_page": 30}
+    assert judge(g, dict(base, value=8, unit="%"))["value"] and judge(g, dict(base, value=8, unit="%"))["unit"]
+    assert judge(g, dict(base, value=0.08, unit="fraction"))["value"] and judge(g, dict(base, value=0.08, unit="fraction"))["unit"]
+    assert not judge(g, dict(base, value=8, unit="fraction"))["value"]      # wrong scale
+    assert not judge(g, dict(base, value=0.08, unit="%"))["value"]          # wrong scale
+    assert not judge(g, dict(base, value=8, unit="days"))["unit"]
     lo, hi = wilson(3, 6)
     assert 0.18 < lo < 0.2 and 0.8 < hi < 0.82
     print("selftest passed (scorer logic only; no accuracy numbers were produced)")
