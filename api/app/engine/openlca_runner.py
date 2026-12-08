@@ -1,4 +1,4 @@
-"""Provider-explicit openLCA import, product-system and calculation orchestration."""
+﻿"""Provider-explicit openLCA import, calculation and contribution extraction."""
 
 from __future__ import annotations
 
@@ -9,6 +9,11 @@ import olca_schema as schema
 
 from app.engine.exporter import ExportBundle
 from app.engine.ipc_importer import import_processes
+from app.engine.openlca_contributions import (
+    ContributionError,
+    ContributionSummary,
+    reconcile_process_contributions,
+)
 from app.engine.openlca_ipc import (
     OpenLcaEngine,
     check_library_versions,
@@ -46,6 +51,8 @@ class OpenLcaRun:
     impact_method_name: str
     snapshot_sha256: str
     engine_configuration: dict[str, Any]
+    selected_impact: OpenLcaImpact
+    contributions: ContributionSummary
 
 
 def calculate_bundle(
@@ -58,13 +65,16 @@ def calculate_bundle(
     functional_unit: str,
     impact_method_id: str,
     impact_method_name: str,
+    impact_category_id: str | None = None,
     timeout_s: float | None = None,
 ) -> OpenLcaRun:
     """Import and calculate one export without implicit provider or engine fallback."""
     if not impact_method_id.strip() or not impact_method_name.strip():
         raise OpenLcaRunError("A named, pinned impact method is required.")
+
     check_library_versions()
     desktop_version = check_server_version(engine.server_version)
+
     plan = build_product_system_plan(
         bundle,
         demand_flow_id=demand_flow_id,
@@ -72,16 +82,23 @@ def calculate_bundle(
         functional_unit=functional_unit,
         require_all_stages=True,
     )
+
     import_report = import_processes(client, bundle.processes)
     if not import_report.is_successful:
         details = "; ".join(
             f"{failed.process_id}: {failed.error}" for failed in import_report.failed
         )
-        raise OpenLcaRunError(f"Process import failed; calculation refused: {details}")
+        raise OpenLcaRunError(
+            f"Process import failed; calculation refused: {details}"
+        )
 
-    root = next(process for process in bundle.processes if process.id == plan.root_process_id)
+    root = next(
+        process for process in bundle.processes if process.id == plan.root_process_id
+    )
     reference_exchanges = [
-        exchange for exchange in root.exchanges or [] if exchange.is_quantitative_reference is True
+        exchange
+        for exchange in root.exchanges or []
+        if exchange.is_quantitative_reference is True
     ]
     if (
         len(reference_exchanges) != 1
@@ -89,8 +106,10 @@ def calculate_bundle(
         or reference_exchanges[0].flow_property is None
     ):
         raise OpenLcaRunError(
-            "Root process must expose one reference flow with an explicit unit and flow property."
+            "Root process must expose one reference flow with an explicit "
+            "unit and flow property."
         )
+
     reference_exchange = reference_exchanges[0]
     product_system_ref = client.create_product_system(
         root,
@@ -119,13 +138,18 @@ def calculate_bundle(
             with_costs=False,
             with_regionalization=False,
         )
+
         result = engine.calculate(client, setup, timeout_s=timeout_s)
+
         raw_impacts = result.get_total_impacts()
         impacts: list[OpenLcaImpact] = []
+
         for item in raw_impacts or []:
             indicator = item.indicator
             if indicator is None or not indicator.id or item.amount is None:
-                raise OpenLcaRunError("openLCA returned an incomplete impact result.")
+                raise OpenLcaRunError(
+                    "openLCA returned an incomplete impact result."
+                )
             impacts.append(
                 OpenLcaImpact(
                     impact_category_id=str(indicator.id),
@@ -134,8 +158,54 @@ def calculate_bundle(
                     unit=str(indicator.ref_unit or ""),
                 )
             )
+
         if not impacts:
-            raise OpenLcaRunError("openLCA returned no impact results for the selected method.")
+            raise OpenLcaRunError(
+                "openLCA returned no impact results for the selected method."
+            )
+
+        if impact_category_id is None:
+            if len(impacts) != 1:
+                raise OpenLcaRunError(
+                    "The selected impact method returned multiple categories. "
+                    "Pass impact_category_id to select the intended GWP indicator."
+                )
+            selected = impacts[0]
+        else:
+            selected_matches = [
+                impact for impact in impacts
+                if impact.impact_category_id == impact_category_id
+            ]
+            if len(selected_matches) != 1:
+                raise OpenLcaRunError(
+                    f"Expected exactly one result for impact category "
+                    f"{impact_category_id}; found {len(selected_matches)}."
+                )
+            selected = selected_matches[0]
+
+        if selected.unit.strip().lower() not in {"kg co2e", "kg co₂e"}:
+            raise OpenLcaRunError(
+                f"Selected impact category unit is not kg CO2e: {selected.unit!r}."
+            )
+
+        indicator_ref = schema.Ref(
+            id=selected.impact_category_id,
+            name=selected.impact_category_name,
+            ref_type=schema.RefType.ImpactCategory,
+        )
+        raw_contributions = result.get_impact_contributions_of(indicator_ref)
+
+        try:
+            contribution_summary = reconcile_process_contributions(
+                raw_contributions or [],
+                plan,
+                selected.amount,
+            )
+        except ContributionError as exc:
+            raise OpenLcaRunError(
+                f"Process contribution validation failed: {exc}"
+            ) from exc
+
         ipc_version = _locked_ipc_version()
         engine_configuration: dict[str, Any] = {
             "timeout_s": timeout_s if timeout_s is not None else engine.timeout_s,
@@ -143,7 +213,10 @@ def calculate_bundle(
             "provider_linking": "ONLY_DEFAULTS",
             "with_regionalization": False,
             "with_costs": False,
+            "process_contributions": "result/impact-contributions-of",
+            "contribution_reconciliation_tolerance": 1e-6,
         }
+
         snapshot = {
             "dataset_version": bundle.manifest.get("dataset_version"),
             "export_manifest_sha256": bundle.manifest["sha256"],
@@ -152,16 +225,22 @@ def calculate_bundle(
             "functional_unit": functional_unit,
             "impact_method_id": impact_method_id,
             "impact_method_name": impact_method_name,
+            "impact_category_id": selected.impact_category_id,
             "engine": engine.kind,
             "engine_version": desktop_version,
             "ipc_library_version": ipc_version,
             "schema_library_version": _locked_schema_version(),
             "engine_configuration": engine_configuration,
+            "process_contributions": contribution_summary.process_contributions,
+            "stage_contributions": contribution_summary.stage_contributions,
+            "eol_credit_kg_co2e": contribution_summary.eol_credit_kg_co2e,
         }
+
         return OpenLcaRun(
             engine=engine.kind,
             engine_version=(
-                f"openLCA Desktop {desktop_version} (operator-attested; not queried over IPC)"
+                f"openLCA Desktop {desktop_version} "
+                "(operator-attested; not queried over IPC)"
             ),
             ipc_library_version=ipc_version,
             export_sha256=str(bundle.manifest["sha256"]),
@@ -175,6 +254,8 @@ def calculate_bundle(
             impact_method_name=impact_method_name,
             snapshot_sha256=snapshot_hash(snapshot),
             engine_configuration=engine_configuration,
+            selected_impact=selected,
+            contributions=contribution_summary,
         )
     finally:
         try:
@@ -204,11 +285,9 @@ def run_with_engine(
 
 def _locked_ipc_version() -> str:
     from importlib.metadata import version
-
     return version("olca-ipc")
 
 
 def _locked_schema_version() -> str:
     from importlib.metadata import version
-
     return version("olca-schema")

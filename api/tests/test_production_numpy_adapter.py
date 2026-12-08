@@ -246,10 +246,11 @@ def test_the_pin_covers_amounts_but_not_citations_or_labels():
     assert model_content_hash(changed) != pinned
 
 
-def test_the_shipped_characterisation_file_approves_nothing_yet():
+def test_shipped_characterisation_keeps_ar6_proposed_until_team_approval():
     from app.production_model import load_characterisation
 
-    assert load_characterisation() == {}
+    methods = load_characterisation()
+    assert methods == {}
 
 
 def test_maintenance_scales_with_lifetime_and_fixed_stages_do_not():

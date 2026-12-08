@@ -25,10 +25,11 @@ from uuid import UUID
 
 from sqlalchemy import Connection, create_engine, text
 
+from app.engine.base import PROCESS_STAGES
 from app.errors import MobiusError
 from app.provenance.snapshot import snapshot_hash
 
-MODEL_STAGES = ("materials", "components", "assembly", "distribution", "maintenance", "end_of_life")
+MODEL_STAGES = PROCESS_STAGES
 CHARACTERISATION_FILE = Path(__file__).resolve().parent / "engine" / "characterisation.toml"
 
 # Parameters the production calculation reads, by powertrain. Sensitivity varies only these, so
