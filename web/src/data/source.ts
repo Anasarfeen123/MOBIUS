@@ -36,12 +36,13 @@ export interface DataSource {
   segments(): Promise<Segment[]>;
   powertrains(): Promise<Powertrain[]>;
   pairs(): Promise<Pair[]>;
-  variants(subcategory?: string): Promise<Variant[]>;
+  variants(subcategory?: string, datasetVersion?: string): Promise<Variant[]>;
   parameters(datasetVersion?: string): Promise<ParameterDef[]>;
   /** Dataset versions held by the database, newest first (LIVE only). */
   datasetVersions?(): Promise<DatasetVersion[]>;
   coverage(variantId: string, scenario?: Scenario): Promise<Coverage>;
   createRun(body: RunCreate): Promise<Run>;
+  rerun?(runId: string): Promise<Run>;
   run(id: string): Promise<Run>;
   result(runId: string): Promise<RunResult>;
   compare(runIds: [string, string]): Promise<Comparison>;
@@ -57,6 +58,7 @@ async function http<T>(path: string, init?: RequestInit, base = BASE): Promise<T
   try {
     res = await fetch(`${base}${path}`, {
       ...init,
+      credentials: "same-origin",
       headers: { "content-type": "application/json", ...(init?.headers ?? {}) },
     });
   } catch {
@@ -82,14 +84,20 @@ export class LiveSource implements DataSource {
   segments = () => this.get<Segment[]>("/api/v1/taxonomy/segments");
   powertrains = () => this.get<Powertrain[]>("/api/v1/taxonomy/powertrains");
   pairs = () => this.get<Pair[]>("/api/v1/taxonomy/pairs");
-  variants = (sub?: string) =>
-    this.get<Variant[]>(`/api/v1/variants${sub ? `?subcategory=${encodeURIComponent(sub)}` : ""}`);
+  variants = (sub?: string, datasetVersion?: string) => {
+    const q = new URLSearchParams();
+    if (sub) q.set("subcategory", sub);
+    if (datasetVersion) q.set("dataset_version", datasetVersion);
+    const qs = q.toString();
+    return this.get<Variant[]>(`/api/v1/variants${qs ? `?${qs}` : ""}`);
+  };
   datasetVersions = () => this.get<DatasetVersion[]>("/api/v1/dataset-versions");
   parameters = (version?: string) =>
     this.get<ParameterDef[]>(`/api/v1/parameters${version ? `?dataset_version=${encodeURIComponent(version)}` : ""}`);
   coverage = (id: string, scenario?: Scenario) =>
     this.get<Coverage>(`/api/v1/variants/${encodeURIComponent(id)}/coverage${scenario ? `?scenario=${encodeURIComponent(JSON.stringify(scenario))}` : ""}`);
   createRun = (body: RunCreate) => this.get<Run>("/api/v1/runs", { method: "POST", body: JSON.stringify(body) });
+  rerun = (id: string) => this.get<Run>(`/api/v1/runs/${encodeURIComponent(id)}/rerun`, { method: "POST" });
   run = (id: string) => this.get<Run>(`/api/v1/runs/${encodeURIComponent(id)}`);
   result = (id: string) => this.get<RunResult>(`/api/v1/runs/${encodeURIComponent(id)}/results`);
   compare = (ids: [string, string]) =>

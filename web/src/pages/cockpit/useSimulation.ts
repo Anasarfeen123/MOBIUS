@@ -6,7 +6,7 @@ import { useData, useSource } from "../../context/DataContext";
 import type { ApiError } from "../../data/source";
 import { namesById } from "../../lib/names";
 import { useAsync } from "../../lib/useAsync";
-import { runAll, uniqueGaps, useCoverage } from "./params";
+import { rerunAll, runAll, uniqueGaps, useCoverage } from "./params";
 
 export type TabId = "vehicles" | "scenario" | "data" | "parameters" | "results";
 export type TabState = "done" | "attention" | "todo" | "locked";
@@ -98,6 +98,7 @@ export function useSimulation() {
                     : "No calculation engine is installed yet; the database is live"
                   : null;
   const canRun = blockReason === null && !running;
+  const canRerun = mode === "live" && calculations && Boolean(source.rerun) && state.runIds.length > 0 && !running;
   const runLabel = !variants.length ? "Choose vehicles" : stale || state.runIds.length ? "Re-run" : "Run scenario";
 
   const run = async (): Promise<boolean> => {
@@ -105,6 +106,22 @@ export function useSimulation() {
     setError(null);
     try {
       const done = await runAll(source, selectedIds, state.scenario);
+      setRuns(done.map((r) => r.id));
+      return true;
+    } catch (e) {
+      setError(e as ApiError);
+      return false;
+    } finally {
+      setRunning(false);
+    }
+  };
+
+  const rerun = async (): Promise<boolean> => {
+    if (!state.runIds.length) return false;
+    setRunning(true);
+    setError(null);
+    try {
+      const done = await rerunAll(source, state.runIds);
       setRuns(done.map((r) => r.id));
       return true;
     } catch (e) {
@@ -151,8 +168,10 @@ export function useSimulation() {
     resolvedAssumptions,
     blockReason,
     canRun,
+    canRerun,
     runLabel,
     run,
+    rerun,
     running,
     error,
     status,

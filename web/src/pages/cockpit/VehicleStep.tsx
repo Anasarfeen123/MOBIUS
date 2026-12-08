@@ -55,6 +55,8 @@ export function VehicleStep() {
   const [providers, setProviders] = useState<Record<string, CarImageProvider | null>>({});
   if (!data) return null;
   const segment = data.segments.find((s) => s.code === state.segment);
+  const versions = data.versions ?? [];
+  const activeVersion = versions.find((v) => v.label === data.datasetVersion);
   const pairs = data.pairs.filter((p) => p.subcategory_code === state.subcategory);
   const ptName = (c: string) => data.powertrains.find((p) => p.code === c)?.name ?? c;
   const selected = data.variants.filter((v) => state.variantIds.includes(v.id));
@@ -89,6 +91,45 @@ export function VehicleStep() {
             </button>
           </div>
         </div>
+      )}
+      {mode === "live" && versions.length > 0 && data.selectVersion && (
+        <section className="vstep-block" aria-labelledby="dv-label">
+          <h3 id="dv-label" className="vstep-label">
+            Dataset version
+            {activeVersion?.research_eligible && (
+              <span className="badge badge-research" style={{ marginLeft: 8 }}>
+                <i /> Internal research scenario · non-production
+              </span>
+            )}
+          </h3>
+          <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+            <select
+              aria-labelledby="dv-label"
+              className="input"
+              style={{ maxWidth: 440 }}
+              value={data.datasetVersion ?? ""}
+              onChange={(e) => {
+                clearAll();
+                data.selectVersion?.(e.target.value);
+              }}
+            >
+              {versions.map((dv) => {
+                const tag = dv.production_eligible
+                  ? "Published"
+                  : dv.research_eligible
+                    ? "Internal research scenario (non-production)"
+                    : dv.status === "published"
+                      ? "Published (no pinned model)"
+                      : "Draft (incomplete)";
+                return (
+                  <option key={dv.id} value={dv.label}>
+                    {dv.label} — {tag}
+                  </option>
+                );
+              })}
+            </select>
+          </div>
+        </section>
       )}
       {mode === "illustrative" && count === 0 && (
         <div className="vstep-starter">

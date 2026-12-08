@@ -17,6 +17,10 @@ interface DataState {
   calculations: boolean;
   /** What a real run still needs, from the API's health check; empty when runs can go ahead. */
   blockers: string[];
+  /** True when authorized internal research execution is active (non-production). */
+  internalResearchReady?: boolean;
+  /** True when strict production execution is active. */
+  productionReady?: boolean;
 }
 
 interface DataContextValue extends DataState {
@@ -83,10 +87,27 @@ export async function resolveSource(req: Requested, base?: string): Promise<Data
     const h = await live.health();
     // A ready engine is not enough: the API may still lack a published dataset or a pinned vehicle.
     const blockers = h.production_blockers ?? [];
-    const calculations = h.status === "ok" && h.engine_reachable && blockers.length === 0;
+    const prodCalculations = h.status === "ok" && h.engine_reachable && blockers.length === 0;
+    const internalResearchReady =
+      h.internal_calculation_executable === true && (h.internal_blockers ?? []).length === 0;
+    const calculations = prodCalculations || internalResearchReady;
     if (h.status === "ok" || h.database || req === "live") {
-      const reason = calculations ? null : blockers.length ? `Real runs need: ${blockers.join("; ")}.` : "No calculation engine is installed yet: the database is live, runs are unavailable.";
-      return { source: live, mode: "live", reason, calculations, blockers };
+      const reason = prodCalculations
+        ? null
+        : internalResearchReady
+          ? "Internal research execution active (non-production, mixed-GWP draft)."
+          : blockers.length
+            ? `Real runs need: ${blockers.join("; ")}.`
+            : "No calculation engine is installed yet: the database is live, runs are unavailable.";
+      return {
+        source: live,
+        mode: "live",
+        reason,
+        calculations,
+        blockers,
+        internalResearchReady,
+        productionReady: Boolean(h.production_executable),
+      };
     }
     return { source: new CachedSource(), mode: "cached", reason: "The API cannot reach its database; replaying cached runs.", calculations: false, blockers: [] };
   } catch {
