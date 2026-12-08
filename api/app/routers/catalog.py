@@ -44,22 +44,27 @@ _INTERNAL_ACCESS_MSG = (
 
 
 def _require_internal_auth_if_draft(
-    db: Connection, dataset_version: str | None, auth_denied: bool
+    db: Connection, dataset_version: str | None, allowed_internal: bool
 ) -> None:
-    if not auth_denied:
+    if allowed_internal or dataset_version is None:
         return
     if dataset_version is not None:
         ds = (
             db.execute(
-                text(
-                    "SELECT status, is_synthetic FROM mobius.dataset_version WHERE label = :label"
-                ),
+                text("""
+                    SELECT status, is_synthetic, research_reference_only
+                    FROM mobius.dataset_version WHERE label = :label
+                """),
                 {"label": dataset_version},
             )
             .mappings()
             .first()
         )
-        if ds is not None and not ds["is_synthetic"] and ds["status"] != "published":
+        if (
+            ds is not None
+            and not ds["is_synthetic"]
+            and (ds["status"] != "published" or ds["research_reference_only"])
+        ):
             raise MobiusError(
                 "INTERNAL_ACCESS_DENIED",
                 _INTERNAL_ACCESS_MSG,
@@ -72,18 +77,21 @@ def dataset_versions(
     request: Request,
     execution: Annotated[ExecutionService, Depends(get_execution)],
 ) -> list[dict[str, Any]]:
-    _, auth_denied = enforce_internal_auth_state(request, execution)
+    allowed_internal, _ = enforce_internal_auth_state(request, execution)
     with database() as db:
         rows = db.execute(
-            text("""SELECT id, label, status, created_at, published_at
+            text("""SELECT id, label, status, created_at, published_at,
+                           is_synthetic, research_reference_only
                     FROM mobius.dataset_version
                     WHERE is_synthetic = :synthetic
-                    AND NOT research_reference_only
-                    AND (:public_only IS FALSE OR status = 'published')
+                    AND (
+                        :allowed_internal
+                        OR (status = 'published' AND NOT research_reference_only)
+                    )
                     ORDER BY created_at DESC"""),
             {
                 "synthetic": execution.adapter.synthetic,
-                "public_only": auth_denied and not execution.adapter.synthetic,
+                "allowed_internal": allowed_internal or execution.adapter.synthetic,
             },
         ).mappings()
         return [dict(row) for row in rows]
@@ -97,9 +105,9 @@ def variants(
     powertrain: str | None = None,
     dataset_version: str | None = None,
 ) -> list[dict[str, Any]]:
-    allowed_internal, auth_denied = enforce_internal_auth_state(request, execution)
+    allowed_internal, _ = enforce_internal_auth_state(request, execution)
     with database() as db:
-        _require_internal_auth_if_draft(db, dataset_version, auth_denied)
+        _require_internal_auth_if_draft(db, dataset_version, allowed_internal)
         rows = db.execute(
             text("""
                 SELECT v.id, v.subcategory_code, v.powertrain_code, v.sub_type,
@@ -110,7 +118,15 @@ def variants(
                                 AND l.may_store_values IS TRUE AND l.may_transform_values IS TRUE)
                             THEN v.kerb_weight_kg ELSE NULL END AS kerb_weight_kg,
                        s.functional_unit, d.label AS dataset_version,
-                       d.status AS dataset_status
+                       d.status AS dataset_status,
+                       EXISTS (
+                           SELECT 1 FROM mobius.vehicle_specification spec
+                           WHERE spec.variant_id = v.id
+                       ) AS has_specifications,
+                       EXISTS (
+                           SELECT 1 FROM mobius.vehicle_product_system ps
+                           WHERE ps.variant_id = v.id
+                       ) AS has_product_system
                 FROM mobius.vehicle_variant v
                 JOIN mobius.subcategory s ON s.code = v.subcategory_code
                 JOIN mobius.dataset_version d ON d.id = v.dataset_version_id
@@ -119,10 +135,11 @@ def variants(
                 WHERE (CAST(:subcategory AS text) IS NULL OR v.subcategory_code = :subcategory)
                   AND (CAST(:powertrain AS text) IS NULL OR v.powertrain_code = :powertrain)
                   AND d.is_synthetic = :synthetic
-                  AND NOT d.research_reference_only
+                  AND (:allowed_internal OR NOT d.research_reference_only)
                   AND (d.label = CAST(:dataset_version AS text)
                        OR (CAST(:dataset_version AS text) IS NULL
                            AND (d.status = 'published' OR d.is_synthetic)))
+                  AND (:allowed_internal OR d.status = 'published' OR d.is_synthetic)
                 ORDER BY v.model, v.variant
             """),
             {
@@ -147,35 +164,9 @@ def parameters(
     execution: Annotated[ExecutionService, Depends(get_execution)],
     dataset_version: str | None = None,
 ) -> list[dict[str, Any]]:
-    allowed_internal, auth_denied = enforce_internal_auth_state(request, execution)
+    allowed_internal, _ = enforce_internal_auth_state(request, execution)
     with database() as db:
-        _require_internal_auth_if_draft(db, dataset_version, auth_denied)
-        if auth_denied and dataset_version is None and not execution.adapter.synthetic:
-            default_ds = (
-                db.execute(
-                    text("""
-                        SELECT status, is_synthetic FROM mobius.dataset_version
-                        WHERE is_synthetic = :synthetic
-                          AND NOT research_reference_only
-                          AND EXISTS (SELECT 1 FROM mobius.parameter p2
-                                      WHERE p2.dataset_version_id = dataset_version.id)
-                        ORDER BY created_at DESC, id DESC LIMIT 1
-                    """),
-                    {"synthetic": execution.adapter.synthetic},
-                )
-                .mappings()
-                .first()
-            )
-            if (
-                default_ds is not None
-                and not default_ds["is_synthetic"]
-                and default_ds["status"] != "published"
-            ):
-                raise MobiusError(
-                    "INTERNAL_ACCESS_DENIED",
-                    _INTERNAL_ACCESS_MSG,
-                    403,
-                )
+        _require_internal_auth_if_draft(db, dataset_version, allowed_internal)
         rows = db.execute(
             text("""
                 SELECT p.code, p.description AS label, p.unit_symbol AS unit,
@@ -192,16 +183,20 @@ def parameters(
                 LEFT JOIN mobius.licence l ON l.id = s.licence_id
                 WHERE d.label = COALESCE(CAST(:dataset_version AS text),
                     (SELECT label FROM mobius.dataset_version
-                     WHERE is_synthetic = :synthetic
+                    WHERE is_synthetic = :synthetic
                      AND NOT research_reference_only
+                     AND (:allowed_internal OR status = 'published' OR is_synthetic)
                        AND EXISTS (SELECT 1 FROM mobius.parameter p2
                                    WHERE p2.dataset_version_id = dataset_version.id)
                      ORDER BY created_at DESC, id DESC LIMIT 1))
                   AND d.is_synthetic = :synthetic
-                  AND NOT d.research_reference_only
                 ORDER BY p.code, d.created_at DESC
             """),
-            {"dataset_version": dataset_version, "synthetic": execution.adapter.synthetic},
+            {
+                "dataset_version": dataset_version,
+                "synthetic": execution.adapter.synthetic,
+                "allowed_internal": allowed_internal,
+            },
         ).mappings()
         # A display list: a problem with one row is reported on that row, never by refusing the
         # whole list. Runs apply the strict checks (resolve_snapshot) before calculating.
@@ -337,17 +332,23 @@ def parameters(
                     JOIN mobius.licence l ON l.id = s.licence_id
                     WHERE p.code = 'grid-cea-v22-fy2025-26'
                       AND d.is_synthetic = :synthetic
-                      AND NOT d.research_reference_only
+                      AND (:allowed_internal OR NOT d.research_reference_only)
+                      AND (:allowed_internal OR d.status = 'published' OR d.is_synthetic)
                       AND d.label = COALESCE(CAST(:version AS text),
                           (SELECT label FROM mobius.dataset_version
                            WHERE is_synthetic = :synthetic
                            AND NOT research_reference_only
+                           AND (:allowed_internal OR status = 'published' OR is_synthetic)
                              AND EXISTS (SELECT 1 FROM mobius.process p2
                                          WHERE p2.dataset_version_id = dataset_version.id
                                            AND p2.code = 'grid-cea-v22-fy2025-26')
                            ORDER BY created_at DESC, id DESC LIMIT 1))
                 """),
-                    {"synthetic": execution.adapter.synthetic, "version": dataset_version},
+                    {
+                        "synthetic": execution.adapter.synthetic,
+                        "version": dataset_version,
+                        "allowed_internal": allowed_internal,
+                    },
                 )
                 .mappings()
                 .all()
@@ -410,7 +411,11 @@ def parameters(
 
 
 def coverage_for(
-    db: Connection, variant_id: UUID, execution: ExecutionService | None = None
+    db: Connection,
+    variant_id: UUID,
+    execution: ExecutionService | None = None,
+    *,
+    allow_internal_research: bool = False,
 ) -> dict[str, Any]:
     variant = (
         db.execute(
@@ -429,8 +434,10 @@ def coverage_for(
     if variant is None:
         raise MobiusError("NOT_AVAILABLE", "Variant does not exist", 404)
     gaps = []
-    if variant["status"] != "published" and not (
-        execution is not None and execution.adapter.synthetic and variant["is_synthetic"]
+    if (
+        variant["status"] != "published"
+        and not allow_internal_research
+        and not (execution is not None and execution.adapter.synthetic and variant["is_synthetic"])
     ):
         gaps.append(
             {
@@ -499,7 +506,8 @@ def coverage_for(
         parameter_rows = (
             db.execute(
                 text("""
-                SELECT p.code, p.unit_symbol, p.source_id, l.may_redistribute_values
+                SELECT p.code, p.unit_symbol, p.source_id, l.may_store_values,
+                       l.may_transform_values, l.may_redistribute_values
                 FROM mobius.parameter p
                 LEFT JOIN mobius.source s ON s.id = p.source_id
                 LEFT JOIN mobius.licence l ON l.id = s.licence_id
@@ -521,7 +529,12 @@ def coverage_for(
             item["code"]
             for item in normalized_rows
             if not variant["is_synthetic"]
-            and (item["source_id"] is None or item["may_redistribute_values"] is not True)
+            and (
+                item["source_id"] is None
+                or item["may_store_values"] is not True
+                or item["may_transform_values"] is not True
+                or (not allow_internal_research and item["may_redistribute_values"] is not True)
+            )
         }
         for code in sorted(set(required) & restricted):
             gaps.append(
@@ -551,7 +564,8 @@ def coverage_for(
                 text("""
                     SELECT s.code, s.source_id, s.locator,
                            s.quality->>'verification' AS verification,
-                           l.may_store_values, l.may_redistribute_values
+                           l.may_store_values, l.may_transform_values,
+                           l.may_redistribute_values
                     FROM mobius.vehicle_specification s
                     LEFT JOIN mobius.source src ON src.id = s.source_id
                     LEFT JOIN mobius.licence l ON l.id = src.licence_id
@@ -568,7 +582,10 @@ def coverage_for(
                 or not spec_item["locator"]
                 or spec_item["verification"] != "verified"
                 or spec_item["may_store_values"] is not True
-                or spec_item["may_redistribute_values"] is not True
+                or spec_item["may_transform_values"] is not True
+                or (
+                    not allow_internal_research and spec_item["may_redistribute_values"] is not True
+                )
             ):
                 gaps.append(
                     {
@@ -702,11 +719,11 @@ def coverage(
 ) -> dict[str, Any]:
     allowed_internal, auth_denied = enforce_internal_auth_state(request, execution)
     with database() as db:
-        if auth_denied:
+        if not allowed_internal:
             ds_row = (
                 db.execute(
                     text("""
-                        SELECT d.status, d.is_synthetic
+                        SELECT d.status, d.is_synthetic, d.research_reference_only
                         FROM mobius.vehicle_variant v
                         JOIN mobius.dataset_version d ON d.id = v.dataset_version_id
                         WHERE v.id = :id
@@ -719,14 +736,14 @@ def coverage(
             if (
                 ds_row is not None
                 and not ds_row["is_synthetic"]
-                and ds_row["status"] != "published"
+                and (ds_row["status"] != "published" or ds_row["research_reference_only"])
             ):
                 raise MobiusError(
                     "INTERNAL_ACCESS_DENIED",
                     _INTERNAL_ACCESS_MSG,
                     403,
                 )
-        report = coverage_for(db, variant_id, execution)
+        report = coverage_for(db, variant_id, execution, allow_internal_research=allowed_internal)
         if scenario is not None:
             try:
                 parsed = Scenario.model_validate_json(scenario)

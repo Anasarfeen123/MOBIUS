@@ -79,12 +79,13 @@ def _data_status(
                 conn.execute(
                     text("""
                         SELECT ps.variant_id, ps.model_ref, ps.model_content_sha256,
-                               v.dataset_version_id, d.status AS dataset_status
+                               v.dataset_version_id, d.status AS dataset_status,
+                               d.research_reference_only
                         FROM mobius.vehicle_product_system ps
                         JOIN mobius.vehicle_variant v ON v.id = ps.variant_id
                         JOIN mobius.dataset_version d ON d.id = v.dataset_version_id
                         WHERE d.status IN ('published', 'draft') AND NOT d.is_synthetic
-                          AND NOT d.research_reference_only AND NOT ps.synthetic
+                          AND NOT ps.synthetic
                           AND ps.engine::text = :engine AND ps.engine_version = :version
                           AND ps.model_content_sha256 IS NOT NULL
                     """),
@@ -107,7 +108,7 @@ def _data_status(
                             409,
                         )
                     valid_internal += 1
-                    if row["dataset_status"] == "published":
+                    if row["dataset_status"] == "published" and not row["research_reference_only"]:
                         valid_published += 1
                 except Exception as exc:
                     msg = (
@@ -153,6 +154,9 @@ def health(
     )
     method_approved = bool(approved_sets) if not execution.adapter.synthetic else False
     internal_configured = bool(getattr(execution, "allow_internal_educational_use", False))
+    internal_methods = approved_sets
+    if internal_configured and not execution.adapter.synthetic:
+        internal_methods = execution_module.load_characterisation(include_research=True)
     internal_auth_ok = internal_access_authorized(request, execution)
     published_ok = False
     pinned_ok = False
@@ -162,13 +166,13 @@ def health(
     if not execution.adapter.synthetic:
         blockers = [*readiness.blockers]
         internal_blockers = [*readiness.blockers]
-        if not method_approved and (
-            "No characterisation method is approved in api/app/engine/characterisation.toml"
-            not in blockers
-        ):
+        if not method_approved:
             msg = "No characterisation method is approved in api/app/engine/characterisation.toml"
             blockers.append(msg)
-            internal_blockers.append(msg)
+        if not internal_methods:
+            internal_blockers.append(
+                "No approved or explicitly enabled research characterisation method is configured"
+            )
         if db:
             published_ok, pinned_ok, pinned_internal_ok, data_pub_blockers, data_int_blockers = (
                 _data_status(execution.engine, execution.adapter.kind, execution.adapter.version)
@@ -187,7 +191,7 @@ def health(
         not execution.adapter.synthetic
         and db
         and readiness.production_executable
-        and method_approved
+        and bool(internal_methods)
         and published_ok
         and pinned_ok
         and not blockers
@@ -198,7 +202,7 @@ def health(
         and internal_auth_ok
         and db
         and readiness.production_executable
-        and method_approved
+        and bool(internal_methods)
         and pinned_internal_ok
         and not internal_blockers
     )

@@ -36,7 +36,7 @@ export interface DataSource {
   segments(): Promise<Segment[]>;
   powertrains(): Promise<Powertrain[]>;
   pairs(): Promise<Pair[]>;
-  variants(subcategory?: string): Promise<Variant[]>;
+  variants(subcategory?: string, datasetVersion?: string): Promise<Variant[]>;
   parameters(datasetVersion?: string): Promise<ParameterDef[]>;
   /** Dataset versions held by the database, newest first (LIVE only). */
   datasetVersions?(): Promise<DatasetVersion[]>;
@@ -46,6 +46,7 @@ export interface DataSource {
   result(runId: string): Promise<RunResult>;
   compare(runIds: [string, string]): Promise<Comparison>;
   tornado(runIds: [string, string]): Promise<Tornado>;
+  setInternalToken?(token: string | null): void;
 }
 
 const BASE = import.meta.env.VITE_API_BASE ?? "";
@@ -75,15 +76,24 @@ async function http<T>(path: string, init?: RequestInit, base = BASE): Promise<T
 
 export class LiveSource implements DataSource {
   readonly mode = "live" as const;
+  private internalToken: string | null = null;
   /** `base` picks the API: the default one, or the demo API (`DEMO_BASE`) that serves only synthetic data. */
   constructor(readonly base: string = BASE) {}
-  private get = <T,>(path: string, init?: RequestInit) => http<T>(path, init, this.base);
+  setInternalToken(token: string | null) { this.internalToken = token?.trim() || null; }
+  private get = <T,>(path: string, init?: RequestInit) => http<T>(path, {
+    ...init,
+    headers: { ...(init?.headers ?? {}), ...(this.internalToken ? { "X-Mobius-Internal-Token": this.internalToken } : {}) },
+  }, this.base);
   health = () => this.get<Health>("/health");
   segments = () => this.get<Segment[]>("/api/v1/taxonomy/segments");
   powertrains = () => this.get<Powertrain[]>("/api/v1/taxonomy/powertrains");
   pairs = () => this.get<Pair[]>("/api/v1/taxonomy/pairs");
-  variants = (sub?: string) =>
-    this.get<Variant[]>(`/api/v1/variants${sub ? `?subcategory=${encodeURIComponent(sub)}` : ""}`);
+  variants = (sub?: string, version?: string) => {
+    const query = new URLSearchParams();
+    if (sub) query.set("subcategory", sub);
+    if (version) query.set("dataset_version", version);
+    return this.get<Variant[]>(`/api/v1/variants${query.size ? `?${query}` : ""}`);
+  };
   datasetVersions = () => this.get<DatasetVersion[]>("/api/v1/dataset-versions");
   parameters = (version?: string) =>
     this.get<ParameterDef[]>(`/api/v1/parameters${version ? `?dataset_version=${encodeURIComponent(version)}` : ""}`);
@@ -138,8 +148,8 @@ export class CachedSource implements DataSource {
   segments = async () => (await this.index).segments;
   powertrains = async () => (await this.index).powertrains;
   pairs = async () => (await this.index).pairs;
-  variants = async (sub?: string) =>
-    (await this.index).variants.filter((v) => !sub || v.subcategory_code === sub);
+  variants = async (sub?: string, version?: string) =>
+    (await this.index).variants.filter((v) => (!sub || v.subcategory_code === sub) && (!version || v.dataset_version === version));
   parameters = async () => (await this.index).parameters;
   async coverage(variantId: string): Promise<Coverage> {
     return { variant_id: variantId, complete: true, gaps: [] };

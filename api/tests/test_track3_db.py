@@ -22,7 +22,7 @@ def test_catalogue_coverage_and_run_gate(monkeypatch: pytest.MonkeyPatch) -> Non
     monkeypatch.setenv("MOBIUS_DATABASE_URL", url)
     get_settings.cache_clear()
     original_execution = app.state.execution
-    app.state.execution = ExecutionService.production(url)
+    app.state.execution = ExecutionService.production(url, allow_internal_educational_use=True)
     engine = create_engine(url)
     dataset_id, variant_id = uuid4(), uuid4()
     label = f"track3-test-{dataset_id}"
@@ -57,7 +57,6 @@ def test_catalogue_coverage_and_run_gate(monkeypatch: pytest.MonkeyPatch) -> Non
         assert coverage.status_code == 200
         assert coverage.json()["complete"] is False
         assert {gap["code"] for gap in coverage.json()["gaps"]} >= {
-            "dataset_version",
             "vehicle_composition",
             "product_system",
         }
@@ -108,8 +107,8 @@ def test_restricted_parameter_does_not_hide_permitted_catalogue(
     original_execution = app.state.execution
     app.state.execution = ExecutionService.production(url)
     engine = create_engine(url)
-    version, variant, allowed_licence, held_licence = (uuid4() for _ in range(4))
-    allowed_source, held_source = uuid4(), uuid4()
+    version, variant, allowed_licence, held_licence, research_licence = (uuid4() for _ in range(5))
+    allowed_source, held_source, research_source = (uuid4() for _ in range(3))
     label = f"licence-catalogue-{version}"
     inserted_profile = False
     try:
@@ -128,22 +127,27 @@ def test_restricted_parameter_does_not_hide_permitted_catalogue(
                     """)
                 ).scalar_one_or_none()
             )
-            for licence, code, display in (
-                (allowed_licence, f"TEST-ALLOW-{version}", True),
-                (held_licence, f"TEST-HOLD-{version}", False),
+            for licence, code, store, display in (
+                (allowed_licence, f"TEST-ALLOW-{version}", True, True),
+                (held_licence, f"TEST-HOLD-{version}", False, False),
+                (research_licence, f"TEST-RESEARCH-{version}", True, False),
             ):
                 db.execute(
                     text("""
                         INSERT INTO mobius.licence
                           (id, code, original_licence, may_store_values,
-                           may_transform_values, may_redistribute_values,
+                               may_transform_values, may_redistribute_values,
                            may_redistribute_documents, attribution, reviewed_on)
-                        VALUES (:id, :code, 'test', true, true, :display,
+                        VALUES (:id, :code, 'test', :store, true, :display,
                                 false, 'test', current_date)
                     """),
-                    {"id": licence, "code": code, "display": display},
+                    {"id": licence, "code": code, "store": store, "display": display},
                 )
-            for source, licence in ((allowed_source, allowed_licence), (held_source, held_licence)):
+            for source, licence in (
+                (allowed_source, allowed_licence),
+                (held_source, held_licence),
+                (research_source, research_licence),
+            ):
                 db.execute(
                     text("""
                         INSERT INTO mobius.source
@@ -154,7 +158,8 @@ def test_restricted_parameter_does_not_hide_permitted_catalogue(
                 )
             for code, value, low, high, source in (
                 ("eta_batt", 5.0, 4.0, 6.0, allowed_source),
-                ("eta_chg", 987654.321, 654321.123, 999999.999, held_source),
+                ("eta_chg", 0.95, 0.9, 0.99, research_source),
+                ("eta_private", 987654.321, 654321.123, 999999.999, held_source),
             ):
                 db.execute(
                     text("""
@@ -177,7 +182,7 @@ def test_restricted_parameter_does_not_hide_permitted_catalogue(
                 text(
                     "UPDATE mobius.parameter SET description = 'private 987654.321', "
                     "assumption_note = 'private 987654.321', locator = 'private 987654.321' "
-                    "WHERE dataset_version_id = :version AND code = 'eta_chg'"
+                    "WHERE dataset_version_id = :version AND code = 'eta_private'"
                 ),
                 {"version": version},
             )
@@ -195,11 +200,42 @@ def test_restricted_parameter_does_not_hide_permitted_catalogue(
                 """),
                 {"id": variant, "version": version, "source": held_source},
             )
-        client = TestClient(app)
+            for code, value, unit in (
+                ("kerb_weight_kg", 1500, "kg"),
+                ("battery_capacity_kwh", 45, "kWh"),
+                ("battery_pack_mass_kg", 350, "kg"),
+            ):
+                db.execute(
+                    text("""
+                        INSERT INTO mobius.vehicle_specification
+                          (variant_id, code, value, unit_symbol, source_id, locator, quality)
+                        VALUES (:variant, :code, :value, :unit, :source, 'test spec',
+                                '{"verification":"verified"}'::jsonb)
+                    """),
+                    {
+                        "variant": variant,
+                        "code": code,
+                        "value": value,
+                        "unit": unit,
+                        "source": research_source,
+                    },
+                )
+        token = "test-internal-token"
+        app.state.execution = ExecutionService.production(
+            url, allow_internal_educational_use=True, internal_access_token=token
+        )
+        client = TestClient(app, headers={"X-Mobius-Internal-Token": token})
         catalogue = client.get("/api/v1/parameters", params={"dataset_version": label})
         assert catalogue.status_code == 200, catalogue.text
-        assert {item["code"] for item in catalogue.json()} == {"eta_batt", "eta_chg"}
-        held = next(item for item in catalogue.json() if item["code"] == "eta_chg")
+        assert {item["code"] for item in catalogue.json()} == {
+            "eta_batt",
+            "eta_chg",
+            "eta_private",
+        }
+        research_parameter = next(item for item in catalogue.json() if item["code"] == "eta_chg")
+        assert research_parameter["base"] == 0.95
+        assert research_parameter["withheld"] is None
+        held = next(item for item in catalogue.json() if item["code"] == "eta_private")
         assert held["withheld"] and "licence" in held["withheld"]
         assert held["base"] is None and held["low"] is None and held["high"] is None
         assert "987654.321" not in catalogue.text
@@ -213,8 +249,15 @@ def test_restricted_parameter_does_not_hide_permitted_catalogue(
         assert "1500" not in str(restricted_vehicle)
         coverage = client.get(f"/api/v1/variants/{variant}/coverage")
         assert coverage.status_code == 200
-        assert any(
-            gap["code"] == "eta_chg" and "permission" in gap["reason"]
+        assert not any(
+            gap["code"]
+            in {
+                "eta_chg",
+                "kerb_weight_kg",
+                "battery_capacity_kwh",
+                "battery_pack_mass_kg",
+            }
+            and ("permission" in gap["reason"] or "unverified" in gap["reason"])
             for gap in coverage.json()["gaps"]
         ), coverage.json()
         assert "987654.321" not in coverage.text
@@ -236,6 +279,10 @@ def test_restricted_parameter_does_not_hide_permitted_catalogue(
                 transaction.rollback()
     finally:
         with engine.begin() as db:
+            db.execute(
+                text("DELETE FROM mobius.vehicle_specification WHERE variant_id = :id"),
+                {"id": variant},
+            )
             db.execute(text("DELETE FROM mobius.vehicle_variant WHERE id = :id"), {"id": variant})
             if inserted_profile:
                 db.execute(
@@ -248,12 +295,12 @@ def test_restricted_parameter_does_not_hide_permitted_catalogue(
                 text("DELETE FROM mobius.parameter WHERE dataset_version_id = :id"), {"id": version}
             )
             db.execute(
-                text("DELETE FROM mobius.source WHERE id IN (:one, :two)"),
-                {"one": allowed_source, "two": held_source},
+                text("DELETE FROM mobius.source WHERE id IN (:one, :two, :three)"),
+                {"one": allowed_source, "two": held_source, "three": research_source},
             )
             db.execute(
-                text("DELETE FROM mobius.licence WHERE id IN (:one, :two)"),
-                {"one": allowed_licence, "two": held_licence},
+                text("DELETE FROM mobius.licence WHERE id IN (:one, :two, :three)"),
+                {"one": allowed_licence, "two": held_licence, "three": research_licence},
             )
             db.execute(text("DELETE FROM mobius.dataset_version WHERE id = :id"), {"id": version})
         engine.dispose()

@@ -326,20 +326,25 @@ def model_content_hash(product_system: dict[str, Any]) -> str:
     )
 
 
-def load_characterisation(path: Path = CHARACTERISATION_FILE) -> dict[str, dict[str, Any]]:
-    """Return the approved characterisation factor sets, by method name."""
+def load_characterisation(
+    path: Path = CHARACTERISATION_FILE, *, include_research: bool = False
+) -> dict[str, dict[str, Any]]:
+    """Return approved factors; optionally include explicitly marked internal research sets."""
     if not path.exists():
         return {}
     config = tomllib.loads(path.read_text(encoding="utf-8"))
     approved: dict[str, dict[str, Any]] = {}
     for name, method in config.get("methods", {}).items():
-        if method.get("status") != "approved":
+        status = method.get("status")
+        if status != "approved" and not (include_research and status == "research"):
             continue
-        if not method.get("approved_by") or not method.get("approved_on"):
+        if status == "approved" and (
+            not method.get("approved_by") or not method.get("approved_on")
+        ):
             raise ValueError(f"Characterisation method {name} is approved without an approver")
         factors = method.get("factors", {})
         if not factors:
-            raise ValueError(f"Characterisation method {name} is approved with no factors")
+            raise ValueError(f"Characterisation method {name} has no factors")
         approved[name] = {
             "method": name,
             "version": str(method["version"]),

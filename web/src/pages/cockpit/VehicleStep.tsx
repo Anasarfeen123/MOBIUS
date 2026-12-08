@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import type { Variant } from "../../api/types";
 import { Icon, type IconName } from "../../components/Icon";
@@ -48,11 +48,24 @@ function VehicleThumb({ v, alt, onProvider }: { v: Variant; alt: string; onProvi
 
 /** Step 1: segment → subcategory → variant, inline. Only Tier A pairs with variants can be chosen. */
 export function VehicleStep() {
-  const { mode } = useData();
-  const { state, setSegment, setSubcategory, toggleVariant, loadExample, reset } = useAssessment();
+  const { mode, productionCalculations, researchCalculations, internalConfigured, internalAuthorized } = useData();
+  const { state, setSegment, setSubcategory, toggleVariant, loadExample, reset, updateScenario } = useAssessment();
   const [, setParams] = useSearchParams();
-  const { data } = useCatalog();
+  const { data, versions, selectedVersion, selectVersion, versionsError, authorizeInternal } = useCatalog();
+  const [token, setToken] = useState("");
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const lastVersion = useRef<string | null>(null);
   const [providers, setProviders] = useState<Record<string, CarImageProvider | null>>({});
+  useEffect(() => {
+    if (!selectedVersion) return;
+    if (state.scenario.dataset_version !== selectedVersion) updateScenario({ dataset_version: selectedVersion });
+    if (lastVersion.current !== selectedVersion && selectedVersion.toLowerCase().includes("nexon-research")) {
+      setSegment("CAR");
+      setSubcategory("CAR_COMPACT_SUV");
+    }
+    lastVersion.current = selectedVersion;
+  }, [selectedVersion, state.scenario.dataset_version, updateScenario, setSegment, setSubcategory]);
   if (!data) return null;
   const segment = data.segments.find((s) => s.code === state.segment);
   const pairs = data.pairs.filter((p) => p.subcategory_code === state.subcategory);
@@ -62,15 +75,59 @@ export function VehicleStep() {
   const full = count >= 2;
   const clearAll = () => state.variantIds.forEach((id) => toggleVariant(id));
 
-  const unavailable = pairs.filter((p) => p.tier !== "A" || !data.variants.some((v) => v.subcategory_code === p.subcategory_code && v.powertrain_code === p.powertrain_code));
-  const available = pairs.filter((p) => !unavailable.includes(p));
+  const available = pairs.filter((p) => data.variants.some((v) => v.subcategory_code === p.subcategory_code && v.powertrain_code === p.powertrain_code));
+  const unavailable = pairs.filter((p) => !available.includes(p));
   const cardCount = available.reduce((n, p) => n + data.variants.filter((v) => v.subcategory_code === p.subcategory_code && v.powertrain_code === p.powertrain_code).length, 0);
   // Credit whichever source actually rendered each picture: the bundled photo's own licence, or the provider.
   const shownPhotos = available.filter((p) => (providers[p.powertrain_code] ?? "local") === "local").map((p) => VEHICLE_PHOTOS[p.powertrain_code]).filter(Boolean);
   const shownProviders = [...new Set(Object.values(providers).filter((p): p is Exclude<CarImageProvider, "local"> => !!p && p !== "local"))];
+  const selectedDataset = versions.find((v) => v.label === selectedVersion);
+  const submitToken = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!token.trim()) return;
+    setAuthBusy(true);
+    setAuthError(null);
+    const accepted = await authorizeInternal(token);
+    if (accepted) setToken("");
+    else setAuthError("That token was not accepted, or internal research mode is disabled on this server.");
+    setAuthBusy(false);
+  };
 
   return (
     <div className="vstep">
+      {internalConfigured && !internalAuthorized && (
+        <form className="internal-access" onSubmit={submitToken}>
+          <label htmlFor="internal-access-token">Internal research access</label>
+          <p>Enter the access token provided by the MOBIUS team. It stays in this tab and is not saved in the site bundle or browser storage.</p>
+          <div><input id="internal-access-token" type="password" autoComplete="off" value={token} onChange={(event) => setToken(event.target.value)} />
+            <button type="submit" className="btn btn-primary btn-sm" disabled={authBusy || !token.trim()}>{authBusy ? "Checking…" : "Unlock research data"}</button></div>
+          {authError && <span role="alert">{authError}</span>}
+          {versionsError && <span role="alert">{versionsError}</span>}
+        </form>
+      )}
+      {versions.length > 0 && (
+        <section className="dataset-picker" aria-label="Catalogue dataset">
+          <label htmlFor="catalog-dataset">Catalogue dataset</label>
+          <select id="catalog-dataset" value={selectedVersion ?? ""} onChange={(event) => selectVersion(event.target.value)}>
+            {versions.map((version) => {
+              const kind = version.research_reference_only || version.label === "nexon-research-scenario-20261208" ? "Nexon research scenario" :
+                version.label === "nexon-pair-candidate-20261208" ? "Exact Nexon candidate" :
+                version.label === "2026-04-india-v0.1" ? "Historical dataset" :
+                version.label === "track13-scientific-20261207" ? "Vehicle catalogue" : version.status;
+              return <option key={version.id} value={version.label}>{kind} · {version.label}</option>;
+            })}
+          </select>
+          <span>{data.variants.length} vehicles in this version{selectedDataset?.status === "draft" ? " · draft, for internal research" : ""}</span>
+        </section>
+      )}
+      {(selectedDataset?.status === "draft" || selectedDataset?.research_reference_only) && (
+        <Banner tone="info" title={researchCalculations ? "Authorized internal research mode" : "Draft catalogue: browse only"}>
+          {researchCalculations
+            ? "Exploratory calculations are labeled as research results. Production calculation readiness remains separate."
+            : "Vehicles are visible for review, but this draft is not calculation-ready without authorized research mode."}
+          {productionCalculations && " Strict production calculations are also available for published records."}
+        </Banner>
+      )}
       {state.runIds.length > 0 && (
         <div className="vstep-resume" role="status">
           <Icon name="refresh" />
@@ -209,10 +266,12 @@ export function VehicleStep() {
             <span className="vstep-hint">{full ? "Two selected" : count === 1 ? "One selected, add a second" : "Choose up to two"}</span>
           </h3>
           {cardCount === 0 && (
-            <Banner tone="info" title={data.variants.length === 0 ? "No vehicles in the database yet." : "No vehicles for this body type yet."}>
-              {data.variants.length === 0
-                ? "The database holds the parameters and processes, but no vehicle specifications have been loaded. Vehicles appear here once they are ingested; the Database page shows what is loaded today."
-                : "None of the loaded vehicles is in this body type. Try another body type, or see the powertrains still waiting for data below."}
+            <Banner tone={versionsError ? "warning" : "info"} title={versionsError ? "Catalogue access failed" : data.missing.includes("variants") ? "Vehicle catalogue request failed" : versions.length === 0 ? "No accessible dataset versions" : data.variants.length === 0 ? "No vehicles in this selected dataset" : "No vehicles in this body type"}>
+              {versionsError ?? data.catalogueError ?? (versions.length === 0
+                ? "The database has no published catalogue available to this account. Internal draft datasets require authorization."
+                : data.variants.length === 0
+                  ? `The selected version ${selectedVersion ?? ""} contains no catalogue vehicles.`
+                  : "This category has no vehicles in the selected dataset. Choose another body type or dataset.")}
             </Banner>
           )}
           <div className="vcard-grid" role="group" aria-labelledby="var-label" data-pair={full && cardCount === 2 ? true : undefined}>
@@ -254,6 +313,10 @@ export function VehicleStep() {
                             {v.model_year ?? "To confirm"}
                           </span>
                         </span>
+                        {v.dataset_status === "draft" && <span className="badge badge-neutral">Draft · research</span>}
+                        {v.has_specifications === false && <span className="badge badge-neutral">Specifications missing</span>}
+                        {v.has_product_system === false && <span className="badge badge-neutral">Product system missing</span>}
+                        {v.has_specifications && v.has_product_system && <span className="small">Catalogue available · calculation coverage checked separately</span>}
                       </span>
                     </button>
                   );

@@ -18,6 +18,7 @@ from app.execution import ExecutionService
 from app.main import create_app
 from app.production_model import load_product_system, model_content_hash
 from app.provenance.ids import mobius_uuid5
+from app.routers import health as health_router
 from app.routers.analysis import _TORNADO_CACHE
 from tests import test_track3_hardening as _hardening_mod
 from tests.production_fixture import METHOD, TEST_FACTOR_SET, seed_production
@@ -129,7 +130,7 @@ def test_internal_access_auth_tornado_cache_and_scenario_classification(
     monkeypatch.setattr(
         execution_module,
         "load_characterisation",
-        lambda: {METHOD: TEST_FACTOR_SET},
+        lambda **_kwargs: {METHOD: TEST_FACTOR_SET},
     )
     token = "audit-secret-token-2026"
     adapter = ProductionNumpyAdapter(
@@ -332,7 +333,7 @@ def test_comparison_rejects_mismatched_characterisation_set_even_with_same_metho
         ids = seed_production(db, label)
     try:
         monkeypatch.setattr(
-            execution_module, "load_characterisation", lambda: {METHOD: TEST_FACTOR_SET}
+            execution_module, "load_characterisation", lambda **_kwargs: {METHOD: TEST_FACTOR_SET}
         )
         adapter_v1 = ProductionNumpyAdapter(
             approved_methods=(METHOD,),
@@ -349,7 +350,9 @@ def test_comparison_rejects_mismatched_characterisation_set_even_with_same_metho
             assert ev_run["status"] == "succeeded", ev_run
 
         altered_fs = {**TEST_FACTOR_SET, "version": "modified-gwp-v2"}
-        monkeypatch.setattr(execution_module, "load_characterisation", lambda: {METHOD: altered_fs})
+        monkeypatch.setattr(
+            execution_module, "load_characterisation", lambda **_kwargs: {METHOD: altered_fs}
+        )
         adapter_v2 = ProductionNumpyAdapter(
             approved_methods=(METHOD,),
             approved_factor_sets={METHOD: altered_fs},
@@ -407,7 +410,7 @@ def test_health_validates_pin_hashes_and_requires_approved_toml(
 
     try:
         # 1) Even with adapter approved_methods, empty toml => method_approved False
-        monkeypatch.setattr(execution_module, "load_characterisation", lambda: {})
+        monkeypatch.setattr(execution_module, "load_characterisation", lambda **_kwargs: {})
         mem_adapter = ProductionNumpyAdapter(
             approved_methods=(METHOD,),
             approved_factor_sets={METHOD: TEST_FACTOR_SET},
@@ -423,7 +426,7 @@ def test_health_validates_pin_hashes_and_requires_approved_toml(
 
         # 2) With approved characterisation mocked, corrupted hash STILL marks pin invalid
         monkeypatch.setattr(
-            execution_module, "load_characterisation", lambda: {METHOD: TEST_FACTOR_SET}
+            execution_module, "load_characterisation", lambda **_kwargs: {METHOD: TEST_FACTOR_SET}
         )
         with TestClient(create_app(ExecutionService(engine, mem_adapter))) as client:
             h2 = client.get("/health").json()
@@ -432,5 +435,30 @@ def test_health_validates_pin_hashes_and_requires_approved_toml(
             assert h2["pinned_product_system_available"] is False
             assert h2["production_executable"] is False
             assert any("Pinned hash mismatch" in b for b in h2["production_blockers"])
+
+        token = "internal-research-health-test"
+        monkeypatch.setattr(
+            execution_module,
+            "load_characterisation",
+            lambda *_args, include_research=False, **_kwargs: (
+                {"RESEARCH-ONLY": TEST_FACTOR_SET} if include_research else {}
+            ),
+        )
+        monkeypatch.setattr(
+            health_router, "_data_status", lambda *_args: (True, True, True, [], [])
+        )
+        internal_service = ExecutionService(
+            engine,
+            mem_adapter,
+            allow_internal_educational_use=True,
+            internal_access_token=token,
+        )
+        with TestClient(
+            create_app(internal_service), headers={"X-Mobius-Internal-Token": token}
+        ) as client:
+            internal_health = client.get("/health").json()
+            assert internal_health["method_approved"] is False
+            assert internal_health["internal_calculation_executable"] is True
+            assert internal_health["production_executable"] is False
     finally:
         engine.dispose()
