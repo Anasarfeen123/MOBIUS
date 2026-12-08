@@ -279,14 +279,16 @@ def test_a_link_that_does_not_match_its_provider_is_refused(buyer, index, change
         _structure(processes)
 
 
-def test_maintenance_per_vehicle_or_inside_a_fixed_stage_is_refused():
+def test_maintenance_per_vehicle_nested_or_bought_twice_is_refused():
     from app.errors import MobiusError
 
     per_vehicle = deepcopy(PRODUCT_SYSTEM["processes"])
     per_vehicle[0]["inputs"][4]["unit"] = per_vehicle[6]["reference"]["unit"] = "item"
     nested = deepcopy(PRODUCT_SYSTEM["processes"])
     nested[3]["inputs"].append(deepcopy(nested[0]["inputs"][4]))
-    for processes in (per_vehicle, nested):
+    twice = deepcopy(PRODUCT_SYSTEM["processes"])
+    twice[0]["inputs"].append(deepcopy(twice[0]["inputs"][4]))
+    for processes in (per_vehicle, nested, twice):
         with pytest.raises(MobiusError) as error:
             _structure(processes)
         assert error.value.code == "BOUNDARY_MISMATCH"
