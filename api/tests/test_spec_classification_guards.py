@@ -316,7 +316,8 @@ class TestMigration0019StrictClassification(TestTrack3DatabaseHardening):
                     '"origin":"india","transformation":"none","estimation_basis":"estimated"}'
                 },
             ).scalar_one()
-            # Explicit legacy pre-0019 compatibility preserves exact verified status
+            # Legacy compatibility cannot turn an explicitly estimated value into
+            # an exact OEM specification.
             legacy_exact = db.execute(
                 text(
                     "SELECT mobius.is_exact_verified_vehicle_spec("
@@ -327,11 +328,22 @@ class TestMigration0019StrictClassification(TestTrack3DatabaseHardening):
                     '"origin":"india","transformation":"none","estimation_basis":"estimated"}'
                 },
             ).scalar_one()
+            legacy_measured = db.execute(
+                text(
+                    "SELECT mobius.is_exact_verified_vehicle_spec("
+                    "CAST(:q AS jsonb), 'manufacturer_declared', NULL, NULL, NULL, true)"
+                ),
+                {
+                    "q": '{"source_type":"manufacturer","verification":"verified",'
+                    '"origin":"india","transformation":"none","estimation_basis":"measured"}'
+                },
+            ).scalar_one()
 
             assert null_col_exact is False
             assert null_grade_exact is False
             assert new_est_exact is False
-            assert legacy_exact is True
+            assert legacy_exact is False
+            assert legacy_measured is True
 
             # 2. Simulate newly inserted incomplete spec (NULL evidence_class/grade) on draft
             db.execute(

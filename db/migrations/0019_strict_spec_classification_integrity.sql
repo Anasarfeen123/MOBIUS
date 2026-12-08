@@ -8,6 +8,13 @@ SET search_path = mobius, public;
 ALTER TABLE mobius.vehicle_specification
     ADD COLUMN IF NOT EXISTS legacy_classification_exempt boolean NOT NULL DEFAULT false;
 
+-- If an earlier prerelease migration marked an estimate exempt, remove that
+-- exemption before applying the corrected compatibility rule.
+UPDATE mobius.vehicle_specification
+SET legacy_classification_exempt = false
+WHERE legacy_classification_exempt IS TRUE
+  AND quality->>'estimation_basis' = 'estimated';
+
 UPDATE mobius.vehicle_specification s
 SET legacy_classification_exempt = true
 FROM mobius.vehicle_variant v
@@ -21,11 +28,13 @@ WHERE s.variant_id = v.id
   AND coalesce(s.quality->>'source_type', '') <> 'team'
   AND coalesce(s.quality->>'transformation', 'none') = 'none'
   AND coalesce((s.quality->>'is_exact_oem_spec')::boolean, true) IS TRUE
+  -- Keep estimates out of the exact-OEM compatibility carve-out. They need
+  -- an explicit research classification and assumption to remain usable.
+  AND coalesce(s.quality->>'estimation_basis', '') <> 'estimated'
   AND (
       s.source_observation_status IS NULL
       OR s.derivation_status IS NULL
       OR s.evidence_grade IS NULL
-      OR coalesce(s.quality->>'estimation_basis', '') = 'estimated'
   );
 
 CREATE OR REPLACE FUNCTION mobius.is_exact_verified_vehicle_spec(
@@ -65,6 +74,7 @@ LANGUAGE sql IMMUTABLE SET search_path = mobius, public AS $$
             )
             OR (
                 legacy_classification_exempt IS TRUE
+                AND coalesce(quality->>'estimation_basis', '') <> 'estimated'
                 AND (
                     evidence_grade IS NULL
                     OR evidence_grade IN (

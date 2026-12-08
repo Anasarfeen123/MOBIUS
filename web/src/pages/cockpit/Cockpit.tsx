@@ -300,7 +300,7 @@ export function Cockpit() {
           <>
             <span className="chip dataset-chip" title="Dataset version these runs use">
               <Icon name="database" style={{ width: 14, height: 14 }} />
-              {sim.state.scenario.dataset_version}
+              {sim.datasetLabel ?? "No dataset selected"}
             </span>
             <span className={`run-status ${sim.status.cls}`} role="status">
               <span className="dot" style={{ ["--c" as string]: sim.status.c }} data-pulse={sim.running || undefined} />

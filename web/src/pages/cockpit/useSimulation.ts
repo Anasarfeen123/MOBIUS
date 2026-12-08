@@ -155,6 +155,7 @@ export function useSimulation() {
     ...a,
     mode,
     catalog,
+    datasetLabel: mode === "live" ? liveVersion : state.scenario.dataset_version,
     coverage,
     selectedIds,
     variants,
