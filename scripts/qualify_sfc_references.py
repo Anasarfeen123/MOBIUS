@@ -84,6 +84,21 @@ def parse_tables(pages):
         r"(?m)^\s*Emission\s+Intensity\s+(\d+\.\d+)\s+(\d+\.\d+)\s+(\d+\.\d+)\s*$",
         rail,
     )
+    if not rail_rows:
+        # Support the revised SFC PDF's wrapped row label.
+        rail_rows = re.findall(
+            r"(?m)^[ \t]*Emission[ \t]+(\d+\.\d+)[ \t]+"
+            r"(\d+\.\d+)[ \t]+(\d+\.\d+)[ \t]*\n"
+            r"[ \t]*Intensity[ \t]*$",
+            rail,
+        )
+    if not rail_rows:
+        rail_rows = re.findall(
+            r"(?m)^[ \t]*Emission[ \t]*\n"
+            r"[ \t]*Intensity[ \t]+(\d+\.\d+)[ \t]+"
+            r"(\d+\.\d+)[ \t]+(\d+\.\d+)[ \t]*$",
+            rail,
+        )
     if len(rail_rows)!=1:
         raise ValueError("Rail intensity row ambiguous")
     return [Decimal(m[3]) for m in matches]+[Decimal(rail_rows[0][2])]
