@@ -174,6 +174,15 @@ def _check_structure(processes: dict[str, dict[str, Any]], root_code: str) -> No
                 raise _refuse(f"Process {code} has an input without a provider or a cut-off")
             if not item["cutoff"]:
                 _check_link(process, item, processes[item["provider"]], code == root_code)
+    per_km = [
+        item["provider"]
+        for item in processes[root_code]["inputs"]
+        if item["unit"] == "km" and not item["cutoff"]
+    ]
+    if len(set(per_km)) != len(per_km):
+        raise _refuse(
+            f"Root process {root_code} buys the same maintenance process twice", "BOUNDARY_MISMATCH"
+        )
     if processes[root_code]["stage"] == "maintenance":
         raise _refuse(f"Root process {root_code} cannot be a maintenance process")
     covered = {p["stage"] for p in processes.values() if p["stage"] is not None}
