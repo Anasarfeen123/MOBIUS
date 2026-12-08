@@ -114,10 +114,7 @@ def test_restricted_parameter_does_not_hide_permitted_catalogue(
     try:
         with engine.begin() as db:
             db.execute(
-                text(
-                    "INSERT INTO mobius.dataset_version (id, label) "
-                    "VALUES (:id, :label)"
-                ),
+                text("INSERT INTO mobius.dataset_version (id, label) VALUES (:id, :label)"),
                 {"id": version, "label": label},
             )
             inserted_profile = bool(
