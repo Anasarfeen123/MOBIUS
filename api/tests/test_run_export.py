@@ -1,4 +1,3 @@
-
 import copy
 from uuid import UUID
 
@@ -45,54 +44,56 @@ def run_and_result():
         "publication_status": {"published": 1.0},
     }
 
-    result = RunResult.model_validate({
-        "run_id": str(run_id),
-        "variant_id": str(variant_id),
-        "snapshot_hash": digest,
-        "dataset_version": "dataset-v1",
-        "engine": "numpy-fallback",
-        "mode": "live",
-        "illustrative": False,
-        "functional_unit": "vehicle_km",
-        "lifetime_km": 150000,
-        "total_kg_co2e": 125.5,
-        "stages": [
-            {"stage": "materials", "kg_co2e": 30.0},
-            {"stage": "components", "kg_co2e": 25.0},
-            {"stage": "assembly", "kg_co2e": 10.0},
-            {"stage": "distribution", "kg_co2e": 5.0},
-            {"stage": "use", "kg_co2e": 45.0},
-            {"stage": "maintenance", "kg_co2e": 8.0},
-            {"stage": "end_of_life", "kg_co2e": 2.5},
-        ],
-        "eol_credit_kg_co2e": 0.0,
-        "fixed_kg_co2e": 80.5,
-        "per_km_kg_co2e": 0.0003,
-        "quality_shares": {
-            "by_field": quality_fields,
-            "proxy": 0.0,
-            "adapted": 0.0,
-            "estimated": 0.0,
-            "user_assumption": 0.0,
-        },
-        "inputs": [],
-        "annual_use_kg_co2e": [15.0, 15.0, 15.0],
-        "scenario": {
+    result = RunResult.model_validate(
+        {
+            "run_id": str(run_id),
+            "variant_id": str(variant_id),
+            "snapshot_hash": digest,
             "dataset_version": "dataset-v1",
+            "engine": "numpy-fallback",
+            "mode": "live",
+            "illustrative": False,
+            "functional_unit": "vehicle_km",
             "lifetime_km": 150000,
-            "years": 3,
-            "grid_scenario": "constant",
-            "blend": "E0",
-            "full_chain": True,
-            "occupancy": 1.0,
-            "battery_replacement": 0,
-            "cell_country": "IN",
-        },
-        "versions": {
-            "engine": "test",
-            "dataset": "dataset-v1",
-        },
-    })
+            "total_kg_co2e": 125.5,
+            "stages": [
+                {"stage": "materials", "kg_co2e": 30.0},
+                {"stage": "components", "kg_co2e": 25.0},
+                {"stage": "assembly", "kg_co2e": 10.0},
+                {"stage": "distribution", "kg_co2e": 5.0},
+                {"stage": "use", "kg_co2e": 45.0},
+                {"stage": "maintenance", "kg_co2e": 8.0},
+                {"stage": "end_of_life", "kg_co2e": 2.5},
+            ],
+            "eol_credit_kg_co2e": 0.0,
+            "fixed_kg_co2e": 80.5,
+            "per_km_kg_co2e": 0.0003,
+            "quality_shares": {
+                "by_field": quality_fields,
+                "proxy": 0.0,
+                "adapted": 0.0,
+                "estimated": 0.0,
+                "user_assumption": 0.0,
+            },
+            "inputs": [],
+            "annual_use_kg_co2e": [15.0, 15.0, 15.0],
+            "scenario": {
+                "dataset_version": "dataset-v1",
+                "lifetime_km": 150000,
+                "years": 3,
+                "grid_scenario": "constant",
+                "blend": "E0",
+                "full_chain": True,
+                "occupancy": 1.0,
+                "battery_replacement": 0,
+                "cell_country": "IN",
+            },
+            "versions": {
+                "engine": "test",
+                "dataset": "dataset-v1",
+            },
+        }
+    )
 
     return run, result
 
@@ -114,18 +115,10 @@ def test_export_hashes_are_independently_verifiable(run_and_result):
 
     export = build_run_export(run, result)
 
-    assert export["snapshot"]["sha256"] == snapshot_hash(
-        export["snapshot"]["content"]
-    )
-    assert export["result"]["sha256"] == snapshot_hash(
-        export["result"]["content"]
-    )
+    assert export["snapshot"]["sha256"] == snapshot_hash(export["snapshot"]["content"])
+    assert export["result"]["sha256"] == snapshot_hash(export["result"]["content"])
 
-    body = {
-        key: value
-        for key, value in export.items()
-        if key != "artifact_sha256"
-    }
+    body = {key: value for key, value in export.items() if key != "artifact_sha256"}
     assert export["artifact_sha256"] == snapshot_hash(body)
 
 
@@ -226,11 +219,9 @@ def test_payload_adapter_validates_and_builds_export(run_and_result):
     export = build_run_export_from_payload(run, payload)
 
     assert export["result"]["content"] == payload
-    assert export["artifact_sha256"] == snapshot_hash({
-        key: value
-        for key, value in export.items()
-        if key != "artifact_sha256"
-    })
+    assert export["artifact_sha256"] == snapshot_hash(
+        {key: value for key, value in export.items() if key != "artifact_sha256"}
+    )
 
 
 def test_payload_adapter_rejects_invalid_payload(run_and_result):

@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 import pytest
@@ -65,9 +64,7 @@ def test_product_system_requires_six_linked_process_stages_when_requested():
     bundle = make_bundle()
 
     flow_id = next(
-        row["flow_id"]
-        for row in bundle.manifest["exchanges"]
-        if row["flow_code"] == "steel_part"
+        row["flow_id"] for row in bundle.manifest["exchanges"] if row["flow_code"] == "steel_part"
     )
 
     with pytest.raises(IncompleteProductSystemError, match="materials"):
@@ -82,11 +79,7 @@ def test_product_system_requires_six_linked_process_stages_when_requested():
 def test_provider_flow_mismatch_is_rejected():
     version, processes, exchanges, units, mappings, sources = exporter_fixture_data()
 
-    exchange = next(
-        item
-        for item in exchanges
-        if item["flow_code"] == "electricity_grid_in"
-    )
+    exchange = next(item for item in exchanges if item["flow_code"] == "electricity_grid_in")
     exchange["provider_id"] = processes[2]["id"]
 
     with pytest.raises(ExportError, match="does not produce reference flow"):
@@ -111,8 +104,7 @@ def test_missing_provider_is_rejected_as_provider_error():
         == next(
             row["process_id"]
             for row in bundle.manifest["exchanges"]
-            if row["flow_code"] == "electricity_grid_in"
-            and row["direction"] == "input"
+            if row["flow_code"] == "electricity_grid_in" and row["direction"] == "input"
         )
     )
 
@@ -124,8 +116,7 @@ def test_missing_provider_is_rejected_as_provider_error():
         == next(
             row["flow_id"]
             for row in bundle.manifest["exchanges"]
-            if row["flow_code"] == "electricity_grid_in"
-            and row["direction"] == "input"
+            if row["flow_code"] == "electricity_grid_in" and row["direction"] == "input"
         )
     )
 
@@ -168,9 +159,7 @@ def test_linked_use_stage_is_rejected_because_use_is_calculated_separately():
     )
 
     flow_id = next(
-        row["flow_id"]
-        for row in bundle.manifest["exchanges"]
-        if row["flow_code"] == "steel_part"
+        row["flow_id"] for row in bundle.manifest["exchanges"] if row["flow_code"] == "steel_part"
     )
 
     with pytest.raises(

@@ -1,4 +1,4 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
 import math
 from collections.abc import Iterable
@@ -30,8 +30,7 @@ def _process_id(item: Any) -> str:
     provider_id = getattr(provider, "id", None)
     if not provider_id:
         raise ContributionError(
-            "An impact contribution has no provider process ID; "
-            "process attribution is impossible."
+            "An impact contribution has no provider process ID; process attribution is impossible."
         )
     return str(provider_id)
 
@@ -51,9 +50,7 @@ def reconcile_process_contributions(
 
     stage_by_process = dict(plan.stage_by_process)
     if set(stage_by_process) != set(plan.process_ids):
-        raise ContributionError(
-            "The product-system plan has incomplete process-stage metadata."
-        )
+        raise ContributionError("The product-system plan has incomplete process-stage metadata.")
 
     if set(stage_by_process.values()) - set(PROCESS_STAGES) - {None}:
         raise ContributionError("The product-system plan contains an unsupported stage.")

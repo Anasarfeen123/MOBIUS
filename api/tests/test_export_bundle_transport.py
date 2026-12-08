@@ -1,4 +1,4 @@
-﻿import copy
+import copy
 
 import olca_schema as schema
 import pytest

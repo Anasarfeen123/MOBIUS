@@ -18,12 +18,14 @@ from app.engine.openlca_runner import OpenLcaRunError, calculate_bundle
 
 def complete_bundle():
     flow_mappings: dict[str, dict[str, Any]] = {}
-    units = [{
-        "id": "kg",
-        "factor_to_reference": 1.0,
-        "family_code": "mass",
-        "reference_unit": "kg",
-    }]
+    units = [
+        {
+            "id": "kg",
+            "factor_to_reference": 1.0,
+            "family_code": "mass",
+            "reference_unit": "kg",
+        }
+    ]
     processes = []
     exchanges = []
     previous = None
@@ -48,38 +50,44 @@ def complete_bundle():
             "mapping_evidence": "SYNTHETIC TEST ONLY",
             "mapping_scope": "test_only",
         }
-        processes.append({
-            "id": process_id,
-            "code": process_id,
-            "name": process_id,
-            "stage": stage,
-        })
+        processes.append(
+            {
+                "id": process_id,
+                "code": process_id,
+                "name": process_id,
+                "stage": stage,
+            }
+        )
 
         if previous is not None:
-            exchanges.append({
-                "id": f"input-{index}",
+            exchanges.append(
+                {
+                    "id": f"input-{index}",
+                    "process_id": process_id,
+                    "direction": "input",
+                    "flow_code": previous,
+                    "is_reference": False,
+                    "is_elementary": False,
+                    "is_cutoff": False,
+                    "amount": 1.0,
+                    "unit_id": "kg",
+                    "provider_id": f"process-{index - 1}",
+                }
+            )
+
+        exchanges.append(
+            {
+                "id": f"output-{index}",
                 "process_id": process_id,
-                "direction": "input",
-                "flow_code": previous,
-                "is_reference": False,
+                "direction": "output",
+                "flow_code": flow_code,
+                "is_reference": True,
                 "is_elementary": False,
                 "is_cutoff": False,
                 "amount": 1.0,
                 "unit_id": "kg",
-                "provider_id": f"process-{index - 1}",
-            })
-
-        exchanges.append({
-            "id": f"output-{index}",
-            "process_id": process_id,
-            "direction": "output",
-            "flow_code": flow_code,
-            "is_reference": True,
-            "is_elementary": False,
-            "is_cutoff": False,
-            "amount": 1.0,
-            "unit_id": "kg",
-        })
+            }
+        )
         previous = flow_code
 
     bundle = build_export(
@@ -140,9 +148,7 @@ class FakeResult:
         return [
             SimpleNamespace(
                 amount=3.5,
-                tech_flow=SimpleNamespace(
-                    provider=SimpleNamespace(id=f"process-{index}")
-                ),
+                tech_flow=SimpleNamespace(provider=SimpleNamespace(id=f"process-{index}")),
             )
             for index in range(6)
         ]
@@ -222,9 +228,7 @@ def test_openlca_runner_rejects_unreconciled_process_contributions():
     engine = FakeEngine()
     engine.result.get_total_impacts = lambda: [
         SimpleNamespace(
-            indicator=SimpleNamespace(
-                id="gwp", name="GWP100", ref_unit="kg CO2e"
-            ),
+            indicator=SimpleNamespace(id="gwp", name="GWP100", ref_unit="kg CO2e"),
             amount=99.0,
         )
     ]
@@ -240,9 +244,7 @@ def test_openlca_runner_rejects_process_outside_provider_closure():
     engine.result.get_impact_contributions_of = lambda category: [
         SimpleNamespace(
             amount=21.0,
-            tech_flow=SimpleNamespace(
-                provider=SimpleNamespace(id="unrelated-process")
-            ),
+            tech_flow=SimpleNamespace(provider=SimpleNamespace(id="unrelated-process")),
         )
     ]
 
@@ -257,16 +259,12 @@ def test_openlca_runner_rejects_negative_contribution_outside_eol():
     engine.result.get_impact_contributions_of = lambda category: [
         SimpleNamespace(
             amount=-1.0,
-            tech_flow=SimpleNamespace(
-                provider=SimpleNamespace(id="process-0")
-            ),
+            tech_flow=SimpleNamespace(provider=SimpleNamespace(id="process-0")),
         ),
         *[
             SimpleNamespace(
                 amount=4.4,
-                tech_flow=SimpleNamespace(
-                    provider=SimpleNamespace(id=f"process-{index}")
-                ),
+                tech_flow=SimpleNamespace(provider=SimpleNamespace(id=f"process-{index}")),
             )
             for index in range(1, 6)
         ],

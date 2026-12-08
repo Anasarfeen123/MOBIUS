@@ -1,10 +1,10 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
 import hashlib
 import json
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from app.engine.exporter import ExportBundle
 from app.engine.product_system import (
@@ -40,12 +40,10 @@ def load_nexon_blueprint(path: str | Path) -> dict[str, Any]:
     try:
         blueprint = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
-        raise NexonProductSystemError(
-            f"Cannot load Nexon blueprint {path}: {exc}"
-        ) from exc
+        raise NexonProductSystemError(f"Cannot load Nexon blueprint {path}: {exc}") from exc
 
     validate_nexon_blueprint(blueprint)
-    return blueprint
+    return cast(dict[str, Any], blueprint)
 
 
 def validate_nexon_blueprint(blueprint: dict[str, Any]) -> None:
@@ -65,9 +63,7 @@ def validate_nexon_blueprint(blueprint: dict[str, Any]) -> None:
     }
     missing = required - blueprint.keys()
     if missing:
-        raise NexonProductSystemError(
-            "Blueprint is missing fields: " + ", ".join(sorted(missing))
-        )
+        raise NexonProductSystemError("Blueprint is missing fields: " + ", ".join(sorted(missing)))
 
     if blueprint["schema_version"] != 1:
         raise NexonProductSystemError("Unsupported Nexon blueprint schema version.")
@@ -141,14 +137,11 @@ def build_nexon_product_system(
 
     dataset_version = str(bundle.manifest.get("dataset_version") or "")
     if not dataset_version:
-        raise NexonProductSystemError(
-            "Export bundle manifest has no dataset_version."
-        )
+        raise NexonProductSystemError("Export bundle manifest has no dataset_version.")
 
     root_code = str(blueprint["root_process"]["process_code"])
     process_metadata = {
-        str(row.get("process_id")): row
-        for row in bundle.manifest.get("processes", [])
+        str(row.get("process_id")): row for row in bundle.manifest.get("processes", [])
     }
 
     root_candidates = [
@@ -187,9 +180,7 @@ def build_nexon_product_system(
         ensure_ascii=False,
         allow_nan=False,
     )
-    blueprint_hash = hashlib.sha256(
-        canonical_blueprint.encode("utf-8")
-    ).hexdigest()
+    blueprint_hash = hashlib.sha256(canonical_blueprint.encode("utf-8")).hexdigest()
 
     return NexonProductSystem(
         system_id=str(blueprint["system_id"]),

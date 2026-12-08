@@ -1,4 +1,3 @@
-﻿
 import pytest
 
 from app.engine.nexon_product_system import (
@@ -31,9 +30,7 @@ def valid_blueprint():
             "stages": [{"stage": stage} for stage in stages],
             "use_stage_must_not_be_linked": True,
         },
-        "use_phase": {
-            "calculation": "separate_from_linked_process_graph"
-        },
+        "use_phase": {"calculation": "separate_from_linked_process_graph"},
         "boundary_rules": {
             "provider_links_must_be_explicit": True,
             "provider_must_supply_consumed_reference_product": True,

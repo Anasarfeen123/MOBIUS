@@ -1,4 +1,4 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
 import hashlib
 import hmac
@@ -60,14 +60,10 @@ def serialize_export_bundle(bundle: Any) -> dict[str, Any]:
     manifest = getattr(bundle, "manifest", None)
 
     if not isinstance(processes, list) or not processes:
-        raise ExportBundleTransportError(
-            "ExportBundle must contain a non-empty process list."
-        )
+        raise ExportBundleTransportError("ExportBundle must contain a non-empty process list.")
 
     if not isinstance(manifest, dict):
-        raise ExportBundleTransportError(
-            "ExportBundle manifest must be a dictionary."
-        )
+        raise ExportBundleTransportError("ExportBundle manifest must be a dictionary.")
 
     serialized_processes: list[dict[str, Any]] = []
 
@@ -85,9 +81,7 @@ def serialize_export_bundle(bundle: Any) -> dict[str, Any]:
             ) from exc
 
         if not isinstance(data, dict):
-            raise ExportBundleTransportError(
-                "Process JSON representation must be an object."
-            )
+            raise ExportBundleTransportError("Process JSON representation must be an object.")
 
         # The exporter deliberately excludes this dynamically generated field.
         data.pop("lastChange", None)
@@ -132,9 +126,7 @@ def deserialize_export_bundle(payload: dict[str, Any]) -> Any:
     supplied_digest = payload["sha256"]
 
     if not isinstance(processes_data, list) or not processes_data:
-        raise ExportBundleTransportError(
-            "Serialized bundle must contain a non-empty process list."
-        )
+        raise ExportBundleTransportError("Serialized bundle must contain a non-empty process list.")
 
     if not isinstance(manifest, dict):
         raise ExportBundleTransportError("Serialized manifest must be an object.")
@@ -150,17 +142,13 @@ def deserialize_export_bundle(payload: dict[str, Any]) -> Any:
     expected_digest = _payload_digest(digest_payload)
 
     if not hmac.compare_digest(supplied_digest, expected_digest):
-        raise ExportBundleTransportError(
-            "Serialized export bundle integrity check failed."
-        )
+        raise ExportBundleTransportError("Serialized export bundle integrity check failed.")
 
     reconstructed: list[schema.Process] = []
 
     for index, process_data in enumerate(processes_data):
         if not isinstance(process_data, dict):
-            raise ExportBundleTransportError(
-                f"Process entry {index} must be a JSON object."
-            )
+            raise ExportBundleTransportError(f"Process entry {index} must be a JSON object.")
 
         try:
             process = schema.Process.from_json(_canonical_json(process_data))
@@ -175,18 +163,14 @@ def deserialize_export_bundle(payload: dict[str, Any]) -> Any:
             )
 
         if not process.id:
-            raise ExportBundleTransportError(
-                f"Process entry {index} has no stable ID."
-            )
+            raise ExportBundleTransportError(f"Process entry {index} has no stable ID.")
 
         reconstructed.append(process)
 
     process_ids = [str(process.id) for process in reconstructed]
 
     if len(process_ids) != len(set(process_ids)):
-        raise ExportBundleTransportError(
-            "Serialized bundle contains duplicate process IDs."
-        )
+        raise ExportBundleTransportError("Serialized bundle contains duplicate process IDs.")
 
     # Import locally to avoid a module-level dependency cycle.
     from app.engine.exporter import ExportBundle

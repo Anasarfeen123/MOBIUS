@@ -1,4 +1,3 @@
-
 """Deterministic export of a validated MOBIUS calculation run."""
 
 from collections.abc import Mapping
@@ -7,7 +6,6 @@ from typing import Any
 
 from app.provenance.snapshot import canonical_json, snapshot_hash
 from app.schemas import RunResult
-
 
 EXPORT_SCHEMA = "mobius.calculation-run-export"
 EXPORT_SCHEMA_VERSION = 1
