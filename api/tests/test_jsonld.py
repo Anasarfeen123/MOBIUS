@@ -50,3 +50,18 @@ def test_deserialize_process_rejects_whitespace_payload() -> None:
 def test_deserialize_process_rejects_invalid_json() -> None:
     with pytest.raises(json.JSONDecodeError):
         deserialize_process("{invalid json")
+
+
+def test_serialize_process_is_deterministic() -> None:
+    process = schema.Process(
+        id=str(uuid4()),
+        name="MOBIUS Test Process",
+        process_type=schema.ProcessType.UNIT_PROCESS,
+        exchanges=[],
+    )
+    assert serialize_process(process) == serialize_process(process)
+
+
+def test_deserialize_process_rejects_incomplete_document() -> None:
+    with pytest.raises(ValueError, match="stable ID and name"):
+        deserialize_process('{"@type":"Process"}')

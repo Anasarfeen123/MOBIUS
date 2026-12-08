@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from typing import Any, Protocol
 
@@ -65,20 +66,36 @@ def import_processes(
             continue
 
         try:
-            reference = client.put(process)
-
-            if reference is None:
-                raise RuntimeError("openLCA IPC returned no reference")
-
-            reference_id = str(getattr(reference, "id", "") or "")
-
-            if not reference_id:
-                raise RuntimeError("openLCA IPC returned a reference without an ID")
-
-            persisted = client.get(schema.Process, uid=reference_id)
+            existing = client.get(schema.Process, uid=process_id)
+            if existing is not None:
+                if _canonical_process(existing) != _canonical_process(process):
+                    raise RuntimeError(
+                        "A process with this stable ID already exists with different content; "
+                        "refusing to overwrite it."
+                    )
+                persisted = existing
+                reference_id = process_id
+            else:
+                reference = client.put(process)
+                if reference is None:
+                    raise RuntimeError("openLCA IPC returned no reference")
+                reference_id = str(getattr(reference, "id", "") or "")
+                if not reference_id:
+                    raise RuntimeError("openLCA IPC returned a reference without an ID")
+                if reference_id != process_id:
+                    raise RuntimeError(
+                        f"openLCA returned unexpected process ID {reference_id}; "
+                        f"expected stable ID {process_id}."
+                    )
+                persisted = client.get(schema.Process, uid=reference_id)
 
             if persisted is None:
                 raise RuntimeError("Process could not be retrieved after import")
+            if _canonical_process(persisted) != _canonical_process(process):
+                raise RuntimeError(
+                    "openLCA read-back differs from the exported process; "
+                    "provider, exchange, or provenance data may have changed."
+                )
 
             imported.append(
                 ImportedProcess(
@@ -98,3 +115,13 @@ def import_processes(
             )
 
     return ImportReport(tuple(imported), tuple(failed))
+
+
+def _canonical_process(process: Any) -> str:
+    """Canonicalize an olca-schema process for read-before-write idempotency."""
+    if hasattr(process, "to_json"):
+        document = json.loads(process.to_json())
+    else:
+        document = vars(process).copy()
+    document.pop("lastChange", None)
+    return json.dumps(document, sort_keys=True, separators=(",", ":"), allow_nan=False)

@@ -10,12 +10,20 @@ from app.engine.openlca_ipc import OpenLcaEngine
 
 @pytest.mark.integration
 @pytest.mark.skipif(
-    os.getenv("MOBIUS_OPENLCA_INTEGRATION") != "1",
-    reason="set MOBIUS_OPENLCA_INTEGRATION=1 to run openLCA integration tests",
+    os.getenv("MOBIUS_OPENLCA_INTEGRATION") != "1"
+    or not os.getenv("MOBIUS_OPENLCA_SERVER_VERSION"),
+    reason=(
+        "set MOBIUS_OPENLCA_INTEGRATION=1 and operator-verified "
+        "MOBIUS_OPENLCA_SERVER_VERSION to run openLCA integration tests"
+    ),
 )
 def test_jsonld_process_ipc_round_trip() -> None:
     url = os.getenv("MOBIUS_OPENLCA_URL", "http://localhost:8080")
-    engine = OpenLcaEngine(url, timeout_s=30)
+    engine = OpenLcaEngine(
+        url,
+        timeout_s=30,
+        server_version=os.getenv("MOBIUS_OPENLCA_SERVER_VERSION"),
+    )
     client = engine.client()
 
     process_id = str(uuid4())
@@ -50,3 +58,4 @@ def test_jsonld_process_ipc_round_trip() -> None:
     finally:
         if persisted and restored is not None:
             client.delete(restored)
+        engine.close(client)

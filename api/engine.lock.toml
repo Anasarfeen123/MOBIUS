@@ -3,7 +3,7 @@
 # IPC runtime version verification is not currently available.
 
 [engine]
-openlca = "2.7"
+openlca = "2.7.1"
 
 [libraries]
 olca-ipc = "2.7.0"
