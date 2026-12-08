@@ -27,6 +27,13 @@ describe("production blockers", () => {
     expect(state.reason).toContain("No dataset version is published");
   });
 
+  it("keeps runs blocked when the engine is ready but the data is not", async () => {
+    vi.stubGlobal("fetch", health({ status: "ok", database: true, engine: "numpy-fallback", engine_reachable: true, production_executable: true, production_blockers: ["No dataset version is published"] }));
+    const state = await resolveSource("auto");
+    expect(state.calculations).toBe(false);
+    expect(state.blockers).toEqual(["No dataset version is published"]);
+  });
+
   it("has no blockers once real runs can go ahead", async () => {
     vi.stubGlobal("fetch", health({ status: "ok", database: true, engine: "numpy-fallback", engine_reachable: true, production_executable: true, production_blockers: [] }));
     const state = await resolveSource("auto");
