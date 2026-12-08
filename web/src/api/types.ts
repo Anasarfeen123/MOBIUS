@@ -28,6 +28,7 @@ export interface Health {
   synthetic_executable?: boolean;
   /** True when this API can run real, published data. */
   production_executable?: boolean;
+  method_approved?: boolean;
   research_characterisation_enabled?: boolean;
   internal_calculation_configured?: boolean;
   internal_access_authorized?: boolean;
@@ -43,6 +44,8 @@ export interface DatasetVersion {
   status: "draft" | "published" | "retired";
   created_at: string;
   published_at: string | null;
+  is_synthetic?: boolean;
+  research_reference_only?: boolean;
   variant_count?: number;
   pinned_count?: number;
   production_eligible?: boolean;
@@ -116,6 +119,9 @@ export interface Variant {
   kerb_weight_kg: number | null;
   functional_unit: FunctionalUnit;
   dataset_version: string;
+  dataset_status?: DatasetVersion["status"];
+  has_specifications?: boolean;
+  has_product_system?: boolean;
 }
 
 export type ParameterStatus = "sourced" | "assumption" | "source_required";
@@ -134,6 +140,7 @@ export interface ParameterDef {
   why: string;
   source: SourceRef | null;
   quality: QualityFields | null;
+  dataset_version?: string;
   note?: string;
   /** Set when the source's licence forbids redistributing values: base, range and locator are omitted. */
   withheld?: string | null;

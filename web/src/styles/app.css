@@ -877,6 +877,69 @@ body:has(.shell)::after {
   box-shadow: var(--card-hover);
 }
 
+.dataset-picker,
+.internal-access {
+  display: grid;
+  grid-template-columns: minmax(150px, auto) minmax(220px, 1fr) auto;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--edge);
+}
+.dataset-picker label,
+.internal-access label {
+  color: var(--ink-2);
+  font-size: var(--t-13, 0.8125rem);
+  font-weight: 600;
+}
+.dataset-picker select,
+.internal-access input {
+  min-width: 0;
+  min-height: 38px;
+  padding: 7px 10px;
+  color: var(--ink);
+  background: var(--surface-2);
+  border: 1px solid var(--edge-strong);
+  border-radius: 10px;
+}
+.dataset-picker > span,
+.internal-access p,
+.internal-access [role="alert"] {
+  color: var(--ink-3);
+  font-size: var(--t-12, 0.75rem);
+}
+.internal-access {
+  grid-template-columns: 1fr auto;
+}
+.internal-access label,
+.internal-access p,
+.internal-access [role="alert"] {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.internal-access > div {
+  display: flex;
+  gap: 8px;
+}
+.internal-access input {
+  width: min(360px, 60vw);
+}
+@media (max-width: 640px) {
+  .dataset-picker {
+    grid-template-columns: 1fr;
+    align-items: start;
+  }
+  .dataset-picker > span {
+    font-size: var(--t-11, 0.6875rem);
+  }
+  .internal-access > div {
+    flex-wrap: wrap;
+  }
+  .internal-access input {
+    width: 100%;
+  }
+}
+
 /* Section panels inside a step sit flat on the step card. */
 .decision {
   padding-top: 28px;

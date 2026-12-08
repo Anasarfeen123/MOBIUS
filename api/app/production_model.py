@@ -20,7 +20,7 @@ import argparse
 import json
 import tomllib
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 from sqlalchemy import Connection, create_engine, text
@@ -326,21 +326,28 @@ def model_content_hash(product_system: dict[str, Any]) -> str:
     )
 
 
-def load_characterisation(path: Path = CHARACTERISATION_FILE) -> dict[str, dict[str, Any]]:
-    """Return the approved characterisation factor sets, by method name."""
+RESEARCH_METHOD_NAME = "RESEARCH-SCENARIO-MIXED-GWP100"
+
+
+def _load_characterisation_by_status(
+    path: Path, *, target_status: Literal["approved", "research"]
+) -> dict[str, dict[str, Any]]:
     if not path.exists():
         return {}
     config = tomllib.loads(path.read_text(encoding="utf-8"))
-    approved: dict[str, dict[str, Any]] = {}
+    out: dict[str, dict[str, Any]] = {}
     for name, method in config.get("methods", {}).items():
-        if method.get("status") != "approved":
+        status = method.get("status")
+        if status != target_status:
             continue
-        if not method.get("approved_by") or not method.get("approved_on"):
+        if status == "approved" and (
+            not method.get("approved_by") or not method.get("approved_on")
+        ):
             raise ValueError(f"Characterisation method {name} is approved without an approver")
         factors = method.get("factors", {})
         if not factors:
-            raise ValueError(f"Characterisation method {name} is approved with no factors")
-        approved[name] = {
+            raise ValueError(f"Characterisation method {name} has no factors")
+        entry: dict[str, Any] = {
             "method": name,
             "version": str(method["version"]),
             "accepts_co2e_gwp_sets": list(method.get("accepts_co2e_gwp_sets", [])),
@@ -349,54 +356,20 @@ def load_characterisation(path: Path = CHARACTERISATION_FILE) -> dict[str, dict[
                 for flow, item in sorted(factors.items())
             },
         }
-    return approved
+        if target_status == "research":
+            entry["research_only"] = True
+        out[name] = entry
+    return out
 
 
-RESEARCH_METHOD_NAME = "RESEARCH-SCENARIO-MIXED-GWP100"
-
-RESEARCH_CHARACTERISATION_SETS: dict[str, dict[str, Any]] = {
-    RESEARCH_METHOD_NAME: {
-        "method": RESEARCH_METHOD_NAME,
-        "version": "track3-research-scenario-20261208-mixed-gwp",
-        "research_only": True,
-        "accepts_co2e_gwp_sets": [
-            RESEARCH_METHOD_NAME,
-            "IPCC-AR6-GWP100",
-            "IPCC-AR5-GWP100",
-            "IPCC-AR4-GWP100",
-            "EF 3.1 (IPCC 2021 / AR6)",
-            "EN 15804+A2, reference package not stated",
-            "EF 3.0 (IPCC 2013 / AR5)",
-            "EN 15804+A2 EF 3.1 (GWP-total; CFs from IPCC 2013)",
-            "EN 15804+A2 climate-change total",
-            "EF 3.0 climate change",
-            "as reported by NITI (tCO2e)",
-            "as reported by NITI (tCO2)",
-            "study-reported-GWP100-method-unconfirmed",
-        ],
-        "factors": {
-            "co2_fossil_air": {"value": 1.0, "unit": "kg"},
-            "ghg_co2e_air": {"value": 1.0, "unit": "kg"},
-        },
-    }
-}
+def load_characterisation(path: Path = CHARACTERISATION_FILE) -> dict[str, dict[str, Any]]:
+    """Return only formally approved characterisation factor sets, by method name."""
+    return _load_characterisation_by_status(path, target_status="approved")
 
 
-def load_research_characterisation() -> dict[str, dict[str, Any]]:
+def load_research_characterisation(path: Path = CHARACTERISATION_FILE) -> dict[str, dict[str, Any]]:
     """Return explicit opt-in research factor sets (never treated as production-approved)."""
-    return {
-        name: {
-            "method": item["method"],
-            "version": item["version"],
-            "research_only": True,
-            "accepts_co2e_gwp_sets": list(item["accepts_co2e_gwp_sets"]),
-            "factors": {
-                flow: {"value": float(f["value"]), "unit": str(f["unit"])}
-                for flow, f in item["factors"].items()
-            },
-        }
-        for name, item in RESEARCH_CHARACTERISATION_SETS.items()
-    }
+    return _load_characterisation_by_status(path, target_status="research")
 
 
 def check_characterisation(

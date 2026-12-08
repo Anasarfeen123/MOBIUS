@@ -30,6 +30,13 @@ export class ApiError extends Error {
   }
 }
 
+export interface InternalSessionStatus {
+  configured: boolean;
+  token_required: boolean;
+  authorized: boolean;
+  research_characterisation_enabled?: boolean;
+}
+
 export interface DataSource {
   readonly mode: DataMode;
   health(): Promise<Health>;
@@ -47,6 +54,9 @@ export interface DataSource {
   result(runId: string): Promise<RunResult>;
   compare(runIds: [string, string]): Promise<Comparison>;
   tornado(runIds: [string, string]): Promise<Tornado>;
+  internalSessionStatus?(): Promise<InternalSessionStatus>;
+  internalLogin?(token: string): Promise<{ authorized: boolean }>;
+  internalLogout?(): Promise<{ authorized: boolean }>;
 }
 
 const BASE = import.meta.env.VITE_API_BASE ?? "";
@@ -104,6 +114,10 @@ export class LiveSource implements DataSource {
     this.get<Comparison>("/api/v1/comparisons", { method: "POST", body: JSON.stringify({ run_ids: ids }) });
   tornado = (ids: [string, string]) =>
     this.get<Tornado>("/api/v1/sensitivity/tornado", { method: "POST", body: JSON.stringify({ run_ids: ids }) });
+  internalSessionStatus = () => this.get<InternalSessionStatus>("/api/v1/internal/session");
+  internalLogin = (token: string) =>
+    this.get<{ authorized: boolean }>("/api/v1/internal/session", { method: "POST", body: JSON.stringify({ token }) });
+  internalLogout = () => this.get<{ authorized: boolean }>("/api/v1/internal/session", { method: "DELETE" });
 }
 
 /** Read-only replay of verified run snapshots. Never calculates (ADR 0003). */
@@ -146,9 +160,12 @@ export class CachedSource implements DataSource {
   segments = async () => (await this.index).segments;
   powertrains = async () => (await this.index).powertrains;
   pairs = async () => (await this.index).pairs;
-  variants = async (sub?: string) =>
-    (await this.index).variants.filter((v) => !sub || v.subcategory_code === sub);
-  parameters = async () => (await this.index).parameters;
+  variants = async (sub?: string, version?: string) =>
+    (await this.index).variants.filter((v) => (!sub || v.subcategory_code === sub) && (!version || v.dataset_version === version));
+  parameters = async (version?: string) => {
+    const idx = await this.index;
+    return version ? idx.parameters.filter((p) => !p.dataset_version || p.dataset_version === version) : idx.parameters;
+  };
   async coverage(variantId: string): Promise<Coverage> {
     return { variant_id: variantId, complete: true, gaps: [] };
   }

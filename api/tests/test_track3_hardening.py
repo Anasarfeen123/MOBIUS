@@ -423,7 +423,9 @@ class TestTrack3DatabaseHardening:
             draft = self._clone_draft(db, label, draft_label, redistributable=False)
 
         monkeypatch.setattr(
-            execution_module, "load_characterisation", lambda: {METHOD: deepcopy(TEST_FACTOR_SET)}
+            execution_module,
+            "load_characterisation",
+            lambda **_kwargs: {METHOD: deepcopy(TEST_FACTOR_SET)},
         )
         adapter = _adapter_with_factors()
 
@@ -511,7 +513,9 @@ class TestTrack3DatabaseHardening:
     ) -> None:
         engine, label, ids = seeded
         monkeypatch.setattr(
-            execution_module, "load_characterisation", lambda: {METHOD: deepcopy(TEST_FACTOR_SET)}
+            execution_module,
+            "load_characterisation",
+            lambda **_kwargs: {METHOD: deepcopy(TEST_FACTOR_SET)},
         )
         monkeypatch.setattr(
             analysis_module, "load_characterisation", lambda: {METHOD: deepcopy(TEST_FACTOR_SET)}

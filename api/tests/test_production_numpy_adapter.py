@@ -274,6 +274,21 @@ def test_the_shipped_characterisation_file_approves_nothing_yet():
     assert load_characterisation() == {}
 
 
+def test_research_characterisation_is_loaded_only_when_explicitly_enabled():
+    from app.production_model import load_characterisation, load_research_characterisation
+
+    assert load_characterisation() == {}
+    research = load_research_characterisation()
+    assert set(research) == {"RESEARCH-SCENARIO-MIXED-GWP100"}
+    method = research["RESEARCH-SCENARIO-MIXED-GWP100"]
+    assert method["research_only"] is True
+    assert "EF 3.1 (IPCC 2021 / AR6)" in method["accepts_co2e_gwp_sets"]
+    assert method["factors"]["co2_fossil_air"] == {
+        "value": 1.0,
+        "unit": "kg",
+    }
+
+
 def test_maintenance_scales_with_lifetime_and_fixed_stages_do_not():
     snapshot = deepcopy(SNAPSHOT)
     snapshot["scenario"]["lifetime_km"] = 300000
