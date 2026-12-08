@@ -17,7 +17,11 @@ and `ProductionNumpyAdapter` in `api/app/engine_adapter.py` (calculation).
    (no allocation contract exists), a non-root process has no stage, any of the six stages
    (materials, components, assembly, distribution, maintenance, end of life) is missing, or a
    process models **use**. Use is calculated from equations (2)-(3) with the run's sourced
-   parameters, so a modelled use stage would count it twice.
+   parameters, so a modelled use stage would count it twice. Each input's flow and unit must match
+   its provider's reference product. **Maintenance is modelled per km** (methodology 2.3): its
+   reference product is in `km`, and the root buys exactly 1 km, which the run multiplies by the
+   lifetime distance. No other root input may be in `km`, and maintenance and fixed-stage processes
+   cannot supply each other.
 4. **Check the pin.** The content hash of what the calculation reads (process codes, stages, gas
    basis, GWP set, reference products, inputs, providers, emissions) must equal
    `vehicle_product_system.model_content_sha256`. Sources and quality labels are not part of the
@@ -33,7 +37,8 @@ and `ProductionNumpyAdapter` in `api/app/engine_adapter.py` (calculation).
    its stage. Negative contributions are allowed only in end of life: they are reported as
    `eol_credit_kg_co2e`, below zero and outside the total (cut-off). Any other negative
    contribution refuses the run. Use = equations (2)-(3) per year.
-8. **Result.** `fixed_kg_co2e` = the six modelled stages, `per_km_kg_co2e` = use ÷ lifetime. Every
+8. **Result.** `fixed_kg_co2e` = the modelled stages except maintenance; `per_km_kg_co2e` =
+   (use + maintenance) ÷ lifetime. Every
    input row is one process with its own citation; use cites the grid or fuel factor.
    Sensitivity varies only parameters the calculation reads (`BOUND_PARAMETERS`).
 
@@ -45,7 +50,8 @@ top bar and beside the Run button.
 | Needed | Owner | State on 8 Dec |
 |---|---|---|
 | Run the API with `MOBIUS_ENGINE=numpy` (the openLCA IPC path is not connected to the run queue) | Track 2 decides; Track 5 sets it in compose | default is still `openlca` |
-| Root process per Nexon with explicit providers for all six stages; every linked input carries `required_boundary_tag` (rule V2) | Track 2 | none: the 46 processes in `data/records` are standalone factors with no links |
+| Root process per Nexon with explicit providers for all six stages; every linked input carries `required_boundary_tag` (rule V2) | Track 2 | none: the 44 processes in `data/records` are standalone factors with no links |
+| Records for the stages with no process yet: assembly, maintenance (per km) and end of life | Track 1 | none loaded; the Nexon plant, tyre and fluid records are empty |
 | CO2e records on one declared GWP basis, or that basis accepted by an approved method | Track 1 | 9 different bases in use, none AR6 |
 | Approve a method in `characterisation.toml` (`status = "approved"`, `approved_by`, `approved_on`) | Track 2 with Track 1 | `IPCC-AR6-GWP100` proposed, not approved |
 | Nexon variants with verified specifications, mass-balanced composition and a vehicle source | Track 3 (ingest), Track 1 (verify) | drafts in `data/staging`, not loaded |

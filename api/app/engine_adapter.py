@@ -265,7 +265,8 @@ class ProductionNumpyAdapter:
             raise CalculationError(
                 "VERSION_MISMATCH", "Characterisation method is no longer approved"
             )
-        model, demand = _inventory_model(product_system)
+        distance = float(snapshot["scenario"]["lifetime_km"])
+        model, demand = _inventory_model(product_system, distance)
         try:
             inventory = NumpyEngine().calculate_inventory(model, demand)
             factors = {
@@ -326,7 +327,6 @@ class ProductionNumpyAdapter:
             raise CalculationError("ENGINE_ERROR", "Stage contributions do not reconcile to total")
 
         scenario = snapshot["scenario"]
-        distance = float(scenario["lifetime_km"])
         annual_use = annual_use_phase(snapshot)
         stages["use"] = sum(annual_use)
         powertrain = snapshot["variant"]["powertrain_code"]
@@ -347,7 +347,8 @@ class ProductionNumpyAdapter:
             "assumption_codes": sorted(use_codes & set(scenario["user_assumptions"])),
         }
         total = sum(stages.values())
-        fixed = total - stages["use"]
+        # Distance-dependent emissions are use and maintenance (methodology 2.3).
+        running = stages["use"] + stages["maintenance"]
         return Calculated(
             engine_result=EngineResult(
                 "numpy-fallback",
@@ -356,15 +357,20 @@ class ProductionNumpyAdapter:
                 credit,
                 dict(impact.process_contributions_kg_co2e),
             ),
-            fixed_kg_co2e=fixed,
-            per_km_kg_co2e=stages["use"] / distance,
+            fixed_kg_co2e=total - running,
+            per_km_kg_co2e=running / distance,
             inputs=[*model_inputs, use_input],
             annual_use_kg_co2e=annual_use,
         )
 
 
-def _inventory_model(product_system: dict[str, Any]) -> tuple[InventoryModel, Any]:
-    """Technosphere A (products x processes) and interventions B from explicit links only."""
+def _inventory_model(
+    product_system: dict[str, Any], lifetime_km: float
+) -> tuple[InventoryModel, Any]:
+    """Technosphere A (products x processes) and interventions B from explicit links only.
+
+    The root's km inputs (maintenance, see production_model) scale with the lifetime distance.
+    """
     processes = product_system["processes"]
     codes = [process["code"] for process in processes]
     column = {code: index for index, code in enumerate(codes)}
@@ -389,7 +395,10 @@ def _inventory_model(product_system: dict[str, Any]) -> tuple[InventoryModel, An
                     f"{process['code']} buys {item['flow']} in {item['unit']}, but "
                     f"{provider['code']} supplies it per {provider['reference']['unit']}",
                 )
-            technology[column[item["provider"]], j] -= item["amount"]
+            per_km = process["code"] == product_system["root"] and item["unit"] == "km"
+            technology[column[item["provider"]], j] -= item["amount"] * (
+                lifetime_km if per_km else 1.0
+            )
         for item in process["elementary"]:
             sign = 1.0 if item["direction"] == "output" else -1.0
             interventions[row[item["flow"]], j] += sign * item["amount"]

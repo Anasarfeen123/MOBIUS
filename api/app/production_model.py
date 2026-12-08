@@ -7,7 +7,9 @@ content. When a run is queued, the root and every process it reaches through exp
 on exactly what was pinned. Nothing is inferred: a missing link, stage, factor or approval refuses
 the run with the reason.
 
-The product system covers the six stages that do not depend on distance driven. The use stage is
+The product system covers every stage except use. Maintenance depends on distance (methodology
+2.3), so the root buys it per km: one input of exactly 1 km per maintenance process, which the run
+multiplies by the scenario's lifetime distance. The use stage is
 calculated from equations (2)-(3) of docs/methodology.md with the run's sourced parameters, so a
 product system that also models use would count it twice and is refused.
 """
@@ -61,7 +63,8 @@ def load_product_system(db: Connection, dataset_version_id: UUID, root_code: str
                 UNION
                 SELECT x.provider_id
                 FROM mobius.exchange x JOIN closure c ON x.process_id = c.id
-                WHERE x.provider_id IS NOT NULL AND x.direction = 'input' AND NOT x.is_elementary
+                WHERE x.provider_id IS NOT NULL AND x.direction = 'input'
+                  AND NOT x.is_elementary AND NOT x.is_cutoff
             )
             SELECT p.code, p.name, p.stage, p.gas_basis, p.gwp_set,
                    p.dataset_version_id, p.source_type, p.verification, p.origin,
@@ -169,10 +172,51 @@ def _check_structure(processes: dict[str, dict[str, Any]], root_code: str) -> No
         for item in process["inputs"]:
             if item["provider"] is None and not item["cutoff"]:
                 raise _refuse(f"Process {code} has an input without a provider or a cut-off")
+            if not item["cutoff"]:
+                _check_link(process, item, processes[item["provider"]], code == root_code)
+    per_km = [
+        item["provider"]
+        for item in processes[root_code]["inputs"]
+        if item["unit"] == "km" and not item["cutoff"]
+    ]
+    if len(set(per_km)) != len(per_km):
+        raise _refuse(
+            f"Root process {root_code} buys the same maintenance process twice", "BOUNDARY_MISMATCH"
+        )
+    if processes[root_code]["stage"] == "maintenance":
+        raise _refuse(f"Root process {root_code} cannot be a maintenance process")
     covered = {p["stage"] for p in processes.values() if p["stage"] is not None}
     missing = [stage for stage in MODEL_STAGES if stage not in covered]
     if missing:
         raise _refuse("Product system lacks stages: " + ", ".join(missing))
+
+
+def _check_link(
+    buyer: dict[str, Any], item: dict[str, Any], provider: dict[str, Any], from_root: bool
+) -> None:
+    link = f"{buyer['code']} \u2190 {provider['code']}"
+    reference = provider["reference"]
+    if reference is None:
+        raise _refuse(f"Process {provider['code']} has no reference product")
+    if (item["flow"], item["unit"]) != (reference["flow"], reference["unit"]):
+        raise _refuse(
+            f"{link}: needs {item['flow']} in {item['unit']}, but the provider supplies "
+            f"{reference['flow']} in {reference['unit']}"
+        )
+    maintenance = provider["stage"] == "maintenance"
+    if from_root:
+        # The run scales km inputs of the root by lifetime distance; only maintenance may scale.
+        if maintenance != (item["unit"] == "km") or (maintenance and item["amount"] != 1):
+            raise _refuse(
+                f"{link}: the root buys maintenance, and only maintenance, as exactly 1 km",
+                "BOUNDARY_MISMATCH",
+            )
+    elif maintenance != (buyer["stage"] == "maintenance"):
+        # Mixed chains would put distance-dependent emissions in a fixed stage, or the reverse.
+        raise _refuse(
+            f"{link}: maintenance and fixed-stage processes cannot supply each other",
+            "BOUNDARY_MISMATCH",
+        )
 
 
 def model_content_hash(product_system: dict[str, Any]) -> str:
