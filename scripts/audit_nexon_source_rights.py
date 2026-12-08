@@ -18,11 +18,12 @@ from recover_nexon_private import PINS, TARGET_VERSION
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def audit(db):
+def audit(db, *, configure_transaction=True):
     def q(sql, **params):
         return db.execute(text(sql), params)
 
-    q("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+    if configure_transaction:
+        q("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
     policy = next(
         row for row in yaml.safe_load((ROOT / "data/records/licences.yaml").read_text())
         if row["code"] == "TATA-OWNERS-MANUAL"
