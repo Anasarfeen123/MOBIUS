@@ -18,8 +18,8 @@
 # belongs to Track 1 and is deliberately not automated here.
 #
 # -RestoreDump restores Track 1's pg_dump (custom format) into an EMPTY database instead of running
-# the migrations, then applies only the migrations newer than the dump (see -DumpMigrations), and
-# restarts the api. Use it together with -Wipe. It cannot be combined with -LoadRecords (the dump
+# the migrations, then applies only the migrations newer than the dump (see -DumpMigrations), restarts
+# the api, and runs the idempotent seeds (so seed files newer than the dump are applied). Use it with -Wipe. It cannot be combined with -LoadRecords (the dump
 # already holds a published seed-v0.1, and published versions are never changed).
 #   -DumpSha256      optional: expected SHA-256 of the dump; the script refuses a different file.
 #   -DumpMigrations  highest migration number already inside the dump (default 8 = 0008).
@@ -128,16 +128,13 @@ if ($RestoreDump) {
     }
 }
 
-# 7. Seeds (idempotent). Skipped after a restore: the dump already contains the reference data.
-if ($RestoreDump) {
-    Write-Host "Seeds skipped: the dump already contains the reference data."
-} else {
-    Write-Host "Loading seeds..."
-    foreach ($f in (Get-ChildItem "db\seeds\*.sql" | Sort-Object Name)) {
-        Write-Host "  $($f.Name)"
-        docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U mobius -d mobius -q -f "/db/seeds/$($f.Name)"
-        if ($LASTEXITCODE -ne 0) { Fail "Seed failed: $($f.Name)" }
-    }
+# 7. Seeds (idempotent). Also run after a restore, so seed files newer than the dump
+#    (for example db/seeds/0002_production_profiles.sql) are applied.
+Write-Host "Loading seeds..."
+foreach ($f in (Get-ChildItem "db\seeds\*.sql" | Sort-Object Name)) {
+    Write-Host "  $($f.Name)"
+    docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U mobius -d mobius -q -f "/db/seeds/$($f.Name)"
+    if ($LASTEXITCODE -ne 0) { Fail "Seed failed: $($f.Name)" }
 }
 
 # 7b. Optional: load data/records as a DRAFT dataset version (never publishes).
