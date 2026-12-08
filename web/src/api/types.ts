@@ -28,6 +28,10 @@ export interface Health {
   synthetic_executable?: boolean;
   /** True when this API can run real, published data. */
   production_executable?: boolean;
+  internal_calculation_configured?: boolean;
+  internal_access_authorized?: boolean;
+  internal_calculation_executable?: boolean;
+  internal_blockers?: string[];
   /** Why a real run cannot run yet, in plain words; empty when it can. */
   production_blockers?: string[];
 }
@@ -38,6 +42,8 @@ export interface DatasetVersion {
   status: "draft" | "published" | "retired";
   created_at: string;
   published_at: string | null;
+  is_synthetic?: boolean;
+  research_reference_only?: boolean;
 }
 
 // ---------------------------------------------------------------- taxonomy
@@ -107,6 +113,9 @@ export interface Variant {
   kerb_weight_kg: number | null;
   functional_unit: FunctionalUnit;
   dataset_version: string;
+  dataset_status?: DatasetVersion["status"];
+  has_specifications?: boolean;
+  has_product_system?: boolean;
 }
 
 export type ParameterStatus = "sourced" | "assumption" | "source_required";

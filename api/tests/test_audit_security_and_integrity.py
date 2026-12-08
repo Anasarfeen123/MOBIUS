@@ -129,7 +129,7 @@ def test_internal_access_auth_tornado_cache_and_scenario_classification(
     monkeypatch.setattr(
         execution_module,
         "load_characterisation",
-        lambda: {METHOD: TEST_FACTOR_SET},
+        lambda **_kwargs: {METHOD: TEST_FACTOR_SET},
     )
     token = "audit-secret-token-2026"
     adapter = ProductionNumpyAdapter(
@@ -332,7 +332,7 @@ def test_comparison_rejects_mismatched_characterisation_set_even_with_same_metho
         ids = seed_production(db, label)
     try:
         monkeypatch.setattr(
-            execution_module, "load_characterisation", lambda: {METHOD: TEST_FACTOR_SET}
+            execution_module, "load_characterisation", lambda **_kwargs: {METHOD: TEST_FACTOR_SET}
         )
         adapter_v1 = ProductionNumpyAdapter(
             approved_methods=(METHOD,),
@@ -349,7 +349,9 @@ def test_comparison_rejects_mismatched_characterisation_set_even_with_same_metho
             assert ev_run["status"] == "succeeded", ev_run
 
         altered_fs = {**TEST_FACTOR_SET, "version": "modified-gwp-v2"}
-        monkeypatch.setattr(execution_module, "load_characterisation", lambda: {METHOD: altered_fs})
+        monkeypatch.setattr(
+            execution_module, "load_characterisation", lambda **_kwargs: {METHOD: altered_fs}
+        )
         adapter_v2 = ProductionNumpyAdapter(
             approved_methods=(METHOD,),
             approved_factor_sets={METHOD: altered_fs},
@@ -407,7 +409,7 @@ def test_health_validates_pin_hashes_and_requires_approved_toml(
 
     try:
         # 1) Even with adapter approved_methods, empty toml => method_approved False
-        monkeypatch.setattr(execution_module, "load_characterisation", lambda: {})
+        monkeypatch.setattr(execution_module, "load_characterisation", lambda **_kwargs: {})
         mem_adapter = ProductionNumpyAdapter(
             approved_methods=(METHOD,),
             approved_factor_sets={METHOD: TEST_FACTOR_SET},
@@ -423,7 +425,7 @@ def test_health_validates_pin_hashes_and_requires_approved_toml(
 
         # 2) With approved characterisation mocked, corrupted hash STILL marks pin invalid
         monkeypatch.setattr(
-            execution_module, "load_characterisation", lambda: {METHOD: TEST_FACTOR_SET}
+            execution_module, "load_characterisation", lambda **_kwargs: {METHOD: TEST_FACTOR_SET}
         )
         with TestClient(create_app(ExecutionService(engine, mem_adapter))) as client:
             h2 = client.get("/health").json()

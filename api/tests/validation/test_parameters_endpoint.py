@@ -48,9 +48,17 @@ def _serve(conn: Connection, monkeypatch: pytest.MonkeyPatch, label: str) -> lis
         yield conn
 
     monkeypatch.setattr(catalog, "database", same_transaction)
-    service = ExecutionService(conn.engine, ProductionAdapter(), timeout_s=1, poll_s=0.05)
+    token = "test-internal-token"
+    service = ExecutionService(
+        conn.engine,
+        ProductionAdapter(),
+        timeout_s=1,
+        poll_s=0.05,
+        allow_internal_educational_use=True,
+        internal_access_token=token,
+    )
     app = create_app(service)
-    with TestClient(app) as client:
+    with TestClient(app, headers={"X-Mobius-Internal-Token": token}) as client:
         response = client.get("/api/v1/parameters", params={"dataset_version": label})
     assert response.status_code == 200, response.text
     return response.json()
@@ -68,6 +76,7 @@ def test_parameters_report_quality_and_withhold_restricted_values(
                 source={"citation_key": "test-src-restricted", "locator": "p3"},
             )
         },
+        may_store=False,
     )
     # Licences and sources are shared across versions, so the restricted record gets its own
     # licence (values may not be redistributed) and its own source pointing at it.
@@ -92,7 +101,6 @@ def test_parameters_report_quality_and_withhold_restricted_values(
            WHERE dataset_version_id = (SELECT id FROM dataset_version WHERE label = %s)""",
         (label, other),
     )
-
     by_code = {p["code"]: p for p in _serve(connection, monkeypatch, label)}
 
     shown = by_code["test_share"]

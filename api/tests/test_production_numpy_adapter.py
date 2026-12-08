@@ -265,6 +265,17 @@ def test_the_shipped_characterisation_file_approves_nothing_yet():
     assert load_characterisation() == {}
 
 
+def test_research_characterisation_is_loaded_only_when_explicitly_enabled():
+    from app.production_model import load_characterisation
+
+    research = load_characterisation(include_research=True)
+    assert set(research) == {"RESEARCH-SCENARIO-MIXED-GWP100"}
+    assert research["RESEARCH-SCENARIO-MIXED-GWP100"]["factors"]["co2_fossil_air"] == {
+        "value": 1.0,
+        "unit": "kg",
+    }
+
+
 def test_maintenance_scales_with_lifetime_and_fixed_stages_do_not():
     snapshot = deepcopy(SNAPSHOT)
     snapshot["scenario"]["lifetime_km"] = 300000

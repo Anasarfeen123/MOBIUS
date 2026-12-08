@@ -26,8 +26,10 @@ services:
     environment:
       MOBIUS_ENV: ${MOBIUS_ENV:-dev}
       MOBIUS_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-mobius}:${POSTGRES_PASSWORD:-mobius}@postgres:5432/${POSTGRES_DB:-mobius}
-      MOBIUS_ENGINE: ${MOBIUS_ENGINE:-openlca}
+      MOBIUS_ENGINE: ${MOBIUS_ENGINE:-numpy}
       MOBIUS_OPENLCA_URL: ${MOBIUS_OPENLCA_URL:-http://host.docker.internal:8080}
+      MOBIUS_ALLOW_INTERNAL_EDUCATIONAL_USE: ${MOBIUS_ALLOW_INTERNAL_EDUCATIONAL_USE:-false}
+      MOBIUS_INTERNAL_ACCESS_TOKEN: ${MOBIUS_INTERNAL_ACCESS_TOKEN:-}
       MOBIUS_CACHE_DIR: /data/cache
     extra_hosts:
       - "host.docker.internal:host-gateway"

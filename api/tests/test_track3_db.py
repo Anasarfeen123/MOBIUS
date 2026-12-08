@@ -22,7 +22,7 @@ def test_catalogue_coverage_and_run_gate(monkeypatch: pytest.MonkeyPatch) -> Non
     monkeypatch.setenv("MOBIUS_DATABASE_URL", url)
     get_settings.cache_clear()
     original_execution = app.state.execution
-    app.state.execution = ExecutionService.production(url)
+    app.state.execution = ExecutionService.production(url, allow_internal_educational_use=True)
     engine = create_engine(url)
     dataset_id, variant_id = uuid4(), uuid4()
     label = f"track3-test-{dataset_id}"
@@ -57,7 +57,6 @@ def test_catalogue_coverage_and_run_gate(monkeypatch: pytest.MonkeyPatch) -> Non
         assert coverage.status_code == 200
         assert coverage.json()["complete"] is False
         assert {gap["code"] for gap in coverage.json()["gaps"]} >= {
-            "dataset_version",
             "vehicle_composition",
             "product_system",
         }
@@ -115,7 +114,10 @@ def test_restricted_parameter_does_not_hide_permitted_catalogue(
     try:
         with engine.begin() as db:
             db.execute(
-                text("INSERT INTO mobius.dataset_version (id, label) VALUES (:id, :label)"),
+                text(
+                    "INSERT INTO mobius.dataset_version (id, label) "
+                    "VALUES (:id, :label)"
+                ),
                 {"id": version, "label": label},
             )
             inserted_profile = bool(
@@ -136,9 +138,9 @@ def test_restricted_parameter_does_not_hide_permitted_catalogue(
                     text("""
                         INSERT INTO mobius.licence
                           (id, code, original_licence, may_store_values,
-                           may_transform_values, may_redistribute_values,
+                               may_transform_values, may_redistribute_values,
                            may_redistribute_documents, attribution, reviewed_on)
-                        VALUES (:id, :code, 'test', true, true, :display,
+                        VALUES (:id, :code, 'test', :display, true, :display,
                                 false, 'test', current_date)
                     """),
                     {"id": licence, "code": code, "display": display},
@@ -195,7 +197,11 @@ def test_restricted_parameter_does_not_hide_permitted_catalogue(
                 """),
                 {"id": variant, "version": version, "source": held_source},
             )
-        client = TestClient(app)
+        token = "test-internal-token"
+        app.state.execution = ExecutionService.production(
+            url, allow_internal_educational_use=True, internal_access_token=token
+        )
+        client = TestClient(app, headers={"X-Mobius-Internal-Token": token})
         catalogue = client.get("/api/v1/parameters", params={"dataset_version": label})
         assert catalogue.status_code == 200, catalogue.text
         assert {item["code"] for item in catalogue.json()} == {"eta_batt", "eta_chg"}

@@ -142,7 +142,7 @@ def require_run_disclosure(
         .mappings()
         .first()
     )
-    if row is None or row["research_reference_only"]:
+    if row is None or (row["research_reference_only"] and not allow_internal_educational_use):
         raise MobiusError("SOURCE_REQUIRED", "Run sources do not permit numerical disclosure", 409)
     if row["is_synthetic"]:
         return
@@ -254,7 +254,7 @@ def resolve_snapshot(
         raise MobiusError("NOT_AVAILABLE", "Variant does not exist", 404)
     if row["label"] != scenario.dataset_version:
         raise MobiusError("VERSION_MISMATCH", "Scenario and variant versions differ", 409)
-    if row["research_reference_only"]:
+    if row["research_reference_only"] and not allow_internal_educational_use:
         raise MobiusError(
             "SOURCE_REQUIRED", "Reference-only dataset cannot be used for calculation", 409
         )
@@ -397,7 +397,12 @@ def resolve_snapshot(
                         f"Product-system source {perm['citation_key']} does not permit disclosure",
                         409,
                     )
-        factor_set = load_characterisation().get(row["characterisation"])
+        factor_sets = (
+            load_characterisation(include_research=True)
+            if allow_internal_educational_use
+            else load_characterisation()
+        )
+        factor_set = factor_sets.get(row["characterisation"])
         check_characterisation(product_system, factor_set, row["characterisation"])
     boundary_problem = db.execute(
         text("SELECT problem FROM mobius.boundary_violations(:version) LIMIT 1"),
@@ -1075,7 +1080,7 @@ class ExecutionService:
             raise ValueError("unsupported engine setting")
         adapter: CalculationAdapter
         if engine_kind == "numpy":
-            factor_sets = load_characterisation()
+            factor_sets = load_characterisation(include_research=allow_internal_educational_use)
             adapter = ProductionNumpyAdapter(
                 approved_methods=tuple(factor_sets),
                 approved_factor_sets=factor_sets,
