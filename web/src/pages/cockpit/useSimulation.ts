@@ -22,7 +22,7 @@ export const TABS: { id: TabId; n: number; label: string }[] = [
 /** Everything the simulation tabs share: selection, coverage, run gate, run action and status. */
 export function useSimulation() {
   const source = useSource();
-  const { mode, calculations } = useData();
+  const { mode, calculations, blockers } = useData();
   const catalog = useCatalog();
   const a = useAssessment();
   const { state, setRuns, updateScenario, keepVariants, stale } = a;
@@ -93,7 +93,9 @@ export function useSimulation() {
               : mode === "cached"
                 ? "CACHED mode replays stored runs only"
                 : mode === "live" && !calculations
-                  ? "No calculation engine is installed yet; the database is live"
+                  ? blockers.length
+                    ? `Real runs need: ${blockers[0]}${blockers.length > 1 ? ` (+${blockers.length - 1} more)` : ""}`
+                    : "No calculation engine is installed yet; the database is live"
                   : null;
   const canRun = blockReason === null && !running;
   const runLabel = !variants.length ? "Choose vehicles" : stale || state.runIds.length ? "Re-run" : "Run scenario";

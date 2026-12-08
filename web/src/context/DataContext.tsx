@@ -15,6 +15,8 @@ interface DataState {
   reason: string | null;
   /** False when LIVE reads the database but no calculation engine is installed (runs refused). */
   calculations: boolean;
+  /** What a real run still needs, from the API's health check; empty when runs can go ahead. */
+  blockers: string[];
 }
 
 interface DataContextValue extends DataState {
@@ -30,6 +32,7 @@ const Ctx = createContext<DataContextValue>({
   mode: null,
   reason: null,
   calculations: false,
+  blockers: [],
   dataset: "real",
   demoAvailable: false,
   setDataset: () => undefined,
@@ -73,25 +76,27 @@ export function requestedMode(): Requested {
  * the app says so (`calculations: false`). ILLUSTRATIVE only when asked for explicitly.
  */
 export async function resolveSource(req: Requested, base?: string): Promise<DataState> {
-  if (req === "illustrative") return { source: new MockSource(), mode: "illustrative", reason: "Requested", calculations: true };
-  if (req === "cached") return { source: new CachedSource(), mode: "cached", reason: "Requested", calculations: false };
+  if (req === "illustrative") return { source: new MockSource(), mode: "illustrative", reason: "Requested", calculations: true, blockers: [] };
+  if (req === "cached") return { source: new CachedSource(), mode: "cached", reason: "Requested", calculations: false, blockers: [] };
   const live = new LiveSource(base);
   try {
     const h = await live.health();
     const calculations = h.status === "ok" && h.engine_reachable;
+    const blockers = calculations ? [] : (h.production_blockers ?? []);
     if (h.status === "ok" || h.database || req === "live") {
-      return { source: live, mode: "live", reason: calculations ? null : "No calculation engine is installed yet: the database is live, runs are unavailable.", calculations };
+      const reason = calculations ? null : blockers.length ? `Real runs need: ${blockers.join("; ")}.` : "No calculation engine is installed yet: the database is live, runs are unavailable.";
+      return { source: live, mode: "live", reason, calculations, blockers };
     }
-    return { source: new CachedSource(), mode: "cached", reason: "The API cannot reach its database; replaying cached runs.", calculations: false };
+    return { source: new CachedSource(), mode: "cached", reason: "The API cannot reach its database; replaying cached runs.", calculations: false, blockers: [] };
   } catch {
-    if (req === "live") return { source: live, mode: "live", reason: "API unreachable", calculations: false };
-    return { source: new CachedSource(), mode: "cached", reason: "API unreachable; replaying cached runs.", calculations: false };
+    if (req === "live") return { source: live, mode: "live", reason: "API unreachable", calculations: false, blockers: [] };
+    return { source: new CachedSource(), mode: "cached", reason: "API unreachable; replaying cached runs.", calculations: false, blockers: [] };
   }
 }
 
 export function DataProvider({ children, source }: { children: ReactNode; source?: DataSource }) {
   const [state, setState] = useState<DataState>(
-    source ? { source, mode: source.mode, reason: null, calculations: source.mode !== "cached" } : { source: null, mode: null, reason: null, calculations: false },
+    source ? { source, mode: source.mode, reason: null, calculations: source.mode !== "cached", blockers: [] } : { source: null, mode: null, reason: null, calculations: false, blockers: [] },
   );
   // The switch is offered only for an automatic or LIVE source; an injected source (tests) has none.
   const switchable = !source && (requestedMode() === "auto" || requestedMode() === "live");
@@ -118,7 +123,7 @@ export function DataProvider({ children, source }: { children: ReactNode; source
   useEffect(() => {
     if (source || !probed) return;
     let alive = true;
-    setState({ source: null, mode: null, reason: null, calculations: false });
+    setState({ source: null, mode: null, reason: null, calculations: false, blockers: [] });
     void resolveSource(requestedMode(), dataset === "demo" ? DEMO_BASE : undefined).then((s) => alive && setState(s));
     return () => {
       alive = false;

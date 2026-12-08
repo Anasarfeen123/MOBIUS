@@ -28,6 +28,8 @@ export interface Health {
   synthetic_executable?: boolean;
   /** True when this API can run real, published data. */
   production_executable?: boolean;
+  /** Why a real run cannot run yet, in plain words; empty when it can. */
+  production_blockers?: string[];
 }
 
 export interface DatasetVersion {
