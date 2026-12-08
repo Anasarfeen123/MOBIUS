@@ -2,7 +2,7 @@
 import react from "@vitejs/plugin-react";
 import { cpSync, existsSync, readFileSync, statSync } from "node:fs";
 import { join, normalize, resolve } from "node:path";
-import { defineConfig, loadEnv, type Plugin } from "vite";
+import { defineConfig, loadEnv, type Plugin, type ProxyOptions } from "vite";
 
 /**
  * CACHED mode (docs/design/13_Decisions.md): serve verified run snapshots from data/cache at
@@ -65,27 +65,57 @@ function carImageDevProxy(key: string | undefined): Plugin {
   };
 }
 
-export default defineConfig(({ mode }) => ({
-  // Non-VITE_ keys in web/.env.local (CARIMAGE_DEV_KEY) stay server-side; loadEnv reads them here.
-  plugins: [react(), runCache(), carImageDevProxy(loadEnv(mode, import.meta.dirname, "").CARIMAGE_DEV_KEY ?? process.env.CARIMAGE_DEV_KEY)],
-  resolve: { alias: { "@": resolve(import.meta.dirname, "src") } },
-  server: {
-    host: true,
-    port: 5173,
-    proxy: {
-      "/api": process.env.VITE_API_PROXY ?? "http://localhost:8000",
-      "/health": process.env.VITE_API_PROXY ?? "http://localhost:8000",
-      // Optional second API that serves only the synthetic demo dataset; the sidebar's Dataset switch
-      // appears only when it answers. Set VITE_DEMO_API_PROXY (e.g. http://api-demo:8000) to enable it.
-      ...(process.env.VITE_DEMO_API_PROXY
-        ? { "/demo-api": { target: process.env.VITE_DEMO_API_PROXY, rewrite: (p: string) => p.replace(/^\/demo-api/, "") } }
-        : {}),
+export default defineConfig(({ mode }) => {
+  // Non-VITE_ keys in web/.env.local or Node env stay server-side; never expose tokens in VITE_* client bundles.
+  const env = loadEnv(mode, import.meta.dirname, "");
+  const apiTarget = process.env.VITE_API_PROXY ?? "http://localhost:8000";
+  const internalToken = env.MOBIUS_INTERNAL_ACCESS_TOKEN ?? process.env.MOBIUS_INTERNAL_ACCESS_TOKEN;
+  const loopbackOnly = Boolean(internalToken);
+  const autoProxyToken =
+    loopbackOnly && (env.MOBIUS_DEV_AUTO_PROXY_TOKEN ?? process.env.MOBIUS_DEV_AUTO_PROXY_TOKEN) === "1";
+  const isLoopbackAddr = (addr?: string | null) =>
+    addr === "127.0.0.1" || addr === "::1" || addr === "::ffff:127.0.0.1";
+
+  const apiProxyConfig: string | ProxyOptions =
+    autoProxyToken && internalToken
+      ? {
+          target: apiTarget,
+          configure(proxy) {
+            proxy.on("proxyReq", (proxyReq, req) => {
+              const forwarded =
+                req.headers["x-forwarded-for"] ||
+                req.headers["x-real-ip"] ||
+                req.headers["forwarded"];
+              if (!forwarded && isLoopbackAddr(req.socket?.remoteAddress)) {
+                proxyReq.setHeader("X-Mobius-Internal-Token", internalToken);
+              }
+            });
+          },
+        }
+      : apiTarget;
+
+  return {
+    plugins: [react(), runCache(), carImageDevProxy(env.CARIMAGE_DEV_KEY ?? process.env.CARIMAGE_DEV_KEY)],
+    resolve: { alias: { "@": resolve(import.meta.dirname, "src") } },
+    server: {
+      // Never expose a token-enabled dev server on network interfaces; bind loopback only.
+      host: loopbackOnly ? "127.0.0.1" : true,
+      port: 5173,
+      proxy: {
+        "/api": apiProxyConfig,
+        "/health": apiProxyConfig,
+        // Optional second API that serves only the synthetic demo dataset; the sidebar's Dataset switch
+        // appears only when it answers. Set VITE_DEMO_API_PROXY (e.g. http://api-demo:8000) to enable it.
+        ...(process.env.VITE_DEMO_API_PROXY
+          ? { "/demo-api": { target: process.env.VITE_DEMO_API_PROXY, rewrite: (p: string) => p.replace(/^\/demo-api/, "") } }
+          : {}),
+      },
     },
-  },
-  test: {
-    environment: "jsdom",
-    globals: true,
-    setupFiles: ["./src/setupTests.ts"],
-    include: ["src/**/*.test.{ts,tsx}"],
-  },
-}));
+    test: {
+      environment: "jsdom",
+      globals: true,
+      setupFiles: ["./src/setupTests.ts"],
+      include: ["src/**/*.test.{ts,tsx}"],
+    },
+  };
+});

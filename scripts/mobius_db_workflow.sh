@@ -7,7 +7,7 @@ set -euo pipefail
 CONTAINER="${MOBIUS_PG_CONTAINER:-mobius-codex-battery-20261206}"
 PGUSER_NAME="${MOBIUS_PG_USER:-mobius}"
 DB_NAME="${MOBIUS_PG_DB:-mobius}"
-BACKUP_DIR="${MOBIUS_BACKUP_DIR:-/home/udarsh/mobius-private/backups}"
+BACKUP_DIR="${MOBIUS_BACKUP_DIR:-${MOBIUS_PRIVATE_DIR:-$HOME/mobius-private}/backups}"
 TS="$(date +%Y%m%d_%H%M%S)"
 DUMP_PATH="${BACKUP_DIR}/${DB_NAME}_${TS}.dump"
 

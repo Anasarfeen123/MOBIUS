@@ -267,6 +267,9 @@ export function Cockpit() {
   const onRun = async () => {
     if (await sim.run()) nav("/app?step=results");
   };
+  const onRerun = async () => {
+    await sim.rerun();
+  };
   const prev = idx > 0 ? TABS[idx - 1] : null;
   const next = idx < TABS.length - 1 ? TABS[idx + 1] : null;
   const nextLocked = next ? sim.tabState[next.id] === "locked" : true;
@@ -297,7 +300,7 @@ export function Cockpit() {
           <>
             <span className="chip dataset-chip" title="Dataset version these runs use">
               <Icon name="database" style={{ width: 14, height: 14 }} />
-              {sim.state.scenario.dataset_version}
+              {sim.datasetLabel ?? "No dataset selected"}
             </span>
             <span className={`run-status ${sim.status.cls}`} role="status">
               <span className="dot" style={{ ["--c" as string]: sim.status.c }} data-pulse={sim.running || undefined} />
@@ -324,7 +327,7 @@ export function Cockpit() {
             )}
             {active === "results" ? (
               <SwapPanel id="results" dir={1}>
-                <ResultsCanvas onRun={onRun} canRun={sim.canRun} running={sim.running} hasVehicles={sim.variants.length > 0} onEdit={go} />
+                <ResultsCanvas onRun={onRun} onRerun={onRerun} canRun={sim.canRun} canRerun={sim.canRerun} running={sim.running} hasVehicles={sim.variants.length > 0} onEdit={go} />
               </SwapPanel>
             ) : (
               <div className="sim-layout">

@@ -2,14 +2,15 @@
 
 ## Repository State and Synchronized Baseline
 
-- Active branch: `track3` (local integration commits on top of `a6e2012`; upstream `Anasarfeen123/MOBIUS:main` at `1983166`, including PRs #48, #49, #50, #51, and #53).
+- Active branch: `track3` (local corrective commit on top of pushed checkpoint `f109d13`; upstream `Anasarfeen123/MOBIUS:main` at `95391c6` via PR #60 merging PR #59).
 - No unfinished Codex continuation files remain. No automatic push or PR creation was run.
 
 ## Completed Database, Backend, Verification & UI Deliverables
 
 1. **Canonical Database Consolidation & Hardened Backup Workflow (`mobius` + isolated `mobius_test`)**:
    - Consolidated canonical database `mobius` alongside isolated test DB `mobius_test`, documented and automated via [DATABASE_CONSOLIDATION.md](../../../docs/tracks/track-3/DATABASE_CONSOLIDATION.md) and [mobius_db_workflow.sh](../../../scripts/mobius_db_workflow.sh) (uses `chmod 600` private dumps and `verify-restore` table/hash parity checks).
-   - Verified post-audit restore parity against `mobius_20261208_103216.dump` (`obs=329, doc=104, src=164, lic=133, dv=6, spec=301, comp=23, ex=1495, proc=724, run=11, res=10, ps=2`) with `0` boundary violations.
+   - Historical pre-`v2` consolidated dump: `mobius_20261208_103216.dump` (`obs=329, doc=104, src=164, lic=133, dv=6, spec=301, comp=23, ex=1495, proc=724, run=11, res=10, ps=2`).
+   - Latest post-`0019` verified restore parity against `mobius_20261208_131336.dump` (SHA-256 `2347e6e80093ae5e845534058374589b4ac2906df9f36ab09a9d105ee6ffed5e`): `obs=329, doc=104, src=164, lic=133, dv=7, spec=361, comp=46, ex=2054, proc=980, run=29, res=24, ps=4` with `0` boundary violations across all 6 model dataset versions.
 
 2. **Guarded Batch 02 Revalidation, Source Provenance & OEM 436 Integration (`scripts/`)**:
    - Rebuilt [verify_batch02_pdfs.py](../../../scripts/verify_batch02_pdfs.py) to validate exact record identity, SHA-256 document hash, page/table/row locator, original vs stored values/units, derivation, and applicability across 64 audited targets: **58 verified**, **6 audibly restored to `unverified`** (`R0147`, `R0148`, `D2-008`, `D2-009`, `D2-017`, `D2-018` due to missing weight column units / declared mass-balance mismatches on JK Truck/Bus EPDs and MT/AMT model-range kerb weight on Dzire). `research-reference-253-20261207` now stands at **157 verified / 96 unverified**, tested by [test_verify_batch02_pdfs.py](../../../api/tests/test_verify_batch02_pdfs.py).
@@ -19,7 +20,7 @@
 3. **Backend Hardening, Internal-Auth Fail-Closed Behavior & Retirement-Step Breakeven (`api/`)**:
    - Hardened [catalog.py](../../../api/app/routers/catalog.py), [analysis.py](../../../api/app/routers/analysis.py), [health.py](../../../api/app/routers/health.py), [execution.py](../../../api/app/execution.py), and [quality.py](../../../api/app/calc/quality.py): internal calculation authorization enforced fail-closed across dataset/catalog/run/comparison/tornado endpoints and tornado cache keys, factor-set consistency enforced on `/compare` and `/tornado`, real `load_product_system` hash and `load_characterisation()` validation in `/health`, canonical 6-field `Quality` filtering, and research-scenario metadata propagation ([test_audit_security_and_integrity.py](../../../api/tests/test_audit_security_and_integrity.py), [test_production_numpy_adapter.py](../../../api/tests/test_production_numpy_adapter.py), [test_track3_hardening.py](../../../api/tests/test_track3_hardening.py)).
    - Updated [breakeven.py](../../../api/app/calc/breakeven.py) and [run_nexon_research_scenario.py](../../../scripts/run_nexon_research_scenario.py) via `retirement_credit_adjusted_comparison()` so EOL avoided-product credits step strictly at `d = lifetime_km` rather than distorting `t = 0` fixed intercepts ([test_eol_breakeven_timing.py](../../../api/tests/test_eol_breakeven_timing.py)).
-   - Executed `nexon-research-scenario-20261208` end-to-end (`allow_internal_educational_use=True` + explicit `RESEARCH-SCENARIO-MIXED-GWP100`; `characterisation.toml` kept `"proposed"`):
+   - Preserved historical baseline `nexon-research-scenario-20261208` (`14` runs, `13` succeeded results) alongside rebuilt current research scenario `nexon-research-scenario-20261208-v2` (`15` runs, `11` succeeded results, `57 verified / 3 unverified` specs; `allow_internal_educational_use=True` + explicit `RESEARCH-SCENARIO-MIXED-GWP100`), while keeping strict production readiness `production_ready=false` (`characterisation.toml` kept `"proposed"`, `nexon-pair-candidate-20261208` retains OEM spec & composition blockers):
      - Nexon.ev 45 kWh LFP: `27,935.013 kg CO2e` gross (`fixed = 10,079.533`, `per_km = 0.119037`, `eol_credit = -1,529.711`).
      - Nexon 1.2L Revotron 6MT: `28,607.032 kg CO2e` gross (`fixed = 5,119.787`, `per_km = 0.156582`, `eol_credit = -1,487.831`).
      - Gross comparison (`EV - ICE`): `-672.018 kg CO2e`; retirement credit-adjusted lifetime difference (`d = 150,000 km`): `-713.899 kg CO2e`.
@@ -31,6 +32,13 @@
 
 ## Verification Summary
 
-- Backend linters & types: `ruff check` on `app/` and modified/new tests clean (`scripts/` passes `ruff check --ignore E501`); `mypy app` 0 issues in 41 source files.
-- Backend test suite (`mobius_test`): **511 passed, 3 skipped** (`test_openlca_integration.py`, `V6`, `V17`), **2 deselected** (`test_postgres_export_repository.py` fixture-DB pair), **0 failed**; `tests/validation` **64 passed, 2 skipped, 16/18 checks passing** (`V1–V5, V7–V16, V18 PASS`).
-- Frontend (`web`): `eslint .` clean; `tsc -b --noEmit` clean; `vitest run` **17 files / 92 tests passed**; `tsc -b && vite build` clean `dist/`.
+- Backend linters & types: `ruff check .` clean, `ruff format --check` clean across `114` Python files; `mypy app` `0` issues in `41` source files.
+- Backend test suite (`mobius_test`): **541 passed, 6 skipped** (`test_openlca_integration.py`, `test_builder_non_destructive.py` `MOBIUS_TEST_DATABASE=1` gate, `test_postgres_export_repository.py` fixture-DB pair, `V6`, `V17`), **0 failed**; `16/18` acceptance checks passing (`V1–V5, V7–V16, V18 PASS`). Regression suites include `test_spec_classification_guards.py` (including migration `0019` SQL & ingest guards), `test_negative_quality_shares.py`, `test_tyre_accounting_regression.py`, and `test_scenario_limitations.py`.
+- Frontend (`web`): `eslint .` clean; `tsc -b --noEmit` clean; `vitest run --run` **17 files / 95 tests passed**; `tsc -b && vite build` clean `dist/` (`0` client token/secret references).
+- Browser validation (Playwright Chromium): `e2e/assessment.spec.ts` **18 / 18 passed**; `e2e/research.live.spec.ts` **1 / 1 passed** (verifying unauthenticated `403` fail-closed state, `HttpOnly` cookie login, `nexon-research-scenario-20261208-v2` E0 run + 7-stage reconciliation, new run IDs on `Re-run snapshot` with immutable totals/stages, `Cache-Control: no-store`, and `DELETE` logout restoring `403`).
+
+## Final Pre-PR Corrective Hardening (Post-`f109d13`)
+
+- **Security (`vite.config.ts`, `catalog.py`, `analysis.py`, `health.py`)**: Bound Vite dev server to `127.0.0.1` whenever `MOBIUS_INTERNAL_ACCESS_TOKEN` is set; removed unconditional proxy token injection (loopback + explicit `MOBIUS_DEV_AUTO_PROXY_TOKEN=1` with no `Forwarded` / `X-Forwarded-For` / `X-Real-Ip` headers required); enforced `Cache-Control: no-store, private`, `Pragma: no-cache`, and `Vary` across `/internal/session`, `/health`, catalog, and non-public result/comparison/tornado endpoints.
+- **Specification Integrity (`0019_strict_spec_classification_integrity.sql`, `execution.py`, `catalog.py`, `vehicle_ingest.py`)**: Backfilled `legacy_classification_exempt` strictly on `311` pre-`0019` non-published OEM rows (`false` default for all new specs); wrapped `is_exact_verified_vehicle_spec()` and `is_permitted_internal_research_spec()` in `coalesce(..., false)` so incomplete/`NULL` or estimated/derived metadata cannot bypass exact OEM or internal gates across ingestion, publication, and execution.
+- **Browser Validation & Documentation Sync**: Rebuilt `e2e/research.live.spec.ts` around cookie auth, logout fail-closed checks, deterministic `Re-run snapshot` new run IDs with identical results, and seven-stage reconciliation; synchronized `track3` (`f109d13`) / upstream `main` (`95391c6`) checkpoints and post-`0019` database counts across Track 3 notes and handoff docs.

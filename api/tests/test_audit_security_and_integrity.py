@@ -78,8 +78,12 @@ def _add_draft_petrol_variant(db: object, draft_dataset_id: object, dst_label: s
         db.execute(  # type: ignore[attr-defined]
             text(
                 "INSERT INTO mobius.vehicle_specification "
-                "(variant_id, code, value, unit_symbol, source_id, locator, quality) "
-                "VALUES (:v, :c, :val, :u, :s, 'draft spec', CAST(:q AS jsonb))"
+                "(variant_id, code, value, unit_symbol, source_id, locator, quality, "
+                "evidence_class, source_observation_status, derivation_status, "
+                "evidence_grade, legacy_classification_exempt) "
+                "VALUES (:v, :c, :val, :u, :s, 'draft spec', CAST(:q AS jsonb), "
+                "'measured', 'source_observation_verified', 'not_derived', "
+                "'exact_oem_measurement', false)"
             ),
             {"v": petrol_vid, "c": code, "val": val, "u": unit, "s": src_id, "q": qual},
         )
@@ -437,20 +441,42 @@ def test_health_validates_pin_hashes_and_requires_approved_toml(
             assert any("Pinned hash mismatch" in b for b in h2["production_blockers"])
 
         token = "internal-research-health-test"
+        monkeypatch.setattr(execution_module, "load_characterisation", lambda: {})
         monkeypatch.setattr(
-            execution_module,
-            "load_characterisation",
-            lambda *_args, include_research=False, **_kwargs: (
-                {"RESEARCH-ONLY": TEST_FACTOR_SET} if include_research else {}
-            ),
+            health_router,
+            "load_research_characterisation",
+            lambda: {"RESEARCH-ONLY": TEST_FACTOR_SET},
         )
         monkeypatch.setattr(
-            health_router, "_data_status", lambda *_args: (True, True, True, [], [])
+            health_router, "_data_status", lambda *_args, **_kwargs: (False, False, True, [], [])
         )
-        internal_service = ExecutionService(
+        # Without allow_research_characterisation=True, internal research calculations stay blocked.
+        unopted_service = ExecutionService(
             engine,
             mem_adapter,
             allow_internal_educational_use=True,
+            allow_research_characterisation=False,
+            internal_access_token=token,
+        )
+        with TestClient(
+            create_app(unopted_service), headers={"X-Mobius-Internal-Token": token}
+        ) as client:
+            unopted_health = client.get("/health").json()
+            assert unopted_health["method_approved"] is False
+            assert unopted_health["research_characterisation_enabled"] is False
+            assert unopted_health["internal_calculation_executable"] is False
+            assert unopted_health["production_executable"] is False
+
+        research_adapter = ProductionNumpyAdapter(
+            approved_methods=(),
+            approved_factor_sets={},
+            research_factor_sets={"RESEARCH-ONLY": TEST_FACTOR_SET},
+        )
+        internal_service = ExecutionService(
+            engine,
+            research_adapter,
+            allow_internal_educational_use=True,
+            allow_research_characterisation=True,
             internal_access_token=token,
         )
         with TestClient(
@@ -458,7 +484,154 @@ def test_health_validates_pin_hashes_and_requires_approved_toml(
         ) as client:
             internal_health = client.get("/health").json()
             assert internal_health["method_approved"] is False
+            assert internal_health["research_characterisation_enabled"] is True
             assert internal_health["internal_calculation_executable"] is True
             assert internal_health["production_executable"] is False
     finally:
+        engine.dispose()
+
+
+def test_disabled_internal_mode_blocks_draft_and_ref_datasets_and_refuses_ref_runs(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Draft and reference data stay blocked when internal mode is disabled and never execute."""
+    url = os.environ.get("MOBIUS_TEST_DATABASE_URL")
+    if not url:
+        pytest.skip("Set MOBIUS_TEST_DATABASE_URL to test against isolated mobius_test")
+    monkeypatch.setenv("MOBIUS_DATABASE_URL", url)
+    get_settings.cache_clear()
+    src_label = f"test-ref-src-{uuid4()}"
+    draft_label = f"test-ref-draft-{uuid4()}"
+    ref_label = f"test-ref-only-{uuid4()}"
+    engine = create_engine(url)
+    with engine.begin() as db:
+        seed_production(db, src_label)
+        draft = _hardening_mod.TestTrack3DatabaseHardening._clone_draft(
+            db, src_label, draft_label, redistributable=False
+        )
+        ref_ds_id = mobius_uuid5(f"ref-ds:{ref_label}")
+        ref_src_id = db.execute(text("SELECT id FROM mobius.source LIMIT 1")).scalar_one()
+        db.execute(
+            text(
+                "INSERT INTO mobius.dataset_version "
+                "(id, label, is_synthetic, research_reference_only, change_log) "
+                "VALUES (:id, :l, false, true, 'Reference-only test')"
+            ),
+            {"id": ref_ds_id, "l": ref_label},
+        )
+        db.execute(
+            text(
+                "INSERT INTO mobius.parameter "
+                "(dataset_version_id, code, description, unit_symbol, base_value, "
+                "source_id, locator, verification, source_type, origin, "
+                "transformation, estimation_basis) "
+                "VALUES (:v, 'eta_chg', 'Ref efficiency', 'fraction', 0.87, :s, 'ref p1', "
+                "'verified', 'team', 'india', 'none', 'measured')"
+            ),
+            {"v": ref_ds_id, "s": ref_src_id},
+        )
+
+    try:
+        monkeypatch.setattr(
+            execution_module, "load_characterisation", lambda: {METHOD: TEST_FACTOR_SET}
+        )
+        adapter = ProductionNumpyAdapter(
+            approved_methods=(METHOD,),
+            approved_factor_sets={METHOD: TEST_FACTOR_SET},
+        )
+        # 1) When allow_internal_educational_use=False, draft and reference-only stay blocked.
+        disabled_service = ExecutionService(
+            engine,
+            adapter,
+            allow_internal_educational_use=False,
+            allow_research_characterisation=False,
+        )
+        with TestClient(create_app(disabled_service)) as client:
+            unauth_versions = client.get("/api/v1/dataset-versions").json()
+            assert {v["label"] for v in unauth_versions} & {draft_label, ref_label} == set()
+            assert all(
+                v["status"] == "published" and not v.get("research_reference_only")
+                for v in unauth_versions
+            )
+            assert (
+                client.get("/api/v1/variants", params={"dataset_version": draft_label}).status_code
+                == 403
+            )
+            assert (
+                client.get("/api/v1/variants", params={"dataset_version": ref_label}).status_code
+                == 403
+            )
+            assert (
+                client.get(
+                    "/api/v1/parameters", params={"dataset_version": draft_label}
+                ).status_code
+                == 403
+            )
+            assert (
+                client.get("/api/v1/parameters", params={"dataset_version": ref_label}).status_code
+                == 403
+            )
+            unauth_variants = client.get("/api/v1/variants").json()
+            assert all(v.get("dataset_status") == "published" for v in unauth_variants)
+            assert {v["dataset_version"] for v in unauth_variants} & {
+                draft_label,
+                ref_label,
+            } == set()
+            assert client.get(f"/api/v1/variants/{draft['variant_id']}/coverage").status_code == 403
+
+        # 2) Even when authorized for internal research, reference-only CANNOT execute.
+        token = "ref-exec-block-token"
+        enabled_service = ExecutionService(
+            engine,
+            adapter,
+            allow_internal_educational_use=True,
+            allow_research_characterisation=True,
+            internal_access_token=token,
+        )
+        with TestClient(
+            create_app(enabled_service), headers={"X-Mobius-Internal-Token": token}
+        ) as client:
+            versions = client.get("/api/v1/dataset-versions").json()
+            ref_entry = next(v for v in versions if v["label"] == ref_label)
+            assert ref_entry["research_reference_only"] is True
+            assert ref_entry["production_eligible"] is False
+            assert ref_entry["research_eligible"] is False
+
+        # Direct snapshot resolution also refuses any reference-only dataset regardless of opt-in.
+        class _RefRowConn:
+            def execute(self, *_args: object, **_kwargs: object) -> object:
+                class _Res:
+                    def mappings(self) -> object:
+                        return self
+
+                    def first(self) -> dict[str, object]:
+                        return {
+                            "label": ref_label,
+                            "research_reference_only": True,
+                            "dataset_version_id": ref_ds_id,
+                            "status": "draft",
+                            "is_synthetic": False,
+                        }
+
+                return _Res()
+
+        from app.errors import MobiusError
+        from app.schemas import Scenario
+
+        with pytest.raises(MobiusError, match="Reference-only"):
+            execution_module.resolve_snapshot(
+                _RefRowConn(),  # type: ignore[arg-type]
+                draft["variant_id"],
+                Scenario.model_validate(_scenario(ref_label)),
+                adapter,
+                allow_internal_educational_use=True,
+                allow_research_characterisation=True,
+            )
+    finally:
+        with engine.begin() as db:
+            db.execute(
+                text("DELETE FROM mobius.parameter WHERE dataset_version_id = :id"),
+                {"id": ref_ds_id},
+            )
+            db.execute(text("DELETE FROM mobius.dataset_version WHERE id = :id"), {"id": ref_ds_id})
         engine.dispose()

@@ -30,6 +30,13 @@ export class ApiError extends Error {
   }
 }
 
+export interface InternalSessionStatus {
+  configured: boolean;
+  token_required: boolean;
+  authorized: boolean;
+  research_characterisation_enabled?: boolean;
+}
+
 export interface DataSource {
   readonly mode: DataMode;
   health(): Promise<Health>;
@@ -42,11 +49,14 @@ export interface DataSource {
   datasetVersions?(): Promise<DatasetVersion[]>;
   coverage(variantId: string, scenario?: Scenario): Promise<Coverage>;
   createRun(body: RunCreate): Promise<Run>;
+  rerun?(runId: string): Promise<Run>;
   run(id: string): Promise<Run>;
   result(runId: string): Promise<RunResult>;
   compare(runIds: [string, string]): Promise<Comparison>;
   tornado(runIds: [string, string]): Promise<Tornado>;
-  setInternalToken?(token: string | null): void;
+  internalSessionStatus?(): Promise<InternalSessionStatus>;
+  internalLogin?(token: string): Promise<{ authorized: boolean }>;
+  internalLogout?(): Promise<{ authorized: boolean }>;
 }
 
 const BASE = import.meta.env.VITE_API_BASE ?? "";
@@ -58,6 +68,7 @@ async function http<T>(path: string, init?: RequestInit, base = BASE): Promise<T
   try {
     res = await fetch(`${base}${path}`, {
       ...init,
+      credentials: "same-origin",
       headers: { "content-type": "application/json", ...(init?.headers ?? {}) },
     });
   } catch {
@@ -76,23 +87,19 @@ async function http<T>(path: string, init?: RequestInit, base = BASE): Promise<T
 
 export class LiveSource implements DataSource {
   readonly mode = "live" as const;
-  private internalToken: string | null = null;
   /** `base` picks the API: the default one, or the demo API (`DEMO_BASE`) that serves only synthetic data. */
   constructor(readonly base: string = BASE) {}
-  setInternalToken(token: string | null) { this.internalToken = token?.trim() || null; }
-  private get = <T,>(path: string, init?: RequestInit) => http<T>(path, {
-    ...init,
-    headers: { ...(init?.headers ?? {}), ...(this.internalToken ? { "X-Mobius-Internal-Token": this.internalToken } : {}) },
-  }, this.base);
+  private get = <T,>(path: string, init?: RequestInit) => http<T>(path, init, this.base);
   health = () => this.get<Health>("/health");
   segments = () => this.get<Segment[]>("/api/v1/taxonomy/segments");
   powertrains = () => this.get<Powertrain[]>("/api/v1/taxonomy/powertrains");
   pairs = () => this.get<Pair[]>("/api/v1/taxonomy/pairs");
-  variants = (sub?: string, version?: string) => {
-    const query = new URLSearchParams();
-    if (sub) query.set("subcategory", sub);
-    if (version) query.set("dataset_version", version);
-    return this.get<Variant[]>(`/api/v1/variants${query.size ? `?${query}` : ""}`);
+  variants = (sub?: string, datasetVersion?: string) => {
+    const q = new URLSearchParams();
+    if (sub) q.set("subcategory", sub);
+    if (datasetVersion) q.set("dataset_version", datasetVersion);
+    const qs = q.toString();
+    return this.get<Variant[]>(`/api/v1/variants${qs ? `?${qs}` : ""}`);
   };
   datasetVersions = () => this.get<DatasetVersion[]>("/api/v1/dataset-versions");
   parameters = (version?: string) =>
@@ -100,12 +107,17 @@ export class LiveSource implements DataSource {
   coverage = (id: string, scenario?: Scenario) =>
     this.get<Coverage>(`/api/v1/variants/${encodeURIComponent(id)}/coverage${scenario ? `?scenario=${encodeURIComponent(JSON.stringify(scenario))}` : ""}`);
   createRun = (body: RunCreate) => this.get<Run>("/api/v1/runs", { method: "POST", body: JSON.stringify(body) });
+  rerun = (id: string) => this.get<Run>(`/api/v1/runs/${encodeURIComponent(id)}/rerun`, { method: "POST" });
   run = (id: string) => this.get<Run>(`/api/v1/runs/${encodeURIComponent(id)}`);
   result = (id: string) => this.get<RunResult>(`/api/v1/runs/${encodeURIComponent(id)}/results`);
   compare = (ids: [string, string]) =>
     this.get<Comparison>("/api/v1/comparisons", { method: "POST", body: JSON.stringify({ run_ids: ids }) });
   tornado = (ids: [string, string]) =>
     this.get<Tornado>("/api/v1/sensitivity/tornado", { method: "POST", body: JSON.stringify({ run_ids: ids }) });
+  internalSessionStatus = () => this.get<InternalSessionStatus>("/api/v1/internal/session");
+  internalLogin = (token: string) =>
+    this.get<{ authorized: boolean }>("/api/v1/internal/session", { method: "POST", body: JSON.stringify({ token }) });
+  internalLogout = () => this.get<{ authorized: boolean }>("/api/v1/internal/session", { method: "DELETE" });
 }
 
 /** Read-only replay of verified run snapshots. Never calculates (ADR 0003). */
@@ -150,7 +162,10 @@ export class CachedSource implements DataSource {
   pairs = async () => (await this.index).pairs;
   variants = async (sub?: string, version?: string) =>
     (await this.index).variants.filter((v) => (!sub || v.subcategory_code === sub) && (!version || v.dataset_version === version));
-  parameters = async () => (await this.index).parameters;
+  parameters = async (version?: string) => {
+    const idx = await this.index;
+    return version ? idx.parameters.filter((p) => !p.dataset_version || p.dataset_version === version) : idx.parameters;
+  };
   async coverage(variantId: string): Promise<Coverage> {
     return { variant_id: variantId, complete: true, gaps: [] };
   }

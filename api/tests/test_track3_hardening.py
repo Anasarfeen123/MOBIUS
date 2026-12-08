@@ -60,6 +60,12 @@ def test_tampered_or_changed_characterisation_factors_are_refused() -> None:
     assert exc2.value.code == "VERSION_MISMATCH"
 
 
+def _repin(snap: dict[str, Any]) -> None:
+    pin = model_content_hash(snap["product_system"])
+    snap["product_system"]["model_content_sha256"] = pin
+    snap["model_content_sha256"] = pin
+
+
 def test_eol_credit_decomposition_and_negative_flow_guards() -> None:
     snap = deepcopy(SNAPSHOT)
     recycling = snap["product_system"]["processes"][-1]
@@ -74,25 +80,21 @@ def test_eol_credit_decomposition_and_negative_flow_guards() -> None:
             "credit_evidence": "Closed-loop scrap recovery",
         },
     ]
-    snap["product_system"]["model_content_sha256"] = model_content_hash(snap["product_system"])
+    _repin(snap)
     res = _adapter_with_factors().calculate(snap)
     assert res.engine_result.stages["end_of_life"] == pytest.approx(50.0 + 25.0)
     assert res.engine_result.eol_credit_kg_co2e == pytest.approx(-150.0)
 
     unclassified = deepcopy(SNAPSHOT)
     del unclassified["product_system"]["processes"][-1]["elementary"][0]["credit_kind"]
-    unclassified["product_system"]["model_content_sha256"] = model_content_hash(
-        unclassified["product_system"]
-    )
+    _repin(unclassified)
     with pytest.raises(CalculationError) as exc:
         _adapter_with_factors().calculate(unclassified)
     assert exc.value.code == "BOUNDARY_MISMATCH"
 
     no_evid = deepcopy(SNAPSHOT)
     no_evid["product_system"]["processes"][-1]["elementary"][0]["credit_evidence"] = "   "
-    no_evid["product_system"]["model_content_sha256"] = model_content_hash(
-        no_evid["product_system"]
-    )
+    _repin(no_evid)
     with pytest.raises(CalculationError) as exc2:
         _adapter_with_factors().calculate(no_evid)
     assert exc2.value.code == "BOUNDARY_MISMATCH"
@@ -108,9 +110,7 @@ def test_eol_credit_decomposition_and_negative_flow_guards() -> None:
             "credit_evidence": "Verified plantation uptake",
         }
     )
-    biogenic["product_system"]["model_content_sha256"] = model_content_hash(
-        biogenic["product_system"]
-    )
+    _repin(biogenic)
     bio_res = _adapter_with_factors().calculate(biogenic)
     assert bio_res.engine_result.stages["materials"] == pytest.approx(1500.0)
     assert bio_res.engine_result.eol_credit_kg_co2e == pytest.approx(-150.0)
@@ -379,8 +379,12 @@ class TestTrack3DatabaseHardening:
             db.execute(
                 text(
                     "INSERT INTO mobius.vehicle_specification "
-                    "(variant_id, code, value, unit_symbol, source_id, locator, quality) "
-                    "VALUES (:v, :c, :val, :u, :s, 'draft spec', CAST(:q AS jsonb))"
+                    "(variant_id, code, value, unit_symbol, source_id, locator, quality, "
+                    "evidence_class, source_observation_status, derivation_status, "
+                    "evidence_grade, legacy_classification_exempt) "
+                    "VALUES (:v, :c, :val, :u, :s, 'draft spec', CAST(:q AS jsonb), "
+                    "'measured', 'source_observation_verified', 'not_derived', "
+                    "'exact_oem_measurement', false)"
                 ),
                 {"v": bev_vid, "c": code, "val": val, "u": unit, "s": src_id, "q": qual},
             )

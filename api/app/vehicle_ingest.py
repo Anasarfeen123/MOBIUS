@@ -33,11 +33,95 @@ class Specification(BaseModel):
     locator: str | None = None
     assumption_note: str | None = None
     quality: Quality
+    evidence_class: (
+        Literal[
+            "manufacturer_declared",
+            "certified_test",
+            "measured",
+            "model_family_range",
+            "calculated",
+            "estimated",
+            "unverified_candidate",
+        ]
+        | None
+    ) = None
+    source_observation_status: (
+        Literal[
+            "source_observation_verified",
+            "unpinned_external_reference",
+            "unverified_observation",
+        ]
+        | None
+    ) = None
+    derivation_status: (
+        Literal["not_derived", "derivation_verified", "derivation_unverified"] | None
+    ) = None
+    evidence_grade: (
+        Literal[
+            "exact_oem_measurement",
+            "exact_oem_declared",
+            "certified_test",
+            "model_family_range",
+            "historical_literature_proxy",
+            "engineering_estimate",
+            "unpinned_external_evidence",
+            "unverified_candidate",
+        ]
+        | None
+    ) = None
 
     @model_validator(mode="after")
     def provenance(self) -> "Specification":
         if (self.source_id is None or not self.locator) and not self.assumption_note:
             raise ValueError("specification needs source and locator or an assumption note")
+        exact_classes = {"manufacturer_declared", "certified_test", "measured"}
+        exact_grades = {"exact_oem_measurement", "exact_oem_declared", "certified_test"}
+        is_exact_candidate = (
+            self.quality.verification == "verified"
+            and self.quality.estimation_basis == "measured"
+            and self.quality.transformation == "none"
+            and self.quality.publication_status != "placeholder"
+        )
+        if not is_exact_candidate and self.evidence_grade in exact_grades:
+            raise ValueError("estimated, derived, or unverified specs cannot claim exact OEM grade")
+        if self.evidence_class is None:
+            if is_exact_candidate:
+                self.evidence_class = (
+                    "manufacturer_declared"
+                    if self.quality.source_type == "manufacturer"
+                    else "measured"
+                )
+            elif self.quality.transformation == "derived":
+                self.evidence_class = "calculated"
+            else:
+                self.evidence_class = "estimated"
+        if self.evidence_class not in exact_classes and self.evidence_grade in exact_grades:
+            raise ValueError("non-OEM evidence_class cannot carry an exact OEM evidence_grade")
+        if self.source_observation_status is None:
+            self.source_observation_status = (
+                "source_observation_verified"
+                if (self.source_id is not None and bool((self.locator or "").strip()))
+                else "unverified_observation"
+            )
+        if self.derivation_status is None:
+            self.derivation_status = (
+                "derivation_verified" if self.quality.transformation == "derived" else "not_derived"
+            )
+        if self.evidence_grade is None:
+            if is_exact_candidate and self.evidence_class in exact_classes:
+                self.evidence_grade = (
+                    "exact_oem_declared"
+                    if self.evidence_class == "manufacturer_declared"
+                    else "certified_test"
+                    if self.evidence_class == "certified_test"
+                    else "exact_oem_measurement"
+                )
+            elif self.evidence_class == "model_family_range":
+                self.evidence_grade = "model_family_range"
+            elif self.quality.verification == "unverified":
+                self.evidence_grade = "unverified_candidate"
+            else:
+                self.evidence_grade = "engineering_estimate"
         return self
 
 
@@ -188,13 +272,20 @@ def ingest_variant(db: Connection, draft: VariantDraft) -> UUID:
             text("""
                 INSERT INTO mobius.vehicle_specification
                   (variant_id, code, value, unit_symbol, source_id, locator,
-                   assumption_note, quality)
+                   assumption_note, quality, evidence_class, source_observation_status,
+                   derivation_status, evidence_grade, legacy_classification_exempt)
                 VALUES (:variant, :code, :value, :unit, :source, :locator,
-                        :note, CAST(:quality AS jsonb))
+                        :note, CAST(:quality AS jsonb), :evidence_class,
+                        :source_observation_status, :derivation_status, :evidence_grade, false)
                 ON CONFLICT (variant_id, code) DO UPDATE SET
                   value = EXCLUDED.value, unit_symbol = EXCLUDED.unit_symbol,
                   source_id = EXCLUDED.source_id, locator = EXCLUDED.locator,
-                  assumption_note = EXCLUDED.assumption_note, quality = EXCLUDED.quality
+                  assumption_note = EXCLUDED.assumption_note, quality = EXCLUDED.quality,
+                  evidence_class = EXCLUDED.evidence_class,
+                  source_observation_status = EXCLUDED.source_observation_status,
+                  derivation_status = EXCLUDED.derivation_status,
+                  evidence_grade = EXCLUDED.evidence_grade,
+                  legacy_classification_exempt = false
             """),
             {
                 "variant": variant_id,
@@ -205,6 +296,10 @@ def ingest_variant(db: Connection, draft: VariantDraft) -> UUID:
                 "locator": item.locator,
                 "note": item.assumption_note,
                 "quality": canonical_json(item.quality.model_dump()),
+                "evidence_class": item.evidence_class,
+                "source_observation_status": item.source_observation_status,
+                "derivation_status": item.derivation_status,
+                "evidence_grade": item.evidence_grade,
             },
         )
     for component in draft.composition:

@@ -51,7 +51,7 @@ export function VehicleStep() {
   const { mode, productionCalculations, researchCalculations, internalConfigured, internalAuthorized } = useData();
   const { state, setSegment, setSubcategory, toggleVariant, loadExample, reset, updateScenario } = useAssessment();
   const [, setParams] = useSearchParams();
-  const { data, versions, selectedVersion, selectVersion, versionsError, authorizeInternal } = useCatalog();
+  const { data, versions, selectedVersion, selectVersion, versionsError, authorizeInternal, logoutInternal } = useCatalog();
   const [token, setToken] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -66,8 +66,16 @@ export function VehicleStep() {
     }
     lastVersion.current = selectedVersion;
   }, [selectedVersion, state.scenario.dataset_version, updateScenario, setSegment, setSubcategory]);
+  useEffect(() => {
+    if (!data || state.variantIds.length === 0) return;
+    const visibleIds = new Set(data.variants.map((v) => v.id));
+    for (const id of state.variantIds) {
+      if (!visibleIds.has(id)) toggleVariant(id);
+    }
+  }, [data, state.variantIds, toggleVariant]);
   if (!data) return null;
   const segment = data.segments.find((s) => s.code === state.segment);
+  const activeVersion = versions.find((v) => v.label === (selectedVersion ?? data.datasetVersion));
   const pairs = data.pairs.filter((p) => p.subcategory_code === state.subcategory);
   const ptName = (c: string) => data.powertrains.find((p) => p.code === c)?.name ?? c;
   const selected = data.variants.filter((v) => state.variantIds.includes(v.id));
@@ -75,13 +83,13 @@ export function VehicleStep() {
   const full = count >= 2;
   const clearAll = () => state.variantIds.forEach((id) => toggleVariant(id));
 
-  const available = pairs.filter((p) => data.variants.some((v) => v.subcategory_code === p.subcategory_code && v.powertrain_code === p.powertrain_code));
-  const unavailable = pairs.filter((p) => !available.includes(p));
+  const unavailable = pairs.filter((p) => p.tier !== "A" || !data.variants.some((v) => v.subcategory_code === p.subcategory_code && v.powertrain_code === p.powertrain_code));
+  const available = pairs.filter((p) => !unavailable.includes(p));
   const cardCount = available.reduce((n, p) => n + data.variants.filter((v) => v.subcategory_code === p.subcategory_code && v.powertrain_code === p.powertrain_code).length, 0);
   // Credit whichever source actually rendered each picture: the bundled photo's own licence, or the provider.
   const shownPhotos = available.filter((p) => (providers[p.powertrain_code] ?? "local") === "local").map((p) => VEHICLE_PHOTOS[p.powertrain_code]).filter(Boolean);
   const shownProviders = [...new Set(Object.values(providers).filter((p): p is Exclude<CarImageProvider, "local"> => !!p && p !== "local"))];
-  const selectedDataset = versions.find((v) => v.label === selectedVersion);
+  const selectedDataset = activeVersion;
   const submitToken = async (event: FormEvent) => {
     event.preventDefault();
     if (!token.trim()) return;
@@ -92,39 +100,97 @@ export function VehicleStep() {
     else setAuthError("That token was not accepted, or internal research mode is disabled on this server.");
     setAuthBusy(false);
   };
+  const handleLogout = async () => {
+    setAuthBusy(true);
+    setAuthError(null);
+    await logoutInternal();
+    reset();
+    setAuthBusy(false);
+  };
 
   return (
     <div className="vstep">
       {internalConfigured && !internalAuthorized && (
         <form className="internal-access" onSubmit={submitToken}>
           <label htmlFor="internal-access-token">Internal research access</label>
-          <p>Enter the access token provided by the MOBIUS team. It stays in this tab and is not saved in the site bundle or browser storage.</p>
+          <p>Enter the access token provided by the MOBIUS team. The server issues an HttpOnly session cookie; the token is cleared after sign-in and never saved in the site bundle or browser storage.</p>
           <div><input id="internal-access-token" type="password" autoComplete="off" value={token} onChange={(event) => setToken(event.target.value)} />
             <button type="submit" className="btn btn-primary btn-sm" disabled={authBusy || !token.trim()}>{authBusy ? "Checking…" : "Unlock research data"}</button></div>
           {authError && <span role="alert">{authError}</span>}
           {versionsError && <span role="alert">{versionsError}</span>}
         </form>
       )}
-      {versions.length > 0 && (
-        <section className="dataset-picker" aria-label="Catalogue dataset">
-          <label htmlFor="catalog-dataset">Catalogue dataset</label>
-          <select id="catalog-dataset" value={selectedVersion ?? ""} onChange={(event) => selectVersion(event.target.value)}>
-            {versions.map((version) => {
-              const kind = version.research_reference_only || version.label === "nexon-research-scenario-20261208" ? "Nexon research scenario" :
-                version.label === "nexon-pair-candidate-20261208" ? "Exact Nexon candidate" :
-                version.label === "2026-04-india-v0.1" ? "Historical dataset" :
-                version.label === "track13-scientific-20261207" ? "Vehicle catalogue" : version.status;
-              return <option key={version.id} value={version.label}>{kind} · {version.label}</option>;
-            })}
-          </select>
-          <span>{data.variants.length} vehicles in this version{selectedDataset?.status === "draft" ? " · draft, for internal research" : ""}</span>
+      {mode === "live" && versions.length > 0 && (
+        <section className="vstep-block" aria-labelledby="dv-label">
+          <h3 id="dv-label" className="vstep-label">
+            Dataset version
+            {activeVersion?.research_eligible && (
+              <span className="badge badge-research" style={{ marginLeft: 8 }}>
+                <i /> Internal research scenario · non-production
+              </span>
+            )}
+          </h3>
+          <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+            <select
+              id="catalog-dataset"
+              aria-labelledby="dv-label"
+              className="input"
+              style={{ maxWidth: 440 }}
+              value={selectedVersion ?? data.datasetVersion ?? ""}
+              onChange={(e) => {
+                clearAll();
+                selectVersion(e.target.value);
+              }}
+            >
+              {versions.map((dv) => {
+                const tag = dv.research_reference_only
+                  ? "Reference ledger (browse only)"
+                  : dv.production_eligible
+                    ? "Published"
+                    : dv.research_eligible
+                      ? "Internal research scenario (non-production)"
+                      : dv.status === "published"
+                        ? "Published (no pinned model)"
+                        : "Draft (incomplete)";
+                return (
+                  <option key={dv.id} value={dv.label}>
+                    {dv.label} — {tag}
+                  </option>
+                );
+              })}
+            </select>
+            <span className="small ink-3">
+              {data.variants.length} vehicle{data.variants.length === 1 ? "" : "s"} in this version
+              {selectedDataset?.research_reference_only
+                ? " · reference-only"
+                : selectedDataset?.status === "draft"
+                  ? " · draft, internal research"
+                  : ""}
+            </span>
+            {internalConfigured && internalAuthorized && (
+              <button type="button" className="btn btn-ghost btn-sm" disabled={authBusy} onClick={handleLogout}>
+                Lock research access
+              </button>
+            )}
+          </div>
         </section>
       )}
       {(selectedDataset?.status === "draft" || selectedDataset?.research_reference_only) && (
-        <Banner tone="info" title={researchCalculations ? "Authorized internal research mode" : "Draft catalogue: browse only"}>
-          {researchCalculations
-            ? "Exploratory calculations are labeled as research results. Production calculation readiness remains separate."
-            : "Vehicles are visible for review, but this draft is not calculation-ready without authorized research mode."}
+        <Banner
+          tone="info"
+          title={
+            selectedDataset?.research_reference_only
+              ? "Reference-only dataset: browse only"
+              : researchCalculations
+                ? "Authorized internal research mode"
+                : "Draft catalogue: browse only"
+          }
+        >
+          {selectedDataset?.research_reference_only
+            ? "Reference-only datasets are browseable for ledger comparison and cannot execute lifecycle calculations."
+            : researchCalculations
+              ? "Exploratory calculations are labeled as research results. Production calculation readiness remains separate."
+              : "Vehicles are visible for review, but this draft is not calculation-ready without authorized research mode and research characterisation opt-in."}
           {productionCalculations && " Strict production calculations are also available for published records."}
         </Banner>
       )}
