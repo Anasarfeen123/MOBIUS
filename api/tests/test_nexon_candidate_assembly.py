@@ -1,4 +1,5 @@
 """Candidate assembly SQL and identity guards; no fake database data."""
+
 import importlib.util
 from pathlib import Path
 
@@ -35,9 +36,14 @@ def test_candidate_uses_new_ids_and_preserves_source_columns():
     assert "UPDATE" not in sql and "DELETE" not in sql
 
 
-@pytest.mark.parametrize("scientific,vehicles,target", [
-    ("same","same","other"), ("a","b","a"), ("a","b"," "),
-])
+@pytest.mark.parametrize(
+    "scientific,vehicles,target",
+    [
+        ("same", "same", "other"),
+        ("a", "b", "a"),
+        ("a", "b", " "),
+    ],
+)
 def test_candidate_refuses_overlapping_versions_before_db_call(scientific, vehicles, target):
     mod = load_script()
     with pytest.raises(ValueError, match="distinct"):

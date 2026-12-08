@@ -256,9 +256,7 @@ def _prepare_version(
             (vid, vid),
         )
         if _one(cur)[0]:
-            raise LoadError(
-                f"Draft '{label}' has vehicle inventories or runs; use a new version"
-            )
+            raise LoadError(f"Draft '{label}' has vehicle inventories or runs; use a new version")
         cur.execute(
             "DELETE FROM exchange_source WHERE exchange_id IN (SELECT e.id FROM exchange e "
             "JOIN process p ON p.id = e.process_id WHERE p.dataset_version_id = %s)",

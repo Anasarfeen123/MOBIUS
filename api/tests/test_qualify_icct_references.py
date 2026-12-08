@@ -1,4 +1,5 @@
 """ICCT original-table parser must fail closed on ambiguous rows."""
+
 import importlib.util
 from decimal import Decimal
 from pathlib import Path
@@ -26,9 +27,7 @@ India Diesel 0–5 2.1 2.2 2.3 2.4
 
 def test_source_table_only_india_row():
     mod = load_script()
-    assert mod.parse_table(TABLE) == tuple(
-        Decimal(v) for v in ("1.1", "1.2", "1.3", "1.4")
-    )
+    assert mod.parse_table(TABLE) == tuple(Decimal(v) for v in ("1.1", "1.2", "1.3", "1.4"))
 
 
 @pytest.mark.parametrize("page", ["", TABLE.replace("India Diesel", "China Diesel"), TABLE * 2])

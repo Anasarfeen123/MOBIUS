@@ -152,6 +152,14 @@ class RunResult(BaseModel):
     engine: Literal["openlca-ipc", "numpy-fallback"]
     mode: Literal["live"] = "live"
     illustrative: bool = False
+    disclosure_scope: Literal["public", "internal_educational"] = "public"
+    research_scenario: bool = False
+    scenario_classification: Literal[
+        "illustrative_synthetic",
+        "internal_research_scenario",
+        "validated_production",
+    ] = "validated_production"
+    limitations: list[str] = Field(default_factory=list)
     functional_unit: Literal["vehicle_km", "passenger_km", "tonne_km"]
     lifetime_km: float = Field(gt=0, allow_inf_nan=False)
     total_kg_co2e: float = Field(allow_inf_nan=False)
@@ -212,6 +220,13 @@ class Comparison(BaseModel):
     breakeven: BreakevenResult
     cumulative: list[CumulativeSeries]
     illustrative: bool
+    research_scenario: bool = False
+    scenario_classification: Literal[
+        "illustrative_synthetic",
+        "internal_research_scenario",
+        "validated_production",
+    ] = "validated_production"
+    limitations: list[str] = Field(default_factory=list)
 
 
 class TornadoBarResult(BaseModel):
@@ -228,4 +243,11 @@ class Tornado(BaseModel):
     baseline_difference: float = Field(allow_inf_nan=False)
     bars: list[TornadoBarResult]
     illustrative: bool
+    research_scenario: bool = False
+    scenario_classification: Literal[
+        "illustrative_synthetic",
+        "internal_research_scenario",
+        "validated_production",
+    ] = "validated_production"
+    limitations: list[str] = Field(default_factory=list)
     excluded: list[dict[str, str]] = Field(default_factory=list)

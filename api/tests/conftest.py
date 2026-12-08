@@ -30,15 +30,18 @@ def pytest_sessionstart(session: pytest.Session) -> None:
             db.execute(text("SET TRANSACTION READ ONLY"))
             if db.execute(text("SELECT current_database()")).scalar_one() != name:
                 raise pytest.UsageError("Unexpected test database identity.")
-            if db.execute(
-                text("SELECT to_regclass('mobius_private.evidence_observation')")
-            ).scalar_one():
-                if db.execute(
+            if (
+                db.execute(
+                    text("SELECT to_regclass('mobius_private.evidence_observation')")
+                ).scalar_one()
+                and db.execute(
                     text("SELECT EXISTS (SELECT 1 FROM mobius_private.evidence_observation)")
-                ).scalar_one():
-                    raise pytest.UsageError("Test database contains private research evidence.")
-            if db.execute(text("SELECT to_regclass('mobius.dataset_version')")).scalar_one():
-                if db.execute(
+                ).scalar_one()
+            ):
+                raise pytest.UsageError("Test database contains private research evidence.")
+            if (
+                db.execute(text("SELECT to_regclass('mobius.dataset_version')")).scalar_one()
+                and db.execute(
                     text(
                         """SELECT EXISTS (SELECT 1 FROM mobius.dataset_version
                            WHERE label IN ('2026-04-india-v0.1',
@@ -47,8 +50,9 @@ def pytest_sessionstart(session: pytest.Session) -> None:
                            OR COALESCE((to_jsonb(dataset_version)
                                ->>'research_reference_only')::boolean, false))"""
                     )
-                ).scalar_one():
-                    raise pytest.UsageError("Test database contains research dataset versions.")
+                ).scalar_one()
+            ):
+                raise pytest.UsageError("Test database contains research dataset versions.")
     finally:
         engine.dispose()
 

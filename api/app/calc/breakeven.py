@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from itertools import pairwise
 from math import isfinite
+from typing import Any
 
 
 class Outcome(StrEnum):
@@ -108,3 +109,99 @@ def numerical_breakeven(
     if first_nonzero > 0:
         return Breakeven(Outcome.EV_NEVER_LOWER, None, None)
     return Breakeven(Outcome.EV_LOWER_FROM_START, 0.0, True)
+
+
+def retirement_credit_adjusted_comparison(
+    ev_fixed_kg_co2e: float,
+    ev_per_km_kg_co2e: float,
+    ev_eol_credit_kg_co2e: float,
+    ice_fixed_kg_co2e: float,
+    ice_per_km_kg_co2e: float,
+    ice_eol_credit_kg_co2e: float,
+    lifetime_km: float,
+) -> dict[str, Any]:
+    """Compare EV vs ICE with EOL credits stepped ONLY at retirement (d = lifetime_km).
+
+    Never subtracts EOL credits from t=0 upfront fixed manufacturing emissions; pre-retirement
+    operational breakeven remains identical to the gross cutoff trajectory, while credits apply
+    as a discrete step once the vehicle reaches end-of-life at `lifetime_km`.
+    """
+    vals = (
+        ev_fixed_kg_co2e,
+        ev_per_km_kg_co2e,
+        ev_eol_credit_kg_co2e,
+        ice_fixed_kg_co2e,
+        ice_per_km_kg_co2e,
+        ice_eol_credit_kg_co2e,
+        lifetime_km,
+    )
+    if not all(isfinite(v) for v in vals) or lifetime_km <= 0:
+        raise ValueError(
+            "retirement credit comparison inputs must be finite with positive lifetime"
+        )
+    if ev_eol_credit_kg_co2e > 0 or ice_eol_credit_kg_co2e > 0:
+        raise ValueError("EOL credits must be non-positive (<= 0 kg CO2e)")
+
+    gross_be = breakeven(
+        ev_fixed_kg_co2e, ev_per_km_kg_co2e, ice_fixed_kg_co2e, ice_per_km_kg_co2e, lifetime_km
+    )
+    ev_gross_total = ev_fixed_kg_co2e + ev_per_km_kg_co2e * lifetime_km
+    ice_gross_total = ice_fixed_kg_co2e + ice_per_km_kg_co2e * lifetime_km
+    gross_diff = ev_gross_total - ice_gross_total
+
+    ev_net_total = ev_gross_total + ev_eol_credit_kg_co2e
+    ice_net_total = ice_gross_total + ice_eol_credit_kg_co2e
+    net_diff = ev_net_total - ice_net_total
+
+    crossed_at_retirement = (gross_diff > 0 and net_diff <= 0) or (gross_diff < 0 and net_diff >= 0)
+    if gross_be.within_lifetime is True and gross_be.outcome in (
+        Outcome.EV_LOWER_FROM_START,
+        Outcome.EV_LOWER_BEYOND,
+    ):
+        if net_diff <= 0:
+            step_outcome = str(gross_be.outcome)
+            step_d_star = gross_be.d_star_km
+            step_within: bool | None = True
+        else:
+            step_outcome = "multiple_crossovers_with_retirement_reversal"
+            step_d_star = gross_be.d_star_km
+            step_within = True
+    elif gross_diff > 0 and net_diff <= 0:
+        step_outcome = "ev_lower_only_after_retirement_step"
+        step_d_star = float(lifetime_km)
+        step_within = True
+    else:
+        step_outcome = str(gross_be.outcome)
+        step_d_star = gross_be.d_star_km
+        step_within = False if gross_diff > 0 and net_diff > 0 else gross_be.within_lifetime
+
+    return {
+        "boundary": "retirement_step_credit_sensitivity_non_cutoff",
+        "operational_breakeven_gross": {
+            "outcome": str(gross_be.outcome),
+            "d_star_km": gross_be.d_star_km,
+            "within_lifetime": gross_be.within_lifetime,
+        },
+        "gross_cutoff_totals": {
+            "ev_kg_co2e": ev_gross_total,
+            "ice_kg_co2e": ice_gross_total,
+            "difference_kg_co2e": gross_diff,
+        },
+        "eol_credits_applied_at_retirement": {
+            "ev_kg_co2e": ev_eol_credit_kg_co2e,
+            "ice_kg_co2e": ice_eol_credit_kg_co2e,
+            "difference_kg_co2e": ev_eol_credit_kg_co2e - ice_eol_credit_kg_co2e,
+        },
+        "lifetime_credit_adjusted_totals": {
+            "ev_kg_co2e": ev_net_total,
+            "ice_kg_co2e": ice_net_total,
+            "difference_kg_co2e": net_diff,
+        },
+        "retirement_step": {
+            "applied_at_km": float(lifetime_km),
+            "crossed_at_retirement": crossed_at_retirement,
+            "outcome": step_outcome,
+            "d_star_km": step_d_star,
+            "within_lifetime": step_within,
+        },
+    }

@@ -1,6 +1,7 @@
 """Pinned request resolution, isolated engine execution and one PostgreSQL worker."""
 
 import asyncio
+import hmac
 import logging
 import multiprocessing as mp
 from collections.abc import Iterator
@@ -8,13 +9,14 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from math import isfinite
 from threading import Lock
-from typing import Any, cast
+from typing import Any, Literal, cast
 from uuid import UUID
 
 from fastapi import Request
 from sqlalchemy import Connection, Engine, create_engine, text
 
 from app import __version__
+from app.calc.quality import FIELDS as QUALITY_FIELDS
 from app.calc.quality import quality_shares
 from app.engine.base import STAGES
 from app.engine_adapter import (
@@ -29,10 +31,10 @@ from app.parameter_resolution import canonical_parameter
 from app.production_model import (
     BOUND_PARAMETERS,
     check_characterisation,
-    load_characterisation,
     load_product_system,
     model_content_hash,
 )
+from app.production_model import load_characterisation as load_characterisation
 from app.provenance.snapshot import snapshot_hash
 from app.run_store import Claim, claim_next, fail, recover_stale, retry, succeed
 from app.schemas import RunResult, Scenario
@@ -40,38 +42,134 @@ from app.schemas import RunResult, Scenario
 log = logging.getLogger(__name__)
 
 
-def require_run_disclosure(db: Connection, version_id: UUID, variant_id: UUID) -> None:
+_INTERNAL_AUTH_MSG = (
+    "Internal educational dataset requires local loopback or valid X-Mobius-Internal-Token"
+)
+
+
+def require_run_disclosure(
+    db: Connection,
+    version_id: UUID,
+    variant_id: UUID,
+    *,
+    allow_internal_educational_use: bool = False,
+    internal_auth_denied: bool = False,
+) -> None:
     """Fail closed before exposing a stored production snapshot or derived result."""
-    restricted = db.execute(
-        text("""
-            SELECT NOT d.is_synthetic AND (
-                v.source_id IS NULL OR vl.may_redistribute_values IS DISTINCT FROM TRUE
-                OR EXISTS (
-                    SELECT 1 FROM mobius.parameter p
-                    LEFT JOIN mobius.source s ON s.id = p.source_id
-                    LEFT JOIN mobius.licence l ON l.id = s.licence_id
-                    WHERE p.dataset_version_id = d.id AND p.source_id IS NOT NULL
-                      AND l.may_redistribute_values IS DISTINCT FROM TRUE
-                )
-                OR EXISTS (
-                    SELECT 1 FROM mobius.exchange e
-                    JOIN mobius.process p ON p.id = e.process_id
-                    JOIN mobius.exchange_source es ON es.exchange_id = e.id
-                    JOIN mobius.source s ON s.id = es.source_id
-                    JOIN mobius.licence l ON l.id = s.licence_id
-                    WHERE p.dataset_version_id = d.id
-                      AND l.may_redistribute_values IS DISTINCT FROM TRUE
-                )
-            )
+    row = (
+        db.execute(
+            text("""
+            SELECT d.is_synthetic,
+                   d.research_reference_only,
+                   d.status,
+                   (v.source_id IS NULL
+                    OR vl.may_store_values IS DISTINCT FROM TRUE
+                    OR vl.may_transform_values IS DISTINCT FROM TRUE) AS vehicle_unusable,
+                   (v.source_id IS NULL OR vl.may_redistribute_values IS DISTINCT FROM TRUE)
+                       AS vehicle_nonredistributable,
+                   EXISTS (
+                       SELECT 1 FROM mobius.parameter p
+                       LEFT JOIN mobius.source s ON s.id = p.source_id
+                       LEFT JOIN mobius.licence l ON l.id = s.licence_id
+                       WHERE p.dataset_version_id = d.id AND p.source_id IS NOT NULL
+                         AND (l.may_store_values IS DISTINCT FROM TRUE
+                              OR l.may_transform_values IS DISTINCT FROM TRUE)
+                   ) AS param_unusable,
+                   EXISTS (
+                       SELECT 1 FROM mobius.parameter p
+                       LEFT JOIN mobius.source s ON s.id = p.source_id
+                       LEFT JOIN mobius.licence l ON l.id = s.licence_id
+                       WHERE p.dataset_version_id = d.id AND p.source_id IS NOT NULL
+                         AND l.may_redistribute_values IS DISTINCT FROM TRUE
+                   ) AS param_nonredistributable,
+                   EXISTS (
+                       SELECT 1 FROM mobius.vehicle_specification vs
+                       LEFT JOIN mobius.source s ON s.id = vs.source_id
+                       LEFT JOIN mobius.licence l ON l.id = s.licence_id
+                       WHERE vs.variant_id = v.id AND vs.source_id IS NOT NULL
+                         AND (l.may_store_values IS DISTINCT FROM TRUE
+                              OR l.may_transform_values IS DISTINCT FROM TRUE)
+                   ) AS spec_unusable,
+                   EXISTS (
+                       SELECT 1 FROM mobius.vehicle_specification vs
+                       LEFT JOIN mobius.source s ON s.id = vs.source_id
+                       LEFT JOIN mobius.licence l ON l.id = s.licence_id
+                       WHERE vs.variant_id = v.id AND vs.source_id IS NOT NULL
+                         AND l.may_redistribute_values IS DISTINCT FROM TRUE
+                   ) AS spec_nonredistributable,
+                   EXISTS (
+                       SELECT 1 FROM mobius.vehicle_composition vc
+                       LEFT JOIN mobius.source s ON s.id = vc.source_id
+                       LEFT JOIN mobius.licence l ON l.id = s.licence_id
+                       WHERE vc.variant_id = v.id AND vc.source_id IS NOT NULL
+                         AND (l.may_store_values IS DISTINCT FROM TRUE
+                              OR l.may_transform_values IS DISTINCT FROM TRUE)
+                   ) AS comp_unusable,
+                   EXISTS (
+                       SELECT 1 FROM mobius.vehicle_composition vc
+                       LEFT JOIN mobius.source s ON s.id = vc.source_id
+                       LEFT JOIN mobius.licence l ON l.id = s.licence_id
+                       WHERE vc.variant_id = v.id AND vc.source_id IS NOT NULL
+                         AND l.may_redistribute_values IS DISTINCT FROM TRUE
+                   ) AS comp_nonredistributable,
+                   EXISTS (
+                       SELECT 1 FROM mobius.exchange e
+                       JOIN mobius.process p ON p.id = e.process_id
+                       JOIN mobius.exchange_source es ON es.exchange_id = e.id
+                       JOIN mobius.source s ON s.id = es.source_id
+                       JOIN mobius.licence l ON l.id = s.licence_id
+                       WHERE p.dataset_version_id = d.id
+                         AND (l.may_store_values IS DISTINCT FROM TRUE
+                              OR l.may_transform_values IS DISTINCT FROM TRUE)
+                   ) AS exchange_unusable,
+                   EXISTS (
+                       SELECT 1 FROM mobius.exchange e
+                       JOIN mobius.process p ON p.id = e.process_id
+                       JOIN mobius.exchange_source es ON es.exchange_id = e.id
+                       JOIN mobius.source s ON s.id = es.source_id
+                       JOIN mobius.licence l ON l.id = s.licence_id
+                       WHERE p.dataset_version_id = d.id
+                         AND l.may_redistribute_values IS DISTINCT FROM TRUE
+                   ) AS exchange_nonredistributable
             FROM mobius.vehicle_variant v
             JOIN mobius.dataset_version d ON d.id = v.dataset_version_id
             LEFT JOIN mobius.source vs ON vs.id = v.source_id
             LEFT JOIN mobius.licence vl ON vl.id = vs.licence_id
             WHERE v.id = :variant AND d.id = :version
         """),
-        {"variant": variant_id, "version": version_id},
-    ).scalar_one_or_none()
-    if restricted is None or restricted:
+            {"variant": variant_id, "version": version_id},
+        )
+        .mappings()
+        .first()
+    )
+    if row is None or row["research_reference_only"]:
+        raise MobiusError("SOURCE_REQUIRED", "Run sources do not permit numerical disclosure", 409)
+    if row["is_synthetic"]:
+        return
+    if (
+        row["vehicle_unusable"]
+        or row["param_unusable"]
+        or row["spec_unusable"]
+        or row["comp_unusable"]
+        or row["exchange_unusable"]
+    ):
+        raise MobiusError(
+            "SOURCE_REQUIRED", "Run sources do not permit storage and transformation", 409
+        )
+    if not allow_internal_educational_use and (
+        row["status"] != "published"
+        or row["vehicle_nonredistributable"]
+        or row["param_nonredistributable"]
+        or row["spec_nonredistributable"]
+        or row["comp_nonredistributable"]
+        or row["exchange_nonredistributable"]
+    ):
+        if internal_auth_denied:
+            raise MobiusError(
+                "INTERNAL_ACCESS_DENIED",
+                _INTERNAL_AUTH_MSG,
+                403,
+            )
         raise MobiusError("SOURCE_REQUIRED", "Run sources do not permit numerical disclosure", 409)
 
 
@@ -117,7 +215,13 @@ def calculate_isolated(
 
 
 def resolve_snapshot(
-    db: Connection, variant_id: UUID, scenario: Scenario, adapter: CalculationAdapter
+    db: Connection,
+    variant_id: UUID,
+    scenario: Scenario,
+    adapter: CalculationAdapter,
+    *,
+    allow_internal_educational_use: bool = False,
+    internal_auth_denied: bool = False,
 ) -> tuple[UUID, dict[str, Any]]:
     row = (
         db.execute(
@@ -125,8 +229,11 @@ def resolve_snapshot(
             SELECT v.id, v.dataset_version_id, v.subcategory_code, v.powertrain_code,
                    v.model, v.variant, v.make, v.model_year, v.sub_type,
                    v.use_profile, v.kerb_weight_kg, v.source_id AS vehicle_source_id,
+                   vl.may_store_values AS vehicle_store,
+                   vl.may_transform_values AS vehicle_transform,
                    vl.may_redistribute_values AS vehicle_value_disclosure,
                    s.functional_unit, d.label, d.status, d.is_synthetic,
+                   d.research_reference_only,
                    ps.engine, ps.engine_version, ps.model_ref,
                    ps.model_content_sha256, ps.boundary,
                    ps.characterisation, ps.synthetic AS model_synthetic
@@ -147,24 +254,94 @@ def resolve_snapshot(
         raise MobiusError("NOT_AVAILABLE", "Variant does not exist", 404)
     if row["label"] != scenario.dataset_version:
         raise MobiusError("VERSION_MISMATCH", "Scenario and variant versions differ", 409)
+    if row["research_reference_only"]:
+        raise MobiusError(
+            "SOURCE_REQUIRED", "Reference-only dataset cannot be used for calculation", 409
+        )
     synthetic = bool(row["is_synthetic"])
-    if synthetic != adapter.synthetic or (not synthetic and row["status"] != "published"):
+    if synthetic != adapter.synthetic:
+        raise MobiusError("SOURCE_REQUIRED", "Dataset is not eligible for this engine", 409)
+    if not synthetic and not allow_internal_educational_use and row["status"] != "published":
+        if internal_auth_denied:
+            raise MobiusError(
+                "INTERNAL_ACCESS_DENIED",
+                _INTERNAL_AUTH_MSG,
+                403,
+            )
+        raise MobiusError("SOURCE_REQUIRED", "Dataset is not eligible for this engine", 409)
+    if (
+        not synthetic
+        and allow_internal_educational_use
+        and row["status"] not in {"published", "draft"}
+    ):
         raise MobiusError("SOURCE_REQUIRED", "Dataset is not eligible for this engine", 409)
     if not synthetic:
-        missing_spec = db.execute(
-            text(
-                "SELECT code FROM mobius.missing_required_vehicle_specs(:version) "
-                "WHERE variant_id = :variant LIMIT 1"
-            ),
-            {"version": row["dataset_version_id"], "variant": variant_id},
-        ).scalar_one_or_none()
-        if missing_spec is not None:
-            raise MobiusError(
-                "SOURCE_REQUIRED", f"Required vehicle evidence missing: {missing_spec}", 409
-            )
+        if not allow_internal_educational_use:
+            missing_spec = db.execute(
+                text(
+                    "SELECT code FROM mobius.missing_required_vehicle_specs(:version) "
+                    "WHERE variant_id = :variant LIMIT 1"
+                ),
+                {"version": row["dataset_version_id"], "variant": variant_id},
+            ).scalar_one_or_none()
+            if missing_spec is not None:
+                raise MobiusError(
+                    "SOURCE_REQUIRED", f"Required vehicle evidence missing: {missing_spec}", 409
+                )
+        else:
+            req_specs = db.execute(
+                text(
+                    "SELECT required_specifications FROM mobius.category_profile_production "
+                    "WHERE subcategory_code = :sub AND powertrain_code = :pt"
+                ),
+                {"sub": row["subcategory_code"], "pt": row["powertrain_code"]},
+            ).scalar_one_or_none()
+            if req_specs is None:
+                raise MobiusError("SOURCE_REQUIRED", "Category parameter profile is missing", 409)
+            missing_internal = db.execute(
+                text("""
+                    SELECT req.code
+                    FROM unnest(CAST(:reqs AS text[])) AS req(code)
+                    LEFT JOIN mobius.vehicle_specification s
+                      ON s.variant_id = :variant AND s.code = req.code
+                    LEFT JOIN mobius.source src ON src.id = s.source_id
+                    LEFT JOIN mobius.licence l ON l.id = src.licence_id
+                    WHERE s.id IS NULL
+                       OR s.quality->>'verification' IS DISTINCT FROM 'verified'
+                       OR s.source_id IS NULL OR nullif(s.locator, '') IS NULL
+                       OR l.may_store_values IS DISTINCT FROM true
+                       OR l.may_transform_values IS DISTINCT FROM true
+                       OR (req.code = 'kerb_weight_kg'
+                           AND (:kerb IS NULL OR :kerb <> s.value))
+                    LIMIT 1
+                """),
+                {"reqs": req_specs, "variant": variant_id, "kerb": row["kerb_weight_kg"]},
+            ).scalar_one_or_none()
+            if missing_internal is not None:
+                raise MobiusError(
+                    "SOURCE_REQUIRED", f"Required vehicle evidence missing: {missing_internal}", 409
+                )
     if not synthetic and (
-        row["vehicle_source_id"] is None or row["vehicle_value_disclosure"] is not True
+        row["vehicle_source_id"] is None
+        or row["vehicle_store"] is not True
+        or row["vehicle_transform"] is not True
     ):
+        raise MobiusError(
+            "SOURCE_REQUIRED",
+            "Vehicle source does not permit internal storage and transformation",
+            409,
+        )
+    if (
+        not synthetic
+        and not allow_internal_educational_use
+        and row["vehicle_value_disclosure"] is not True
+    ):
+        if internal_auth_denied:
+            raise MobiusError(
+                "INTERNAL_ACCESS_DENIED",
+                _INTERNAL_AUTH_MSG,
+                403,
+            )
         raise MobiusError(
             "SOURCE_REQUIRED", "Vehicle source does not permit numerical disclosure", 409
         )
@@ -178,10 +355,48 @@ def resolve_snapshot(
         raise MobiusError("VERSION_MISMATCH", "Product-system provenance mismatch", 409)
     product_system: dict[str, Any] | None = None
     factor_set: dict[str, Any] | None = None
+    closure_nonredistributable = False
     if not synthetic:
         product_system = load_product_system(db, row["dataset_version_id"], row["model_ref"])
         if model_content_hash(product_system) != row["model_content_sha256"]:
             raise MobiusError("VERSION_MISMATCH", "Product system changed since it was pinned", 409)
+        closure_prov = product_system.get("closure_provenance", {})
+        if closure_prov.get("placeholder_processes"):
+            raise MobiusError(
+                "SOURCE_REQUIRED",
+                "Product system contains placeholder processes: "
+                + ", ".join(closure_prov["placeholder_processes"]),
+                409,
+            )
+        if closure_prov.get("unverified_processes"):
+            raise MobiusError(
+                "SOURCE_REQUIRED",
+                "Product system contains unverified processes: "
+                + ", ".join(closure_prov["unverified_processes"]),
+                409,
+            )
+        if closure_prov.get("unsourced_elementary"):
+            raise MobiusError(
+                "SOURCE_REQUIRED",
+                "Product system contains unsourced elementary exchanges",
+                409,
+            )
+        for perm in closure_prov.get("source_permissions", {}).values():
+            if not perm["store"] or not perm["transform"]:
+                raise MobiusError(
+                    "SOURCE_REQUIRED",
+                    f"Product-system source {perm['citation_key']} forbids storage or "
+                    "transformation",
+                    409,
+                )
+            if not perm["redistribute"]:
+                closure_nonredistributable = True
+                if not allow_internal_educational_use:
+                    raise MobiusError(
+                        "SOURCE_REQUIRED",
+                        f"Product-system source {perm['citation_key']} does not permit disclosure",
+                        409,
+                    )
         factor_set = load_characterisation().get(row["characterisation"])
         check_characterisation(product_system, factor_set, row["characterisation"])
     boundary_problem = db.execute(
@@ -312,6 +527,16 @@ def resolve_snapshot(
         ).scalars()
     )
     # Keep unrelated dataset factors out of the snapshot and permission check.
+    # Record any dataset parameter known for this powertrain's synthetic/legacy profile that
+    # the production model does not consume so tornado sensitivity can explain its exclusion.
+    unapplied_model_codes = sorted(
+        (
+            set(indexed) & {"battery_ef"}
+            if not synthetic and row["powertrain_code"] == "BEV"
+            else set()
+        )
+        - set(BOUND_PARAMETERS.get(row["powertrain_code"], ()))
+    )
     # An explicit user assumption substitutes for the source value and its range.
     indexed = {
         code: item
@@ -321,12 +546,34 @@ def resolve_snapshot(
     parameters = {code: float(item["base_value"]) for code, item in indexed.items()}
     # A pair shares one scenario, so its overrides can name the other powertrain's parameters
     # (an EV efficiency on the petrol run). Those don't apply to this vehicle and are ignored;
-    # a code that is not a parameter at all is still refused.
+    # a code that is not a parameter at all or is unsupported on this powertrain (such as
+    # standalone battery_ef on a production BEV) is refused.
     unknown = set(scenario.overrides) - set(required) - known_codes
     if unknown:
         raise MobiusError(
             "VALIDATION_ERROR", "Unknown parameter overrides", 422, {"codes": sorted(unknown)}
         )
+    if not synthetic:
+        bound_for_powertrain = set(BOUND_PARAMETERS.get(row["powertrain_code"], ()))
+        other_powertrain_bound = {
+            code
+            for pt, codes in BOUND_PARAMETERS.items()
+            if pt != row["powertrain_code"]
+            for code in codes
+        }
+        unsupported_same_vehicle = {
+            code
+            for code in scenario.overrides
+            if code not in (applicable_parameters & bound_for_powertrain)
+            and code not in other_powertrain_bound
+        }
+        if unsupported_same_vehicle:
+            raise MobiusError(
+                "VALIDATION_ERROR",
+                "Override parameter is not consumed by this production model",
+                422,
+                {"codes": sorted(unsupported_same_vehicle)},
+            )
     gaps = []
     for code in required:
         if code not in parameters and code not in scenario.user_assumptions:
@@ -367,7 +614,8 @@ def resolve_snapshot(
             text("""
             SELECT v.code, v.value, v.unit_symbol, v.quality, v.source_id, v.locator,
                    s.citation_key, s.title, s.publisher, s.edition,
-                   l.code AS licence_code
+                   l.code AS licence_code, l.may_store_values, l.may_transform_values,
+                   l.may_redistribute_values
             FROM mobius.vehicle_specification v
             LEFT JOIN mobius.source s ON s.id = v.source_id
             LEFT JOIN mobius.licence l ON l.id = s.licence_id
@@ -508,6 +756,9 @@ def resolve_snapshot(
         .mappings()
         .all()
     )
+    any_nonredistributable = closure_nonredistributable or (
+        not synthetic and row["vehicle_value_disclosure"] is not True
+    )
     if not synthetic:
         used_source_ids = {
             item["source_id"] for item in indexed.values() if item["source_id"] is not None
@@ -533,12 +784,30 @@ def resolve_snapshot(
                 .mappings()
                 .first()
             )
-            if permissions is None or not all(permissions.values()):
+            if (
+                permissions is None
+                or permissions["may_store_values"] is not True
+                or permissions["may_transform_values"] is not True
+            ):
                 raise MobiusError(
                     "SOURCE_REQUIRED",
-                    "Source licence does not permit this calculation and display",
+                    "Source licence does not permit internal calculation and transformation",
                     409,
                 )
+            if permissions["may_redistribute_values"] is not True:
+                any_nonredistributable = True
+                if not allow_internal_educational_use:
+                    if internal_auth_denied:
+                        raise MobiusError(
+                            "INTERNAL_ACCESS_DENIED",
+                            _INTERNAL_AUTH_MSG,
+                            403,
+                        )
+                    raise MobiusError(
+                        "SOURCE_REQUIRED",
+                        "Source licence does not permit this calculation and display",
+                        409,
+                    )
     source_refs = {
         code: {
             "id": str(item["source_id"]),
@@ -624,6 +893,7 @@ def resolve_snapshot(
             if synthetic
             else applicable_parameters & set(BOUND_PARAMETERS.get(row["powertrain_code"], ()))
         ),
+        "excluded_parameter_codes": unapplied_model_codes,
         "specifications": specifications,
         "specification_units": {item["code"]: item["unit_symbol"] for item in specs},
         "composition": composition,
@@ -642,6 +912,11 @@ def resolve_snapshot(
         "boundary": row["boundary"],
         "characterisation": row["characterisation"],
         "synthetic": synthetic,
+        "disclosure_scope": (
+            "public"
+            if (synthetic or (row["status"] == "published" and not any_nonredistributable))
+            else "internal_educational"
+        ),
         "versions": {"mobius-api": __version__, "engine": adapter.version},
     }
     if product_system is not None:
@@ -650,19 +925,101 @@ def resolve_snapshot(
             "model_content_sha256": row["model_content_sha256"],
         }
         snapshot["characterisation_set"] = factor_set
+        if factor_set is not None:
+            snapshot["characterisation_sha256"] = snapshot_hash(factor_set)
     return row["dataset_version_id"], snapshot
+
+
+def internal_access_authorized(request: Request | None, execution: "ExecutionService") -> bool:
+    """Authorize internal educational access via explicit token or verified local loopback."""
+    if not getattr(execution, "allow_internal_educational_use", False):
+        return False
+    token = getattr(execution, "internal_access_token", None)
+    if token:
+        if request is None:
+            return False
+        supplied = request.headers.get("x-mobius-internal-token") or ""
+        if not supplied:
+            auth = request.headers.get("authorization") or ""
+            if auth.lower().startswith("bearer "):
+                supplied = auth[7:].strip()
+        return bool(supplied) and hmac.compare_digest(supplied, token)
+    if request is None:
+        return True
+    # Reject proxied requests attempting to reach local-only internal endpoints remotely
+    for proxy_hdr in ("x-forwarded-for", "x-real-ip", "forwarded"):
+        if request.headers.get(proxy_hdr):
+            return False
+    client_host = request.client.host if request.client else ""
+    return client_host in {"127.0.0.1", "::1", "localhost", "testclient"}
+
+
+def enforce_internal_auth_state(
+    request: Request | None, execution: "ExecutionService"
+) -> tuple[bool, bool]:
+    """Return (allowed_for_request, server_enabled_but_request_denied)."""
+    server_enabled = bool(getattr(execution, "allow_internal_educational_use", False))
+    if not server_enabled:
+        return False, False
+    authorized = internal_access_authorized(request, execution)
+    return authorized, (not authorized)
+
+
+def scenario_classification_for_snapshot(
+    snapshot: dict[str, Any],
+) -> tuple[
+    bool,
+    Literal["illustrative_synthetic", "internal_research_scenario", "validated_production"],
+    list[str],
+]:
+    """Classify synthetic fixtures vs mixed-GWP internal research scenarios vs production runs."""
+    if snapshot.get("synthetic"):
+        return (
+            False,
+            "illustrative_synthetic",
+            ["Synthetic illustrative fixture; values do not describe real Indian vehicles."],
+        )
+    char_name = str(snapshot.get("characterisation") or "")
+    scope = str(snapshot.get("disclosure_scope") or "public")
+    if scope == "internal_educational" or "RESEARCH" in char_name.upper():
+        return (
+            True,
+            "internal_research_scenario",
+            [
+                (
+                    "Internal research scenario (non-redistributable draft): "
+                    "not validated for public or production ranking."
+                ),
+                (
+                    "Uses mixed GWP100 / study-reported factors outside formal "
+                    "AR6 approval in characterisation.toml."
+                ),
+                (
+                    "Includes model-family-range kerb mass midpoint and literature/proxy "
+                    "estimates; do not quote as exact OEM data."
+                ),
+            ],
+        )
+    return (False, "validated_production", [])
 
 
 def build_payload(claim: Claim, calculated: Calculated) -> dict[str, Any]:
     snapshot = claim.snapshot
     result = calculated.engine_result
     inputs = [
-        {**item, "share_of_total": item["value"] / result.total_kg_co2e}
+        {
+            **item,
+            "quality": {k: item["quality"][k] for k in QUALITY_FIELDS if k in item["quality"]}
+            if isinstance(item.get("quality"), dict)
+            else item.get("quality"),
+            "share_of_total": item["value"] / result.total_kg_co2e,
+        }
         for item in calculated.inputs
     ]
     shares = quality_shares(
         inputs, result.total_kg_co2e, set(snapshot["scenario"]["user_assumptions"])
     )
+    research_scenario, classification, limitations = scenario_classification_for_snapshot(snapshot)
     payload = RunResult.model_validate(
         {
             "run_id": claim.id,
@@ -672,6 +1029,10 @@ def build_payload(claim: Claim, calculated: Calculated) -> dict[str, Any]:
             "engine": result.engine,
             "mode": "live",
             "illustrative": snapshot["synthetic"],
+            "disclosure_scope": snapshot.get("disclosure_scope", "public"),
+            "research_scenario": research_scenario,
+            "scenario_classification": classification,
+            "limitations": limitations,
             "functional_unit": snapshot["variant"]["functional_unit"],
             "lifetime_km": snapshot["scenario"]["lifetime_km"],
             "total_kg_co2e": result.total_kg_co2e,
@@ -696,20 +1057,38 @@ class ExecutionService:
     timeout_s: float = 120
     poll_s: float = 0.1
     max_attempts: int = 1
+    allow_internal_educational_use: bool = False
+    internal_access_token: str | None = None
     calculation_lock: Lock = field(default_factory=Lock)
 
     @classmethod
     def production(
-        cls, database_url: str, timeout_s: float = 120, engine_kind: str = "openlca"
+        cls,
+        database_url: str,
+        timeout_s: float = 120,
+        engine_kind: str = "openlca",
+        *,
+        allow_internal_educational_use: bool = False,
+        internal_access_token: str | None = None,
     ) -> "ExecutionService":
         if engine_kind not in {"openlca", "numpy"}:
             raise ValueError("unsupported engine setting")
         adapter: CalculationAdapter
         if engine_kind == "numpy":
-            adapter = ProductionNumpyAdapter(approved_methods=tuple(load_characterisation()))
+            factor_sets = load_characterisation()
+            adapter = ProductionNumpyAdapter(
+                approved_methods=tuple(factor_sets),
+                approved_factor_sets=factor_sets,
+            )
         else:
             adapter = ProductionAdapter(kind="openlca-ipc")
-        return cls(create_engine(database_url, pool_pre_ping=True), adapter, timeout_s)
+        return cls(
+            create_engine(database_url, pool_pre_ping=True),
+            adapter,
+            timeout_s,
+            allow_internal_educational_use=allow_internal_educational_use,
+            internal_access_token=internal_access_token,
+        )
 
     @contextmanager
     def db(self) -> Iterator[Connection]:

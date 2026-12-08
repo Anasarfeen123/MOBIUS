@@ -132,10 +132,11 @@ def test_database_export_is_explicitly_connected_to_ipc_runner(
     calculation = object()
     captured: dict[str, object] = {}
 
-    def fake_export(received_connection, label, mappings):
+    def fake_export(received_connection, label, mappings, *, required_status):
         captured["connection"] = received_connection
         captured["label"] = label
         captured["mappings"] = mappings
+        captured["required_status"] = required_status
         return bundle
 
     def fake_run(received_engine, received_bundle, **kwargs):
