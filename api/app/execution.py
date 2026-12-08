@@ -301,7 +301,6 @@ def resolve_snapshot(
             ).scalar_one_or_none()
             if req_specs is None:
                 raise MobiusError("SOURCE_REQUIRED", "Category parameter profile is missing", 409)
-            research_est_allowed = row["status"] == "draft"
             missing_internal = db.execute(
                 text("""
                     SELECT req.code
@@ -314,15 +313,15 @@ def resolve_snapshot(
                        OR s.source_id IS NULL OR nullif(s.locator, '') IS NULL
                        OR l.may_store_values IS DISTINCT FROM true
                        OR l.may_transform_values IS DISTINCT FROM true
-                       OR NOT (
-                           s.quality->>'verification' = 'verified'
-                           OR (
-                               :research_est_allowed
-                               AND s.evidence_class IN (
-                                   'model_family_range', 'calculated', 'estimated'
-                               )
-                               AND nullif(btrim(coalesce(s.assumption_note, '')), '') IS NOT NULL
-                           )
+                       OR NOT mobius.is_permitted_internal_research_spec(
+                           :dataset_status,
+                           s.quality,
+                           s.assumption_note,
+                           s.evidence_class,
+                           s.source_observation_status,
+                           s.derivation_status,
+                           s.evidence_grade,
+                           s.legacy_classification_exempt
                        )
                        OR (req.code = 'kerb_weight_kg'
                            AND (:kerb IS NULL OR :kerb <> s.value))
@@ -332,7 +331,7 @@ def resolve_snapshot(
                     "reqs": req_specs,
                     "variant": variant_id,
                     "kerb": row["kerb_weight_kg"],
-                    "research_est_allowed": research_est_allowed,
+                    "dataset_status": str(row["status"]),
                 },
             ).scalar_one_or_none()
             if missing_internal is not None:
@@ -643,6 +642,15 @@ def resolve_snapshot(
             SELECT v.code, v.value, v.unit_symbol, v.quality, v.source_id, v.locator,
                    v.assumption_note, v.evidence_class, v.source_observation_status,
                    v.derivation_status, v.evidence_grade,
+                   mobius.is_exact_verified_vehicle_spec(
+                       v.quality, v.evidence_class, v.source_observation_status,
+                       v.derivation_status, v.evidence_grade, v.legacy_classification_exempt
+                   ) AS is_exact_oem_verified,
+                   mobius.is_permitted_internal_research_spec(
+                       :dataset_status, v.quality, v.assumption_note, v.evidence_class,
+                       v.source_observation_status, v.derivation_status,
+                       v.evidence_grade, v.legacy_classification_exempt
+                   ) AS is_internal_permitted,
                    s.citation_key, s.title, s.publisher, s.edition,
                    l.code AS licence_code, l.may_store_values, l.may_transform_values,
                    l.may_redistribute_values
@@ -651,7 +659,7 @@ def resolve_snapshot(
             LEFT JOIN mobius.licence l ON l.id = s.licence_id
             WHERE v.variant_id = :id
         """),
-            {"id": variant_id},
+            {"id": variant_id, "dataset_status": str(row["status"])},
         )
         .mappings()
         .all()
@@ -676,49 +684,9 @@ def resolve_snapshot(
                 raise MobiusError(
                     "SOURCE_REQUIRED", "Vehicle specifications need verified sources", 409
                 )
-            ev_cls = spec_row["evidence_class"]
-            is_verified = q.get("verification") == "verified"
-            is_exact_oem = (
-                is_verified
-                and q.get("is_exact_oem_spec") is not False
-                and q.get("spec_grade")
-                not in {
-                    "model_family_range",
-                    "engineering_estimate",
-                    "historical_literature_proxy",
-                    "unpinned_external_evidence",
-                }
-                and (
-                    ev_cls is None
-                    or ev_cls in {"manufacturer_declared", "certified_test", "measured"}
-                )
-                and (
-                    spec_row["evidence_grade"] is None
-                    or spec_row["evidence_grade"]
-                    in {"exact_oem_measurement", "exact_oem_declared", "certified_test"}
-                )
-                and (
-                    spec_row["source_observation_status"] is None
-                    or spec_row["source_observation_status"] == "source_observation_verified"
-                )
-                and (
-                    spec_row["derivation_status"] is None
-                    or spec_row["derivation_status"] == "not_derived"
-                )
-                and not (
-                    q.get("estimation_basis") == "estimated"
-                    and (
-                        ev_cls is None
-                        or q.get("source_type") == "team"
-                        or q.get("transformation", "none") != "none"
-                    )
-                )
-            )
-            is_permitted_research_est = (
-                allow_internal_educational_use
-                and row["status"] == "draft"
-                and ev_cls in {"model_family_range", "calculated", "estimated"}
-                and bool((spec_row["assumption_note"] or "").strip())
+            is_exact_oem = bool(spec_row["is_exact_oem_verified"])
+            is_permitted_research_est = bool(
+                allow_internal_educational_use and spec_row["is_internal_permitted"]
             )
             if not is_exact_oem and not is_permitted_research_est:
                 raise MobiusError(

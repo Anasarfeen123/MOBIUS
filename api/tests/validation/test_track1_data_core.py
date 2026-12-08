@@ -223,20 +223,32 @@ def make_variant(
     return vid
 
 
+def _insert_exact_spec(conn, variant_id: str, code: str, value: float, unit: str, source_id: str):
+    return q(
+        conn,
+        """INSERT INTO vehicle_specification
+             (variant_id, code, value, unit_symbol, source_id, locator, quality,
+              evidence_class, source_observation_status, derivation_status, evidence_grade)
+           VALUES (:variant, :code, :value, :unit, :source, 'test locator',
+                   '{"verification":"verified","estimation_basis":"measured"}'::jsonb,
+                   'measured', 'source_observation_verified', 'not_derived',
+                   'exact_oem_measurement') RETURNING id""",
+        variant=variant_id,
+        code=code,
+        value=value,
+        unit=unit,
+        source=source_id,
+    ).scalar_one()
+
+
 def test_published_track3_children_cannot_move_to_draft(conn, ready_version) -> None:
     """A child UPDATE must validate its original as well as destination owner."""
     published_variant = make_variant(conn, ready_version["version"], "CAR_COMPACT_SUV", "BEV", 1000)
     draft_version = make_version(conn, "track3-guard-target")
     draft_variant = make_variant(conn, draft_version, "CAR_COMPACT_SUV", "BEV", 1000)
-    spec = q(
-        conn,
-        """INSERT INTO vehicle_specification
-             (variant_id, code, value, unit_symbol, source_id, locator, quality)
-           VALUES (:variant, 'test_spec', 1, 'kg', :source, 'test locator',
-                   '{"verification":"verified"}'::jsonb) RETURNING id""",
-        variant=published_variant,
-        source=ready_version["source"],
-    ).scalar_one()
+    spec = _insert_exact_spec(
+        conn, published_variant, "test_spec", 1, "kg", ready_version["source"]
+    )
     _add_composition(
         conn, published_variant, ready_version["process"], [1000], ready_version["source"]
     )
@@ -518,18 +530,7 @@ def _add_required_bev_specs(conn, variant_id: str, source_id: str) -> None:
         ("battery_capacity_kwh", 20, "kWh"),
         ("battery_pack_mass_kg", 200, "kg"),
     ):
-        q(
-            conn,
-            """INSERT INTO vehicle_specification
-                 (variant_id, code, value, unit_symbol, source_id, locator, quality)
-               VALUES (:variant, :code, :value, :unit, :source, 'test locator',
-                       '{"verification":"verified"}'::jsonb)""",
-            variant=variant_id,
-            code=code,
-            value=value,
-            unit=unit,
-            source=source_id,
-        )
+        _insert_exact_spec(conn, variant_id, code, value, unit, source_id)
 
 
 def _add_publishable_vehicle_children(conn, variant_id: str, source_id: str) -> None:
@@ -539,15 +540,7 @@ def _add_publishable_vehicle_children(conn, variant_id: str, source_id: str) -> 
              (subcategory_code, powertrain_code, required_parameters)
            VALUES ('CAR_COMPACT_SUV', 'BEV', '{}'::text[]) ON CONFLICT DO NOTHING""",
     )
-    q(
-        conn,
-        """INSERT INTO vehicle_specification
-             (variant_id, code, value, unit_symbol, source_id, locator, quality)
-           VALUES (:variant, 'test_spec', 1, 'kg', :source, 'test locator',
-                   '{"verification":"verified"}'::jsonb)""",
-        variant=variant_id,
-        source=source_id,
-    )
+    _insert_exact_spec(conn, variant_id, "test_spec", 1, "kg", source_id)
     _add_required_bev_specs(conn, variant_id, source_id)
     q(
         conn,

@@ -8,7 +8,7 @@ from threading import Lock
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy import Connection, text
 
 from app.calc.breakeven import breakeven, numerical_breakeven
@@ -243,16 +243,37 @@ def stored_result(
     return run, payload
 
 
+def _apply_restricted_cache_headers(
+    response: Response,
+    *,
+    restricted: bool,
+) -> None:
+    if restricted:
+        response.headers["Cache-Control"] = "no-store, private"
+        response.headers["Pragma"] = "no-cache"
+        response.headers["Vary"] = "Cookie, Authorization, X-Mobius-Internal-Token"
+
+
 @router.get("/runs/{run_id}/results", response_model=RunResult)
-def result(run_id: UUID, request: Request, execution: Execution) -> dict[str, Any]:
+def result(
+    run_id: UUID, request: Request, response: Response, execution: Execution
+) -> dict[str, Any]:
     allowed_internal, auth_denied = enforce_internal_auth_state(request, execution)
     with execution.db() as db:
-        _, payload = stored_result(
+        run, payload = stored_result(
             db,
             run_id,
             execution,
             allow_internal_educational_use=allowed_internal,
             internal_auth_denied=auth_denied,
+        )
+        _apply_restricted_cache_headers(
+            response,
+            restricted=(
+                payload.get("disclosure_scope") != "public"
+                or bool(run["snapshot"].get("disclosure_scope") != "public")
+                or allowed_internal
+            ),
         )
         return payload
 
@@ -461,7 +482,9 @@ def _curve(run: dict[str, Any], payload: dict[str, Any]) -> list[tuple[float, fl
 
 
 @router.post("/comparisons", response_model=Comparison)
-def comparison(body: PairOfRuns, request: Request, execution: Execution) -> dict[str, Any]:
+def comparison(
+    body: PairOfRuns, request: Request, response: Response, execution: Execution
+) -> dict[str, Any]:
     allowed_internal, auth_denied = enforce_internal_auth_state(request, execution)
     with execution.db() as db:
         ev, ice = _call_pair(
@@ -473,6 +496,14 @@ def comparison(body: PairOfRuns, request: Request, execution: Execution) -> dict
         )
     ev_run, ev_result = ev
     ice_run, ice_result = ice
+    _apply_restricted_cache_headers(
+        response,
+        restricted=(
+            ev_result.get("disclosure_scope") != "public"
+            or ice_result.get("disclosure_scope") != "public"
+            or allowed_internal
+        ),
+    )
     ev_curve, ice_curve = _curve(ev_run, ev_result), _curve(ice_run, ice_result)
     scenario = ev_result["scenario"]
     if scenario["grid_scenario"] == "constant" and not scenario["battery_replacement"]:
@@ -534,7 +565,9 @@ _TORNADO_LOCKS_GUARD = Lock()
 
 
 @router.post("/sensitivity/tornado", response_model=Tornado)
-def sensitivity(body: PairOfRuns, request: Request, execution: Execution) -> dict[str, Any]:
+def sensitivity(
+    body: PairOfRuns, request: Request, response: Response, execution: Execution
+) -> dict[str, Any]:
     allowed_internal, auth_denied = enforce_internal_auth_state(request, execution)
     # Authenticate and enforce disclosure / comparability BEFORE inspecting _TORNADO_CACHE.
     with execution.db() as db:
@@ -545,6 +578,14 @@ def sensitivity(body: PairOfRuns, request: Request, execution: Execution) -> dic
             allow_internal_educational_use=allowed_internal,
             internal_auth_denied=auth_denied,
         )
+    _apply_restricted_cache_headers(
+        response,
+        restricted=(
+            ev[1].get("disclosure_scope") != "public"
+            or ice[1].get("disclosure_scope") != "public"
+            or allowed_internal
+        ),
+    )
     a, b = ev[0]["snapshot"], ice[0]["snapshot"]
     fs_sig = tuple(
         sorted(

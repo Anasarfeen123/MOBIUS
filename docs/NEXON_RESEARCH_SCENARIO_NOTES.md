@@ -1,7 +1,12 @@
 # MOBIUS Track 3 — Tata Nexon Research Scenario Scientific Accounting Notes
 
 **Document status:** Team-generated engineering modeling note (`source_type='team'`, `RESEARCH-SCENARIO-INTERNAL`).  
-**Not a publisher document:** This note documents parameter choices, cut-offs, boundaries, and uncertainty for datasets `nexon-research-scenario-20261208` (historical preserved baseline) and `nexon-research-scenario-20261208-v2` (updated evidence taxonomy and PR #55 GWP reconciliation). It does not represent an official OEM certification or formal AR6 production publication.
+**Not a publisher document:** This note documents parameter choices, cut-offs, boundaries, and uncertainty across three distinct database states:
+1. **Historical preserved research baseline (`nexon-research-scenario-20261208`):** Immutable pre-`0018` snapshot preserved for historical reproducibility (`14` `calc_run` rows, `13` succeeded results).
+2. **Current internal research scenario (`nexon-research-scenario-20261208-v2`):** Rebuilt post-`0018`/`0019` snapshot (`15` `calc_run` rows, `11` succeeded results; `57` verified / `3` unverified specs) with explicit `model_family_range`, `historical_literature_proxy`, and `engineering_estimate` / `unpinned_external_reference` separation plus PR #55 GWP reconciliation.
+3. **Strict production readiness (`nexon-pair-candidate-20261208`):** `production_ready = false` (`characterisation.toml` kept `"proposed"`; retains mandatory OEM `kerb_weight_kg`, `arai_fuel_efficiency_kmpl`, `battery_pack_mass_kg`, composition, and product-system blockers; enforced strict by migrations `0018` and `0019`).
+
+It does not represent an official OEM certification or formal AR6 production publication.
 
 ## 1. Purpose & Classification
 This scenario models a 150,000 km comparative lifecycle comparison between:

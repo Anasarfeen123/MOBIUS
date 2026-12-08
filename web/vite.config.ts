@@ -70,22 +70,36 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, import.meta.dirname, "");
   const apiTarget = process.env.VITE_API_PROXY ?? "http://localhost:8000";
   const internalToken = env.MOBIUS_INTERNAL_ACCESS_TOKEN ?? process.env.MOBIUS_INTERNAL_ACCESS_TOKEN;
-  const apiProxyConfig: string | ProxyOptions = internalToken
-    ? {
-        target: apiTarget,
-        configure(proxy) {
-          proxy.on("proxyReq", (proxyReq) => {
-            proxyReq.setHeader("X-Mobius-Internal-Token", internalToken);
-          });
-        },
-      }
-    : apiTarget;
+  const loopbackOnly = Boolean(internalToken);
+  const autoProxyToken =
+    loopbackOnly && (env.MOBIUS_DEV_AUTO_PROXY_TOKEN ?? process.env.MOBIUS_DEV_AUTO_PROXY_TOKEN) === "1";
+  const isLoopbackAddr = (addr?: string | null) =>
+    addr === "127.0.0.1" || addr === "::1" || addr === "::ffff:127.0.0.1";
+
+  const apiProxyConfig: string | ProxyOptions =
+    autoProxyToken && internalToken
+      ? {
+          target: apiTarget,
+          configure(proxy) {
+            proxy.on("proxyReq", (proxyReq, req) => {
+              const forwarded =
+                req.headers["x-forwarded-for"] ||
+                req.headers["x-real-ip"] ||
+                req.headers["forwarded"];
+              if (!forwarded && isLoopbackAddr(req.socket?.remoteAddress)) {
+                proxyReq.setHeader("X-Mobius-Internal-Token", internalToken);
+              }
+            });
+          },
+        }
+      : apiTarget;
 
   return {
     plugins: [react(), runCache(), carImageDevProxy(env.CARIMAGE_DEV_KEY ?? process.env.CARIMAGE_DEV_KEY)],
     resolve: { alias: { "@": resolve(import.meta.dirname, "src") } },
     server: {
-      host: true,
+      // Never expose a token-enabled dev server on network interfaces; bind loopback only.
+      host: loopbackOnly ? "127.0.0.1" : true,
       port: 5173,
       proxy: {
         "/api": apiProxyConfig,

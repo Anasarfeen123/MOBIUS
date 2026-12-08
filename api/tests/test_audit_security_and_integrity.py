@@ -77,8 +77,12 @@ def _add_draft_petrol_variant(db: object, draft_dataset_id: object, dst_label: s
         db.execute(  # type: ignore[attr-defined]
             text(
                 "INSERT INTO mobius.vehicle_specification "
-                "(variant_id, code, value, unit_symbol, source_id, locator, quality) "
-                "VALUES (:v, :c, :val, :u, :s, 'draft spec', CAST(:q AS jsonb))"
+                "(variant_id, code, value, unit_symbol, source_id, locator, quality, "
+                "evidence_class, source_observation_status, derivation_status, "
+                "evidence_grade, legacy_classification_exempt) "
+                "VALUES (:v, :c, :val, :u, :s, 'draft spec', CAST(:q AS jsonb), "
+                "'measured', 'source_observation_verified', 'not_derived', "
+                "'exact_oem_measurement', false)"
             ),
             {"v": petrol_vid, "c": code, "val": val, "u": unit, "s": src_id, "q": qual},
         )

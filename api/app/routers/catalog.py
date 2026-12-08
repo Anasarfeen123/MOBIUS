@@ -76,11 +76,19 @@ class InternalSessionRequest(BaseModel):
     token: str = ""
 
 
+def _set_no_store(response: Response) -> None:
+    response.headers["Cache-Control"] = "no-store, private"
+    response.headers["Pragma"] = "no-cache"
+    response.headers["Vary"] = "Cookie, Authorization, X-Mobius-Internal-Token"
+
+
 @router.get("/internal/session")
 def internal_session_status(
     request: Request,
+    response: Response,
     execution: Annotated[ExecutionService, Depends(get_execution)],
 ) -> dict[str, Any]:
+    _set_no_store(response)
     return {
         "configured": bool(getattr(execution, "allow_internal_educational_use", False)),
         "token_required": bool(getattr(execution, "internal_access_token", None)),
@@ -99,6 +107,7 @@ def internal_session_login(
     response: Response,
     execution: Annotated[ExecutionService, Depends(get_execution)],
 ) -> dict[str, Any]:
+    _set_no_store(response)
     if not getattr(execution, "allow_internal_educational_use", False):
         raise MobiusError("INTERNAL_ACCESS_DENIED", "Internal educational mode is disabled", 403)
     expected = getattr(execution, "internal_access_token", None)
@@ -121,6 +130,7 @@ def internal_session_login(
 
 @router.delete("/internal/session")
 def internal_session_logout(response: Response) -> dict[str, Any]:
+    _set_no_store(response)
     response.delete_cookie(key=INTERNAL_SESSION_COOKIE, path="/")
     return {"authorized": False}
 
@@ -128,9 +138,12 @@ def internal_session_logout(response: Response) -> dict[str, Any]:
 @router.get("/dataset-versions")
 def dataset_versions(
     request: Request,
+    response: Response,
     execution: Annotated[ExecutionService, Depends(get_execution)],
 ) -> list[dict[str, Any]]:
     allowed_internal, auth_denied = enforce_internal_auth_state(request, execution)
+    if getattr(execution, "allow_internal_educational_use", False):
+        _set_no_store(response)
     with database() as db:
         rows = db.execute(
             text("""SELECT d.id, d.label, d.status, d.created_at, d.published_at,
@@ -167,12 +180,15 @@ def dataset_versions(
 @router.get("/variants")
 def variants(
     request: Request,
+    response: Response,
     execution: Annotated[ExecutionService, Depends(get_execution)],
     subcategory: str | None = None,
     powertrain: str | None = None,
     dataset_version: str | None = None,
 ) -> list[dict[str, Any]]:
     allowed_internal, auth_denied = enforce_internal_auth_state(request, execution)
+    if getattr(execution, "allow_internal_educational_use", False):
+        _set_no_store(response)
     with database() as db:
         _require_internal_auth_if_draft(db, dataset_version, auth_denied)
         rows = db.execute(
@@ -219,10 +235,13 @@ def variants(
 @router.get("/parameters")
 def parameters(
     request: Request,
+    response: Response,
     execution: Annotated[ExecutionService, Depends(get_execution)],
     dataset_version: str | None = None,
 ) -> list[dict[str, Any]]:
     allowed_internal, auth_denied = enforce_internal_auth_state(request, execution)
+    if getattr(execution, "allow_internal_educational_use", False):
+        _set_no_store(response)
     with database() as db:
         _require_internal_auth_if_draft(db, dataset_version, auth_denied)
         if auth_denied and dataset_version is None and not execution.adapter.synthetic:
@@ -641,20 +660,22 @@ def coverage_for(
             for item in db.execute(
                 text("""
                     SELECT s.code, s.source_id, s.locator, s.assumption_note,
-                           s.evidence_class, s.evidence_grade, s.source_observation_status,
-                           s.derivation_status,
-                           s.quality->>'verification' AS verification,
-                           s.quality->>'estimation_basis' AS estimation_basis,
-                           s.quality->>'source_type' AS source_type,
-                           s.quality->>'transformation' AS transformation,
-                           s.quality->>'is_exact_oem_spec' AS is_exact_oem_spec,
+                           mobius.is_exact_verified_vehicle_spec(
+                               s.quality, s.evidence_class, s.source_observation_status,
+                               s.derivation_status, s.evidence_grade, s.legacy_classification_exempt
+                           ) AS is_exact_oem_verified,
+                           mobius.is_permitted_internal_research_spec(
+                               :dataset_status, s.quality, s.assumption_note, s.evidence_class,
+                               s.source_observation_status, s.derivation_status,
+                               s.evidence_grade, s.legacy_classification_exempt
+                           ) AS is_internal_permitted,
                            l.may_store_values, l.may_transform_values, l.may_redistribute_values
                     FROM mobius.vehicle_specification s
                     LEFT JOIN mobius.source src ON src.id = s.source_id
                     LEFT JOIN mobius.licence l ON l.id = src.licence_id
                     WHERE s.variant_id = :variant
                 """),
-                {"variant": variant_id},
+                {"variant": variant_id, "dataset_status": str(variant["status"])},
             ).mappings()
         }
         for code in sorted(set(profile["required_specifications"])):
@@ -665,26 +686,13 @@ def coverage_for(
                 spec_ok = (
                     spec_item["may_store_values"] is True
                     and spec_item["may_transform_values"] is True
-                    and (
-                        spec_item["verification"] == "verified"
-                        or (
-                            spec_item["evidence_class"]
-                            in {"model_family_range", "calculated", "estimated"}
-                            and bool((spec_item["assumption_note"] or "").strip())
-                        )
-                    )
+                    and bool(spec_item["is_internal_permitted"])
                 )
             else:
                 spec_ok = (
-                    spec_item["verification"] == "verified"
+                    bool(spec_item["is_exact_oem_verified"])
                     and spec_item["may_store_values"] is True
                     and spec_item["may_redistribute_values"] is True
-                    and spec_item["is_exact_oem_spec"] != "false"
-                    and (
-                        spec_item["evidence_class"] is None
-                        or spec_item["evidence_class"]
-                        in {"manufacturer_declared", "certified_test", "measured"}
-                    )
                 )
             if not spec_ok:
                 gaps.append(
@@ -775,24 +783,29 @@ def coverage_for(
         if internal_draft_ok:
             missing_spec_sources = db.execute(
                 text(
-                    "SELECT count(*) FROM mobius.vehicle_specification "
-                    "WHERE variant_id = :id AND ("
-                    "  source_id IS NULL OR locator IS NULL OR ("
-                    "    quality->>'verification' <> 'verified' AND NOT ("
-                    "      evidence_class IN ('model_family_range', 'calculated', 'estimated') "
-                    "      AND nullif(btrim(coalesce(assumption_note, '')), '') IS NOT NULL"
-                    "    )"
+                    "SELECT count(*) FROM mobius.vehicle_specification s "
+                    "WHERE s.variant_id = :id AND ("
+                    "  s.source_id IS NULL OR nullif(s.locator, '') IS NULL "
+                    "  OR NOT mobius.is_permitted_internal_research_spec("
+                    "    :dataset_status, s.quality, s.assumption_note, s.evidence_class, "
+                    "    s.source_observation_status, s.derivation_status, "
+                    "    s.evidence_grade, s.legacy_classification_exempt"
                     "  )"
                     ")"
                 ),
-                {"id": variant_id},
+                {"id": variant_id, "dataset_status": str(variant["status"])},
             ).scalar_one()
         else:
             missing_spec_sources = db.execute(
                 text(
-                    "SELECT count(*) FROM mobius.vehicle_specification "
-                    "WHERE variant_id = :id AND (source_id IS NULL OR locator IS NULL "
-                    "OR quality->>'verification' <> 'verified')"
+                    "SELECT count(*) FROM mobius.vehicle_specification s "
+                    "WHERE s.variant_id = :id AND ("
+                    "  s.source_id IS NULL OR nullif(s.locator, '') IS NULL "
+                    "  OR NOT mobius.is_exact_verified_vehicle_spec("
+                    "    s.quality, s.evidence_class, s.source_observation_status, "
+                    "    s.derivation_status, s.evidence_grade, s.legacy_classification_exempt"
+                    "  )"
+                    ")"
                 ),
                 {"id": variant_id},
             ).scalar_one()
@@ -830,10 +843,13 @@ def coverage_for(
 def coverage(
     variant_id: UUID,
     request: Request,
+    response: Response,
     execution: Annotated[ExecutionService, Depends(get_execution)],
     scenario: str | None = None,
 ) -> dict[str, Any]:
     allowed_internal, auth_denied = enforce_internal_auth_state(request, execution)
+    if getattr(execution, "allow_internal_educational_use", False):
+        _set_no_store(response)
     with database() as db:
         if auth_denied:
             ds_row = (

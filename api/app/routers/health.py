@@ -3,7 +3,7 @@
 import os
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel
 from sqlalchemy import Engine, create_engine, text
 
@@ -195,6 +195,7 @@ def _data_status(
 @router.get("/health", response_model=Health)
 def health(
     request: Request,
+    response: Response,
     execution: Annotated[ExecutionService, Depends(get_execution)],
 ) -> Health:
     settings = get_settings()
@@ -206,6 +207,10 @@ def health(
     )
     method_approved = bool(approved_sets) if not execution.adapter.synthetic else False
     internal_configured = bool(getattr(execution, "allow_internal_educational_use", False))
+    if internal_configured:
+        response.headers["Cache-Control"] = "no-store, private"
+        response.headers["Pragma"] = "no-cache"
+        response.headers["Vary"] = "Cookie, Authorization, X-Mobius-Internal-Token"
     internal_auth_ok = internal_access_authorized(request, execution)
     research_char_configured = bool(
         getattr(execution, "allow_research_characterisation", False)

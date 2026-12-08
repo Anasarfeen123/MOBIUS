@@ -13,8 +13,9 @@ from fastapi.testclient import TestClient
 from sqlalchemy import text
 
 from app import execution as execution_module
-from app.execution import ExecutionService
+from app.execution import INTERNAL_SESSION_COOKIE, ExecutionService
 from app.main import create_app
+from app.vehicle_ingest import Quality, Specification
 from tests.production_fixture import METHOD, TEST_FACTOR_SET
 from tests.test_track3_hardening import TestTrack3DatabaseHardening, _adapter_with_factors
 
@@ -268,3 +269,151 @@ def test_portable_scripts_honor_env_overrides(
         fake_private / "batch02_pdfs" / "icct.pdf"
     )
     _ = os.environ["MOBIUS_PRIVATE_DIR"]
+
+
+@pytest.mark.db
+class TestMigration0019StrictClassification(TestTrack3DatabaseHardening):
+    def test_new_incomplete_or_estimated_spec_blocked_while_legacy_compatible(
+        self, seeded: object, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        engine, label, _ids = seeded  # type: ignore[misc]
+        draft_label = f"strict0019-{uuid4()}"
+        with engine.begin() as db:
+            draft = self._clone_draft(db, label, draft_label, redistributable=False)
+
+            # 1. Incomplete classification columns (NULL) fail strict 0019 exact predicate
+            null_col_exact = db.execute(
+                text(
+                    "SELECT mobius.is_exact_verified_vehicle_spec("
+                    "CAST(:q AS jsonb), NULL, 'source_observation_verified', 'not_derived', "
+                    "'exact_oem_declared', false)"
+                ),
+                {
+                    "q": '{"source_type":"manufacturer","verification":"verified",'
+                    '"origin":"india","transformation":"none","estimation_basis":"measured"}'
+                },
+            ).scalar_one()
+            null_grade_exact = db.execute(
+                text(
+                    "SELECT mobius.is_exact_verified_vehicle_spec("
+                    "CAST(:q AS jsonb), 'manufacturer_declared', 'source_observation_verified', "
+                    "'not_derived', NULL, false)"
+                ),
+                {
+                    "q": '{"source_type":"manufacturer","verification":"verified",'
+                    '"origin":"india","transformation":"none","estimation_basis":"measured"}'
+                },
+            ).scalar_one()
+            # New estimated spec claiming 'manufacturer_declared' STILL fails strict 0019
+            new_est_exact = db.execute(
+                text(
+                    "SELECT mobius.is_exact_verified_vehicle_spec("
+                    "CAST(:q AS jsonb), 'manufacturer_declared', 'source_observation_verified', "
+                    "'not_derived', 'exact_oem_declared', false)"
+                ),
+                {
+                    "q": '{"source_type":"manufacturer","verification":"verified",'
+                    '"origin":"india","transformation":"none","estimation_basis":"estimated"}'
+                },
+            ).scalar_one()
+            # Explicit legacy pre-0019 compatibility preserves exact verified status
+            legacy_exact = db.execute(
+                text(
+                    "SELECT mobius.is_exact_verified_vehicle_spec("
+                    "CAST(:q AS jsonb), 'manufacturer_declared', NULL, NULL, NULL, true)"
+                ),
+                {
+                    "q": '{"source_type":"manufacturer","verification":"verified",'
+                    '"origin":"india","transformation":"none","estimation_basis":"estimated"}'
+                },
+            ).scalar_one()
+
+            assert null_col_exact is False
+            assert null_grade_exact is False
+            assert new_est_exact is False
+            assert legacy_exact is True
+
+            # 2. Simulate newly inserted incomplete spec (NULL evidence_class/grade) on draft
+            db.execute(
+                text(
+                    """
+                    UPDATE mobius.vehicle_specification
+                    SET evidence_class = NULL,
+                        source_observation_status = NULL,
+                        derivation_status = NULL,
+                        evidence_grade = NULL,
+                        legacy_classification_exempt = false
+                    WHERE variant_id = :v AND code = 'kerb_weight_kg'
+                    """
+                ),
+                {"v": draft["variant_id"]},
+            )
+            int_blockers = db.execute(
+                text("SELECT rule, item, detail FROM mobius.internal_calculation_blockers(:d)"),
+                {"d": draft["dataset_id"]},
+            ).all()
+            assert any(r == "SPEC_SOURCE_REQUIRED" for r, _i, _d in int_blockers)
+
+        monkeypatch.setattr(
+            execution_module, "load_characterisation", lambda: {METHOD: deepcopy(TEST_FACTOR_SET)}
+        )
+        adapter = _adapter_with_factors()
+        internal = ExecutionService(
+            engine,
+            adapter,
+            timeout_s=10,
+            poll_s=0.02,
+            allow_internal_educational_use=True,
+            internal_access_token="secret-0019-tok",
+        )
+        with TestClient(create_app(internal)) as client:
+            headers = {"X-Mobius-Internal-Token": "secret-0019-tok"}
+            refused = client.post(
+                "/api/v1/runs",
+                json={
+                    "variant_id": str(draft["variant_id"]),
+                    "scenario": self._scenario(draft_label),
+                },
+                headers=headers,
+            )
+            assert refused.status_code == 409
+
+            # Verify no-store cache headers & logout clearing on restricted/session endpoints
+            sess_login = client.post(
+                "/api/v1/internal/session",
+                json={"token": "secret-0019-tok"},
+            )
+            assert sess_login.status_code == 200
+            assert "no-store" in sess_login.headers.get("cache-control", "")
+            assert INTERNAL_SESSION_COOKIE in client.cookies
+
+            ds_res = client.get("/api/v1/dataset-versions")
+            assert ds_res.status_code == 200
+            assert "no-store" in ds_res.headers.get("cache-control", "")
+
+            logout_res = client.delete("/api/v1/internal/session")
+            assert logout_res.status_code == 200
+            assert "no-store" in logout_res.headers.get("cache-control", "")
+            assert logout_res.json() == {"authorized": False}
+
+            after_logout = client.get(f"/api/v1/variants?dataset_version={draft_label}")
+            assert after_logout.status_code == 403
+
+
+def test_vehicle_ingest_rejects_contradictory_exact_oem_grade_on_estimate() -> None:
+    with pytest.raises(ValueError, match="exact OEM"):
+        Specification(
+            code="kerb_weight_kg",
+            value=1229.0,
+            unit="kg",
+            assumption_note="Model family midpoint",
+            quality=Quality(
+                source_type="team",
+                verification="verified",
+                origin="india",
+                transformation="derived",
+                estimation_basis="estimated",
+                publication_status="draft",
+            ),
+            evidence_grade="exact_oem_declared",
+        )
