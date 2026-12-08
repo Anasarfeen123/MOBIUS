@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-// Dark is the default theme (forest ground, as in the design references); light is one click away. Persisted per viewer.
+// Light is the default theme; the dark theme remains available and is persisted per viewer.
 export type Theme = "light" | "dark";
 const KEY = "mobius.theme";
 
@@ -11,7 +11,7 @@ export function readTheme(): Theme {
   } catch {
     /* storage unavailable */
   }
-  return "dark";
+  return "light";
 }
 
 export function applyTheme(t: Theme) {

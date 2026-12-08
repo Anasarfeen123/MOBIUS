@@ -20,9 +20,8 @@ const page = <T extends string>(load: () => Promise<Record<T, ComponentType>>, n
 const fetchFor = (path: string) => loaders.forEach((l) => l.match(path) && void l.load().catch(() => {}));
 
 /**
- * Pages fetch ahead of the click: the one behind a link as soon as it is hovered or focused, and in
- * production builds every page once the browser is idle. Navigations run in a transition, so the
- * current page stays on screen until the next one is ready instead of flashing a loader.
+ * Pages fetch ahead only when a visitor expresses intent to open them. Large result and 3D chunks
+ * stay out of the initial download until needed, including on production builds with idle time.
  */
 function usePreloadPages() {
   useEffect(() => {
@@ -34,19 +33,7 @@ function usePreloadPages() {
     document.addEventListener("pointerover", onIntent, { passive: true });
     document.addEventListener("focusin", onIntent);
     document.addEventListener("touchstart", onIntent, { passive: true });
-    let cancel = () => {};
-    if (import.meta.env.PROD) {
-      const all = () => loaders.forEach((l) => void l.load().catch(() => {}));
-      if (typeof window.requestIdleCallback === "function") {
-        const id = window.requestIdleCallback(all, { timeout: 4000 });
-        cancel = () => window.cancelIdleCallback(id);
-      } else {
-        const id = setTimeout(all, 2000);
-        cancel = () => clearTimeout(id);
-      }
-    }
     return () => {
-      cancel();
       document.removeEventListener("pointerover", onIntent);
       document.removeEventListener("focusin", onIntent);
       document.removeEventListener("touchstart", onIntent);

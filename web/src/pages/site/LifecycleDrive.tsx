@@ -73,15 +73,15 @@ function Caption({ p, i, stage }: { p: MotionValue<number>; i: number; stage: St
   );
 }
 
-function ScaleSeg({ p, i, stage, on }: { p: MotionValue<number>; i: number; stage: Stage; on: boolean }) {
+function ScaleSeg({ p, i, stage, on, onSelect }: { p: MotionValue<number>; i: number; stage: Stage; on: boolean; onSelect: () => void }) {
   const t = useStageT(p, i);
   return (
     <li style={{ ["--c" as string]: hue(stage) }} data-on={on || undefined}>
-      <span className="num">{pad(i + 1)}</span>
-      <i>
-        <motion.b style={{ scaleX: t }} />
-      </i>
-      <em>{STAGE_LABEL[stage]}</em>
+      <button type="button" aria-label={`Jump to ${STAGE_LABEL[stage]} stage`} aria-pressed={on} onClick={onSelect}>
+        <span className="num" aria-hidden="true">{pad(i + 1)}</span>
+        <i aria-hidden="true"><motion.b style={{ scaleX: t }} /></i>
+        <em>{STAGE_LABEL[stage]}</em>
+      </button>
     </li>
   );
 }
@@ -114,6 +114,13 @@ export function LifecycleDrive() {
   const p = useSpring(scrollYProgress, { stiffness: 150, damping: 30, mass: 0.4 });
   const [active, setActive] = useState(0);
   useMotionValueEvent(p, "change", (v) => setActive(Math.min(N - 1, Math.max(0, Math.floor(v * N)))));
+  const selectStage = (index: number) => {
+    const section = ref.current;
+    if (!section) return;
+    const top = window.scrollY + section.getBoundingClientRect().top;
+    const travel = Math.max(0, section.offsetHeight - window.innerHeight);
+    window.scrollTo({ top: top + travel * ((index + 0.5) / N), behavior: reduce ? "auto" : "smooth" });
+  };
   const stage = STAGES[active];
   const plate = PLATE[stage];
 
@@ -178,9 +185,9 @@ export function LifecycleDrive() {
             </div>
           </div>
 
-          <ol className="sheet-scale" aria-hidden="true">
+          <ol className="sheet-scale" aria-label="Select a lifecycle stage">
             {STAGES.map((s, i) => (
-              <ScaleSeg key={s} p={p} i={i} stage={s} on={i === active} />
+              <ScaleSeg key={s} p={p} i={i} stage={s} on={i === active} onSelect={() => selectStage(i)} />
             ))}
           </ol>
         </div>

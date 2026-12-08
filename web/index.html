@@ -5,22 +5,22 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>MOBIUS</title>
     <meta name="description" content="Provenance-first, India-specific automotive life cycle assessment" />
-    <meta name="theme-color" content="#0b100d" />
+    <meta name="theme-color" content="#eef0ed" />
     <!-- The first frame is the site's paper, not white. The app takes over once it renders. -->
     <style>
       html {
-        background: var(--boot, #141310);
+        background: var(--boot, #eef0ed);
       }
       #root:empty {
         position: fixed;
         inset: 0;
         z-index: 1;
-        background: var(--boot, #141310);
+        background: var(--boot, #eef0ed);
       }
     </style>
     <script>
       try {
-        if (localStorage.getItem("mobius.theme") === "light") document.documentElement.style.setProperty("--boot", "#f3efe5");
+        document.documentElement.style.setProperty("--boot", localStorage.getItem("mobius.theme") === "dark" ? "#0b0e0c" : "#eef0ed");
       } catch (e) {}
     </script>
     <link rel="icon" href="/favicon.ico" sizes="any" />
