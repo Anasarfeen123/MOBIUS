@@ -28,12 +28,14 @@ export interface Health {
   synthetic_executable?: boolean;
   /** True when this API can run real, published data. */
   production_executable?: boolean;
+  method_approved?: boolean;
+  research_characterisation_enabled?: boolean;
   internal_calculation_configured?: boolean;
   internal_access_authorized?: boolean;
   internal_calculation_executable?: boolean;
-  internal_blockers?: string[];
   /** Why a real run cannot run yet, in plain words; empty when it can. */
   production_blockers?: string[];
+  internal_blockers?: string[];
 }
 
 export interface DatasetVersion {
@@ -44,6 +46,10 @@ export interface DatasetVersion {
   published_at: string | null;
   is_synthetic?: boolean;
   research_reference_only?: boolean;
+  variant_count?: number;
+  pinned_count?: number;
+  production_eligible?: boolean;
+  research_eligible?: boolean;
 }
 
 // ---------------------------------------------------------------- taxonomy
@@ -134,6 +140,7 @@ export interface ParameterDef {
   why: string;
   source: SourceRef | null;
   quality: QualityFields | null;
+  dataset_version?: string;
   note?: string;
   /** Set when the source's licence forbids redistributing values: base, range and locator are omitted. */
   withheld?: string | null;
@@ -208,6 +215,8 @@ export interface InputUse {
   value: number;
   unit: string;
   share_of_total: number;
+  contribution_kind?: "positive" | "biogenic_removal" | "negative_elementary_flow";
+  share_of_positive?: number | null;
   source: SourceRef | null;
   quality: QualityFields;
 }
@@ -221,6 +230,11 @@ export interface QualityShares {
   estimated: number;
   /** Share resting on values the user typed to fill a gap. */
   user_assumption: number;
+  attribution_basis?: "positive_contributions" | "absolute_negative_contributions";
+  positive_total_kg_co2e?: number | null;
+  negative_total_kg_co2e?: number;
+  negative_by_kind?: Record<string, number>;
+  negative_by_field?: Record<keyof QualityFields, Record<string, number>>;
 }
 
 export type ScenarioClassification =
@@ -239,6 +253,7 @@ export interface RunResult {
   research_scenario?: boolean;
   scenario_classification?: ScenarioClassification;
   limitations?: string[];
+  limitation_codes?: string[];
   functional_unit: FunctionalUnit;
   lifetime_km: number;
   total_kg_co2e: number;
@@ -277,6 +292,7 @@ export interface Comparison {
   research_scenario?: boolean;
   scenario_classification?: ScenarioClassification;
   limitations?: string[];
+  limitation_codes?: string[];
 }
 
 export interface TornadoBar {
@@ -296,6 +312,7 @@ export interface Tornado {
   research_scenario?: boolean;
   scenario_classification?: ScenarioClassification;
   limitations?: string[];
+  limitation_codes?: string[];
   excluded?: { code: string; reason: string }[];
 }
 

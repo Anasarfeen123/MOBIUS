@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     cors_origins: list[str] = ["http://localhost:5173"]
     cache_dir: str = "../data/cache"
     allow_internal_educational_use: bool = False
+    allow_research_characterisation: bool = False
     internal_access_token: str | None = None
 
 
