@@ -41,7 +41,7 @@ Migration `db/migrations/0017_production_profile_and_credit_semantics.sql` appli
 
 ## 4. Reproducible Backup, Restore & Audit Commands
 
-See [mobius_db_workflow.sh](file:///home/udarsh/MOBIUS/scripts/mobius_db_workflow.sh):
+See [mobius_db_workflow.sh](../../../scripts/mobius_db_workflow.sh):
 
 ```bash
 # Create compressed backup covering mobius and mobius_private schemas + SHA-256

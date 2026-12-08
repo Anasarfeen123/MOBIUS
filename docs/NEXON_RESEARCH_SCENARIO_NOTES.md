@@ -25,7 +25,7 @@ Results are **mixed-GWP internal research scenario runs** (`RESEARCH-SCENARIO-MI
 | **Material provider compatibility** | Mix of Indian EPDs (`Tata CRCA`, `SG Parsol 4mm`), NITI Al, ICA global Cu, Green NCAP 4th ed. proxies (`PI/rubber/CI`), Sphera V6 aux battery, Hao 2017 China LFP (`109.3 kg CO2e/kWh`) | `RESEARCH-SCENARIO-MIXED-GWP100` mixes AR4, AR5, AR6, EN 15804+A2, and unconfirmed study GWPs | Blocks production AR6 publication (`characterisation.toml` unapproved) |
 
 ## 3. Why the Baseline 2.35% EV Advantage Is NOT a Definitive Vehicle Ranking
-In the baseline central scenario (`31,800.39` vs `32,566.55 kg CO2e`, `-766.16 kg CO2e` / `-2.35%` before retirement credits):
+In the baseline central scenario (`27,935.01` vs `28,607.03 kg CO2e`, `-672.02 kg CO2e` / `-2.35%` before retirement credits):
 - Switching CEA grid from FY2025-26 (`0.675 kg CO2/kWh`) across the CEA v22 historical series (`up to 0.769 kg CO2/kWh`) adds `~2,190 kg CO2e` to Nexon.ev, reversing the ranking.
 - Switching petrol from TTW-only to WTW (`+17.3 g/MJ`) adds `~5,767 kg CO2e` to Nexon Petrol, strongly favoring Nexon.ev.
 - Varying LFP battery intensity (`56.2–109.3 kg CO2e/kWh`), `k_rw` (`0.70–0.90`), and `fe_test` (`14.0–17.86 km/L`) spans thousands of kg CO2e.
