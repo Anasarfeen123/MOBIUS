@@ -1,9 +1,8 @@
 // Landing hero: the cover sheet of the drawing set that the stage sheets below continue.
-// The Nexon.ev (rear view, from Tata Motors' owner's manual, redrawn as a pencil sketch) is revealed
-// as a plotter would draw it;
+// A 3D Nexon, drawn as a pencil sketch, fades in as soon as it has loaded;
 // numbered balloons on the car point to three drawing notes (the simulation's illustrative data);
 // the seven-stage scale sits under the drawing, and the run's facts fill the title block.
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { motion, useReducedMotion } from "motion/react";
 import { STAGES } from "../../api/types";
@@ -13,17 +12,25 @@ import { CountingNumber } from "../../components/animate/primitives";
 import { STAGE_LABEL } from "../../lib/labels";
 import { gaps, PAIR } from "./data";
 import { GapTile, GridTile, HashTile } from "./tiles";
+import { CAR } from "./hero3d/car";
 import type { AnchorOnScreen } from "./hero3d/sketchScene";
 
-// The 3D car (three.js and the model) loads after the page; the 2D sketch shows until it is ready.
+// three.js is its own chunk; the model is preloaded beside it, so neither waits for the other.
 const HeroCar3D = lazy(() => import("./hero3d/HeroCar3D"));
 const VIEW: [number, number] = [1118, 736];
 
 const EASE_OUT = [0.16, 1, 0.3, 1] as const;
-const PLOT = { delay: 0.35, duration: 1.9, ease: [0.65, 0, 0.35, 1] as const };
 
-/** Drawing units are the image's pixels (1118 × 736). `at` is the part, `ball` the balloon. */
+/** Drawing units: the 1118 × 736 view. Starting positions; each 3D frame moves them. `at` is the part, `ball` the balloon. */
 const R = 25;
+const DOT = 8;
+interface Mark {
+  halo: SVGPathElement | null;
+  path: SVGPathElement | null;
+  dot: SVGCircleElement | null;
+  ball: SVGGElement | null;
+}
+const NO_MARK: Mark = { halo: null, path: null, dot: null, ball: null };
 const BALLOONS: { n: 1 | 2 | 3; at: [number, number]; ball: [number, number] }[] = [
   { n: 1, at: [544, 404], ball: [404, 318] }, // the charging flap: electricity from the grid
   { n: 2, at: [522, 604], ball: [380, 712] }, // the rear wheel: driving in the real world
@@ -42,15 +49,14 @@ function leader(at: [number, number], ball: [number, number]) {
   const len = Math.hypot(dx, dy);
   const ex = ball[0] + (dx / len) * R;
   const ey = ball[1] + (dy / len) * R;
-  return `M${ex} ${ey}L${at[0]} ${at[1]}`;
+  return `M${ex} ${ey}L${at[0] - (dx / len) * DOT} ${at[1] - (dy / len) * DOT}`;
 }
 
 export function HeroSheet() {
   const reduce = useReducedMotion();
   const [on, setOn] = useState<number | null>(null);
   const [car3d, setCar3d] = useState<"loading" | "ready" | "failed">("loading");
-  const [mount3d, setMount3d] = useState(false);
-  const marks = useRef<Record<number, { path: SVGPathElement | null; dot: SVGCircleElement | null; ball: SVGGElement | null }>>({});
+  const marks = useRef<Record<number, Mark>>({});
   // Each 3D frame moves the dots onto the parts they name, and the balloons travel with them.
   const placeAnchors = useCallback((anchors: AnchorOnScreen[]) => {
     for (const a of anchors) {
@@ -60,20 +66,17 @@ export function HeroSheet() {
       const at: [number, number] = [a.x * VIEW[0], a.y * VIEW[1]];
       const ball: [number, number] = [at[0] + a.ball[0], at[1] + a.ball[1]];
       m.path.setAttribute("d", leader(at, ball));
+      m.halo?.setAttribute("d", leader(at, ball));
       m.ball.setAttribute("transform", `translate(${ball[0] - b.ball[0]} ${ball[1] - b.ball[1]})`);
       m.dot.setAttribute("cx", String(at[0]));
       m.dot.setAttribute("cy", String(at[1]));
       const o = String(0.2 + 0.8 * a.visible);
       m.path.style.opacity = o;
+      if (m.halo) m.halo.style.opacity = String(a.visible);
       m.dot.style.opacity = o;
     }
   }, []);
-  const after = reduce ? 0 : PLOT.delay + PLOT.duration;
-  // The plotter draws the 2D sketch first; the 3D car loads once it has finished and crossfades in.
-  useEffect(() => {
-    const t = window.setTimeout(() => setMount3d(true), after * 1000);
-    return () => window.clearTimeout(t);
-  }, [after]);
+  const ready = car3d === "ready";
   const show = (delay: number, y = 12) =>
     reduce
       ? {}
@@ -100,57 +103,46 @@ export function HeroSheet() {
             </motion.div>
           </div>
 
-          <div className="hsheet-drawing">
+          <div className="hsheet-drawing" data-3d={car3d}>
             <figure
               className="hsheet-art"
-              data-3d={car3d}
-              aria-label={`Pencil sketch of the ${PAIR[1].name} from the rear, with three numbered notes`}
+              aria-label="3D pencil sketch of a Tata Nexon from the rear, with three numbered notes"
             >
-              <motion.div
-                className="hsheet-car"
-                aria-hidden="true"
-                initial={reduce ? false : { clipPath: "inset(0 100% 0 0)" }}
-                animate={{ clipPath: "inset(0 0% 0 0)" }}
-                transition={PLOT}
-              />
-              {!reduce && (
-                <motion.i
-                  className="hsheet-head"
-                  aria-hidden="true"
-                  initial={{ left: "0%", opacity: 1 }}
-                  animate={{ left: "100%", opacity: [1, 1, 0] }}
-                  transition={{ ...PLOT, opacity: { duration: PLOT.duration + 0.2, delay: PLOT.delay, times: [0, 0.9, 1] } }}
-                />
-              )}
-              {mount3d && car3d !== "failed" && (
+              <link rel="preload" as="fetch" href={CAR.url} crossOrigin="anonymous" />
+              {car3d !== "failed" && (
                 <Suspense fallback={null}>
                   <HeroCar3D reduce={!!reduce} onReady={() => setCar3d("ready")} onFail={() => setCar3d("failed")} onAnchors={placeAnchors} />
                 </Suspense>
               )}
               <svg className="hsheet-balloons" viewBox="0 0 1118 736" aria-hidden="true">
                 {BALLOONS.map((b, i) => {
-                  const d = after + i * 0.18;
+                  const d = reduce ? 0 : 0.5 + i * 0.18; // once the car has faded in
                   return (
                     <g key={b.n} className="hsheet-balloon" data-on={on === b.n || undefined} onMouseEnter={() => setOn(b.n)} onMouseLeave={() => setOn(null)}>
-                      <motion.path
-                        ref={(el) => void ((marks.current[b.n] ??= { path: null, dot: null, ball: null }).path = el)}
-                        d={leader(b.at, b.ball)}
-                        initial={reduce ? false : { pathLength: 0 }}
-                        animate={{ pathLength: 1 }}
-                        transition={{ duration: 0.45, delay: d, ease: EASE_OUT }}
-                      />
+                      {/* The paper-coloured line under the leader clears the car's pencil lines around it. */}
+                      {(["halo", "path"] as const).map((line) => (
+                        <motion.path
+                          key={line}
+                          className={line === "halo" ? "hsheet-halo" : undefined}
+                          ref={(el) => void ((marks.current[b.n] ??= { ...NO_MARK })[line] = el)}
+                          d={leader(b.at, b.ball)}
+                          initial={{ pathLength: 0 }}
+                          animate={{ pathLength: ready ? 1 : 0 }}
+                          transition={{ duration: reduce ? 0 : 0.45, delay: d, ease: EASE_OUT }}
+                        />
+                      ))}
                       <motion.circle
-                        ref={(el) => void ((marks.current[b.n] ??= { path: null, dot: null, ball: null }).dot = el)}
+                        ref={(el) => void ((marks.current[b.n] ??= { ...NO_MARK }).dot = el)}
                         className="hsheet-dot"
                         cx={b.at[0]}
                         cy={b.at[1]}
-                        r="7"
-                        initial={reduce ? false : { scale: 0 }}
-                        animate={{ scale: 1 }}
-                        transition={{ duration: 0.3, delay: d + 0.35, ease: EASE_OUT }}
+                        r={DOT}
+                        initial={{ scale: 0 }}
+                        animate={{ scale: ready ? 1 : 0 }}
+                        transition={{ duration: reduce ? 0 : 0.3, delay: reduce ? 0 : d + 0.35, ease: EASE_OUT }}
                       />
-                      <g ref={(el) => void ((marks.current[b.n] ??= { path: null, dot: null, ball: null }).ball = el)}>
-                      <motion.g initial={reduce ? false : { opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.4, delay: d, ease: EASE_OUT }} style={{ transformOrigin: `${b.ball[0]}px ${b.ball[1]}px` }}>
+                      <g ref={(el) => void ((marks.current[b.n] ??= { ...NO_MARK }).ball = el)}>
+                      <motion.g initial={{ opacity: 0, scale: 0.6 }} animate={ready ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.6 }} transition={{ duration: reduce ? 0 : 0.4, delay: d, ease: EASE_OUT }} style={{ transformOrigin: `${b.ball[0]}px ${b.ball[1]}px` }}>
                         <circle className="hsheet-ball" cx={b.ball[0]} cy={b.ball[1]} r={R} />
                         <text x={b.ball[0]} y={b.ball[1] + 9}>
                           {b.n}
@@ -193,8 +185,8 @@ export function HeroSheet() {
               ))}
             </ol>
             <span className="hero-mode">
-              <i /> Notes show illustrative data from the simulation ·{" "}
-              {car3d === "ready" ? "3D model: Tata Nexon by Nicky Reigns (BlenderKit), drawn as a sketch · drag to turn" : "Sketch after Tata Motors' Nexon.ev owner's manual"}
+              <i /> Notes show illustrative data from the simulation
+              {car3d !== "failed" && " · 3D model: Tata Nexon by Nicky Reigns (BlenderKit), drawn as a sketch · drag to turn"}
             </span>
           </div>
         </div>

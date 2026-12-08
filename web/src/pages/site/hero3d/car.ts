@@ -2,12 +2,12 @@
 // so swapping the model means revisiting these numbers (see web/public/hero/ATTRIBUTION.md).
 
 /** A note's anchor on the car, in the car's own box: u from rear (-1) to front (+1), v from ground (0)
- *  to roof (1), w from the left side (-1) to the right side (+1). `normal` faces out of the body, in the
- *  same axes, and hides the note's dot when that face turns away from the viewer. */
+ *  to roof (1), w from the left side (-1) to the right side (+1). `face` points out of that side of the
+ *  car: the point is dropped onto the body along it, and the note dims when the side turns away. */
 export interface CarAnchor {
   n: 1 | 2 | 3;
   at: [u: number, v: number, w: number];
-  normal: [number, number, number];
+  face: [number, number, number];
   /** Where the balloon sits relative to the anchor, in drawing units (the 1118 × 736 view). */
   ball: [dx: number, dy: number];
 }
@@ -21,7 +21,9 @@ export interface CarConfig {
   /** Idle sway either side of the resting view (radians) and its period (s). */
   sway: number;
   swayPeriod: number;
-  /** Camera height as a share of the car's height; a little above the roof reads as a drawing. */
+  /** Lens angle (degrees). A long lens keeps the car upright; a short one makes it lean. */
+  fov: number;
+  /** Camera height as a share of the car's height; 0.5 is dead level. */
   eye: number;
   anchors: CarAnchor[];
 }
@@ -29,13 +31,14 @@ export interface CarConfig {
 export const CAR: CarConfig = {
   url: "/hero/car.glb",
   yawOffset: 0,
-  restYaw: 0.86,
-  sway: 0.3,
+  restYaw: 0.74,
+  sway: 0.22,
   swayPeriod: 16,
-  eye: 1.25,
+  fov: 11,
+  eye: 0.95,
   anchors: [
-    { n: 1, at: [-0.74, 0.6, 1], normal: [0, 0.2, 1], ball: [290, -190] }, // charging flap, rear quarter
-    { n: 2, at: [-0.71, 0.21, 1], normal: [0, 0, 1], ball: [-110, 130] }, // rear wheel
-    { n: 3, at: [-1, 0.63, 0], normal: [-1, 0, 0], ball: [-190, 40] }, // badge on the tailgate
+    { n: 1, at: [-0.78, 0.62, 1], face: [0, 0, 1], ball: [60, -300] }, // charging flap, rear quarter
+    { n: 2, at: [-0.63, 0.2, 1], face: [0, 0, 1], ball: [70, 170] }, // rear wheel
+    { n: 3, at: [-1, 0.6, 0], face: [-1, 0, 0], ball: [-190, -110] }, // badge on the tailgate
   ],
 };
