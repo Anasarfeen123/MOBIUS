@@ -20,7 +20,7 @@ source:
   licence: GOI-PUBLICATION
 quality:
   source_type: government
-  verification: unverified
+  verification: verified
   origin: india
   origin_geography: IN
   origin_year: 2020
@@ -37,5 +37,4 @@ alternatives: []
 curated_by: Track 3 AI-assisted extraction
 reviewed_by: null
 reviewed_at: null
-notes: Historical CEA workbook factor. Excludes upstream and transmission/distribution
-  losses. Human verification pending.
+notes: "Historical CEA workbook factor. Excludes upstream and transmission/distribution losses. Track 1 curator check 8 Dec 2026: workbook downloaded from the CEA website (CDM - CO2 Baseline Database page, Version 22.0 XLSX); sha256 f2341efe... matches. Results!V14 = 0.6975385713, rounds to 0.697539; column header Results!V12 = 2020-21; block header 'Emission Factors (tCO2/MWh) (incl. Imports)'."
