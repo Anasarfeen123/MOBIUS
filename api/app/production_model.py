@@ -352,6 +352,53 @@ def load_characterisation(path: Path = CHARACTERISATION_FILE) -> dict[str, dict[
     return approved
 
 
+RESEARCH_METHOD_NAME = "RESEARCH-SCENARIO-MIXED-GWP100"
+
+RESEARCH_CHARACTERISATION_SETS: dict[str, dict[str, Any]] = {
+    RESEARCH_METHOD_NAME: {
+        "method": RESEARCH_METHOD_NAME,
+        "version": "track3-research-scenario-20261208-mixed-gwp",
+        "research_only": True,
+        "accepts_co2e_gwp_sets": [
+            RESEARCH_METHOD_NAME,
+            "IPCC-AR6-GWP100",
+            "IPCC-AR5-GWP100",
+            "IPCC-AR4-GWP100",
+            "EF 3.1 (IPCC 2021 / AR6)",
+            "EN 15804+A2, reference package not stated",
+            "EF 3.0 (IPCC 2013 / AR5)",
+            "EN 15804+A2 EF 3.1 (GWP-total; CFs from IPCC 2013)",
+            "EN 15804+A2 climate-change total",
+            "EF 3.0 climate change",
+            "as reported by NITI (tCO2e)",
+            "as reported by NITI (tCO2)",
+            "study-reported-GWP100-method-unconfirmed",
+        ],
+        "factors": {
+            "co2_fossil_air": {"value": 1.0, "unit": "kg"},
+            "ghg_co2e_air": {"value": 1.0, "unit": "kg"},
+        },
+    }
+}
+
+
+def load_research_characterisation() -> dict[str, dict[str, Any]]:
+    """Return explicit opt-in research factor sets (never treated as production-approved)."""
+    return {
+        name: {
+            "method": item["method"],
+            "version": item["version"],
+            "research_only": True,
+            "accepts_co2e_gwp_sets": list(item["accepts_co2e_gwp_sets"]),
+            "factors": {
+                flow: {"value": float(f["value"]), "unit": str(f["unit"])}
+                for flow, f in item["factors"].items()
+            },
+        }
+        for name, item in RESEARCH_CHARACTERISATION_SETS.items()
+    }
+
+
 def check_characterisation(
     product_system: dict[str, Any], factor_set: dict[str, Any] | None, method: str
 ) -> None:

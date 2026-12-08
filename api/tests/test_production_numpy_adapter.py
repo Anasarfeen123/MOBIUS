@@ -8,8 +8,10 @@ from typing import Any
 
 import pytest
 
+from app.engine.numpy_solver import NumpyEngine
 from app.engine_adapter import CalculationError, ProductionNumpyAdapter
 from app.production_model import model_content_hash
+from app.provenance.snapshot import snapshot_hash
 
 METHOD = {
     "method": "TEST-GWP100",
@@ -105,8 +107,14 @@ PRODUCT_SYSTEM["processes"][-1]["elementary"][0]["credit_evidence"] = "Test recy
 PRODUCT_SYSTEM["model_content_sha256"] = model_content_hash(PRODUCT_SYSTEM)
 
 SNAPSHOT = {
+    "dataset_version_id": "00000000-0000-0000-0000-000000000001",
+    "dataset_version": "test-production-v1",
+    "model_ref": "vehicle",
+    "model_content_sha256": PRODUCT_SYSTEM["model_content_sha256"],
     "product_system": PRODUCT_SYSTEM,
+    "characterisation": "TEST-GWP100",
     "characterisation_set": METHOD,
+    "characterisation_sha256": snapshot_hash(METHOD),
     "variant": {"powertrain_code": "BEV"},
     "scenario": {
         "lifetime_km": 150000,
@@ -119,6 +127,7 @@ SNAPSHOT = {
     "quality": Q,
     "quality_by_stage": {},
     "source_refs": {"grid_ef": {"id": "grid-source"}},
+    "versions": {"mobius-api": "0.1.0", "engine": NumpyEngine().version},
 }
 
 ADAPTER = ProductionNumpyAdapter(approved_methods=("TEST-GWP100",))
@@ -178,9 +187,9 @@ def test_petrol_use_comes_from_its_own_parameters():
 def test_negative_contribution_outside_end_of_life_is_refused():
     snapshot = deepcopy(SNAPSHOT)
     snapshot["product_system"]["processes"][1]["elementary"][0]["amount"] = -2.0
-    snapshot["product_system"]["model_content_sha256"] = model_content_hash(
-        snapshot["product_system"]
-    )
+    new_pin = model_content_hash(snapshot["product_system"])
+    snapshot["product_system"]["model_content_sha256"] = new_pin
+    snapshot["model_content_sha256"] = new_pin
     with pytest.raises(CalculationError) as error:
         ADAPTER.calculate(snapshot)
     assert error.value.code == "BOUNDARY_MISMATCH"
@@ -195,9 +204,9 @@ def test_a_method_that_lost_its_approval_is_refused():
 def test_a_unit_mismatch_between_buyer_and_provider_is_refused():
     snapshot = deepcopy(SNAPSHOT)
     snapshot["product_system"]["processes"][0]["inputs"][3]["unit"] = "km"
-    snapshot["product_system"]["model_content_sha256"] = model_content_hash(
-        snapshot["product_system"]
-    )
+    new_pin = model_content_hash(snapshot["product_system"])
+    snapshot["product_system"]["model_content_sha256"] = new_pin
+    snapshot["model_content_sha256"] = new_pin
     with pytest.raises(CalculationError) as error:
         ADAPTER.calculate(snapshot)
     assert "freight" in error.value.message

@@ -1,7 +1,7 @@
 """Liveness and dependency reachability."""
 
 import os
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel
@@ -12,7 +12,12 @@ from app import execution as execution_module
 from app.config import get_settings
 from app.errors import MobiusError
 from app.execution import ExecutionService, get_execution, internal_access_authorized
-from app.production_model import load_product_system, model_content_hash
+from app.production_model import (
+    check_characterisation,
+    load_product_system,
+    load_research_characterisation,
+    model_content_hash,
+)
 
 router = APIRouter(tags=["health"])
 
@@ -31,6 +36,7 @@ class Health(BaseModel):
     synthetic_executable: bool = False
     engine_installed: bool = False
     method_approved: bool = False
+    research_characterisation_enabled: bool = False
     database_accessible: bool = False
     published_dataset_available: bool = False
     pinned_product_system_available: bool = False
@@ -63,9 +69,15 @@ def _db_ok(engine_obj: Engine, url: str) -> bool:
 
 
 def _data_status(
-    engine_obj: Engine, engine: str, version: str
+    engine_obj: Engine,
+    engine: str,
+    version: str,
+    *,
+    approved_sets: dict[str, dict[str, Any]],
+    research_sets: dict[str, dict[str, Any]],
+    include_internal: bool,
 ) -> tuple[bool, bool, bool, list[str], list[str]]:
-    """Inspect published/pinned production readiness and internal research readiness."""
+    """Inspect published/pinned production readiness and authorized internal research readiness."""
     try:
         with engine_obj.connect() as conn:
             published = conn.execute(
@@ -79,16 +91,18 @@ def _data_status(
                 conn.execute(
                     text("""
                         SELECT ps.variant_id, ps.model_ref, ps.model_content_sha256,
-                               v.dataset_version_id, d.status AS dataset_status
+                               ps.characterisation, v.dataset_version_id,
+                               d.status AS dataset_status
                         FROM mobius.vehicle_product_system ps
                         JOIN mobius.vehicle_variant v ON v.id = ps.variant_id
                         JOIN mobius.dataset_version d ON d.id = v.dataset_version_id
-                        WHERE d.status IN ('published', 'draft') AND NOT d.is_synthetic
+                        WHERE (d.status = 'published' OR (:include_internal AND d.status = 'draft'))
+                          AND NOT d.is_synthetic
                           AND NOT d.research_reference_only AND NOT ps.synthetic
                           AND ps.engine::text = :engine AND ps.engine_version = :version
                           AND ps.model_content_sha256 IS NOT NULL
                     """),
-                    {"engine": engine, "version": version},
+                    {"engine": engine, "version": version, "include_internal": include_internal},
                 )
                 .mappings()
                 .all()
@@ -106,21 +120,60 @@ def _data_status(
                             f"Pinned hash mismatch for {row['model_ref']}",
                             409,
                         )
-                    valid_internal += 1
+                    prov = loaded.get("closure_provenance") or {}
+                    if (
+                        prov.get("placeholder_processes")
+                        or prov.get("unverified_processes")
+                        or prov.get("unsourced_elementary")
+                    ):
+                        raise MobiusError(
+                            "SOURCE_REQUIRED",
+                            f"Product system {row['model_ref']} has unverified or "
+                            "placeholder provenance",
+                            409,
+                        )
+                    for perm in (prov.get("source_permissions") or {}).values():
+                        if not perm.get("store") or not perm.get("transform"):
+                            raise MobiusError(
+                                "SOURCE_REQUIRED",
+                                f"Product system {row['model_ref']} source forbids storage "
+                                "or transformation",
+                                409,
+                            )
+                        if row["dataset_status"] == "published" and not perm.get("redistribute"):
+                            raise MobiusError(
+                                "SOURCE_REQUIRED",
+                                f"Product system {row['model_ref']} source forbids public "
+                                "redistribution",
+                                409,
+                            )
+                    method_name = row["characterisation"]
                     if row["dataset_status"] == "published":
+                        if approved_sets:
+                            check_characterisation(
+                                loaded, approved_sets.get(method_name), method_name
+                            )
                         valid_published += 1
+                    if include_internal:
+                        usable_sets = {**research_sets, **approved_sets}
+                        if usable_sets:
+                            check_characterisation(
+                                loaded, usable_sets.get(method_name), method_name
+                            )
+                        valid_internal += 1
                 except Exception as exc:
                     msg = (
                         exc.message
                         if isinstance(exc, MobiusError)
                         else f"Invalid product system {row['model_ref']}: {exc}"
                     )
-                    int_validation_errors.append(msg)
+                    if include_internal:
+                        int_validation_errors.append(msg)
                     if row["dataset_status"] == "published":
                         pub_validation_errors.append(msg)
     except Exception:
         db_err = ["The database cannot be read"]
-        return False, False, False, db_err, db_err
+        return False, False, False, db_err, (db_err if include_internal else [])
     pub_blockers = []
     if not published:
         pub_blockers.append("No dataset version is published")
@@ -130,8 +183,8 @@ def _data_status(
             f"{engine} {version}"
         )
         pub_blockers.extend(pub_validation_errors[:3])
-    int_blockers = []
-    if not valid_internal:
+    int_blockers: list[str] = []
+    if include_internal and not valid_internal:
         int_blockers.append(
             f"No non-synthetic vehicle has a valid pinned product system for {engine} {version}"
         )
@@ -154,6 +207,23 @@ def health(
     method_approved = bool(approved_sets) if not execution.adapter.synthetic else False
     internal_configured = bool(getattr(execution, "allow_internal_educational_use", False))
     internal_auth_ok = internal_access_authorized(request, execution)
+    research_char_configured = bool(
+        getattr(execution, "allow_research_characterisation", False)
+        or getattr(execution.adapter, "research_factor_sets", None)
+    )
+    research_sets = (
+        (
+            getattr(execution.adapter, "research_factor_sets", None)
+            or load_research_characterisation()
+        )
+        if (
+            not execution.adapter.synthetic
+            and internal_configured
+            and internal_auth_ok
+            and research_char_configured
+        )
+        else {}
+    )
     published_ok = False
     pinned_ok = False
     pinned_internal_ok = False
@@ -161,27 +231,43 @@ def health(
     internal_blockers: list[str] = []
     if not execution.adapter.synthetic:
         blockers = [*readiness.blockers]
-        internal_blockers = [*readiness.blockers]
         if not method_approved and (
             "No characterisation method is approved in api/app/engine/characterisation.toml"
             not in blockers
         ):
             msg = "No characterisation method is approved in api/app/engine/characterisation.toml"
             blockers.append(msg)
-            internal_blockers.append(msg)
+
+        if internal_configured and not internal_auth_ok:
+            internal_blockers = [
+                "Internal educational mode requires local loopback or valid X-Mobius-Internal-Token"
+            ]
+        elif internal_configured:
+            if not readiness.adapter_available or not readiness.version_compatible:
+                internal_blockers.extend(readiness.blockers)
+            if not method_approved and not research_sets:
+                internal_blockers.append(
+                    "No approved or opt-in research characterisation method is enabled"
+                )
+
         if db:
             published_ok, pinned_ok, pinned_internal_ok, data_pub_blockers, data_int_blockers = (
-                _data_status(execution.engine, execution.adapter.kind, execution.adapter.version)
+                _data_status(
+                    execution.engine,
+                    execution.adapter.kind,
+                    execution.adapter.version,
+                    approved_sets=approved_sets,
+                    research_sets=research_sets,
+                    include_internal=internal_configured and internal_auth_ok,
+                )
             )
             blockers += data_pub_blockers
-            internal_blockers += data_int_blockers
+            if internal_configured and internal_auth_ok:
+                internal_blockers += data_int_blockers
         else:
             blockers.append("The database cannot be read")
-            internal_blockers.append("The database cannot be read")
-        if internal_configured and not internal_auth_ok:
-            internal_blockers.append(
-                "Internal educational mode requires local loopback or valid X-Mobius-Internal-Token"
-            )
+            if internal_configured and internal_auth_ok:
+                internal_blockers.append("The database cannot be read")
 
     prod_exec = bool(
         not execution.adapter.synthetic
@@ -197,8 +283,9 @@ def health(
         and internal_configured
         and internal_auth_ok
         and db
-        and readiness.production_executable
-        and method_approved
+        and readiness.adapter_available
+        and readiness.version_compatible
+        and (method_approved or bool(research_sets))
         and pinned_internal_ok
         and not internal_blockers
     )
@@ -222,6 +309,7 @@ def health(
         synthetic_executable=readiness.synthetic_executable,
         engine_installed=engine_installed,
         method_approved=method_approved,
+        research_characterisation_enabled=bool(research_sets),
         database_accessible=db,
         published_dataset_available=published_ok,
         pinned_product_system_available=pinned_ok,
