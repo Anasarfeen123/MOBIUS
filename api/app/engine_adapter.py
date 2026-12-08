@@ -12,7 +12,14 @@ from app.calc.use_phase import (
     use_phase_ice,
 )
 from app.engine.base import STAGES, EngineResult
-from app.engine.numpy_solver import MatrixModel, NumpyEngine
+from app.engine.numpy_solver import (
+    CharacterisationFactor,
+    InventoryModel,
+    MatrixModel,
+    MatrixModelError,
+    NumpyEngine,
+    characterize_inventory,
+)
 from app.provenance.snapshot import snapshot_hash
 
 SYNTHETIC_MODEL_SHA256 = snapshot_hash(
@@ -40,6 +47,32 @@ class Calculated:
     annual_use_kg_co2e: list[float]
 
 
+def annual_use_phase(snapshot: dict[str, Any]) -> list[float]:
+    """Use-phase emissions per year, equations (2)-(3) of docs/methodology.md."""
+    scenario = snapshot["scenario"]
+    params: dict[str, float] = snapshot["parameters"]
+    powertrain = snapshot["variant"]["powertrain_code"]
+    years = int(scenario["years"])
+    annual_km = even_distance(float(scenario["lifetime_km"]), years)
+    if powertrain == "BEV":
+        grid = params["grid_ef"]
+        if scenario["grid_scenario"] not in {"constant", "user_defined"}:
+            raise CalculationError("SOURCE_REQUIRED", "Annual grid trajectory is unavailable")
+        return [
+            use_phase_ev([km], [grid], params["eta_batt"], params["eta_chg"], params["lambda_td"])
+            for km in annual_km
+        ]
+    if powertrain == "ICE_PETROL":
+        petrol_share = {"E0": 1.0, "E10": 0.9, "E20": 0.8}[scenario["blend"]]
+        factor = tailpipe_factor_kg_per_l(
+            params["ef_fuel"], params["ncv"], params["density"], petrol_share
+        )
+        return [
+            use_phase_ice(km, params["fe_test"], factor, k_rw=params["k_rw"]) for km in annual_km
+        ]
+    raise CalculationError("UNSUPPORTED_POWERTRAIN", "The use phase covers BEV and petrol")
+
+
 @dataclass(frozen=True)
 class EngineReadiness:
     transport_reachable: bool
@@ -48,6 +81,7 @@ class EngineReadiness:
     product_system_available: bool
     production_executable: bool
     synthetic_executable: bool
+    blockers: tuple[str, ...] = ()
 
 
 class CalculationAdapter(Protocol):
@@ -74,7 +108,18 @@ class ProductionAdapter:
     synthetic: bool = False
 
     def readiness(self) -> EngineReadiness:
-        return EngineReadiness(False, False, False, False, False, False)
+        return EngineReadiness(
+            False,
+            False,
+            False,
+            False,
+            False,
+            False,
+            (
+                "openLCA IPC is not connected to the run queue; "
+                "MOBIUS_ENGINE=numpy runs the NumPy path",
+            ),
+        )
 
     def calculate(self, snapshot: dict[str, Any]) -> Calculated:
         raise CalculationError(
@@ -103,32 +148,7 @@ class SyntheticMatrixAdapter:
         specs: dict[str, float] = snapshot["specifications"]
         powertrain = snapshot["variant"]["powertrain_code"]
         distance = float(scenario["lifetime_km"])
-        years = int(scenario["years"])
-        annual_km = even_distance(distance, years)
-        if powertrain == "BEV":
-            grid = params["grid_ef"]
-            if scenario["grid_scenario"] not in {"constant", "user_defined"}:
-                raise CalculationError("SOURCE_REQUIRED", "Annual grid trajectory is unavailable")
-            grid_series = [grid] * years
-            annual_use = [
-                use_phase_ev(
-                    [km], [factor], params["eta_batt"], params["eta_chg"], params["lambda_td"]
-                )
-                for km, factor in zip(annual_km, grid_series, strict=True)
-            ]
-        elif powertrain == "ICE_PETROL":
-            petrol_share = {"E0": 1.0, "E10": 0.9, "E20": 0.8}[scenario["blend"]]
-            factor = tailpipe_factor_kg_per_l(
-                params["ef_fuel"], params["ncv"], params["density"], petrol_share
-            )
-            annual_use = [
-                use_phase_ice(km, params["fe_test"], factor, k_rw=params["k_rw"])
-                for km in annual_km
-            ]
-        else:
-            raise CalculationError(
-                "UNSUPPORTED_POWERTRAIN", "Synthetic model supports BEV and petrol"
-            )
+        annual_use = annual_use_phase(snapshot)
         fixed = {
             "materials": specs["materials_kg_co2e"],
             "components": specs["components_kg_co2e"],
@@ -210,3 +230,183 @@ class SyntheticMatrixAdapter:
             inputs=inputs,
             annual_use_kg_co2e=annual_use,
         )
+
+
+@dataclass(frozen=True)
+class ProductionNumpyAdapter:
+    """Solves a vehicle's pinned product system with the Track 2 NumPy engine.
+
+    The snapshot carries the product system and the approved characterisation set (see
+    app/production_model.py). Six stages come from the matrix solution; use comes from
+    equations (2)-(3) with the run's sourced parameters. End-of-life credits are reported
+    separately below zero and are not part of the total (cut-off, methodology 2.1).
+    """
+
+    approved_methods: tuple[str, ...] = ()
+    kind: str = "numpy-fallback"
+    version: str = NumpyEngine().version
+    synthetic: bool = False
+
+    def readiness(self) -> EngineReadiness:
+        ready = bool(self.approved_methods)
+        blockers = (
+            ()
+            if ready
+            else ("No characterisation method is approved in api/app/engine/characterisation.toml",)
+        )
+        return EngineReadiness(True, True, True, ready, ready, False, blockers)
+
+    def calculate(self, snapshot: dict[str, Any]) -> Calculated:
+        product_system = snapshot.get("product_system")
+        factor_set = snapshot.get("characterisation_set")
+        if product_system is None or factor_set is None:
+            raise CalculationError("SOURCE_REQUIRED", "Snapshot has no pinned product system")
+        if factor_set["method"] not in self.approved_methods:
+            raise CalculationError(
+                "VERSION_MISMATCH", "Characterisation method is no longer approved"
+            )
+        model, demand = _inventory_model(product_system)
+        try:
+            inventory = NumpyEngine().calculate_inventory(model, demand)
+            factors = {
+                flow: CharacterisationFactor(
+                    flow_id=flow,
+                    value=factor_set["factors"][flow]["value"],
+                    unit_id=factor_set["factors"][flow]["unit"],
+                    method=factor_set["method"],
+                    method_version=factor_set["version"],
+                    impact_unit="kg CO2e",
+                )
+                for flow in inventory.inventory
+            }
+            impact = characterize_inventory(
+                inventory,
+                factors,
+                requested_method=factor_set["method"],
+                requested_version=factor_set["version"],
+                available_method=(factor_set["method"], factor_set["version"]),
+            )
+        except (MatrixModelError, KeyError) as exc:
+            raise CalculationError("ENGINE_ERROR", f"Product system did not solve: {exc}") from exc
+
+        by_code = {process["code"]: process for process in product_system["processes"]}
+        stages = {stage: 0.0 for stage in STAGES}
+        credit = 0.0
+        model_inputs: list[dict[str, Any]] = []
+        for code, value in sorted(impact.process_contributions_kg_co2e.items()):
+            process = by_code[code]
+            stage = process["stage"]
+            if value < 0:
+                if stage != "end_of_life":
+                    raise CalculationError(
+                        "BOUNDARY_MISMATCH", f"Negative contribution outside end of life: {code}"
+                    )
+                credit += value
+                continue
+            if value == 0:
+                continue
+            if stage is None:
+                raise CalculationError("BOUNDARY_MISMATCH", f"Root process {code} emits directly")
+            stages[stage] += value
+            model_inputs.append(
+                {
+                    "code": code,
+                    "label": process["name"],
+                    "stage": stage,
+                    "value": value,
+                    "unit": "kg CO2e",
+                    "source": process["source"],
+                    "quality": process["quality"],
+                    "assumption_codes": [],
+                }
+            )
+        # Matrix total = gross stages + credits; the lifecycle total excludes credits.
+        gross = sum(stages.values())
+        if abs((gross + credit) - impact.total_kg_co2e) > 1e-6 * max(1.0, abs(gross)):
+            raise CalculationError("ENGINE_ERROR", "Stage contributions do not reconcile to total")
+
+        scenario = snapshot["scenario"]
+        distance = float(scenario["lifetime_km"])
+        annual_use = annual_use_phase(snapshot)
+        stages["use"] = sum(annual_use)
+        powertrain = snapshot["variant"]["powertrain_code"]
+        use_codes = {
+            "BEV": {"grid_ef", "eta_batt", "eta_chg", "lambda_td"},
+            "ICE_PETROL": {"fe_test", "k_rw", "ef_fuel", "ncv", "density"},
+        }[powertrain]
+        use_input = {
+            "code": "use_phase",
+            "label": "Use phase, equations (2)-(3)",
+            "stage": "use",
+            "value": stages["use"],
+            "unit": "kg CO2e",
+            "source": snapshot.get("source_refs", {}).get(
+                "grid_ef" if powertrain == "BEV" else "ef_fuel"
+            ),
+            "quality": snapshot.get("quality_by_stage", {}).get("use", snapshot["quality"]),
+            "assumption_codes": sorted(use_codes & set(scenario["user_assumptions"])),
+        }
+        total = sum(stages.values())
+        fixed = total - stages["use"]
+        return Calculated(
+            engine_result=EngineResult(
+                "numpy-fallback",
+                total,
+                stages,
+                credit,
+                dict(impact.process_contributions_kg_co2e),
+            ),
+            fixed_kg_co2e=fixed,
+            per_km_kg_co2e=stages["use"] / distance,
+            inputs=[*model_inputs, use_input],
+            annual_use_kg_co2e=annual_use,
+        )
+
+
+def _inventory_model(product_system: dict[str, Any]) -> tuple[InventoryModel, Any]:
+    """Technosphere A (products x processes) and interventions B from explicit links only."""
+    processes = product_system["processes"]
+    codes = [process["code"] for process in processes]
+    column = {code: index for index, code in enumerate(codes)}
+    product_ids = [f"{process['code']}:{process['reference']['flow']}" for process in processes]
+    elementary = sorted(
+        {(item["flow"], item["unit"]) for process in processes for item in process["elementary"]}
+    )
+    if len({flow for flow, _ in elementary}) != len(elementary):
+        raise CalculationError("ENGINE_ERROR", "An elementary flow appears in two units")
+    row = {flow: index for index, (flow, _) in enumerate(elementary)}
+    technology = np.zeros((len(processes), len(processes)), dtype=np.float64)
+    interventions = np.zeros((len(elementary), len(processes)), dtype=np.float64)
+    for j, process in enumerate(processes):
+        technology[j, j] = process["reference"]["amount"]
+        for item in process["inputs"]:
+            if item["cutoff"]:
+                continue
+            provider = processes[column[item["provider"]]]
+            if provider["reference"]["unit"] != item["unit"]:
+                raise CalculationError(
+                    "ENGINE_ERROR",
+                    f"{process['code']} buys {item['flow']} in {item['unit']}, but "
+                    f"{provider['code']} supplies it per {provider['reference']['unit']}",
+                )
+            technology[column[item["provider"]], j] -= item["amount"]
+        for item in process["elementary"]:
+            sign = 1.0 if item["direction"] == "output" else -1.0
+            interventions[row[item["flow"]], j] += sign * item["amount"]
+    root = column[product_system["root"]]
+    demand = np.zeros(len(processes), dtype=np.float64)
+    demand[root] = processes[root]["reference"]["amount"]
+    model = InventoryModel(
+        technology=technology,
+        interventions=interventions,
+        process_ids=tuple(codes),
+        product_flow_ids=tuple(product_ids),
+        elementary_flow_ids=tuple(flow for flow, _ in elementary),
+        elementary_unit_ids=tuple(unit for _, unit in elementary),
+        process_stages=tuple(process["stage"] for process in processes),
+        export_manifest_sha256=str(product_system.get("model_content_sha256", "")),
+        demand_flow_id=product_ids[root],
+        demand_amount=float(demand[root]),
+        functional_unit="one vehicle (product system root)",
+    )
+    return model, demand

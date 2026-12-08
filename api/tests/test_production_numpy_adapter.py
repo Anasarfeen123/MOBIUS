@@ -1,0 +1,251 @@
+"""Production NumPy adapter: a small product system whose result can be checked by hand.
+
+All numbers here are test values chosen for easy arithmetic; none describes a real vehicle.
+"""
+
+from copy import deepcopy
+from typing import Any
+
+import pytest
+
+from app.engine_adapter import CalculationError, ProductionNumpyAdapter
+
+METHOD = {
+    "method": "TEST-GWP100",
+    "version": "test",
+    "accepts_co2e_gwp_sets": ["TEST-GWP100"],
+    "factors": {
+        "co2_fossil_air": {"value": 1.0, "unit": "kg"},
+        "ghg_co2e_air": {"value": 1.0, "unit": "kg"},
+    },
+}
+Q = {
+    "source_type": "team",
+    "verification": "verified",
+    "origin": "india",
+    "transformation": "none",
+    "estimation_basis": "measured",
+    "publication_status": "published",
+}
+
+
+def process(
+    code: str,
+    stage: str | None,
+    ref: tuple[str, float, str],
+    inputs: list[tuple[str, float, str, str]] = (),  # type: ignore[assignment]
+    emits: list[tuple[str, float]] = (),  # type: ignore[assignment]
+) -> dict[str, Any]:
+    return {
+        "code": code,
+        "name": code.replace("-", " "),
+        "stage": stage,
+        "gas_basis": "co2e",
+        "gwp_set": "TEST-GWP100",
+        "quality": Q,
+        "reference": {"flow": ref[0], "amount": ref[1], "unit": ref[2]},
+        "inputs": [
+            {"flow": f, "amount": a, "unit": u, "provider": p, "cutoff": False}
+            for f, a, u, p in inputs
+        ],
+        "elementary": [
+            {"flow": f, "direction": "output", "amount": a, "unit": "kg"} for f, a in emits
+        ],
+        "source": {"id": "s", "citation_key": code, "locator": "p. 1"},
+    }
+
+
+# One vehicle: 1,000 kg steel at 2 kg CO2/kg; a 3,000 kg CO2e battery; assembly of 10 kg direct
+# plus 200 kWh at 0.7 kg/kWh; 500 t-km of freight at 0.1; 100 kg maintenance; 50 kg dismantling
+# and a 150 kg recycling credit.
+PRODUCT_SYSTEM = {
+    "root": "vehicle",
+    "model_content_sha256": "test",
+    "processes": [
+        process(
+            "vehicle",
+            None,
+            ("vehicle", 1, "item"),
+            inputs=[
+                ("steel", 1000, "kg", "steel"),
+                ("battery", 1, "item", "battery"),
+                ("assembly", 1, "item", "assembly"),
+                ("freight", 500, "t*km", "freight"),
+                ("service", 1, "item", "service"),
+                ("dismantling", 1, "item", "dismantling"),
+                ("recycling", 1, "item", "recycling"),
+            ],
+        ),
+        process("steel", "materials", ("steel", 1, "kg"), emits=[("co2_fossil_air", 2.0)]),
+        process("battery", "components", ("battery", 1, "item"), emits=[("ghg_co2e_air", 3000)]),
+        process(
+            "assembly",
+            "assembly",
+            ("assembly", 1, "item"),
+            inputs=[("electricity", 200, "kWh", "grid")],
+            emits=[("co2_fossil_air", 10)],
+        ),
+        process("grid", "assembly", ("electricity", 1, "kWh"), emits=[("co2_fossil_air", 0.7)]),
+        process("freight", "distribution", ("freight", 1, "t*km"), emits=[("co2_fossil_air", 0.1)]),
+        process("service", "maintenance", ("service", 1, "item"), emits=[("ghg_co2e_air", 100)]),
+        process(
+            "dismantling", "end_of_life", ("dismantling", 1, "item"), emits=[("co2_fossil_air", 50)]
+        ),
+        process(
+            "recycling", "end_of_life", ("recycling", 1, "item"), emits=[("co2_fossil_air", -150)]
+        ),
+    ],
+}
+
+SNAPSHOT = {
+    "product_system": PRODUCT_SYSTEM,
+    "characterisation_set": METHOD,
+    "variant": {"powertrain_code": "BEV"},
+    "scenario": {
+        "lifetime_km": 150000,
+        "years": 10,
+        "grid_scenario": "constant",
+        "user_assumptions": [],
+        "blend": "E0",
+    },
+    "parameters": {"grid_ef": 0.7, "eta_batt": 6.0, "eta_chg": 0.9, "lambda_td": 0.1},
+    "quality": Q,
+    "quality_by_stage": {},
+    "source_refs": {"grid_ef": {"id": "grid-source"}},
+}
+
+ADAPTER = ProductionNumpyAdapter(approved_methods=("TEST-GWP100",))
+
+
+def test_stages_come_from_the_solved_product_system():
+    result = ADAPTER.calculate(deepcopy(SNAPSHOT))
+    stages = result.engine_result.stages
+    assert stages["materials"] == pytest.approx(2000)
+    assert stages["components"] == pytest.approx(3000)
+    assert stages["assembly"] == pytest.approx(10 + 200 * 0.7)  # direct + upstream electricity
+    assert stages["distribution"] == pytest.approx(50)
+    assert stages["maintenance"] == pytest.approx(100)
+    assert stages["end_of_life"] == pytest.approx(50)  # gross: the credit is not netted
+
+
+def test_use_follows_equation_2_and_credit_stays_out_of_the_total():
+    result = ADAPTER.calculate(deepcopy(SNAPSHOT))
+    use = 150000 / 6.0 / 0.9 / (1 - 0.1) * 0.7
+    engine = result.engine_result
+    assert engine.stages["use"] == pytest.approx(use)
+    assert sum(result.annual_use_kg_co2e) == pytest.approx(use)
+    assert len(result.annual_use_kg_co2e) == 10
+    assert engine.eol_credit_kg_co2e == pytest.approx(-150)
+    assert engine.total_kg_co2e == pytest.approx(5350 + use)
+    assert result.fixed_kg_co2e == pytest.approx(5350)
+    assert result.per_km_kg_co2e == pytest.approx(use / 150000)
+    assert sum(item["value"] for item in result.inputs) == pytest.approx(engine.total_kg_co2e)
+    assert engine.process_contributions["recycling"] == pytest.approx(-150)
+    assert engine.engine == "numpy-fallback"
+
+
+def test_each_input_is_one_cited_process_and_use_cites_the_grid_factor():
+    result = ADAPTER.calculate(deepcopy(SNAPSHOT))
+    by_code = {item["code"]: item for item in result.inputs}
+    assert by_code["grid"]["stage"] == "assembly"
+    assert by_code["grid"]["source"]["citation_key"] == "grid"
+    assert "recycling" not in by_code  # a credit is never an input share
+    assert by_code["use_phase"]["source"] == {"id": "grid-source"}
+
+
+def test_petrol_use_comes_from_its_own_parameters():
+    snapshot = deepcopy(SNAPSHOT)
+    snapshot["variant"]["powertrain_code"] = "ICE_PETROL"
+    snapshot["parameters"] = {
+        "fe_test": 15.0,
+        "k_rw": 0.8,
+        "ef_fuel": 70.0,
+        "ncv": 44.0,
+        "density": 0.75,
+    }
+    result = ADAPTER.calculate(snapshot)
+    per_litre = 70.0 * 44.0 * 0.75 / 1000.0
+    assert result.engine_result.stages["use"] == pytest.approx(150000 / (15.0 * 0.8) * per_litre)
+
+
+def test_negative_contribution_outside_end_of_life_is_refused():
+    snapshot = deepcopy(SNAPSHOT)
+    snapshot["product_system"]["processes"][1]["elementary"][0]["amount"] = -2.0
+    with pytest.raises(CalculationError) as error:
+        ADAPTER.calculate(snapshot)
+    assert error.value.code == "BOUNDARY_MISMATCH"
+
+
+def test_a_method_that_lost_its_approval_is_refused():
+    with pytest.raises(CalculationError) as error:
+        ProductionNumpyAdapter(approved_methods=()).calculate(deepcopy(SNAPSHOT))
+    assert error.value.code == "VERSION_MISMATCH"
+
+
+def test_a_unit_mismatch_between_buyer_and_provider_is_refused():
+    snapshot = deepcopy(SNAPSHOT)
+    snapshot["product_system"]["processes"][0]["inputs"][3]["unit"] = "km"
+    with pytest.raises(CalculationError) as error:
+        ADAPTER.calculate(snapshot)
+    assert "freight" in error.value.message
+
+
+def test_readiness_names_the_missing_approval():
+    ready = ADAPTER.readiness()
+    assert ready.production_executable and not ready.blockers
+    unready = ProductionNumpyAdapter().readiness()
+    assert not unready.production_executable
+    assert "characterisation" in unready.blockers[0]
+
+
+def _structure(processes: list[dict[str, Any]]) -> None:
+    from app.production_model import _check_structure
+
+    _check_structure({p["code"]: p for p in processes}, "vehicle")
+
+
+def test_a_product_system_missing_a_stage_is_refused():
+    from app.errors import MobiusError
+
+    processes = [p for p in deepcopy(PRODUCT_SYSTEM["processes"]) if p["code"] != "freight"]
+    with pytest.raises(MobiusError) as error:
+        _structure(processes)
+    assert "distribution" in error.value.message
+
+
+def test_a_product_system_that_models_use_is_refused():
+    from app.errors import MobiusError
+
+    processes = deepcopy(PRODUCT_SYSTEM["processes"])
+    processes[5]["stage"] = "use"
+    with pytest.raises(MobiusError) as error:
+        _structure(processes)
+    assert error.value.code == "BOUNDARY_MISMATCH"
+
+
+def test_an_input_without_provider_or_cutoff_is_refused():
+    from app.errors import MobiusError
+
+    processes = deepcopy(PRODUCT_SYSTEM["processes"])
+    processes[0]["inputs"][0]["provider"] = None
+    with pytest.raises(MobiusError):
+        _structure(processes)
+
+
+def test_the_pin_covers_amounts_but_not_citations_or_labels():
+    from app.production_model import model_content_hash
+
+    pinned = model_content_hash(PRODUCT_SYSTEM)
+    relabelled = deepcopy(PRODUCT_SYSTEM)
+    relabelled["processes"][1]["source"] = {"id": "other"}
+    relabelled["processes"][1]["quality"] = {**Q, "verification": "unverified"}
+    assert model_content_hash(relabelled) == pinned
+    changed = deepcopy(PRODUCT_SYSTEM)
+    changed["processes"][1]["elementary"][0]["amount"] = 2.1
+    assert model_content_hash(changed) != pinned
+
+
+def test_the_shipped_characterisation_file_approves_nothing_yet():
+    from app.production_model import load_characterisation
+
+    assert load_characterisation() == {}

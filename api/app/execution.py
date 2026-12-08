@@ -22,9 +22,17 @@ from app.engine_adapter import (
     CalculationAdapter,
     CalculationError,
     ProductionAdapter,
+    ProductionNumpyAdapter,
 )
 from app.errors import MobiusError
 from app.parameter_resolution import canonical_parameter
+from app.production_model import (
+    BOUND_PARAMETERS,
+    check_characterisation,
+    load_characterisation,
+    load_product_system,
+    model_content_hash,
+)
 from app.provenance.snapshot import snapshot_hash
 from app.run_store import Claim, claim_next, fail, recover_stale, retry, succeed
 from app.schemas import RunResult, Scenario
@@ -168,6 +176,14 @@ def resolve_snapshot(
         raise MobiusError("VERSION_MISMATCH", "Pinned engine identity or version unavailable", 409)
     if bool(row["model_synthetic"]) != synthetic:
         raise MobiusError("VERSION_MISMATCH", "Product-system provenance mismatch", 409)
+    product_system: dict[str, Any] | None = None
+    factor_set: dict[str, Any] | None = None
+    if not synthetic:
+        product_system = load_product_system(db, row["dataset_version_id"], row["model_ref"])
+        if model_content_hash(product_system) != row["model_content_sha256"]:
+            raise MobiusError("VERSION_MISMATCH", "Product system changed since it was pinned", 409)
+        factor_set = load_characterisation().get(row["characterisation"])
+        check_characterisation(product_system, factor_set, row["characterisation"])
     boundary_problem = db.execute(
         text("SELECT problem FROM mobius.boundary_violations(:version) LIMIT 1"),
         {"version": row["dataset_version_id"]},
@@ -601,7 +617,13 @@ def resolve_snapshot(
         },
         "scenario": scenario.model_dump(mode="json"),
         "parameters": parameters,
-        "applicable_parameter_codes": sorted(applicable_parameters),
+        # Production runs list only what the calculation reads, so sensitivity never varies
+        # a parameter that cannot move the result.
+        "applicable_parameter_codes": sorted(
+            applicable_parameters
+            if synthetic
+            else applicable_parameters & set(BOUND_PARAMETERS.get(row["powertrain_code"], ()))
+        ),
         "specifications": specifications,
         "specification_units": {item["code"]: item["unit_symbol"] for item in specs},
         "composition": composition,
@@ -622,6 +644,12 @@ def resolve_snapshot(
         "synthetic": synthetic,
         "versions": {"mobius-api": __version__, "engine": adapter.version},
     }
+    if product_system is not None:
+        snapshot["product_system"] = {
+            **product_system,
+            "model_content_sha256": row["model_content_sha256"],
+        }
+        snapshot["characterisation_set"] = factor_set
     return row["dataset_version_id"], snapshot
 
 
@@ -676,8 +704,11 @@ class ExecutionService:
     ) -> "ExecutionService":
         if engine_kind not in {"openlca", "numpy"}:
             raise ValueError("unsupported engine setting")
-        kind = "openlca-ipc" if engine_kind == "openlca" else "numpy-fallback"
-        adapter = ProductionAdapter(kind=kind)
+        adapter: CalculationAdapter
+        if engine_kind == "numpy":
+            adapter = ProductionNumpyAdapter(approved_methods=tuple(load_characterisation()))
+        else:
+            adapter = ProductionAdapter(kind="openlca-ipc")
         return cls(create_engine(database_url, pool_pre_ping=True), adapter, timeout_s)
 
     @contextmanager

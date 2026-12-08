@@ -1,0 +1,33 @@
+# Characterisation factor sets for production runs on the NumPy engine (api/app/production_model.py).
+#
+# A method is used only when status = "approved", with approved_by and approved_on filled in.
+# Until then every production run is refused with "Characterisation method ... is not approved".
+# Approval belongs to Track 2 (engine) with Track 1 (data); see docs/methodology.md section 3:
+# IPCC AR6 GWP100, and AR5 and AR6 never mixed.
+#
+# accepts_co2e_gwp_sets lists the GWP bases whose already-characterised CO2e figures this method
+# takes at face value (factor 1 for ghg_co2e_air). A process reporting CO2e under any other basis is
+# refused, never converted.
+
+schema_version = 1
+
+[methods."IPCC-AR6-GWP100"]
+status = "proposed"
+version = "AR6 WG1 (2021), Chapter 7, Table 7.15"
+approved_by = ""
+approved_on = ""
+accepts_co2e_gwp_sets = ["IPCC-AR6-GWP100"]
+note = """Proposed by Track 4 to connect the run queue. Approve only after checking: (1) which \
+records' CO2e figures are AR6-based (today none are: the records use EN 15804+A2/IPCC 2013, \
+AR5 and unconfirmed bases); (2) that CO2-only records (gas_basis co2, e.g. the CEA grid \
+factors) should count as kg CO2e at factor 1."""
+
+[methods."IPCC-AR6-GWP100".factors.co2_fossil_air]
+factor = 1.0
+unit = "kg"
+note = "CO2 is the reference gas of every GWP metric: 1 kg CO2e per kg by definition."
+
+[methods."IPCC-AR6-GWP100".factors.ghg_co2e_air]
+factor = 1.0
+unit = "kg"
+note = "Already characterised CO2e, accepted only from processes whose gwp_set is in accepts_co2e_gwp_sets."
