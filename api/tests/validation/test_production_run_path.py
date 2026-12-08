@@ -14,8 +14,10 @@ from sqlalchemy import create_engine
 from app import execution as execution_module
 from app.config import get_settings
 from app.engine_adapter import ProductionNumpyAdapter
-from app.execution import ExecutionService
+from app.errors import MobiusError
+from app.execution import ExecutionService, _enforce_product_system_licences
 from app.main import create_app
+from app.production_model import load_product_system
 from tests.production_fixture import METHOD, TEST_FACTOR_SET, seed_production
 
 pytestmark = pytest.mark.db
@@ -104,6 +106,47 @@ def test_a_pinned_product_system_runs_end_to_end(seeded, monkeypatch: pytest.Mon
         assert "battery_ef" not in pinned["applicable_parameter_codes"]
         assert "grid_ef" in pinned["applicable_parameter_codes"]
         assert pinned["product_system"]["root"] == "vehicle"
+        assembly = next(
+            process
+            for process in pinned["product_system"]["processes"]
+            if process["code"] == "assembly"
+        )
+        assert str(ids["supporting_source"]) in {
+            source["id"] for source in assembly["exchange_sources"]
+        }
+        support_permission = pinned["product_system"]["closure_provenance"]["source_permissions"][
+            str(ids["supporting_source"])
+        ]
+        assert support_permission["licence_code"].startswith("TEST-SUPPORT-")
+        assert support_permission["redistribute"] is True
+
+
+@pytest.mark.parametrize(
+    ("permission", "field", "message"),
+    [
+        ("may_store_values", "store", "forbids storage or transformation"),
+        ("may_transform_values", "transform", "forbids storage or transformation"),
+        ("may_redistribute_values", "redistribute", "does not permit disclosure"),
+    ],
+)
+def test_supporting_source_licence_is_enforced_before_a_run(
+    seeded,
+    permission: str,
+    field: str,
+    message: str,
+) -> None:
+    engine, _, ids = seeded
+    with engine.begin() as db:
+        product_system = load_product_system(db, ids["version"], "vehicle")
+    source_permission = product_system["closure_provenance"]["source_permissions"][
+        str(ids["supporting_source"])
+    ]
+    assert source_permission["licence_code"].startswith("TEST-SUPPORT-")
+    source_permission[field] = False
+    if field == "redistribute":
+        assert _enforce_product_system_licences(product_system, allow_internal_educational_use=True)
+    with pytest.raises(MobiusError, match=message):
+        _enforce_product_system_licences(product_system, allow_internal_educational_use=False)
 
 
 def test_a_stale_pin_is_refused(seeded, monkeypatch: pytest.MonkeyPatch) -> None:

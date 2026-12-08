@@ -75,7 +75,8 @@ def load_product_system(db: Connection, dataset_version_id: UUID, root_code: str
                    x.credit_kind, x.credit_evidence,
                    es.source_id, es.locator, s.citation_key, s.title, s.publisher,
                    s.edition, l.code AS licence_code,
-                   l.may_store_values, l.may_transform_values, l.may_redistribute_values
+                   l.may_store_values, l.may_transform_values, l.may_redistribute_values,
+                   exchange_source_rows.sources AS exchange_source_rows
             FROM closure c
             JOIN mobius.process p ON p.id = c.id
             JOIN mobius.exchange x ON x.process_id = p.id
@@ -84,6 +85,29 @@ def load_product_system(db: Connection, dataset_version_id: UUID, root_code: str
             LEFT JOIN mobius.exchange_source es ON es.exchange_id = x.id AND es.role = 'primary'
             LEFT JOIN mobius.source s ON s.id = es.source_id
             LEFT JOIN mobius.licence l ON l.id = s.licence_id
+            LEFT JOIN LATERAL (
+                SELECT jsonb_agg(
+                    jsonb_build_object(
+                        'id', source.id,
+                        'citation_key', source.citation_key,
+                        'title', source.title,
+                        'publisher', source.publisher,
+                        'edition', source.edition,
+                        'locator', exchange_source.locator,
+                        'licence_code', licence.code,
+                        'may_store_values', licence.may_store_values,
+                        'may_transform_values', licence.may_transform_values,
+                        'may_redistribute_values', licence.may_redistribute_values,
+                        'role', exchange_source.role
+                    ) ORDER BY CASE exchange_source.role WHEN 'primary' THEN 0 ELSE 1 END,
+                               source.citation_key
+                ) AS sources
+                FROM mobius.exchange_source exchange_source
+                JOIN mobius.source source ON source.id = exchange_source.source_id
+                JOIN mobius.licence licence ON licence.id = source.licence_id
+                WHERE exchange_source.exchange_id = x.id
+                  AND exchange_source.role IN ('primary', 'supporting')
+            ) exchange_source_rows ON TRUE
             ORDER BY p.code, x.id
         """),
             {"version": dataset_version_id, "root": root_code},
@@ -167,28 +191,34 @@ def load_product_system(db: Connection, dataset_version_id: UUID, root_code: str
             raise _refuse(
                 f"Process {row['code']} has a second product output; no allocation contract exists"
             )
-        if row["source_id"] is not None:
-            sid = str(row["source_id"])
+        source_rows = row["exchange_source_rows"] or []
+        for source_row in source_rows:
+            sid = str(source_row["id"])
             closure_permissions[sid] = {
-                "citation_key": row["citation_key"],
-                "licence_code": row["licence_code"],
-                "store": bool(row["may_store_values"]),
-                "transform": bool(row["may_transform_values"]),
-                "redistribute": bool(row["may_redistribute_values"]),
+                "citation_key": source_row["citation_key"],
+                "licence_code": source_row["licence_code"],
+                "store": bool(source_row["may_store_values"]),
+                "transform": bool(source_row["may_transform_values"]),
+                "redistribute": bool(source_row["may_redistribute_values"]),
             }
             src_summary = {
                 "id": sid,
-                "citation_key": row["citation_key"],
-                "title": row["title"],
-                "publisher": row["publisher"],
-                "edition": row["edition"],
-                "locator": row["locator"] or "",
-                "licence_code": row["licence_code"],
+                "citation_key": source_row["citation_key"],
+                "title": source_row["title"],
+                "publisher": source_row["publisher"],
+                "edition": source_row["edition"],
+                "locator": source_row["locator"] or "",
+                "licence_code": source_row["licence_code"],
+                "role": source_row["role"],
             }
             if sid not in {s["id"] for s in process["exchange_sources"]}:
                 process["exchange_sources"].append(src_summary)
-            # A process is cited by the source of its emission factor (its elementary exchange).
-            if row["is_elementary"] or process["source"] is None:
+            # Keep the primary citation in the compact field; retain every permitted source in
+            # exchange_sources and closure_permissions so supporting factor citations and their
+            # licences travel through the immutable run snapshot too.
+            if source_row["role"] == "primary" and (
+                row["is_elementary"] or process["source"] is None
+            ):
                 process["source"] = src_summary
     _check_structure(processes, root_code)
     return {
@@ -362,9 +392,14 @@ def _load_characterisation_by_status(
     return out
 
 
-def load_characterisation(path: Path = CHARACTERISATION_FILE) -> dict[str, dict[str, Any]]:
-    """Return only formally approved characterisation factor sets, by method name."""
-    return _load_characterisation_by_status(path, target_status="approved")
+def load_characterisation(
+    path: Path = CHARACTERISATION_FILE, *, include_research: bool = False
+) -> dict[str, dict[str, Any]]:
+    """Return approved factor sets, optionally adding explicitly marked research methods."""
+    approved = _load_characterisation_by_status(path, target_status="approved")
+    if include_research:
+        approved.update(_load_characterisation_by_status(path, target_status="research"))
+    return approved
 
 
 def load_research_characterisation(path: Path = CHARACTERISATION_FILE) -> dict[str, dict[str, Any]]:

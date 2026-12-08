@@ -508,6 +508,52 @@ def _resolve_elementary_flow(name: str, rec: dict[str, Any], gas: str) -> str:
     return "co2_fossil_air"
 
 
+def _load_supporting_sources(
+    cur: psycopg.Cursor[Any],
+    name: str,
+    rec: dict[str, Any],
+    primary_key: str,
+    exchange_id: Any,
+    sources: dict[str, tuple[str, str | None]],
+) -> None:
+    """Link the other documents a derived value was computed from (role 'supporting').
+
+    Example: an activity amount from one report multiplied by an emission factor from another.
+    Each entry needs its own citation_key and locator; the primary source is not repeated.
+    """
+    entries = rec.get("supporting_sources") or []
+    if not isinstance(entries, list):
+        raise LoadError(f"{name}: supporting_sources must be a list")
+    seen: set[str] = set()
+    for entry in entries:
+        if not isinstance(entry, dict):
+            raise LoadError(f"{name}: each supporting source must be a mapping")
+        skey = entry.get("citation_key")
+        locator = entry.get("locator")
+        if not skey or not locator:
+            raise LoadError(f"{name}: a supporting source needs citation_key and locator")
+        if skey not in sources:
+            raise LoadError(f"{name}: supporting citation_key '{skey}' is not in sources.yaml")
+        if skey == primary_key:
+            raise LoadError(f"{name}: supporting source '{skey}' repeats the primary source")
+        if skey in seen:
+            raise LoadError(f"{name}: supporting source '{skey}' is listed twice")
+        seen.add(skey)
+        cur.execute(
+            """INSERT INTO exchange_source (exchange_id, source_id, role, locator,
+              source_document_id, reported_value, reported_unit)
+               VALUES (%s,%s,'supporting',%s,%s,%s,%s)""",
+            (
+                exchange_id,
+                sources[skey][0],
+                str(locator),
+                sources[skey][1],
+                _number(name, "supporting_sources.value", entry.get("value")),
+                entry.get("unit"),
+            ),
+        )
+
+
 def _load_process(
     cur: psycopg.Cursor[Any],
     vid: str,
@@ -602,6 +648,7 @@ def _load_process(
                reported_value, reported_unit) VALUES (%s,%s,'primary',%s,%s,%s,%s)""",
         (eid, sid, src.get("locator") or "not given", doc_id, value, rec.get("unit")),
     )
+    _load_supporting_sources(cur, name, rec, key, eid, sources)
     for alt in rec.get("alternatives") or []:
         akey = alt.get("citation_key") if isinstance(alt, dict) else None
         if not akey:
