@@ -9,6 +9,7 @@ from typing import Any
 import pytest
 
 from app.engine_adapter import CalculationError, ProductionNumpyAdapter
+from app.production_model import model_content_hash
 
 METHOD = {
     "method": "TEST-GWP100",
@@ -60,7 +61,6 @@ def process(
 # and a 150 kg recycling credit.
 PRODUCT_SYSTEM = {
     "root": "vehicle",
-    "model_content_sha256": "test",
     "processes": [
         process(
             "vehicle",
@@ -92,10 +92,17 @@ PRODUCT_SYSTEM = {
             "dismantling", "end_of_life", ("dismantling", 1, "item"), emits=[("co2_fossil_air", 50)]
         ),
         process(
-            "recycling", "end_of_life", ("recycling", 1, "item"), emits=[("co2_fossil_air", -150)]
+            "recycling",
+            "end_of_life",
+            ("recycling", 1, "item"),
+            emits=[("co2_fossil_air", -150)],
         ),
     ],
 }
+
+PRODUCT_SYSTEM["processes"][-1]["elementary"][0]["credit_kind"] = "avoided_product"
+PRODUCT_SYSTEM["processes"][-1]["elementary"][0]["credit_evidence"] = "Test recycling rule"
+PRODUCT_SYSTEM["model_content_sha256"] = model_content_hash(PRODUCT_SYSTEM)
 
 SNAPSHOT = {
     "product_system": PRODUCT_SYSTEM,
@@ -171,6 +178,9 @@ def test_petrol_use_comes_from_its_own_parameters():
 def test_negative_contribution_outside_end_of_life_is_refused():
     snapshot = deepcopy(SNAPSHOT)
     snapshot["product_system"]["processes"][1]["elementary"][0]["amount"] = -2.0
+    snapshot["product_system"]["model_content_sha256"] = model_content_hash(
+        snapshot["product_system"]
+    )
     with pytest.raises(CalculationError) as error:
         ADAPTER.calculate(snapshot)
     assert error.value.code == "BOUNDARY_MISMATCH"
@@ -185,6 +195,9 @@ def test_a_method_that_lost_its_approval_is_refused():
 def test_a_unit_mismatch_between_buyer_and_provider_is_refused():
     snapshot = deepcopy(SNAPSHOT)
     snapshot["product_system"]["processes"][0]["inputs"][3]["unit"] = "km"
+    snapshot["product_system"]["model_content_sha256"] = model_content_hash(
+        snapshot["product_system"]
+    )
     with pytest.raises(CalculationError) as error:
         ADAPTER.calculate(snapshot)
     assert "freight" in error.value.message
@@ -292,3 +305,11 @@ def test_maintenance_per_vehicle_nested_or_bought_twice_is_refused():
         with pytest.raises(MobiusError) as error:
             _structure(processes)
         assert error.value.code == "BOUNDARY_MISMATCH"
+
+
+def test_fake_or_stale_product_system_hash_is_rejected():
+    tampered = deepcopy(SNAPSHOT)
+    tampered["product_system"]["model_content_sha256"] = "test"
+    with pytest.raises(CalculationError) as error:
+        ADAPTER.calculate(tampered)
+    assert error.value.code == "VERSION_MISMATCH"

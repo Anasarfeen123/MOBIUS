@@ -29,7 +29,11 @@ def quality_shares(
         if not isfinite(value) or value < 0:
             raise ValueError("negative contributions require separate credit accounting")
         share = value / total_kg_co2e
-        quality = Quality.model_validate(item["quality"]).model_dump()
+        raw_q = item["quality"]
+        quality_input = (
+            {k: raw_q[k] for k in FIELDS if k in raw_q} if isinstance(raw_q, dict) else raw_q
+        )
+        quality = Quality.model_validate(quality_input).model_dump()
         for field in FIELDS:
             label = quality[field]
             by_field[field][label] = by_field[field].get(label, 0.0) + share

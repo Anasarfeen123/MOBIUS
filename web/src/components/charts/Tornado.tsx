@@ -70,6 +70,7 @@ export function Tornado({ data }: { data: TornadoData }) {
         </>
       }
       illustrative={data.illustrative}
+      researchScenario={Boolean(data.research_scenario || data.scenario_classification === "internal_research_scenario")}
       table={table}
     >
       {data.bars.length === 0 ? (

@@ -56,6 +56,13 @@ function ResultHero({ b, stale, onEdit }: { b: RunBundle; stale: boolean; onEdit
   const km0 = km(r0.lifetime_km);
   const assumed = s.user_assumptions.length;
   const illustrative = b.results.some((r) => r.illustrative);
+  const researchScenario =
+    !illustrative &&
+    (b.results.some((r) => Boolean(r.research_scenario || r.scenario_classification === "internal_research_scenario")) ||
+      Boolean(c?.research_scenario || c?.scenario_classification === "internal_research_scenario"));
+  const limitations = Array.from(
+    new Set([...b.results.flatMap((r) => r.limitations ?? []), ...(c?.limitations ?? [])]),
+  );
   const ev = b.variants.find((v) => v.powertrain_code === "BEV");
   const ice = b.variants.find((v) => v.powertrain_code !== "BEV");
   const occ = s.occupancy;
@@ -101,6 +108,14 @@ function ResultHero({ b, stale, onEdit }: { b: RunBundle; stale: boolean; onEdit
             <i /> No user assumptions
           </span>
         )}
+        {researchScenario && (
+          <span
+            className="badge badge-research"
+            title="Internal research scenario (non-redistributable draft): uses mixed-GWP factors and model-family-range mass midpoint; not validated for public or production ranking."
+          >
+            <i /> Internal research scenario · mixed-GWP draft
+          </span>
+        )}
       </div>
       <h2 className="hero-line">{headline}</h2>
       <p className="hero-sub">
@@ -111,15 +126,23 @@ function ResultHero({ b, stale, onEdit }: { b: RunBundle; stale: boolean; onEdit
           </InfoTip>
         )}
       </p>
-      {((c && !c.comparable && c.reasons.length > 0) || illustrative) && (
-        <p className="hero-note">
+      {((c && !c.comparable && c.reasons.length > 0) || illustrative || researchScenario) && (
+        <div className="hero-note">
           {c && !c.comparable && c.reasons.length > 0 && <>{c.reasons.join(" ")} </>}
           {illustrative && (
             <strong className="hero-illus">
               <Term k="illustrative">Illustrative data</Term>: not MOBIUS results, do not quote.
             </strong>
           )}
-        </p>
+          {researchScenario && (
+            <p className="hero-research" style={{ margin: 0 }}>
+              <strong>Internal research scenario (not production-validated):</strong>{" "}
+              {limitations.length > 0
+                ? limitations.join(" ")
+                : "Non-redistributable mixed-GWP100 draft using model-family-range mass midpoint and literature/proxy estimates; do not quote as exact OEM data or public ranking."}
+            </p>
+          )}
+        </div>
       )}
 
       <div className="hero-metrics">

@@ -4,7 +4,7 @@ COMPOSE ?= docker compose
 PSQL = $(COMPOSE) exec -T postgres psql -v ON_ERROR_STOP=1 -U $${POSTGRES_USER:-mobius} -d $${POSTGRES_DB:-mobius}
 
 .DEFAULT_GOAL := help
-.PHONY: help up down logs migrate seed db-reset fixture-exporter api-dev web-dev web-mock web-check e2e test test-api test-web load-records \
+.PHONY: help up down logs migrate migrate-after seed db-reset db-audit fixture-exporter api-dev web-dev web-mock web-check e2e test test-api test-web load-records \
         validate lint fmt openapi demo images-save clean
 
 help: ## Show this help
@@ -22,11 +22,20 @@ logs: ## Follow logs
 migrate: ## Apply db/migrations in order
 	@for f in db/migrations/*.sql; do echo "→ $$f"; $(PSQL) -q -f /$$f || exit 1; done
 
+migrate-after: ## Upgrade from a confirmed migration number (AFTER=0014); never guess the number
+	@[[ "$(AFTER)" =~ ^[0-9]{4}$ ]] || { echo 'Set AFTER to the last confirmed applied migration (four digits).' >&2; exit 2; }
+	@compgen -G "db/migrations/$(AFTER)_*.sql" >/dev/null || { echo 'Unknown migration number.' >&2; exit 2; }
+	@for f in db/migrations/*.sql; do base=$$(basename "$$f"); if [[ "$${base:0:4}" > "$(AFTER)" ]]; then echo "→ $$f"; $(PSQL) -q -f /$$f || exit 1; fi; done
+
+db-audit: ## Read-only counts and blocker totals for all dataset versions (migrations through 0016)
+	$(PSQL) -f /db/audit_database.sql
+
 seed: ## Load reference seeds (taxonomy)
 	@for f in db/seeds/*.sql; do echo "→ $$f"; $(PSQL) -q -f /$$f || exit 1; done
 
-db-reset: ## Drop and recreate the mobius schema, then migrate and seed
-	$(PSQL) -c "DROP SCHEMA IF EXISTS mobius CASCADE"
+db-reset: ## DESTRUCTIVE: drop BOTH schemas and rebuild (CONFIRM_RESET=1; backup first)
+	@test "$(CONFIRM_RESET)" = "1" || { echo 'Refusing reset. Back up both schemas and explicitly set CONFIRM_RESET=1.' >&2; exit 2; }
+	$(PSQL) -c "BEGIN; DROP SCHEMA IF EXISTS mobius_private CASCADE; DROP SCHEMA IF EXISTS mobius CASCADE; COMMIT;"
 	$(MAKE) migrate seed
 
 fixture-exporter: ## Load the exporter test fixture (synthetic, not seed data; run after db-reset)
@@ -60,8 +69,8 @@ load-records: ## Load data/records/*.yaml into a draft dataset version (VERSION=
 		--database-url $${MOBIUS_DATABASE_URL:-postgresql://mobius:mobius@localhost:5432/mobius}
 
 validate: ## Run the V1–V18 acceptance suite and print status
-	cd api && MOBIUS_TEST_DATABASE_URL=$${MOBIUS_TEST_DATABASE_URL:-postgresql+psycopg://mobius:mobius@localhost:5432/mobius} \
-		uv run pytest tests/validation -q -rs
+	@test -n "$$MOBIUS_TEST_DATABASE_URL" || { echo "Set a dedicated MOBIUS_TEST_DATABASE_URL first." >&2; exit 2; }
+	cd api && uv run pytest tests/validation -q -rs
 
 lint: ## Lint and type-check everything
 	cd api && uv run ruff check . && uv run ruff format --check . && uv run mypy app

@@ -120,6 +120,26 @@ describe("LifecycleRibbon", () => {
     await userEvent.click(screen.getByRole("button", { name: "Table" }));
     expect(screen.getByRole("row", { name: /EoL credits \(separate, not in total\) -800/ })).toBeInTheDocument();
   });
+
+  it("shows Research scenario badge (not Illustrative) for internal research scenario runs", () => {
+    const researchRun: RunResult = {
+      ...fakeRun("r", -500),
+      engine: "numpy-fallback",
+      mode: "live",
+      illustrative: false,
+      research_scenario: true,
+      scenario_classification: "internal_research_scenario",
+    };
+    render(
+      <InspectorProvider>
+        <StageLensProvider>
+          <LifecycleRibbon series={[{ run: researchRun, name: "Nexon EV", color: "var(--series-ev)" }]} />
+        </StageLensProvider>
+      </InspectorProvider>,
+    );
+    expect(screen.getByText("Research scenario")).toBeInTheDocument();
+    expect(screen.queryByText("Illustrative")).not.toBeInTheDocument();
+  });
 });
 
 describe("data mode resolution and CACHED fallback", () => {

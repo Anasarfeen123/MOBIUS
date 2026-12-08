@@ -5,13 +5,19 @@ from contextlib import contextmanager
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from sqlalchemy import Connection, create_engine, text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.config import get_settings
 from app.errors import MobiusError
-from app.execution import ExecutionService, get_execution, require_run_disclosure, resolve_snapshot
+from app.execution import (
+    ExecutionService,
+    enforce_internal_auth_state,
+    get_execution,
+    require_run_disclosure,
+    resolve_snapshot,
+)
 from app.parameter_resolution import canonical_parameter, slider_step
 from app.run_store import enqueue
 from app.schemas import RunCreate, Scenario
@@ -32,35 +38,76 @@ def database() -> Iterator[Connection]:
         engine.dispose()
 
 
+_INTERNAL_ACCESS_MSG = (
+    "Internal educational dataset requires local loopback or valid X-Mobius-Internal-Token"
+)
+
+
+def _require_internal_auth_if_draft(
+    db: Connection, dataset_version: str | None, auth_denied: bool
+) -> None:
+    if not auth_denied:
+        return
+    if dataset_version is not None:
+        ds = (
+            db.execute(
+                text(
+                    "SELECT status, is_synthetic FROM mobius.dataset_version WHERE label = :label"
+                ),
+                {"label": dataset_version},
+            )
+            .mappings()
+            .first()
+        )
+        if ds is not None and not ds["is_synthetic"] and ds["status"] != "published":
+            raise MobiusError(
+                "INTERNAL_ACCESS_DENIED",
+                _INTERNAL_ACCESS_MSG,
+                403,
+            )
+
+
 @router.get("/dataset-versions")
 def dataset_versions(
+    request: Request,
     execution: Annotated[ExecutionService, Depends(get_execution)],
 ) -> list[dict[str, Any]]:
+    _, auth_denied = enforce_internal_auth_state(request, execution)
     with database() as db:
         rows = db.execute(
             text("""SELECT id, label, status, created_at, published_at
                     FROM mobius.dataset_version
                     WHERE is_synthetic = :synthetic
+                    AND NOT research_reference_only
+                    AND (:public_only IS FALSE OR status = 'published')
                     ORDER BY created_at DESC"""),
-            {"synthetic": execution.adapter.synthetic},
+            {
+                "synthetic": execution.adapter.synthetic,
+                "public_only": auth_denied and not execution.adapter.synthetic,
+            },
         ).mappings()
         return [dict(row) for row in rows]
 
 
 @router.get("/variants")
 def variants(
+    request: Request,
     execution: Annotated[ExecutionService, Depends(get_execution)],
     subcategory: str | None = None,
     powertrain: str | None = None,
     dataset_version: str | None = None,
 ) -> list[dict[str, Any]]:
+    allowed_internal, auth_denied = enforce_internal_auth_state(request, execution)
     with database() as db:
+        _require_internal_auth_if_draft(db, dataset_version, auth_denied)
         rows = db.execute(
             text("""
                 SELECT v.id, v.subcategory_code, v.powertrain_code, v.sub_type,
                        v.make, v.model, v.variant, v.model_year,
-                       CASE WHEN d.is_synthetic OR (v.source_id IS NOT NULL
-                            AND l.may_redistribute_values IS TRUE)
+                       CASE WHEN d.is_synthetic
+                            OR (v.source_id IS NOT NULL AND l.may_redistribute_values IS TRUE)
+                            OR (:allowed_internal AND v.source_id IS NOT NULL
+                                AND l.may_store_values IS TRUE AND l.may_transform_values IS TRUE)
                             THEN v.kerb_weight_kg ELSE NULL END AS kerb_weight_kg,
                        s.functional_unit, d.label AS dataset_version,
                        d.status AS dataset_status
@@ -72,6 +119,7 @@ def variants(
                 WHERE (CAST(:subcategory AS text) IS NULL OR v.subcategory_code = :subcategory)
                   AND (CAST(:powertrain AS text) IS NULL OR v.powertrain_code = :powertrain)
                   AND d.is_synthetic = :synthetic
+                  AND NOT d.research_reference_only
                   AND (d.label = CAST(:dataset_version AS text)
                        OR (CAST(:dataset_version AS text) IS NULL
                            AND (d.status = 'published' OR d.is_synthetic)))
@@ -82,6 +130,7 @@ def variants(
                 "powertrain": powertrain,
                 "synthetic": execution.adapter.synthetic,
                 "dataset_version": dataset_version,
+                "allowed_internal": allowed_internal,
             },
         ).mappings()
         result = []
@@ -94,10 +143,39 @@ def variants(
 
 @router.get("/parameters")
 def parameters(
+    request: Request,
     execution: Annotated[ExecutionService, Depends(get_execution)],
     dataset_version: str | None = None,
 ) -> list[dict[str, Any]]:
+    allowed_internal, auth_denied = enforce_internal_auth_state(request, execution)
     with database() as db:
+        _require_internal_auth_if_draft(db, dataset_version, auth_denied)
+        if auth_denied and dataset_version is None and not execution.adapter.synthetic:
+            default_ds = (
+                db.execute(
+                    text("""
+                        SELECT status, is_synthetic FROM mobius.dataset_version
+                        WHERE is_synthetic = :synthetic
+                          AND NOT research_reference_only
+                          AND EXISTS (SELECT 1 FROM mobius.parameter p2
+                                      WHERE p2.dataset_version_id = dataset_version.id)
+                        ORDER BY created_at DESC, id DESC LIMIT 1
+                    """),
+                    {"synthetic": execution.adapter.synthetic},
+                )
+                .mappings()
+                .first()
+            )
+            if (
+                default_ds is not None
+                and not default_ds["is_synthetic"]
+                and default_ds["status"] != "published"
+            ):
+                raise MobiusError(
+                    "INTERNAL_ACCESS_DENIED",
+                    _INTERNAL_ACCESS_MSG,
+                    403,
+                )
         rows = db.execute(
             text("""
                 SELECT p.code, p.description AS label, p.unit_symbol AS unit,
@@ -107,7 +185,7 @@ def parameters(
                        p.transformation, p.estimation_basis,
                        d.label AS dataset_version, s.citation_key, s.title,
                        s.publisher, s.edition, s.url, l.code AS licence_code,
-                       l.may_redistribute_values
+                       l.may_redistribute_values, l.may_store_values, l.may_transform_values
                 FROM mobius.parameter p
                 JOIN mobius.dataset_version d ON d.id = p.dataset_version_id
                 LEFT JOIN mobius.source s ON s.id = p.source_id
@@ -115,10 +193,12 @@ def parameters(
                 WHERE d.label = COALESCE(CAST(:dataset_version AS text),
                     (SELECT label FROM mobius.dataset_version
                      WHERE is_synthetic = :synthetic
+                     AND NOT research_reference_only
                        AND EXISTS (SELECT 1 FROM mobius.parameter p2
                                    WHERE p2.dataset_version_id = dataset_version.id)
                      ORDER BY created_at DESC, id DESC LIMIT 1))
                   AND d.is_synthetic = :synthetic
+                  AND NOT d.research_reference_only
                 ORDER BY p.code, d.created_at DESC
             """),
             {"dataset_version": dataset_version, "synthetic": execution.adapter.synthetic},
@@ -128,7 +208,10 @@ def parameters(
         result = []
         seen: set[str] = set()
         for row in rows:
-            withheld = bool(row["source_id"]) and not row["may_redistribute_values"]
+            withheld = bool(row["source_id"]) and not (
+                row["may_redistribute_values"]
+                or (allowed_internal and row["may_store_values"] and row["may_transform_values"])
+            )
             problem = None
             try:
                 normalized = canonical_parameter(
@@ -240,7 +323,8 @@ def parameters(
                            p.source_type, p.verification, p.origin, p.transformation,
                            p.estimation_basis, p.publication_status, s.url,
                            s.citation_key, s.title, s.publisher, s.edition,
-                           l.code AS licence_code, l.may_redistribute_values
+                           l.code AS licence_code, l.may_redistribute_values,
+                           l.may_store_values, l.may_transform_values
                     FROM mobius.process p
                     JOIN mobius.dataset_version d ON d.id = p.dataset_version_id
                     JOIN mobius.exchange e ON e.process_id = p.id
@@ -253,9 +337,11 @@ def parameters(
                     JOIN mobius.licence l ON l.id = s.licence_id
                     WHERE p.code = 'grid-cea-v22-fy2025-26'
                       AND d.is_synthetic = :synthetic
+                      AND NOT d.research_reference_only
                       AND d.label = COALESCE(CAST(:version AS text),
                           (SELECT label FROM mobius.dataset_version
                            WHERE is_synthetic = :synthetic
+                           AND NOT research_reference_only
                              AND EXISTS (SELECT 1 FROM mobius.process p2
                                          WHERE p2.dataset_version_id = dataset_version.id
                                            AND p2.code = 'grid-cea-v22-fy2025-26')
@@ -271,7 +357,14 @@ def parameters(
             if (
                 item is not None
                 and (item["mass_unit"], item["energy_unit"]) == ("kg", "kWh")
-                and item["may_redistribute_values"]
+                and (
+                    item["may_redistribute_values"]
+                    or (
+                        allowed_internal
+                        and item["may_store_values"]
+                        and item["may_transform_values"]
+                    )
+                )
             ):
                 grid_quality = {
                     field: item[field]
@@ -603,15 +696,48 @@ def coverage_for(
 @router.get("/variants/{variant_id}/coverage")
 def coverage(
     variant_id: UUID,
+    request: Request,
     execution: Annotated[ExecutionService, Depends(get_execution)],
     scenario: str | None = None,
 ) -> dict[str, Any]:
+    allowed_internal, auth_denied = enforce_internal_auth_state(request, execution)
     with database() as db:
+        if auth_denied:
+            ds_row = (
+                db.execute(
+                    text("""
+                        SELECT d.status, d.is_synthetic
+                        FROM mobius.vehicle_variant v
+                        JOIN mobius.dataset_version d ON d.id = v.dataset_version_id
+                        WHERE v.id = :id
+                    """),
+                    {"id": variant_id},
+                )
+                .mappings()
+                .first()
+            )
+            if (
+                ds_row is not None
+                and not ds_row["is_synthetic"]
+                and ds_row["status"] != "published"
+            ):
+                raise MobiusError(
+                    "INTERNAL_ACCESS_DENIED",
+                    _INTERNAL_ACCESS_MSG,
+                    403,
+                )
         report = coverage_for(db, variant_id, execution)
         if scenario is not None:
             try:
                 parsed = Scenario.model_validate_json(scenario)
-                resolve_snapshot(db, variant_id, parsed, execution.adapter)
+                resolve_snapshot(
+                    db,
+                    variant_id,
+                    parsed,
+                    execution.adapter,
+                    allow_internal_educational_use=allowed_internal,
+                    internal_auth_denied=auth_denied,
+                )
             except ValueError as exc:
                 report["gaps"].append(
                     {
@@ -623,6 +749,8 @@ def coverage(
                     }
                 )
             except MobiusError as exc:
+                if exc.code == "INTERNAL_ACCESS_DENIED":
+                    raise
                 report["gaps"].append(
                     {
                         "code": exc.code,
@@ -638,29 +766,58 @@ def coverage(
 
 @router.post("/runs", status_code=202)
 def create_run(
-    body: RunCreate, execution: Annotated[ExecutionService, Depends(get_execution)]
+    body: RunCreate,
+    request: Request,
+    execution: Annotated[ExecutionService, Depends(get_execution)],
 ) -> dict[str, Any]:
+    allowed_internal, auth_denied = enforce_internal_auth_state(request, execution)
     with execution.engine.begin() as db:
         version_id, snapshot = resolve_snapshot(
-            db, body.variant_id, body.scenario, execution.adapter
+            db,
+            body.variant_id,
+            body.scenario,
+            execution.adapter,
+            allow_internal_educational_use=allowed_internal,
+            internal_auth_denied=auth_denied,
         )
         run_id, _ = enqueue(db, version_id, body.variant_id, snapshot, execution.adapter.kind)
     with execution.db() as db:
-        return _run_status(db, run_id)
+        return _run_status(
+            db,
+            run_id,
+            allow_internal_educational_use=allowed_internal,
+            internal_auth_denied=auth_denied,
+        )
 
 
 @router.get("/runs/{run_id}")
-def run_status(run_id: UUID) -> dict[str, Any]:
+def run_status(
+    run_id: UUID,
+    request: Request,
+    execution: Annotated[ExecutionService, Depends(get_execution)],
+) -> dict[str, Any]:
+    allowed_internal, auth_denied = enforce_internal_auth_state(request, execution)
     with database() as db:
-        return _run_status(db, run_id)
+        return _run_status(
+            db,
+            run_id,
+            allow_internal_educational_use=allowed_internal,
+            internal_auth_denied=auth_denied,
+        )
 
 
-def _run_status(db: Connection, run_id: UUID) -> dict[str, Any]:
+def _run_status(
+    db: Connection,
+    run_id: UUID,
+    *,
+    allow_internal_educational_use: bool = False,
+    internal_auth_denied: bool = False,
+) -> dict[str, Any]:
     row = (
         db.execute(
             text("""
-                SELECT r.id, r.variant_id, r.status, r.snapshot_hash, d.label AS dataset_version,
-                       r.engine, r.created_at, r.finished_at, r.error
+                SELECT r.id, r.variant_id, r.dataset_version_id, r.status, r.snapshot_hash,
+                       d.label AS dataset_version, r.engine, r.created_at, r.finished_at, r.error
                 FROM mobius.calc_run r
                 JOIN mobius.dataset_version d ON d.id = r.dataset_version_id
                 WHERE r.id = :id
@@ -672,11 +829,25 @@ def _run_status(db: Connection, run_id: UUID) -> dict[str, Any]:
     )
     if row is None:
         raise MobiusError("NOT_AVAILABLE", "Run does not exist", 404)
-    return {**dict(row), "mode": "live"}
+    require_run_disclosure(
+        db,
+        row["dataset_version_id"],
+        row["variant_id"],
+        allow_internal_educational_use=allow_internal_educational_use,
+        internal_auth_denied=internal_auth_denied,
+    )
+    payload = dict(row)
+    payload.pop("dataset_version_id", None)
+    return {**payload, "mode": "live"}
 
 
 @router.get("/runs/{run_id}/snapshot")
-def run_snapshot(run_id: UUID) -> dict[str, Any]:
+def run_snapshot(
+    run_id: UUID,
+    request: Request,
+    execution: Annotated[ExecutionService, Depends(get_execution)],
+) -> dict[str, Any]:
+    allowed_internal, auth_denied = enforce_internal_auth_state(request, execution)
     with database() as db:
         row = (
             db.execute(
@@ -691,7 +862,13 @@ def run_snapshot(run_id: UUID) -> dict[str, Any]:
         )
         if row is None:
             raise MobiusError("NOT_AVAILABLE", "Run does not exist", 404)
-        require_run_disclosure(db, row["dataset_version_id"], row["variant_id"])
+        require_run_disclosure(
+            db,
+            row["dataset_version_id"],
+            row["variant_id"],
+            allow_internal_educational_use=allowed_internal,
+            internal_auth_denied=auth_denied,
+        )
         return {
             "run_id": run_id,
             "snapshot_hash": row["snapshot_hash"],

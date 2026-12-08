@@ -214,6 +214,11 @@ export interface QualityShares {
   user_assumption: number;
 }
 
+export type ScenarioClassification =
+  | "illustrative_synthetic"
+  | "internal_research_scenario"
+  | "validated_production";
+
 export interface RunResult {
   run_id: string;
   variant_id: string;
@@ -222,6 +227,9 @@ export interface RunResult {
   engine: EngineKind;
   mode: DataMode;
   illustrative: boolean;
+  research_scenario?: boolean;
+  scenario_classification?: ScenarioClassification;
+  limitations?: string[];
   functional_unit: FunctionalUnit;
   lifetime_km: number;
   total_kg_co2e: number;
@@ -257,6 +265,9 @@ export interface Comparison {
   breakeven: { outcome: BreakevenOutcome; d_star_km: number | null; within_lifetime: boolean | null; crossovers_km?: number[] };
   cumulative: { variant_id: string; points: [number, number][] }[];
   illustrative: boolean;
+  research_scenario?: boolean;
+  scenario_classification?: ScenarioClassification;
+  limitations?: string[];
 }
 
 export interface TornadoBar {
@@ -273,6 +284,9 @@ export interface Tornado {
   baseline_difference: number;
   bars: TornadoBar[];
   illustrative: boolean;
+  research_scenario?: boolean;
+  scenario_classification?: ScenarioClassification;
+  limitations?: string[];
   excluded?: { code: string; reason: string }[];
 }
 

@@ -14,8 +14,9 @@ def build_export_from_database(
     flow_mappings: dict[str, dict[str, Any]],
     *,
     allow_test_mappings: bool = False,
+    required_status: str = "draft",
 ) -> ExportBundle:
-    """Read one draft dataset version and build its openLCA export bundle.
+    """Read one exact draft or explicitly requested published version.
 
     The caller owns the connection and transaction. This function performs
     SELECT queries only and never modifies database records.
@@ -26,7 +27,7 @@ def build_export_from_database(
     version = (
         connection.execute(
             text("""
-            SELECT id, label, status
+            SELECT id, label, status, is_synthetic
             FROM mobius.dataset_version
             WHERE label = :label
         """),
@@ -39,8 +40,14 @@ def build_export_from_database(
     if version is None:
         raise ExportError(f"Dataset version '{dataset_version_label}' was not found.")
 
-    if str(version["status"]).lower() != "draft":
-        raise ExportError(f"Dataset version '{dataset_version_label}' must be draft.")
+    if required_status not in {"draft", "published"}:
+        raise ExportError("Export status must be explicitly draft or published.")
+    if str(version["status"]).lower() != required_status:
+        raise ExportError(f"Dataset version '{dataset_version_label}' must be {required_status}.")
+    if required_status == "published" and version["is_synthetic"]:
+        raise ExportError("Synthetic datasets cannot be exported as production models.")
+    if required_status == "published" and allow_test_mappings:
+        raise ExportError("Test flow mappings cannot be used for production exports.")
 
     version_id = version["id"]
 
@@ -142,6 +149,7 @@ def build_export_from_database_with_config(
     *,
     active_database_name: str | None = None,
     active_desktop_version: str | None = None,
+    required_status: str = "draft",
 ) -> ExportBundle:
     """Build an export using only verified configured flow mappings."""
     flow_mappings = load_verified_flow_mappings(
@@ -152,4 +160,5 @@ def build_export_from_database_with_config(
         connection=connection,
         dataset_version_label=dataset_version_label,
         flow_mappings=flow_mappings,
+        required_status=required_status,
     )
