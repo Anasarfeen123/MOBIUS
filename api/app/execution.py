@@ -47,6 +47,30 @@ _INTERNAL_AUTH_MSG = (
 )
 
 
+def _enforce_product_system_licences(
+    product_system: dict[str, Any], *, allow_internal_educational_use: bool
+) -> bool:
+    """Check every primary and supporting source permission in a pinned product system."""
+    nonredistributable = False
+    closure_prov = product_system.get("closure_provenance", {})
+    for perm in closure_prov.get("source_permissions", {}).values():
+        if not perm["store"] or not perm["transform"]:
+            raise MobiusError(
+                "SOURCE_REQUIRED",
+                f"Product-system source {perm['citation_key']} forbids storage or transformation",
+                409,
+            )
+        if not perm["redistribute"]:
+            nonredistributable = True
+            if not allow_internal_educational_use:
+                raise MobiusError(
+                    "SOURCE_REQUIRED",
+                    f"Product-system source {perm['citation_key']} does not permit disclosure",
+                    409,
+                )
+    return nonredistributable
+
+
 def require_run_disclosure(
     db: Connection,
     version_id: UUID,
@@ -381,22 +405,10 @@ def resolve_snapshot(
                 "Product system contains unsourced elementary exchanges",
                 409,
             )
-        for perm in closure_prov.get("source_permissions", {}).values():
-            if not perm["store"] or not perm["transform"]:
-                raise MobiusError(
-                    "SOURCE_REQUIRED",
-                    f"Product-system source {perm['citation_key']} forbids storage or "
-                    "transformation",
-                    409,
-                )
-            if not perm["redistribute"]:
-                closure_nonredistributable = True
-                if not allow_internal_educational_use:
-                    raise MobiusError(
-                        "SOURCE_REQUIRED",
-                        f"Product-system source {perm['citation_key']} does not permit disclosure",
-                        409,
-                    )
+        closure_nonredistributable = _enforce_product_system_licences(
+            product_system,
+            allow_internal_educational_use=allow_internal_educational_use,
+        )
         factor_sets = (
             load_characterisation(include_research=True)
             if allow_internal_educational_use
