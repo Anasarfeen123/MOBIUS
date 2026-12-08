@@ -56,7 +56,7 @@ def process(
 
 
 # One vehicle: 1,000 kg steel at 2 kg CO2/kg; a 3,000 kg CO2e battery; assembly of 10 kg direct
-# plus 200 kWh at 0.7 kg/kWh; 500 t-km of freight at 0.1; 100 kg maintenance; 50 kg dismantling
+# plus 200 kWh at 0.7 kg/kWh; 500 t-km of freight at 0.1; 0.002 kg/km maintenance; 50 kg dismantling
 # and a 150 kg recycling credit.
 PRODUCT_SYSTEM = {
     "root": "vehicle",
@@ -71,7 +71,7 @@ PRODUCT_SYSTEM = {
                 ("battery", 1, "item", "battery"),
                 ("assembly", 1, "item", "assembly"),
                 ("freight", 500, "t*km", "freight"),
-                ("service", 1, "item", "service"),
+                ("service", 1, "km", "service"),
                 ("dismantling", 1, "item", "dismantling"),
                 ("recycling", 1, "item", "recycling"),
             ],
@@ -87,7 +87,7 @@ PRODUCT_SYSTEM = {
         ),
         process("grid", "assembly", ("electricity", 1, "kWh"), emits=[("co2_fossil_air", 0.7)]),
         process("freight", "distribution", ("freight", 1, "t*km"), emits=[("co2_fossil_air", 0.1)]),
-        process("service", "maintenance", ("service", 1, "item"), emits=[("ghg_co2e_air", 100)]),
+        process("service", "maintenance", ("service", 1, "km"), emits=[("ghg_co2e_air", 0.002)]),
         process(
             "dismantling", "end_of_life", ("dismantling", 1, "item"), emits=[("co2_fossil_air", 50)]
         ),
@@ -124,7 +124,7 @@ def test_stages_come_from_the_solved_product_system():
     assert stages["components"] == pytest.approx(3000)
     assert stages["assembly"] == pytest.approx(10 + 200 * 0.7)  # direct + upstream electricity
     assert stages["distribution"] == pytest.approx(50)
-    assert stages["maintenance"] == pytest.approx(100)
+    assert stages["maintenance"] == pytest.approx(0.002 * 150000)
     assert stages["end_of_life"] == pytest.approx(50)  # gross: the credit is not netted
 
 
@@ -136,9 +136,9 @@ def test_use_follows_equation_2_and_credit_stays_out_of_the_total():
     assert sum(result.annual_use_kg_co2e) == pytest.approx(use)
     assert len(result.annual_use_kg_co2e) == 10
     assert engine.eol_credit_kg_co2e == pytest.approx(-150)
-    assert engine.total_kg_co2e == pytest.approx(5350 + use)
-    assert result.fixed_kg_co2e == pytest.approx(5350)
-    assert result.per_km_kg_co2e == pytest.approx(use / 150000)
+    assert engine.total_kg_co2e == pytest.approx(5250 + 300 + use)
+    assert result.fixed_kg_co2e == pytest.approx(5250)
+    assert result.per_km_kg_co2e == pytest.approx((use + 300) / 150000)
     assert sum(item["value"] for item in result.inputs) == pytest.approx(engine.total_kg_co2e)
     assert engine.process_contributions["recycling"] == pytest.approx(-150)
     assert engine.engine == "numpy-fallback"
@@ -208,6 +208,7 @@ def test_a_product_system_missing_a_stage_is_refused():
     from app.errors import MobiusError
 
     processes = [p for p in deepcopy(PRODUCT_SYSTEM["processes"]) if p["code"] != "freight"]
+    del processes[0]["inputs"][3]
     with pytest.raises(MobiusError) as error:
         _structure(processes)
     assert "distribution" in error.value.message
@@ -249,3 +250,45 @@ def test_the_shipped_characterisation_file_approves_nothing_yet():
     from app.production_model import load_characterisation
 
     assert load_characterisation() == {}
+
+
+def test_maintenance_scales_with_lifetime_and_fixed_stages_do_not():
+    snapshot = deepcopy(SNAPSHOT)
+    snapshot["scenario"]["lifetime_km"] = 300000
+    result = ADAPTER.calculate(snapshot)
+    assert result.engine_result.stages["maintenance"] == pytest.approx(600)
+    assert result.fixed_kg_co2e == pytest.approx(5250)
+
+
+@pytest.mark.parametrize(
+    ("buyer", "index", "change"),
+    [
+        (0, 0, {"provider": "battery"}),  # steel bought from the battery process
+        (0, 0, {"flow": "aluminium"}),  # right process and unit, wrong product
+        (0, 3, {"unit": "km"}),  # unit differs from the provider's
+        (0, 4, {"amount": 150000}),  # lifetime distance already multiplied in
+    ],
+)
+def test_a_link_that_does_not_match_its_provider_is_refused(buyer, index, change):
+    from app.errors import MobiusError
+
+    processes = deepcopy(PRODUCT_SYSTEM["processes"])
+    _structure(processes)
+    processes[buyer]["inputs"][index].update(change)
+    with pytest.raises(MobiusError):
+        _structure(processes)
+
+
+def test_maintenance_per_vehicle_nested_or_bought_twice_is_refused():
+    from app.errors import MobiusError
+
+    per_vehicle = deepcopy(PRODUCT_SYSTEM["processes"])
+    per_vehicle[0]["inputs"][4]["unit"] = per_vehicle[6]["reference"]["unit"] = "item"
+    nested = deepcopy(PRODUCT_SYSTEM["processes"])
+    nested[3]["inputs"].append(deepcopy(nested[0]["inputs"][4]))
+    twice = deepcopy(PRODUCT_SYSTEM["processes"])
+    twice[0]["inputs"].append(deepcopy(twice[0]["inputs"][4]))
+    for processes in (per_vehicle, nested, twice):
+        with pytest.raises(MobiusError) as error:
+            _structure(processes)
+        assert error.value.code == "BOUNDARY_MISMATCH"

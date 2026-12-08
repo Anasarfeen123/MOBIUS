@@ -39,7 +39,7 @@ def _applies(snapshot: dict[str, Any], code: str) -> bool:
         return True
     if snapshot["synthetic"]:
         return code in SYNTHETIC_INPUTS.get(snapshot["variant"]["powertrain_code"], set())
-    return code in snapshot["parameters"]
+    return code in snapshot.get("applicable_parameter_codes", snapshot["parameters"])
 
 
 def _supported_range(
@@ -47,8 +47,10 @@ def _supported_range(
 ) -> tuple[dict[str, Any] | None, str | None]:
     """Resolve a sourced range for the solver inputs that consume this code."""
     active = [s for s in (ev, ice) if _applies(s, code)]
+    if not active:
+        return None, "Not used by this calculation"
     definitions = [s.get("parameter_defs", {}).get(code) for s in active]
-    if not active or any(d is None for d in definitions):
+    if any(d is None for d in definitions):
         return None, "No sourced range for an applicable vehicle"
     defs = [d for d in definitions if d is not None]
     if any(d.get("low") is None or d.get("high") is None for d in defs):

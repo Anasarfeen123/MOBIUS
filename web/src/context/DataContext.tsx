@@ -81,8 +81,9 @@ export async function resolveSource(req: Requested, base?: string): Promise<Data
   const live = new LiveSource(base);
   try {
     const h = await live.health();
-    const calculations = h.status === "ok" && h.engine_reachable;
-    const blockers = calculations ? [] : (h.production_blockers ?? []);
+    // A ready engine is not enough: the API may still lack a published dataset or a pinned vehicle.
+    const blockers = h.production_blockers ?? [];
+    const calculations = h.status === "ok" && h.engine_reachable && blockers.length === 0;
     if (h.status === "ok" || h.database || req === "live") {
       const reason = calculations ? null : blockers.length ? `Real runs need: ${blockers.join("; ")}.` : "No calculation engine is installed yet: the database is live, runs are unavailable.";
       return { source: live, mode: "live", reason, calculations, blockers };
