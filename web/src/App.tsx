@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, type ComponentType } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { AmbientField } from "./components/AmbientField";
 import { AppShell } from "./components/AppShell";
 import { SiteSkeleton, TopLoader } from "./components/Skeleton";
@@ -71,12 +71,13 @@ const DevGallery = page(() => import("./pages/DevGallery"), "DevGallery");
 
 export function AppRoutes() {
   usePreloadPages();
+  const { pathname } = useLocation();
   return (
     <Suspense
       fallback={
         <>
           <TopLoader active />
-          <SiteSkeleton />
+          {pathname === "/" ? <div className="hsheet hsheet-blank" role="status" aria-label="Loading page" /> : <SiteSkeleton />}
         </>
       }
     >

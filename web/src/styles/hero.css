@@ -23,6 +23,16 @@
   background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
   color: var(--sheet-ink);
 }
+/* While the landing page's code loads: the same paper, empty, so nothing else flashes first. */
+.hsheet-blank {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  margin: 0;
+}
+.site-route-in:has(> .hsheet) {
+  animation: none;
+}
 .hsheet ::selection {
   background: color-mix(in srgb, var(--spark) 45%, transparent);
   color: var(--sheet-ink);
@@ -157,8 +167,14 @@
   stroke: var(--sheet-ink);
   stroke-width: 2;
 }
+.hsheet-balloon path.hsheet-halo {
+  stroke: var(--paper);
+  stroke-width: 9;
+}
 .hsheet-dot {
-  fill: var(--sheet-ink);
+  fill: var(--paper);
+  stroke: var(--sheet-ink);
+  stroke-width: 2.6;
   transform-box: fill-box;
   transform-origin: center;
 }
@@ -180,7 +196,7 @@
   fill: var(--spark);
 }
 .hsheet-balloon[data-on] .hsheet-dot {
-  fill: var(--spark-ink, var(--sheet-ink));
+  fill: var(--spark);
 }
 
 /* scale: the seven stages in order, cradle to grave */

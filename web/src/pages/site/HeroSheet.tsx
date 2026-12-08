@@ -23,6 +23,14 @@ const EASE_OUT = [0.16, 1, 0.3, 1] as const;
 
 /** Drawing units: the 1118 × 736 view. Starting positions; each 3D frame moves them. `at` is the part, `ball` the balloon. */
 const R = 25;
+const DOT = 8;
+interface Mark {
+  halo: SVGPathElement | null;
+  path: SVGPathElement | null;
+  dot: SVGCircleElement | null;
+  ball: SVGGElement | null;
+}
+const NO_MARK: Mark = { halo: null, path: null, dot: null, ball: null };
 const BALLOONS: { n: 1 | 2 | 3; at: [number, number]; ball: [number, number] }[] = [
   { n: 1, at: [544, 404], ball: [404, 318] }, // the charging flap: electricity from the grid
   { n: 2, at: [522, 604], ball: [380, 712] }, // the rear wheel: driving in the real world
@@ -41,14 +49,14 @@ function leader(at: [number, number], ball: [number, number]) {
   const len = Math.hypot(dx, dy);
   const ex = ball[0] + (dx / len) * R;
   const ey = ball[1] + (dy / len) * R;
-  return `M${ex} ${ey}L${at[0]} ${at[1]}`;
+  return `M${ex} ${ey}L${at[0] - (dx / len) * DOT} ${at[1] - (dy / len) * DOT}`;
 }
 
 export function HeroSheet() {
   const reduce = useReducedMotion();
   const [on, setOn] = useState<number | null>(null);
   const [car3d, setCar3d] = useState<"loading" | "ready" | "failed">("loading");
-  const marks = useRef<Record<number, { path: SVGPathElement | null; dot: SVGCircleElement | null; ball: SVGGElement | null }>>({});
+  const marks = useRef<Record<number, Mark>>({});
   // Each 3D frame moves the dots onto the parts they name, and the balloons travel with them.
   const placeAnchors = useCallback((anchors: AnchorOnScreen[]) => {
     for (const a of anchors) {
@@ -58,11 +66,13 @@ export function HeroSheet() {
       const at: [number, number] = [a.x * VIEW[0], a.y * VIEW[1]];
       const ball: [number, number] = [at[0] + a.ball[0], at[1] + a.ball[1]];
       m.path.setAttribute("d", leader(at, ball));
+      m.halo?.setAttribute("d", leader(at, ball));
       m.ball.setAttribute("transform", `translate(${ball[0] - b.ball[0]} ${ball[1] - b.ball[1]})`);
       m.dot.setAttribute("cx", String(at[0]));
       m.dot.setAttribute("cy", String(at[1]));
       const o = String(0.2 + 0.8 * a.visible);
       m.path.style.opacity = o;
+      if (m.halo) m.halo.style.opacity = String(a.visible);
       m.dot.style.opacity = o;
     }
   }, []);
@@ -109,24 +119,29 @@ export function HeroSheet() {
                   const d = reduce ? 0 : 0.5 + i * 0.18; // once the car has faded in
                   return (
                     <g key={b.n} className="hsheet-balloon" data-on={on === b.n || undefined} onMouseEnter={() => setOn(b.n)} onMouseLeave={() => setOn(null)}>
-                      <motion.path
-                        ref={(el) => void ((marks.current[b.n] ??= { path: null, dot: null, ball: null }).path = el)}
-                        d={leader(b.at, b.ball)}
-                        initial={{ pathLength: 0 }}
-                        animate={{ pathLength: ready ? 1 : 0 }}
-                        transition={{ duration: reduce ? 0 : 0.45, delay: d, ease: EASE_OUT }}
-                      />
+                      {/* The paper-coloured line under the leader clears the car's pencil lines around it. */}
+                      {(["halo", "path"] as const).map((line) => (
+                        <motion.path
+                          key={line}
+                          className={line === "halo" ? "hsheet-halo" : undefined}
+                          ref={(el) => void ((marks.current[b.n] ??= { ...NO_MARK })[line] = el)}
+                          d={leader(b.at, b.ball)}
+                          initial={{ pathLength: 0 }}
+                          animate={{ pathLength: ready ? 1 : 0 }}
+                          transition={{ duration: reduce ? 0 : 0.45, delay: d, ease: EASE_OUT }}
+                        />
+                      ))}
                       <motion.circle
-                        ref={(el) => void ((marks.current[b.n] ??= { path: null, dot: null, ball: null }).dot = el)}
+                        ref={(el) => void ((marks.current[b.n] ??= { ...NO_MARK }).dot = el)}
                         className="hsheet-dot"
                         cx={b.at[0]}
                         cy={b.at[1]}
-                        r="7"
+                        r={DOT}
                         initial={{ scale: 0 }}
                         animate={{ scale: ready ? 1 : 0 }}
                         transition={{ duration: reduce ? 0 : 0.3, delay: reduce ? 0 : d + 0.35, ease: EASE_OUT }}
                       />
-                      <g ref={(el) => void ((marks.current[b.n] ??= { path: null, dot: null, ball: null }).ball = el)}>
+                      <g ref={(el) => void ((marks.current[b.n] ??= { ...NO_MARK }).ball = el)}>
                       <motion.g initial={{ opacity: 0, scale: 0.6 }} animate={ready ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.6 }} transition={{ duration: reduce ? 0 : 0.4, delay: d, ease: EASE_OUT }} style={{ transformOrigin: `${b.ball[0]}px ${b.ball[1]}px` }}>
                         <circle className="hsheet-ball" cx={b.ball[0]} cy={b.ball[1]} r={R} />
                         <text x={b.ball[0]} y={b.ball[1] + 9}>
