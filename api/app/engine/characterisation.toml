@@ -16,11 +16,12 @@ status = "proposed"
 version = "AR6 WG1 (2021), Chapter 7, Table 7.15"
 approved_by = ""
 approved_on = ""
-accepts_co2e_gwp_sets = ["IPCC-AR6-GWP100"]
-note = """Proposed by Track 4 to connect the run queue. Approve only after checking: (1) which \
-records' CO2e figures are AR6-based (today none are: the records use EN 15804+A2/IPCC 2013, \
-AR5 and unconfirmed bases); (2) that CO2-only records (gas_basis co2, e.g. the CEA grid \
-factors) should count as kg CO2e at factor 1."""
+accepts_co2e_gwp_sets = ["IPCC-AR6-GWP100", "EF 3.1 (IPCC 2021 / AR6)"]
+note = """Proposed by Track 4 to connect the run queue. "EF 3.1 (IPCC 2021 / AR6)" is the label on \
+the 10 EPD records whose PDF states the EN 15804 reference package based on EF 3.1 (checked 8 Dec \
+2026). Not accepted: the Hao and Verma batteries, NITI aluminium, ICA copper, the NMC111 pack (AR5) \
+and EPDs that do not state their package. Before approving, check that CO2-only records (gas_basis \
+co2, e.g. the CEA grid factors) should count as kg CO2e at factor 1."""
 
 [methods."IPCC-AR6-GWP100".factors.co2_fossil_air]
 factor = 1.0
