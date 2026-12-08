@@ -392,9 +392,14 @@ def _load_characterisation_by_status(
     return out
 
 
-def load_characterisation(path: Path = CHARACTERISATION_FILE) -> dict[str, dict[str, Any]]:
-    """Return only formally approved characterisation factor sets, by method name."""
-    return _load_characterisation_by_status(path, target_status="approved")
+def load_characterisation(
+    path: Path = CHARACTERISATION_FILE, *, include_research: bool = False
+) -> dict[str, dict[str, Any]]:
+    """Return approved factor sets, optionally adding explicitly marked research methods."""
+    approved = _load_characterisation_by_status(path, target_status="approved")
+    if include_research:
+        approved.update(_load_characterisation_by_status(path, target_status="research"))
+    return approved
 
 
 def load_research_characterisation(path: Path = CHARACTERISATION_FILE) -> dict[str, dict[str, Any]]:

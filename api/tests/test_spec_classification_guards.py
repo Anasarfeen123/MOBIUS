@@ -142,7 +142,9 @@ class TestSpecClassificationAndIntegrity(TestTrack3DatabaseHardening):
         assert not any(r == "SPEC_SOURCE_REQUIRED" for r, _i, _d in int_blockers)
 
         monkeypatch.setattr(
-            execution_module, "load_characterisation", lambda: {METHOD: deepcopy(TEST_FACTOR_SET)}
+            execution_module,
+            "load_characterisation",
+            lambda include_research=False: {METHOD: deepcopy(TEST_FACTOR_SET)},
         )
         adapter = _adapter_with_factors()
 
