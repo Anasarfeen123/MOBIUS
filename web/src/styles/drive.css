@@ -285,13 +285,28 @@
   border-top: 1px solid var(--rule);
 }
 .sheet-scale li {
+  min-width: 0;
+  padding: 0;
+}
+.sheet-scale button {
   display: grid;
+  width: 100%;
   grid-template-columns: auto 1fr;
   grid-template-rows: auto auto;
   align-items: center;
   gap: 4px 8px;
   padding: 9px 12px 10px;
-  min-width: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.sheet-scale button:focus-visible {
+  outline: 2px solid var(--c);
+  outline-offset: -3px;
 }
 .sheet-scale li + li {
   border-left: 1px solid var(--rule-soft);

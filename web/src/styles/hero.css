@@ -146,7 +146,17 @@
   align-content: center;
 }
 .hsheet-drawing[data-3d="failed"] .hsheet-art {
-  display: none;
+  display: block;
+  width: min(100%, calc(48svh * 1118 / 736));
+  margin: 14px auto 30px;
+}
+.hsheet-fallback {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border: 1px solid var(--rule-soft);
+  filter: saturate(0.72);
 }
 .hsheet-3d {
   position: absolute;

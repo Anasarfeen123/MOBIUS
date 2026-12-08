@@ -88,17 +88,17 @@ export function HeroSheet() {
         <div className="hsheet-body">
           <div className="hsheet-copy">
             <motion.h1 id="hero-title" {...show(0.1, 18)}>
-              Trace the <em className="serif">true</em> environmental impact of mobility in India.
+              Every kilometre has a <em className="serif">footprint</em>. Every number has a source.
             </motion.h1>
             <motion.p {...show(0.25)}>
-              A life cycle assessment platform for Indian vehicles where every input opens at its source, and every result says how sure it is.
+              MOBIUS compares Indian vehicles across their complete lifecycle, with transparent data, explicit assumptions and every input traceable to its source.
             </motion.p>
             <motion.div className="hero-actions" {...show(0.38)}>
               <Link className="btn btn-primary btn-lg" to="/app">
                 Open the simulation <Icon name="arrowRight" />
               </Link>
-              <Link className="btn btn-glass btn-lg" to="/stages">
-                How it works
+              <Link className="btn btn-glass btn-lg" to="/app/database">
+                Explore the database
               </Link>
             </motion.div>
           </div>
@@ -109,6 +109,7 @@ export function HeroSheet() {
               aria-label="3D pencil sketch of a Tata Nexon from the rear, with three numbered notes"
             >
               <link rel="preload" as="fetch" href={CAR.url} crossOrigin="anonymous" />
+              {car3d === "failed" && <img className="hsheet-fallback" src={PAIR[1].photo.tile} alt="Tata Nexon.ev reference image" width={1200} height={675} />}
               {car3d !== "failed" && (
                 <Suspense fallback={null}>
                   <HeroCar3D reduce={!!reduce} onReady={() => setCar3d("ready")} onFail={() => setCar3d("failed")} onAnchors={placeAnchors} />
