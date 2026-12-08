@@ -183,13 +183,21 @@ def seed_production(db: Connection, label: str) -> dict[str, UUID]:
             text("""
             INSERT INTO mobius.exchange
               (id, process_id, direction, flow_code, is_reference, is_elementary,
-               amount, unit_id, provider_id, required_boundary_tag)
+               amount, unit_id, provider_id, required_boundary_tag,
+               credit_kind, credit_evidence)
             VALUES (:id, :process, :direction, :flow, :reference, :elementary,
                     :amount, :unit, :provider,
                     CASE WHEN CAST(:provider AS uuid) IS NULL THEN NULL
-                         ELSE 'cradle_to_gate'::mobius.boundary_tag END)
+                         ELSE 'cradle_to_gate'::mobius.boundary_tag END,
+                    :credit_kind, :credit_evidence)
         """),
-            {"id": exchange_id, "process": process_ids[process], **values},
+            {
+                "id": exchange_id,
+                "process": process_ids[process],
+                "credit_kind": None,
+                "credit_evidence": None,
+                **values,
+            },
         )
         db.execute(
             text("""
@@ -238,6 +246,12 @@ def seed_production(db: Connection, label: str) -> dict[str, UUID]:
                 "amount": amount,
                 "unit": unit_ids["kg"],
                 "provider": None,
+                "credit_kind": "avoided_product" if (code == "recycling" and amount < 0) else None,
+                "credit_evidence": (
+                    "Test fixture avoided-product credit"
+                    if (code == "recycling" and amount < 0)
+                    else None
+                ),
             }
             for flow, amount in emissions
         ]

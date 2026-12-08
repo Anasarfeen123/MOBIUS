@@ -103,6 +103,7 @@ def test_config_wrapper_uses_verified_mappings(
     assert captured["connection"] is connection
     assert captured["dataset_version_label"] == "fixture-exporter-v0"
     assert captured["flow_mappings"] == mappings
+    assert captured["required_status"] == "draft"
 
 
 @pytest.mark.skipif(
@@ -168,6 +169,75 @@ def test_non_draft_dataset_version_is_rejected() -> None:
         )
 
     assert connection.execute.call_count == 1
+
+
+@pytest.mark.parametrize(
+    ("status", "synthetic", "allow_test_mappings", "message"),
+    [
+        ("draft", False, False, "must be published"),
+        ("published", True, False, "Synthetic datasets"),
+        ("published", False, True, "Test flow mappings"),
+    ],
+)
+def test_production_export_rejects_ineligible_versions_and_test_mappings(
+    status: str, synthetic: bool, allow_test_mappings: bool, message: str
+) -> None:
+    connection = Mock()
+    connection.execute.return_value.mappings.return_value.one_or_none.return_value = {
+        "id": "test-id",
+        "label": "test-dataset",
+        "status": status,
+        "is_synthetic": synthetic,
+    }
+
+    with pytest.raises(ExportError, match=message):
+        repository.build_export_from_database(
+            connection,
+            "test-dataset",
+            {},
+            allow_test_mappings=allow_test_mappings,
+            required_status="published",
+        )
+
+    assert connection.execute.call_count == 1
+
+
+def test_published_export_uses_exact_version_without_test_mappings(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    connection = Mock()
+    version_result = Mock()
+    version_result.mappings.return_value.one_or_none.return_value = {
+        "id": "published-id",
+        "label": "published-v1",
+        "status": "published",
+        "is_synthetic": False,
+    }
+    empty_result = Mock()
+    empty_result.mappings.return_value = []
+    process_result = Mock()
+    process_result.mappings.return_value = [{"id": "process-id"}]
+    connection.execute.side_effect = [
+        version_result,
+        process_result,
+        empty_result,
+        empty_result,
+        empty_result,
+    ]
+    captured: dict[str, Any] = {}
+
+    def capture_export(**kwargs: Any) -> object:
+        captured.update(kwargs)
+        return object()
+
+    monkeypatch.setattr(repository, "build_export", capture_export)
+    repository.build_export_from_database(
+        connection, "published-v1", {}, required_status="published"
+    )
+
+    assert captured["dataset_version"] == "published-v1"
+    assert captured["allow_test_mappings"] is False
+    assert len(captured["processes"]) == 1
 
 
 @pytest.mark.skipif(

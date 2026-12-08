@@ -231,3 +231,48 @@ def test_team_records_folder_loads_without_errors(cur) -> None:
     rep = load_into(cur, DEFAULT_RECORDS, "test-loader-real")
     assert rep.errors == []
     assert rep.loaded_processes or rep.loaded_parameters
+
+
+def test_reload_preserves_enriched_draft(cur, tmp_path: Path) -> None:
+    d = make_records(
+        tmp_path,
+        {"energy/test-grid.yaml": grid(), "parameters/test_share.yaml": param()},
+    )
+    label = "test-loader-enriched"
+    load_into(cur, d, label)
+    (d / "parameters/test_share.yaml").unlink()
+    with pytest.raises(LoadError, match="missing from this seed"):
+        load_into(cur, d, label)
+    assert rows(
+        cur,
+        "SELECT count(*) FROM parameter p JOIN dataset_version d "
+        "ON d.id = p.dataset_version_id WHERE d.label = %s",
+        label,
+    ) == [(1,)]
+
+
+def test_reload_preserves_later_verification(cur, tmp_path: Path) -> None:
+    d = make_records(tmp_path, {"energy/test-grid.yaml": grid()})
+    label = "test-loader-qualified"
+    load_into(cur, d, label)
+    stale = grid()
+    stale["quality"]["verification"] = "unverified"
+    _write(d / "energy/test-grid.yaml", stale)
+    with pytest.raises(LoadError, match="verification downgrade"):
+        load_into(cur, d, label)
+    assert rows(
+        cur,
+        "SELECT p.verification FROM process p JOIN dataset_version d "
+        "ON d.id = p.dataset_version_id WHERE d.label = %s",
+        label,
+    ) == [("verified",)]
+
+
+def test_reference_only_version_cannot_be_reloaded(cur, tmp_path: Path) -> None:
+    d = make_records(tmp_path, {"energy/test-grid.yaml": grid()})
+    cur.execute(
+        "INSERT INTO mobius.dataset_version (label, research_reference_only) "
+        "VALUES ('test-loader-reference', true)"
+    )
+    with pytest.raises(LoadError, match="Reference-only"):
+        load_into(cur, d, "test-loader-reference")

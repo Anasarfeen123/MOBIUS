@@ -119,6 +119,7 @@ export function ChartFrame({
   legend,
   table,
   illustrative,
+  researchScenario = false,
   actions,
   lens,
   className = "",
@@ -129,6 +130,7 @@ export function ChartFrame({
   legend?: LegendItem[];
   table: ReactNode;
   illustrative: boolean;
+  researchScenario?: boolean;
   actions?: ReactNode;
   lens?: string | null;
   className?: string;
@@ -146,6 +148,14 @@ export function ChartFrame({
           {illustrative && (
             <span className="chart-mode" title="Not engine results; do not quote">
               Illustrative
+            </span>
+          )}
+          {!illustrative && researchScenario && (
+            <span
+              className="chart-mode chart-mode-research"
+              title="Internal research scenario (non-redistributable draft, mixed-GWP): not validated for public or production ranking."
+            >
+              Research scenario
             </span>
           )}
           {actions}

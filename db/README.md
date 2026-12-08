@@ -11,7 +11,39 @@ Everything lives in the `mobius` schema. All functions pin `search_path = mobius
 
 ```bash
 make migrate seed     # against the compose postgres
-make db-reset         # drop schema mobius and rebuild
+make db-audit          # read-only counts; requires migrations through 0016
+make migrate-after AFTER=0014 # only if 0014 is the confirmed last applied migration
+make db-reset CONFIRM_RESET=1 # DESTRUCTIVE: drops both schemas; backup first
 ```
 
 Key guarantees enforced here: published `dataset_version` rows and their children cannot change (V5); no PLACEHOLDER can be published; every source has a licence (V12); variants only on valid leaf pairs (V13); runs' snapshot fields are write-once and results are append-only (V9, V18).
+
+## Protect integrated drafts
+
+`make migrate` is a fresh-schema operation, not a general repeatable migration runner.
+Use `migrate-after` only after checking which migrations actually ran; it never infers
+the installed version. Back up the database (including `mobius_private`) before upgrading.
+Do not reset a database containing private evidence, source decisions or completed runs.
+
+The scientific YAML loader refuses a reload that would remove integrated process/parameter
+codes, downgrade a verified row, rebuild a reference-only version, or rebuild a version
+with vehicles or runs. Create a fresh draft label for a deliberate new scientific build.
+This does not make global source registries or all draft edits immutable.
+
+The read-only audit returns per-version table counts and scientific publication-blocker
+totals, plus private schema counts, without printing private numerical evidence. The
+reference-only version is excluded from scientific blocker counts and cannot be
+published or bound to a production model. The local integration packages and original
+source documents must be backed up separately; a Git checkout alone does not recreate them.
+
+## Separate research and test databases
+
+Backend tests commit fixture versions. Never point MOBIUS_TEST_DATABASE_URL
+at a populated research database, even if the latter was originally described
+as disposable. Use a separate migrated PostgreSQL database named mobius_test
+(or another explicit test name). The pytest session guard refuses research
+versions and private evidence before fixtures run. CI uses mobius_test.
+To run only the tests that do not require PostgreSQL, unset
+MOBIUS_TEST_DATABASE_URL. Do not delete pre-existing fixture versions blindly:
+first take a backup and audit dependent rows and runs. No existing data is
+removed by this guard.

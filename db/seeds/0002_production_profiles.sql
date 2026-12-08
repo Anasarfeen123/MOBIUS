@@ -9,7 +9,7 @@ VALUES
      ARRAY['fe_test','k_rw','ef_fuel','ncv','density'],
      ARRAY['kerb_weight_kg','arai_fuel_efficiency_kmpl']),
     ('CAR_COMPACT_SUV', 'BEV',
-     ARRAY['grid_ef','eta_batt','eta_chg','lambda_td','battery_ef'],
+     ARRAY['grid_ef','eta_batt','eta_chg','lambda_td'],
      ARRAY['kerb_weight_kg','battery_capacity_kwh','battery_pack_mass_kg'])
 ON CONFLICT DO NOTHING;
 
@@ -18,8 +18,11 @@ ON CONFLICT DO NOTHING;
 -- stay in the separate table above.
 INSERT INTO category_profile
     (subcategory_code, powertrain_code, required_parameters)
-SELECT subcategory_code, powertrain_code, required_parameters
-FROM category_profile_production
+VALUES
+    ('CAR_COMPACT_SUV', 'ICE_PETROL',
+     ARRAY['fe_test','k_rw','ef_fuel','ncv','density']),
+    ('CAR_COMPACT_SUV', 'BEV',
+     ARRAY['grid_ef','eta_batt','eta_chg','lambda_td','battery_ef'])
 ON CONFLICT DO NOTHING;
 
 COMMIT;

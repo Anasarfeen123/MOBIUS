@@ -34,7 +34,11 @@ def create_app(execution: ExecutionService | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     app.state.execution = execution or ExecutionService.production(
-        settings.database_url, settings.engine_timeout_s, settings.engine
+        settings.database_url,
+        settings.engine_timeout_s,
+        settings.engine,
+        allow_internal_educational_use=settings.allow_internal_educational_use,
+        internal_access_token=settings.internal_access_token,
     )
     if execution is None:
         app.state.execution.max_attempts = settings.engine_retries + 1

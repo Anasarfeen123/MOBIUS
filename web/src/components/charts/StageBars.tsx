@@ -37,6 +37,9 @@ export function StageBars({ series, colors }: { series: SeriesRun[]; colors: str
       subtitle="kg CO2e per vehicle. Credits are reported separately and never netted."
       legend={series.map((s, i) => ({ label: s.name, color: colors[i] }))}
       illustrative={series.some((s) => s.run.illustrative)}
+      researchScenario={series.some(
+        (s) => Boolean(s.run.research_scenario || s.run.scenario_classification === "internal_research_scenario"),
+      )}
       table={<StageTable series={series} />}
       lens={lens}
     >

@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     engine_retries: int = 1
     cors_origins: list[str] = ["http://localhost:5173"]
     cache_dir: str = "../data/cache"
+    allow_internal_educational_use: bool = False
+    internal_access_token: str | None = None
 
 
 @lru_cache

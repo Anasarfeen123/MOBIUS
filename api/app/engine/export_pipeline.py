@@ -63,8 +63,9 @@ def export_and_calculate_from_database(
     active_database_name: str | None = None,
     active_desktop_version: str | None = None,
     timeout_s: float | None = None,
+    required_status: str = "draft",
 ) -> DatabaseCalculation:
-    """Read a PostgreSQL draft export and explicitly calculate it via openLCA IPC.
+    """Read an exact PostgreSQL version and explicitly calculate it via openLCA IPC.
 
     The caller owns the PostgreSQL connection and should use a read-only
     transaction. The repository performs SELECTs only. There is no implicit
@@ -96,6 +97,7 @@ def export_and_calculate_from_database(
         connection,
         dataset_version_label,
         mappings,
+        required_status=required_status,
     )
     calculation = run_with_engine(
         engine,
