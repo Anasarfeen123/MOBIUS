@@ -6,38 +6,82 @@ test_track1_data_core.py. Keep one test per check id at minimum; add more
 tests with the same marker as needed.
 """
 
+import numpy as np
 import pytest
 
 from app.calc.quality import FIELDS, quality_shares
 from app.calc.use_phase import use_phase_ev
+from app.engine.exporter import ExportError, UnmappedFlowError, build_export
+from app.engine.flow_mapping_config import load_verified_flow_mappings
+from app.engine.numpy_solver import MatrixModel, NumpyEngine, convert_amount
+from app.engine.openlca_ipc import EngineTimeout, OpenLcaEngine
 from app.engine_adapter import SYNTHETIC_MODEL_SHA256, SyntheticMatrixAdapter
 from app.provenance.snapshot import snapshot_hash
+from tests.test_exporter import exporter_fixture_data
 
-OPEN = "not implemented"
+OPEN = "owned by another track; not implemented in Track 2 scope"
 
 
 @pytest.mark.check("V1")
 def test_v01_unit_conversions() -> None:
     """Owner: Adnan (2). Every unit family round-trips within 1e-9 relative."""
-    pytest.skip(OPEN)
+    cases = (
+        (1000.0, 0.001, 1.0, "mass", 1.0),
+        (1.0, 3.6, 1.0, "energy", 3.6),
+        (2000.0, 0.001, 1.0, "transport", 2.0),
+    )
+    for amount, source, target, family, expected in cases:
+        actual = convert_amount(amount, source, target, family, family)
+        assert abs(actual - expected) / abs(expected) <= 1e-9
 
 
 @pytest.mark.check("V3")
 def test_v03_provider_completeness() -> None:
     """Owner: Adnan (2). A run with an input lacking provider or cut-off is refused."""
-    pytest.skip(OPEN)
+    version, processes, exchanges, units, mappings, sources = exporter_fixture_data()
+    missing = next(
+        row for row in exchanges if row["direction"] == "input" and row["provider_id"] is not None
+    )
+    missing["provider_id"] = None
+    with pytest.raises(ExportError, match="requires a provider or an explicit cutoff"):
+        build_export(
+            version,
+            processes,
+            exchanges,
+            units,
+            mappings,
+            sources,
+            allow_test_mappings=True,
+        )
 
 
 @pytest.mark.check("V4")
 def test_v04_stage_sums() -> None:
     """Owner: Adnan (2). Stage sums equal the total within 1e-6 relative."""
-    pytest.skip(OPEN)
+    model = MatrixModel(
+        technology=np.array([[1.0, -0.2], [0.0, 1.0]]),
+        interventions=np.array([[0.5, 0.1]]),
+        characterisation=np.array([1.0]),
+        process_ids=["provider", "use"],
+        elementary_flow_ids=("co2",),
+        process_stages=("components", "use"),
+        impact_method="fixture GWP100",
+        impact_method_version="fixture-1",
+    )
+    result = NumpyEngine().calculate(model, np.array([0.0, 10.0]))
+    total = result.total_kg_co2e
+    assert abs(sum(result.stage_contributions_kg_co2e.values()) - total) <= max(
+        abs(total) * 1e-6, 1e-12
+    )
 
 
 @pytest.mark.check("V6")
 def test_v06_desktop_vs_ipc() -> None:
     """Owner: Adnan (2). openLCA Desktop and IPC totals and stages agree within 0.1%."""
-    pytest.skip(OPEN)
+    pytest.skip(
+        "BLOCKED: no equivalent pinned model/method pair and no verified MOBIUS flow mappings "
+        "are available for Desktop/IPC parity."
+    )
 
 
 @pytest.mark.check("V7")
@@ -52,7 +96,26 @@ def test_v07_perturbation_direction() -> None:
 @pytest.mark.check("V8")
 def test_v08_engine_failures() -> None:
     """Owner: Adnan (2). Engine down, timeout and bad input give the right error; no stuck jobs."""
-    pytest.skip(OPEN)
+    engine = OpenLcaEngine("http://127.0.0.1:1", timeout_s=0.02, retries=0)
+    assert not engine.ping()
+
+    class TimedResult:
+        error = None
+        disposed = False
+
+        def get_state(self):
+            return type("State", (), {"is_ready": False, "error": None})()
+
+        def dispose(self):
+            self.disposed = True
+
+    result = TimedResult()
+    client = type("Client", (), {"calculate": lambda self, setup: result})()
+    with pytest.raises(EngineTimeout):
+        engine.calculate(client, object(), timeout_s=0.01, poll_interval_s=0.005)
+    assert result.disposed
+    with pytest.raises(ValueError, match="timeout_s"):
+        engine.calculate(client, object(), timeout_s=0)
 
 
 def synthetic_reference() -> dict:
@@ -143,7 +206,53 @@ def test_v14_independent_hand_calculation() -> None:
 @pytest.mark.check("V16")
 def test_v16_flow_integrity() -> None:
     """Owner: Adnan (2). No missing or duplicated flows."""
-    pytest.skip(OPEN)
+    version, processes, exchanges, units, mappings, sources = exporter_fixture_data()
+    fixture_codes = {row["flow_code"] for row in exchanges}
+    assert fixture_codes == {
+        "steel_part",
+        "electricity_grid_in",
+        "transport_road_freight",
+        "steel_sheet",
+        "co2_fossil_air",
+    }
+    bundle = build_export(
+        version,
+        processes,
+        exchanges,
+        units,
+        mappings,
+        sources,
+        allow_test_mappings=True,
+    )
+    assert len({row["exchange_id"] for row in bundle.manifest["exchanges"]}) == 9
+    assert all(row["flow_id"] for row in bundle.manifest["exchanges"])
+    assert all(
+        row["flow_type"] == ("ELEMENTARY_FLOW" if row["is_elementary"] else "PRODUCT_FLOW")
+        for row in bundle.manifest["exchanges"]
+    )
+    duplicate_mappings = {code: dict(row) for code, row in mappings.items()}
+    duplicate_mappings["steel_sheet"]["flow_id"] = duplicate_mappings["steel_part"]["flow_id"]
+    with pytest.raises(ExportError, match="share one openLCA flow ID"):
+        build_export(
+            version,
+            processes,
+            exchanges,
+            units,
+            duplicate_mappings,
+            sources,
+            allow_test_mappings=True,
+        )
+    # The real mapping file intentionally withholds the unresolved CO2 compartment.
+    assert "co2_fossil_air" not in load_verified_flow_mappings()
+    with pytest.raises(UnmappedFlowError):
+        build_export(
+            version,
+            processes,
+            exchanges,
+            units,
+            load_verified_flow_mappings(),
+            sources,
+        )
 
 
 @pytest.mark.check("V17")

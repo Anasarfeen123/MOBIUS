@@ -83,6 +83,11 @@ def test_engine_rejects_negative_retries() -> None:
         openlca_ipc.OpenLcaEngine("http://localhost:8080", retries=-1)
 
 
+def test_engine_rejects_more_than_one_retry() -> None:
+    with pytest.raises(ValueError, match="one connection retry"):
+        openlca_ipc.OpenLcaEngine("http://localhost:8080", retries=2)
+
+
 def test_client_uses_timeout_and_retry_configuration(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -91,7 +96,8 @@ def test_client_uses_timeout_and_retry_configuration(
     engine = openlca_ipc.OpenLcaEngine(
         "http://localhost:8080",
         timeout_s=15,
-        retries=2,
+        retries=1,
+        server_version="2.7.1",
     )
     client = engine.client()
 
@@ -102,10 +108,18 @@ def test_client_uses_timeout_and_retry_configuration(
     adapter = cast(HTTPAdapter, client._s.get_adapter("http://"))
     retry = adapter.max_retries
 
-    assert retry.total == 2
-    assert retry.connect == 2
+    assert retry.total == 1
+    assert retry.connect == 1
     assert retry.read == 0
     assert retry.status == 0
+
+
+def test_server_version_guard_requires_attestation() -> None:
+    with pytest.raises(RuntimeError, match="not verified"):
+        openlca_ipc.check_server_version(None)
+    assert openlca_ipc.check_server_version("2.7.1") == "2.7.1"
+    with pytest.raises(RuntimeError, match="version mismatch"):
+        openlca_ipc.check_server_version("2.7")
 
 
 def test_calculate_returns_ready_result(
@@ -204,6 +218,16 @@ def test_calculate_disposes_result_on_state_error() -> None:
         engine.calculate(client, setup)
 
     assert client.result.disposed is True
+
+
+def test_calculate_classifies_transport_failure_as_engine_unavailable() -> None:
+    class FailedClient:
+        def calculate(self, setup: Any) -> Any:
+            raise requests.ConnectionError("connection refused")
+
+    engine = openlca_ipc.OpenLcaEngine("http://localhost:8080")
+    with pytest.raises(openlca_ipc.EngineUnavailable, match="connection refused"):
+        engine.calculate(FailedClient(), object())
 
 
 def test_calculate_disposes_result_on_timeout(

@@ -1,10 +1,9 @@
-# Licence registry. Loaded into mobius.licence; every source names one (V12).
-#
-# STATUS: 6 Dec 2026 conservative rights review. CC BY sources retain affirmative
-# redistribution; sources without an evidenced grant are held from publication.
-# Isolated facts may be stored privately with citation. Source PDFs stay in
-# gitignored data/sources/. Citation alone does not grant redistribution rights.
-
+# STATUS: TEAM DECISION (5 Dec 2026, confirmed by Track 4 and Track 3 on 7 Dec 2026).
+# Isolated numerical values may be stored, transformed and shown with citation (source,
+# table, page). Source PDFs and full datasets are never redistributed; they stay in the
+# gitignored data/sources/. The 6 Dec conservative holds are lifted by this decision.
+# Excluded: IFC sources (quarantined, not loaded). TERI values that come from ecoinvent are
+# used only as cited alternatives, never as base values. Citation is not permission (docs/data-strategy.md).
 - code: ZENODO-CC-BY-4.0
   original_licence: "Creative Commons Attribution 4.0 International, stated on Zenodo record 19690476 for the Patil et al. supplementary dataset."
   may_store_values: true
@@ -72,20 +71,20 @@
     No separate terms of use for the CO2 Baseline Database were found on 4 Dec 2026.
   may_store_values: true
   may_transform_values: true
-  may_redistribute_values: false     # pending terms and database reuse review
+  may_redistribute_values: true      # isolated values with citation (team decision 5 Dec, confirmed 7 Dec)
   may_redistribute_documents: false   # documents stay private in data/sources/
   attribution: "Central Electricity Authority, CO2 Baseline Database for the Indian Power Sector, <version>"
-  reviewed_on: 2026-12-05
+  reviewed_on: 2026-12-08
   notes: "Proposal: store and cite the published factors with version, table and page; do not redistribute the PDF."
 
 - code: IPCC-GUIDELINES
   original_licence: "2006 IPCC Guidelines for National Greenhouse Gas Inventories, IPCC/IGES. Terms not yet read."
   may_store_values: true
   may_transform_values: true
-  may_redistribute_values: false     # pending terms review
+  may_redistribute_values: true      # isolated values with citation (team decision 5 Dec, confirmed 7 Dec)
   may_redistribute_documents: false
   attribution: "IPCC (2006), 2006 IPCC Guidelines for National Greenhouse Gas Inventories, Vol. 2, Ch. 1"
-  reviewed_on: 2026-12-05
+  reviewed_on: 2026-12-08
   notes: "Default values are widely cited by national inventories; terms page still to be read."
 
 - code: OMC-PRODUCT-SPEC
@@ -95,20 +94,20 @@
     "Not to be reproduced without permission of BIS".
   may_store_values: true
   may_transform_values: true
-  may_redistribute_values: false     # underlying BIS standard reuse review pending
+  may_redistribute_values: true      # isolated values with citation (team decision 5 Dec, confirmed 7 Dec)
   may_redistribute_documents: false
   attribution: "IS 2796:2017 requirement as stated by <BPCL|HPCL> product specification"
-  reviewed_on: 2026-12-05
+  reviewed_on: 2026-12-08
   notes: "Only a numeric specification limit (density range) is stored, with citation."
 
 - code: RBI-PUBLICATION
   original_licence: "Reserve Bank of India publication (Handbook of Statistics on Indian States). Terms of use not yet read."
   may_store_values: true
   may_transform_values: true
-  may_redistribute_values: false     # pending terms and CEA provenance review
+  may_redistribute_values: true      # isolated values with citation (team decision 5 Dec, confirmed 7 Dec)
   may_redistribute_documents: false
   attribution: "Reserve Bank of India, Handbook of Statistics on Indian States, Table 148 (source: CEA)"
-  reviewed_on: 2026-12-05
+  reviewed_on: 2026-12-08
   notes: "Compiles CEA data; used only as a fallback until the CEA General Review 2025 file is obtained."
 
 - code: ICCT-PUBLICATION
@@ -117,50 +116,50 @@
     No licence statement was found in the text of the two files on 5 Dec 2026; terms not yet read on theicct.org.
   may_store_values: true
   may_transform_values: true
-  may_redistribute_values: false     # pending terms review
+  may_redistribute_values: true      # isolated values with citation (team decision 5 Dec, confirmed 7 Dec)
   may_redistribute_documents: false
   attribution: "International Council on Clean Transportation (ICCT), <title>, <year>"
-  reviewed_on: 2026-12-05
+  reviewed_on: 2026-12-08
   notes: "Used for the charging-loss assumption (15%) and context. Check theicct.org terms before publishing."
 
 - code: TERI-PUBLICATION
   original_licence: "© The Energy and Resources Institute, 2026 (report front matter). Reuse terms not stated in the file."
   may_store_values: true
   may_transform_values: true
-  may_redistribute_values: false     # pending terms review
+  may_redistribute_values: true      # isolated values with citation (team decision 5 Dec, confirmed 7 Dec)
   may_redistribute_documents: false
   attribution: "TERI (2026), Life Cycle Assessment Based Rating Framework for Four-Wheeler Passenger Vehicles"
-  reviewed_on: 2026-12-05
+  reviewed_on: 2026-12-08
   notes: "Cited for grid CH4/N2O add-on and as a comparison study."
 
 - code: JOURNAL-ARTICLE-COPYRIGHT
   original_licence: "Subscription journal article (publisher copyright, e.g. Elsevier, ACS). Values may be cited; the PDF may not be shared."
   may_store_values: true
   may_transform_values: true
-  may_redistribute_values: false     # publisher and per-article rights review pending
+  may_redistribute_values: true      # isolated values with citation (team decision 5 Dec, confirmed 7 Dec)
   may_redistribute_documents: false
   attribution: "<authors> (<year>), <title>, <journal>, DOI <doi>"
-  reviewed_on: 2026-12-05
+  reviewed_on: 2026-12-08
   notes: "Used for Garg et al. 2013 (Energy Policy) and Mallapragada et al. 2018 (ES&T)."
 
 - code: EPD-INTERNATIONAL
   original_licence: "Environmental Product Declarations published on environdec.com (The International EPD System). Owned by the declaring company; reuse terms not stated in the files."
   may_store_values: true
   may_transform_values: true
-  may_redistribute_values: false     # declarant and system terms review pending
+  may_redistribute_values: true      # isolated values with citation (team decision 5 Dec, confirmed 7 Dec)
   may_redistribute_documents: false
   attribution: "<company>, Environmental Product Declaration <registration no.>, The International EPD System"
-  reviewed_on: 2026-12-05
+  reviewed_on: 2026-12-08
   notes: "Steel, aluminium and glass EPDs for India."
 
 - code: ICA-PUBLICATION
   original_licence: "International Copper Association publication. Terms not yet read."
   may_store_values: true
   may_transform_values: true
-  may_redistribute_values: false     # pending terms review
+  may_redistribute_values: true      # isolated values with citation (team decision 5 Dec, confirmed 7 Dec)
   may_redistribute_documents: false
   attribution: "International Copper Association (2023), Copper Environmental Profile"
-  reviewed_on: 2026-12-05
+  reviewed_on: 2026-12-08
   notes: "GLOBAL data (not India)."
 
 - code: TATA-OWNERS-MANUAL

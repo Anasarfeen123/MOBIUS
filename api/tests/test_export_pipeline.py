@@ -2,6 +2,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from app.engine import export_pipeline
 from app.engine.export_pipeline import import_export_bundle
 from app.engine.exporter import ExportBundle, build_export
 from tests.test_exporter import sample_data
@@ -11,14 +12,16 @@ class FakeIPCClient:
     def __init__(self):
         self.calls = []
         self.get_calls = []
+        self.entities = {}
 
     def put(self, model):
         self.calls.append(model)
-        return SimpleNamespace(id=f"ref-{model.id}")
+        self.entities[model.id] = model
+        return SimpleNamespace(id=model.id)
 
     def get(self, model_type, uid=None, name=None):
         self.get_calls.append((model_type, uid, name))
-        return SimpleNamespace(id=uid)
+        return self.entities.get(uid)
 
 
 def make_bundle():
@@ -63,6 +66,7 @@ def test_pipeline_returns_partial_import_failures():
     class PartialFailureClient:
         def __init__(self):
             self.calls = 0
+            self.entities = {}
 
         def put(self, model):
             self.calls += 1
@@ -70,10 +74,11 @@ def test_pipeline_returns_partial_import_failures():
             if self.calls == 1:
                 return None
 
-            return SimpleNamespace(id="ref-p2")
+            self.entities[model.id] = model
+            return SimpleNamespace(id="p2")
 
         def get(self, model_type, uid=None, name=None):
-            return SimpleNamespace(id=uid)
+            return self.entities.get(uid)
 
     result = import_export_bundle(PartialFailureClient(), bundle)
 
@@ -105,6 +110,7 @@ def test_pipeline_accepts_real_exporter_bundle():
         units,
         mappings,
         [],
+        allow_test_mappings=True,
     )
 
     client = FakeIPCClient()
@@ -115,3 +121,45 @@ def test_pipeline_accepts_real_exporter_bundle():
     assert result.import_report.success_count == 1
     assert result.import_report.failure_count == 0
     assert client.calls == bundle.processes
+
+
+def test_database_export_is_explicitly_connected_to_ipc_runner(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    connection = object()
+    engine = object()
+    bundle = make_bundle()
+    calculation = object()
+    captured: dict[str, object] = {}
+
+    def fake_export(received_connection, label, mappings):
+        captured["connection"] = received_connection
+        captured["label"] = label
+        captured["mappings"] = mappings
+        return bundle
+
+    def fake_run(received_engine, received_bundle, **kwargs):
+        captured["engine"] = received_engine
+        captured["bundle"] = received_bundle
+        captured["calculation"] = kwargs
+        return calculation
+
+    monkeypatch.setattr(export_pipeline, "build_export_from_database", fake_export)
+    monkeypatch.setattr(export_pipeline, "run_with_engine", fake_run)
+    result = export_pipeline.export_and_calculate_from_database(
+        connection,  # type: ignore[arg-type]
+        "draft-v1",
+        engine,  # type: ignore[arg-type]
+        demand_flow_id="product-flow",
+        demand_amount=1.0,
+        functional_unit="1 item",
+        impact_method_id="gwp-method",
+        impact_method_name="Pinned GWP100",
+        flow_mappings={"product": {"flow_id": "test", "mapping_scope": "test_only"}},
+    )
+
+    assert result.export_bundle is bundle
+    assert result.calculation is calculation
+    assert captured["connection"] is connection
+    assert captured["engine"] is engine
+    assert captured["bundle"] is bundle

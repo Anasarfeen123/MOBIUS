@@ -27,10 +27,10 @@ alternatives:
     locator: "Table 3, WTT, Petrol (E20); PDF page 57"
     reason: "E20 blend from ecoinvent 3.11 (licensed database); kept as sensitivity"
   - citation_key: garg-2013-petroleum-lca
-    value: "0.14-0.38"
+    value: null                        # the source gives a range, 0.14 to 0.38 kg CO2e/kg (see reason)
     unit: kg CO2e/kg
     locator: "Table 2, PDF page 7"
-    reason: "2010-era data, well-to-storage; about 0.10-0.28 kg/L at 0.7475 kg/L, 3-8x lower than ICCT and TERI: outlier"
+    reason: "Range 0.14 to 0.38 kg CO2e/kg. 2010-era data, well-to-storage; about 0.10-0.28 kg/L at 0.7475 kg/L, 3-8x lower than ICCT and TERI: outlier"
 curated_by: "Track 1 · Susnata Mandal"
 reviewed_by: null
 reviewed_at: null
