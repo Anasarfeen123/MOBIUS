@@ -38,6 +38,95 @@
       "file": "data/records/assembly-logistics/assembly-electricity-nexon-plant.yaml"
     },
     {
+      "code": "assembly-electricity-tata-pv-fy26-grid",
+      "name": "Vehicle assembly, purchased electricity at the all-India grid factor, Tata Motors passenger vehicles company average FY2025-26 (per vehicle produced)",
+      "group": "assembly-logistics",
+      "stage": "assembly",
+      "value": 243.75,
+      "withheld": null,
+      "unit": "kg CO2/vehicle",
+      "boundary": "gate_to_gate",
+      "geography": "IN",
+      "period": "FY2025-26",
+      "source": {
+        "citation_key": "tata-pv-annual-report-fy26",
+        "title": "81st Integrated Annual Report 2025-26",
+        "publisher": "Tata Motors Passenger Vehicles Limited",
+        "edition": "FY2025-26; filed on NSE 15 June 2026",
+        "url": "https://nsearchives.nseindia.com/annual_reports/AR_29395_TMPV_2025_2026_A_21445169_15062026215933.pdf",
+        "locator": "PDF p. 77 (printed p. 72), Specific energy consumption: FY26 indirect energy 1.30 GJ per vehicle produced (electricity 834,579 GJ); PDF p. 571, vehicle production 640,286. Activity amount = record tata-pv-fy26-electricity-per-vehicle (361.111111 kWh/vehicle).",
+        "licence": "TATA-ANNUAL-REPORT",
+        "sha256": "88bf67991efaa3f1e5330c67fffde7c2232465f5c7af1478098babbea2af9778"
+      },
+      "quality": {
+        "source_type": "manufacturer",
+        "verification": "verified",
+        "origin": "india",
+        "transformation": "derived",
+        "estimation_basis": "estimated",
+        "publication_status": "draft"
+      },
+      "transformation_note": "361.111111 kWh/vehicle (tata-pv-fy26-electricity-per-vehicle) x 0.675 kg CO2/kWh (grid-cea-v22-fy2025-26, incl. imports) = 243.75 kg CO2/vehicle.",
+      "range": null,
+      "alternatives": [
+        {
+          "value": 54.78,
+          "unit": "kg CO2/vehicle",
+          "reason": "SCENARIO, not the base case: only Tata's non-renewable electricity priced at the grid factor. PDF p. 571: non-renewable 187,075 GJ of 834,579 GJ (renewable 647,504 GJ = 77.6 %). 187,075 GJ / 640,286 vehicles = 0.29218 GJ = 81.16 kWh x 0.675 = 54.78 kg CO2/vehicle. Rests on the company's own renewable claim (market-based), so it is not used as the base."
+        },
+        {
+          "value": 244.4,
+          "unit": "kg CO2/vehicle",
+          "reason": "Same method with the unrounded amount: 834,579 GJ / 640,286 = 1.30344 GJ = 362.069 kWh x 0.675 = 244.40. The base uses the report's rounded 1.30 GJ/vehicle (difference 0.3 %)."
+        }
+      ],
+      "curated_by": "Track 1 · Susnata Mandal",
+      "notes": "Company average, not a Nexon or Sanand plant allocation; the plant-specific slot assembly-electricity-nexon-plant stays null. The grid records cannot be linked into a product system because they are stage \"use\" (production_model.py refuses use processes), so the grid factor is applied here and the root buys this process as 1 vehicle. Electricity CO2 only: CH4/N2O of generation and fuel-supply upstream are not included, matching grid-cea-v22-fy2025-26. Pairs with assembly-fuel-tata-pv-fy26 (factory fuel); together 286.40 kg CO2/vehicle.",
+      "file": "data/records/assembly-logistics/assembly-electricity-tata-pv-fy26-grid.yaml"
+    },
+    {
+      "code": "assembly-fuel-tata-pv-fy26",
+      "name": "Vehicle assembly, fuel burned in the factories (natural gas, propane, LPG, petrol, diesel), Tata Motors passenger vehicles company average FY2025-26 (per vehicle produced)",
+      "group": "assembly-logistics",
+      "stage": "assembly",
+      "value": 42.6517,
+      "withheld": null,
+      "unit": "kg CO2/vehicle",
+      "boundary": "gate_to_gate",
+      "geography": "IN",
+      "period": "FY2025-26",
+      "source": {
+        "citation_key": "tata-pv-annual-report-fy26",
+        "title": "81st Integrated Annual Report 2025-26",
+        "publisher": "Tata Motors Passenger Vehicles Limited",
+        "edition": "FY2025-26; filed on NSE 15 June 2026",
+        "url": "https://nsearchives.nseindia.com/annual_reports/AR_29395_TMPV_2025_2026_A_21445169_15062026215933.pdf",
+        "locator": "PDF p. 77 (printed p. 72), Specific energy consumption: FY26 direct energy 0.74 GJ per vehicle produced (fuel 471,959 GJ); PDF p. 571, fuel breakdown: natural gas 389,043 GJ, propane 60,307, petrol 10,678, diesel 7,181, LPG 4,750 (sum 471,959); vehicle production 640,286. Activity amount = record tata-pv-fy26-fuel-energy-per-vehicle (740 MJ/vehicle).",
+        "licence": "TATA-ANNUAL-REPORT",
+        "sha256": "88bf67991efaa3f1e5330c67fffde7c2232465f5c7af1478098babbea2af9778"
+      },
+      "quality": {
+        "source_type": "manufacturer",
+        "verification": "verified",
+        "origin": "india",
+        "transformation": "derived",
+        "estimation_basis": "estimated",
+        "publication_status": "draft"
+      },
+      "transformation_note": "CO2 by fuel (GJ x kg/TJ / 1000): natural gas 389,043 x 56,100 = 21,825,312; propane 60,307 x 63,100 = 3,805,372; LPG 4,750 x 63,100 = 299,725; petrol 10,678 x 69,300 = 739,985; diesel 7,181 x 74,100 = 532,112; total 27,202,507 kg CO2 / 471,959 GJ = 57.6374 kg CO2/GJ. 740 MJ/vehicle (tata-pv-fy26-fuel-energy-per-vehicle) = 0.740 GJ x 57.6374 = 42.6517 kg CO2/vehicle.",
+      "range": null,
+      "alternatives": [
+        {
+          "value": 42.48,
+          "unit": "kg CO2/vehicle",
+          "reason": "Same method with the unrounded amount: 27,202,507 kg / 640,286 vehicles = 42.48 kg CO2/vehicle (471,959 GJ / 640,286 = 737.1 MJ). The base uses the report's rounded 0.74 GJ/vehicle (0.4 %)."
+        }
+      ],
+      "curated_by": "Track 1 · Susnata Mandal",
+      "notes": "Company average, not a Nexon or Sanand plant allocation; the plant-specific slot assembly-thermal-nexon-plant stays null. CO2 only: CH4/N2O from on-site combustion are small and not included. Energy shares of the mix: natural gas 82.4 %, propane 12.8 %, petrol 2.3 %, diesel 1.5 %, LPG 1.0 %. Pairs with assembly-electricity-tata-pv-fy26-grid; together 286.40 kg CO2/vehicle.",
+      "file": "data/records/assembly-logistics/assembly-fuel-tata-pv-fy26.yaml"
+    },
+    {
       "code": "assembly-thermal-nexon-plant",
       "name": "Assembly thermal energy (fuel) per vehicle, Nexon plant",
       "group": "assembly-logistics",
