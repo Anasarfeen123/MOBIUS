@@ -79,6 +79,7 @@ def build_run_export(
             "sha256": snapshot_hash(result_data),
             "content": result_data,
         },
+        "inventory_completeness": result_data.get("inventory_completeness"),
     }
 
     return {

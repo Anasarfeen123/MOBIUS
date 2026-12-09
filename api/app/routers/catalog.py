@@ -159,7 +159,13 @@ def dataset_versions(
                            (SELECT count(*) FROM mobius.vehicle_product_system ps
                             JOIN mobius.vehicle_variant v ON v.id = ps.variant_id
                             WHERE v.dataset_version_id = d.id
-                              AND ps.model_content_sha256 IS NOT NULL) AS pinned_count
+                              AND ps.model_content_sha256 IS NOT NULL) AS pinned_count,
+                           (SELECT count(*) FROM mobius.exchange x
+                            JOIN mobius.process p ON p.id = x.process_id
+                            WHERE p.dataset_version_id = d.id
+                              AND x.is_cutoff IS TRUE
+                              AND p.code != 'lfp-eol-recovered-materials-verma-2026'
+                           ) AS cutoff_count
                     FROM mobius.dataset_version d
                     WHERE d.is_synthetic = :synthetic
                     AND (:allowed_internal
@@ -217,6 +223,21 @@ def dataset_versions(
                 and has_pins
                 and item["id"] in valid_int_ids
             )
+            cutoff_n = int(item.get("cutoff_count") or 0)
+            item["inventory_completeness"] = {
+                "status": (
+                    "PARTIAL"
+                    if cutoff_n > 0
+                    else (
+                        "RESEARCH_PROXY"
+                        if (item["status"] != "published" or item["is_synthetic"])
+                        else "COMPLETE"
+                    )
+                ),
+                "cutoff_flows": cutoff_n,
+                "breakeven_suitable": cutoff_n == 0,
+                "comparison_suitable": cutoff_n == 0,
+            }
             out.append(item)
         return out
 

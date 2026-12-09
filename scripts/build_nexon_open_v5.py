@@ -36,18 +36,27 @@ from uuid import UUID
 from sqlalchemy import Connection, create_engine, text
 
 from app.calc.lfp_open_inventory import (
+    DESNZ_2025_OPEN_MATERIAL_REPLACEMENTS,
+    EXTENDED_OPEN_LFP_BACKGROUND_PROVIDERS,
     LFP_MANUFACTURING_TABLE3_PER_KWH,
     LFP_RECOVERED_PRODUCT_FLOWS,
     LFP_RECYCLING_TABLE4_5_PER_KWH,
     compute_fuel_based_road_freight,
+    compute_open_rail_freight_replacement,
 )
 from app.engine_adapter import ProductionNumpyAdapter
 from app.production_model import load_product_system, model_content_hash
 from app.provenance.ids import mobius_uuid5
+from app.provenance.replacement import (
+    apply_exchange_source_replacement,
+    apply_parameter_replacement,
+)
 
 SRC_LABEL = "nexon-research-scenario-20261208-v4"
 PRIOR_OPEN_LABEL = "nexon-research-scenario-20261209-open"
 DST_LABEL = "nexon-research-scenario-20261209-open-v2"
+V3_DST_LABEL = "nexon-research-scenario-20261209-open-v3"
+V4_DST_LABEL = "nexon-research-scenario-20261209-open-v4"
 CHARACTERISATION_LABEL = "RESEARCH-SCENARIO-MIXED-GWP100"
 
 # Record-level audit manifest covering all prior -open citation swaps AND true replacements.
@@ -225,6 +234,19 @@ def _ensure_source(db: Connection, citation_key: str) -> UUID:
     return UUID(str(sid))
 
 
+def _resolve_primary_doc_id(db: Connection, source_id: UUID) -> UUID | None:
+    doc_id = db.execute(
+        text(
+            "SELECT id FROM mobius.source_document "
+            "WHERE source_id = :sid "
+            "ORDER BY preserved_on DESC NULLS LAST, id "
+            "LIMIT 1"
+        ),
+        {"sid": source_id},
+    ).scalar_one_or_none()
+    return UUID(str(doc_id)) if doc_id is not None else None
+
+
 def _insert_process(
     db: Connection,
     *,
@@ -297,7 +319,15 @@ def _insert_exchange(
     required_boundary_tag: str | None = None,
     source_id: UUID | None = None,
     locator: str = "",
+    source_document_id: UUID | None = None,
+    reported_value: float | None = None,
+    reported_unit: str | None = None,
 ) -> UUID:
+    if (reported_value is None) != (reported_unit is None):
+        raise ValueError(
+            "reported_value and reported_unit must both be provided or both be None "
+            f"(got {reported_value!r}, {reported_unit!r})"
+        )
     xid = uid(f"exchange:{key_suffix}", dst_label)
     db.execute(
         text(
@@ -325,14 +355,200 @@ def _insert_exchange(
         },
     )
     if source_id is not None:
+        doc_id = (
+            source_document_id
+            if source_document_id is not None
+            else _resolve_primary_doc_id(db, source_id)
+        )
         db.execute(
             text(
-                "INSERT INTO mobius.exchange_source (exchange_id, source_id, role, locator) "
-                "VALUES (:xid, :sid, 'primary', :loc)"
+                "INSERT INTO mobius.exchange_source ("
+                "  exchange_id, source_id, role, locator, source_document_id, "
+                "  reported_value, reported_unit"
+                ") VALUES (:xid, :sid, 'primary', :loc, :doc_id, :rep_val, :rep_unit)"
             ),
-            {"xid": xid, "sid": source_id, "loc": locator or "CC BY 4.0"},
+            {
+                "xid": xid,
+                "sid": source_id,
+                "loc": locator or "CC BY 4.0",
+                "doc_id": doc_id,
+                "rep_val": reported_value,
+                "rep_unit": reported_unit,
+            },
         )
     return xid
+
+
+def _ensure_open_extended_sources(db: Connection) -> dict[str, UUID]:
+    """Ensure open-licence sources + documents for extended LFP & rail providers exist."""
+    lic_defs = {
+        "UK-OGL-V3": (
+            "Open Government Licence v3.0 (UK DESNZ)",
+            "UK Department for Energy Security and Net Zero (2025), OGL v3.0",
+        ),
+        "CC-BY-4.0": (
+            "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+            "Author attribution per CC BY 4.0",
+        ),
+        "EIGA-REPRODUCTION-PERMITTED": (
+            "EIGA Copyright with explicit reproduction permission (EIGA PP 33/19)",
+            "EIGA 2019 — reproduction permitted provided the Association is acknowledged",
+        ),
+    }
+    lic_ids: dict[str, UUID] = {}
+    for lcode, (orig_lic, attrib) in lic_defs.items():
+        lid = db.execute(
+            text("SELECT id FROM mobius.licence WHERE code = :c"),
+            {"c": lcode},
+        ).scalar_one_or_none()
+        if lid is None:
+            lid = mobius_uuid5(f"licence:{lcode}")
+            db.execute(
+                text(
+                    "INSERT INTO mobius.licence ("
+                    "  id, code, original_licence, may_store_values, may_transform_values, "
+                    "  may_redistribute_values, may_redistribute_documents, attribution, "
+                    "  reviewed_on, notes"
+                    ") VALUES ("
+                    "  :id, :code, :orig, true, true, true, true, :attr, "
+                    "  '2026-12-09', 'Verified open-access / statutory open licence'"
+                    ")"
+                ),
+                {"id": lid, "code": lcode, "orig": orig_lic, "attr": attrib},
+            )
+        lic_ids[lcode] = UUID(str(lid))
+
+    src_defs = [
+        (
+            "desnz-ghg-conversion-factors-2025",
+            "UK Government GHG Conversion Factors for Company Reporting 2025 (Flat format)",
+            "UK DESNZ",
+            "government",
+            "https://www.gov.uk/government/publications/greenhouse-gas-reporting-conversion-factors-2025",
+            None,
+            "UK-OGL-V3",
+            "8bfdb45b81ec4a88e3bdf4584637330f62e6bd09ce1940e654c5d7b7f736de94",
+            "open_lfp_closure/ghg-conversion-factors-2025-flat-format.xlsx",
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        ),
+        (
+            "dai-2019-batteries-ccby",
+            "Life Cycle Analysis of LIBs for Automotive Applications (Batteries 5(2), 48)",
+            "MDPI",
+            "peer_reviewed",
+            "https://www.mdpi.com/2313-0105/5/2/48",
+            "10.3390/batteries5020048",
+            "CC-BY-4.0",
+            "f5546c8baaa05ce53df1e5bd49c39dcd803fbf42ae9ae79f68bd7ee92b6055cd",
+            "open_lfp_closure/mdpi_batteries_2019_5_2_48.html",
+            "text/html",
+        ),
+        (
+            "falcone-2022-batteries-ccby",
+            "Life Cycle Assessment of a Lithium-Ion Battery Pack (Batteries 8(8), 76)",
+            "MDPI",
+            "peer_reviewed",
+            "https://www.mdpi.com/2313-0105/8/8/76",
+            "10.3390/batteries8080076",
+            "CC-BY-4.0",
+            "ece92bdf781ae998c70c8ccd29a0cdd8172f0da02bed7ae8d1d25f5aacc3ca8d",
+            "open_lfp_closure/falcone_2022_batteries_8_8_76.html",
+            "text/html",
+        ),
+        (
+            "schowanek-2018-erasm-ccby",
+            "New and updated life cycle inventories for surfactants used in European detergents",
+            "Springer Nature",
+            "peer_reviewed",
+            "https://link.springer.com/article/10.1007/s11367-017-1384-x",
+            "10.1007/s11367-017-1384-x",
+            "CC-BY-4.0",
+            "d97d299f4d556bc6e6426690602730ccb22214420125c8aee50c25a7d7fb49a0",
+            "open_lfp_closure/springer_meg_table3.html",
+            "text/html",
+        ),
+        (
+            "eiga-pp33-nitrogen-2019",
+            "EIGA PP 33/19 Indirect CO2 Emissions Compensation: Oxygen & Nitrogen Production",
+            "European Industrial Gases Association",
+            "industry",
+            "https://www.eiga.eu/uploads/documents/PP033.pdf",
+            None,
+            "EIGA-REPRODUCTION-PERMITTED",
+            "71f132abfcb3b204351e7d0490ee25fb652c22470ab7bc22f24dfe414311cb1d",
+            "open_lfp_closure/eiga_indirect_co2_sec.pdf",
+            "application/pdf",
+        ),
+        (
+            "mdpi-quicklime-lca-2023",
+            "Life Cycle Carbon Emissions of Quicklime Production (Sustainability 15(13), 10185)",
+            "MDPI",
+            "peer_reviewed",
+            "https://www.mdpi.com/2071-1050/15/13/10185",
+            "10.3390/su151310185",
+            "CC-BY-4.0",
+            "6241a96e35d3660d049e029ae869901af3be332ac4930d4b6edb9b79eb8500a9",
+            "open_lfp_closure/mdpi_quicklime_lca.html",
+            "text/html",
+        ),
+    ]
+    out: dict[str, UUID] = {}
+    for ckey, title, pub, stype, url, doi, lcode, sha, path, mtype in src_defs:
+        sid = db.execute(
+            text("SELECT id FROM mobius.source WHERE citation_key = :k"),
+            {"k": ckey},
+        ).scalar_one_or_none()
+        if sid is None:
+            sid = mobius_uuid5(f"source:{ckey}")
+            db.execute(
+                text(
+                    "INSERT INTO mobius.source ("
+                    "  id, citation_key, title, publisher, source_type, url, doi, "
+                    "  licence_id, accessed_on"
+                    ") VALUES ("
+                    "  :id, :k, :title, :pub, CAST(:stype AS mobius.source_type), :url, :doi, "
+                    "  :lid, '2026-12-09'"
+                    ")"
+                ),
+                {
+                    "id": sid,
+                    "k": ckey,
+                    "title": title,
+                    "pub": pub,
+                    "stype": stype,
+                    "url": url,
+                    "doi": doi,
+                    "lid": lic_ids[lcode],
+                },
+            )
+            doc_id = mobius_uuid5(f"source_document:{ckey}")
+            db.execute(
+                text(
+                    "INSERT INTO mobius.source_document ("
+                    "  id, source_id, sha256, storage_path, media_type, preserved_on"
+                    ") VALUES (:did, :sid, :sha, :path, :mtype, '2026-12-09') "
+                    "ON CONFLICT DO NOTHING"
+                ),
+                {"did": doc_id, "sid": sid, "sha": sha, "path": path, "mtype": mtype},
+            )
+        else:
+            existing_doc = db.execute(
+                text("SELECT id FROM mobius.source_document WHERE source_id = :sid LIMIT 1"),
+                {"sid": sid},
+            ).scalar_one_or_none()
+            if existing_doc is None:
+                doc_id = mobius_uuid5(f"source_document:{ckey}")
+                db.execute(
+                    text(
+                        "INSERT INTO mobius.source_document ("
+                        "  id, source_id, sha256, storage_path, media_type, preserved_on"
+                        ") VALUES (:did, :sid, :sha, :path, :mtype, '2026-12-09') "
+                        "ON CONFLICT DO NOTHING"
+                    ),
+                    {"did": doc_id, "sid": sid, "sha": sha, "path": path, "mtype": mtype},
+                )
+        out[ckey] = UUID(str(sid))
+    return out
 
 
 def build_nexon_open_v5(
@@ -342,8 +558,20 @@ def build_nexon_open_v5(
     src_label: str = SRC_LABEL,
     dst_label: str = DST_LABEL,
     existing_conn: Connection | None = None,
+    extended_open_providers: bool | None = None,
+    replace_desnz_bom_and_fluids: bool | None = None,
 ) -> dict[str, Any]:
-    """Build immutable corrected open successor `nexon-research-scenario-20261209-open-v2`."""
+    """Build immutable corrected open successor (-open-v2, -open-v3, or -open-v4) from v4."""
+    use_desnz_bom = (
+        bool(replace_desnz_bom_and_fluids)
+        if replace_desnz_bom_and_fluids is not None
+        else dst_label.endswith("-open-v4")
+    )
+    use_extended = (
+        bool(extended_open_providers)
+        if extended_open_providers is not None
+        else (dst_label.endswith("-open-v3") or use_desnz_bom)
+    )
     sa_url = (
         database_url
         if "+" in database_url.split("://")[0]
@@ -367,6 +595,22 @@ def build_nexon_open_v5(
                 text("SELECT id FROM mobius.dataset_version WHERE label = :l"),
                 {"l": PRIOR_OPEN_LABEL},
             ).scalar_one_or_none()
+            open_v2_vid = (
+                db.execute(
+                    text("SELECT id FROM mobius.dataset_version WHERE label = :l"),
+                    {"l": DST_LABEL},
+                ).scalar_one_or_none()
+                if use_extended
+                else None
+            )
+            open_v3_vid = (
+                db.execute(
+                    text("SELECT id FROM mobius.dataset_version WHERE label = :l"),
+                    {"l": V3_DST_LABEL},
+                ).scalar_one_or_none()
+                if use_desnz_bom
+                else None
+            )
 
             existing = db.execute(
                 text("SELECT id, status FROM mobius.dataset_version WHERE label = :l"),
@@ -406,17 +650,28 @@ def build_nexon_open_v5(
                 }
 
             verma_sid = _ensure_source(db, "verma-india-battery-manufacturing-2026")
+            verma_doc_id = _resolve_primary_doc_id(db, verma_sid)
             cea_sid = _ensure_source(db, "cea-co2-v22")
             ipcc_sid = _ensure_source(db, "ipcc-2006-v2-ch1")
             ghgpi_tr_sid = _ensure_source(db, "ghgpi-transport-2016")
             ghgpi_ippu_sid = _ensure_source(db, "ghgpi-ippu-2016")
             abdul_sid = _ensure_source(db, "abdul-manan-natcomm-2022")
             giz_freight_sid = _ensure_source(db, "giz-teri-freight-calculator-2022")
+            giz_freight_doc_id = _resolve_primary_doc_id(db, giz_freight_sid)
             ica_sid = _ensure_source(db, "ica-copper-2023")
             niti_al_sid = _ensure_source(db, "niti-aluminium-roadmap")
             tata_steel_sid = _ensure_source(db, "epd-tata-steel-crca")
+            ext_sources = _ensure_open_extended_sources(db) if use_extended else {}
 
-            parent_vid = prior_open_vid if prior_open_vid is not None else src_vid
+            parent_vid = (
+                open_v3_vid
+                if open_v3_vid is not None
+                else (
+                    open_v2_vid
+                    if open_v2_vid is not None
+                    else (prior_open_vid if prior_open_vid is not None else src_vid)
+                )
+            )
             dst_vid = uid("dataset_version", dst_label)
             db.execute(
                 text(
@@ -501,6 +756,12 @@ def build_nexon_open_v5(
             ):
                 if row["code"] == "logistics-road-freight-factor":
                     # Replaced by road-freight-diesel-fuel-based-2026 (GIZ/TERI + Abdul-Manan).
+                    continue
+                if use_extended and row["code"] == "logistics-rail-freight-factor":
+                    # Replaced by rail-freight-desnz-2025 (UK DESNZ OGL v3.0 proxy).
+                    continue
+                if use_desnz_bom and row["code"] in DESNZ_2025_OPEN_MATERIAL_REPLACEMENTS:
+                    # Replaced by UK DESNZ 2025 OGL v3.0 open-licence material/fluid factors.
                     continue
                 new_pid = uid(f"process:{row['code']}", dst_label)
                 proc_map[row["id"]] = new_pid
@@ -695,6 +956,97 @@ def build_nexon_open_v5(
                     ghgpi_ippu_sid,
                 ),
             }
+            ext_eol_map: dict[str, tuple[str, UUID, UUID]] = {}
+            if use_extended:
+                ext_source_lookup = {
+                    "verma-india-battery-manufacturing-2026": verma_sid,
+                    "cea-co2-v22": cea_sid,
+                    **ext_sources,
+                }
+                created_ext_procs: dict[str, tuple[UUID, UUID]] = {}
+                for flow_name, spec_ext in EXTENDED_OPEN_LFP_BACKGROUND_PROVIDERS.items():
+                    pcode = str(spec_ext["provider_code"])
+                    unit_sym = str(spec_ext["unit"])
+                    u_prov = u_l if unit_sym == "L" else u_kg
+                    s_keys = [
+                        k.strip() for k in str(spec_ext["source_key"]).split(";") if k.strip()
+                    ]
+                    primary_sid = ext_source_lookup[s_keys[0]]
+                    if pcode not in created_ext_procs:
+                        is_co2_only = str(spec_ext["gwp_method"]).endswith("CO2-ONLY-GWP100") or (
+                            str(spec_ext["gwp_method"]) == "CEA-V22-CO2"
+                        )
+                        ef_flow = "co2_fossil_air" if is_co2_only else "ghg_co2e_air"
+                        p_ext = _insert_process(
+                            db,
+                            dst_vid=dst_vid,
+                            dst_label=dst_label,
+                            code=pcode,
+                            name=f"Open LFP provider: {flow_name} ({spec_ext['source_key']})",
+                            stage=(
+                                "end_of_life"
+                                if flow_name in ("nitrogen", "lime", "process water", "water")
+                                else "materials"
+                            ),
+                            boundary=str(spec_ext["boundary"]),
+                            gas_basis="co2" if is_co2_only else "co2e",
+                            gwp_set=None if is_co2_only else CHARACTERISATION_LABEL,
+                            est_method=str(spec_ext["locator"]),
+                            verification="verified",
+                            origin=(
+                                "india"
+                                if str(spec_ext["geography"]).startswith("IN")
+                                else "foreign_or_generic"
+                            ),
+                            estimation_basis=(
+                                "estimated"
+                                if str(spec_ext["classification"]) != "VERIFIED_COMPATIBLE"
+                                else "measured"
+                            ),
+                        )
+                        _insert_exchange(
+                            db,
+                            dst_label=dst_label,
+                            key_suffix=f"ext:{pcode}:ref",
+                            process_id=p_ext,
+                            direction="output",
+                            flow_code=pcode,
+                            is_reference=True,
+                            is_elementary=False,
+                            amount=1.0,
+                            unit_id=u_prov,
+                            source_id=primary_sid,
+                            locator=str(spec_ext["locator"]),
+                        )
+                        _insert_exchange(
+                            db,
+                            dst_label=dst_label,
+                            key_suffix=f"ext:{pcode}:ef",
+                            process_id=p_ext,
+                            direction="output",
+                            flow_code=ef_flow,
+                            is_reference=False,
+                            is_elementary=True,
+                            amount=float(spec_ext["ef_kg_co2e_per_unit"]),  # type: ignore[arg-type]
+                            unit_id=u_kg,
+                            source_id=primary_sid,
+                            locator=str(spec_ext["locator"]),
+                            reported_value=float(spec_ext["ef_kg_co2e_per_unit"]),  # type: ignore[arg-type]
+                            reported_unit=f"kg/{unit_sym}",
+                        )
+                        created_ext_procs[pcode] = (p_ext, primary_sid)
+                    p_ext_id, p_ext_sid = created_ext_procs[pcode]
+                    if flow_name in ("nitrogen", "lime", "process water", "water"):
+                        ext_eol_map[flow_name] = (pcode, p_ext_id, p_ext_sid)
+                    else:
+                        mfg_provider_map[flow_name] = (
+                            pcode,
+                            p_ext_id,
+                            str(spec_ext["boundary"]),
+                            1.0,
+                            u_prov,
+                            p_ext_sid,
+                        )
             for item in LFP_MANUFACTURING_TABLE3_PER_KWH:
                 target_p = mfg_proc_map[item.stage]
                 spec = mfg_provider_map.get(item.flow)
@@ -873,7 +1225,9 @@ def build_nexon_open_v5(
                 dst_vid=dst_vid,
                 dst_label=dst_label,
                 code="lfp-eol-recovered-materials-verma-2026",
-                name="LFP EOL recovered materials tracking (Verma 2026; Al/Cu/steel/Li2CO3/graphite)",
+                name=(
+                    "LFP EOL recovered materials tracking (Verma 2026; Al/Cu/steel/Li2CO3/C)"
+                ),
                 stage="end_of_life",
                 boundary="end_of_life",
                 gas_basis="co2e",
@@ -1002,7 +1356,7 @@ def build_nexon_open_v5(
                 dst_vid=dst_vid,
                 dst_label=dst_label,
                 code="lfp-eol-hydrometallurgy-verma-2026",
-                name="LFP hydrometallurgy (Verma 2026 Table 5; black mass + open utilities/soda ash)",
+                name="LFP hydrometallurgy (Verma 2026 Table 5; black mass + open utilities)",
                 stage="end_of_life",
                 boundary="end_of_life",
                 gas_basis="co2e",
@@ -1166,6 +1520,25 @@ def build_nexon_open_v5(
                         source_id=ghgpi_ippu_sid,
                         locator=f"Verma {item.locator} soda ash ({amt} kg) -> GHGPI 138 kg CO2/t",
                     )
+                elif item.flow in ext_eol_map:
+                    flow_c, prov_id, prov_sid = ext_eol_map[item.flow]
+                    u_item = u_l if item.unit == "L" else u_kg
+                    _insert_exchange(
+                        db,
+                        dst_label=dst_label,
+                        key_suffix=item.code,
+                        process_id=tp,
+                        direction="input",
+                        flow_code=flow_c,
+                        is_reference=False,
+                        is_elementary=False,
+                        amount=amt,
+                        unit_id=u_item,
+                        provider_id=prov_id,
+                        required_boundary_tag="cradle_to_gate",
+                        source_id=prov_sid,
+                        locator=f"Verma {item.locator} ({item.flow}) -> {flow_c}",
+                    )
                 else:
                     u_item = u_l if item.unit == "L" else u_kg
                     _insert_exchange(
@@ -1300,6 +1673,61 @@ def build_nexon_open_v5(
                 locator="0.019607843 L/t-km * 0.8325 kg/L * 43 MJ/kg -> Abdul-Manan diesel WTT",
             )
 
+            desnz_bom_procs: dict[str, tuple[str, UUID, UUID]] = {}
+            if use_desnz_bom:
+                desnz_sid = ext_sources["desnz-ghg-conversion-factors-2025"]
+                for old_code, spec_d in DESNZ_2025_OPEN_MATERIAL_REPLACEMENTS.items():
+                    pcode = str(spec_d["provider_code"])
+                    u_sym = str(spec_d["unit"])
+                    u_prov = u_l if u_sym == "L" else u_kg
+                    stage_d = "maintenance" if old_code == "maintenance-fluids" else "materials"
+                    p_desnz = _insert_process(
+                        db,
+                        dst_vid=dst_vid,
+                        dst_label=dst_label,
+                        code=pcode,
+                        name=f"Open DESNZ 2025 provider: {old_code} -> {pcode}",
+                        stage=stage_d,
+                        boundary=str(spec_d["boundary"]),
+                        gas_basis="co2e",
+                        gwp_set=CHARACTERISATION_LABEL,
+                        est_method=str(spec_d["locator"]),
+                        verification="verified",
+                        origin="foreign_or_generic",
+                        estimation_basis="estimated",
+                    )
+                    _insert_exchange(
+                        db,
+                        dst_label=dst_label,
+                        key_suffix=f"desnz:{pcode}:ref",
+                        process_id=p_desnz,
+                        direction="output",
+                        flow_code=pcode,
+                        is_reference=True,
+                        is_elementary=False,
+                        amount=1.0,
+                        unit_id=u_prov,
+                        source_id=desnz_sid,
+                        locator=str(spec_d["locator"]),
+                    )
+                    _insert_exchange(
+                        db,
+                        dst_label=dst_label,
+                        key_suffix=f"desnz:{pcode}:ef",
+                        process_id=p_desnz,
+                        direction="output",
+                        flow_code="ghg_co2e_air",
+                        is_reference=False,
+                        is_elementary=True,
+                        amount=float(spec_d["ef_kg_co2e_per_unit"]),  # type: ignore[arg-type]
+                        unit_id=u_kg,
+                        source_id=desnz_sid,
+                        locator=str(spec_d["locator"]),
+                        reported_value=float(spec_d["ef_kg_co2e_per_unit"]),  # type: ignore[arg-type]
+                        reported_unit=f"kg/{u_sym}",
+                    )
+                    desnz_bom_procs[old_code] = (pcode, p_desnz, desnz_sid)
+
             # Copy & rewire exchanges from v4 (leaving all restricted sources intact EXCEPT
             # genuine physical/reconstructed replacements on BEV pack, LFP EOL, and road freight)
             ex_map: dict[UUID, UUID] = {}
@@ -1364,6 +1792,10 @@ def build_nexon_open_v5(
                     new_prov = p_freight_wtw
                     new_req_tag = "well_to_wheel"
                     replaced_exchanges.add(row["id"])
+                elif use_desnz_bom and x["flow_code"] in desnz_bom_procs:
+                    new_flow, new_prov, _ = desnz_bom_procs[x["flow_code"]]
+                    new_req_tag = "cradle_to_gate"
+                    replaced_exchanges.add(row["id"])
 
                 db.execute(
                     text(
@@ -1395,6 +1827,7 @@ def build_nexon_open_v5(
                     },
                 )
 
+            seen_replaced_es: set[UUID] = set()
             for row in (
                 db.execute(
                     text(
@@ -1404,7 +1837,8 @@ def build_nexon_open_v5(
                         "FROM mobius.exchange_source es "
                         "JOIN mobius.exchange x ON x.id = es.exchange_id "
                         "JOIN mobius.process p ON p.id = x.process_id "
-                        "WHERE p.dataset_version_id = :d"
+                        "WHERE p.dataset_version_id = :d "
+                        "ORDER BY CASE es.role WHEN 'primary' THEN 0 ELSE 1 END, es.source_id"
                     ),
                     {"d": src_vid},
                 )
@@ -1415,26 +1849,61 @@ def build_nexon_open_v5(
                     continue
                 es = dict(row)
                 if es["exchange_id"] in replaced_exchanges:
+                    if es["exchange_id"] in seen_replaced_es:
+                        continue
+                    seen_replaced_es.add(es["exchange_id"])
                     if es["flow_code"] == "battery-pack-lfp-hao-china-2017":
-                        es["source_id"] = verma_sid
-                        es["source_document_id"] = None
-                        es["locator"] = (
-                            "45 kWh Verma et al. (2026) CC BY 4.0 LFP physical manufacturing chain "
-                            "(partial open coverage; missing cathode/graphite/electrolyte cut off)"
+                        es = apply_exchange_source_replacement(
+                            es,
+                            new_source_id=verma_sid,
+                            new_source_document_id=verma_doc_id,
+                            new_locator=(
+                                "45 kWh Verma et al. (2026) CC BY 4.0 LFP physical manufacturing "
+                                "chain (reconstructed partial open coverage)"
+                            ),
+                            new_reported_value=None,
+                            new_reported_unit=None,
+                            expected_document_source_id=verma_sid,
                         )
                     elif es["flow_code"] == "lfp-pack-eol-cutoff":
-                        es["source_id"] = verma_sid
-                        es["source_document_id"] = None
-                        es["locator"] = (
-                            "45 kWh Verma et al. (2026) CC BY 4.0 Tables 4-5 pretreatment + black "
-                            "mass + hydrometallurgy EOL chain (open utilities/soda-ash connected)"
+                        es = apply_exchange_source_replacement(
+                            es,
+                            new_source_id=verma_sid,
+                            new_source_document_id=verma_doc_id,
+                            new_locator=(
+                                "45 kWh Verma et al. (2026) CC BY 4.0 Tables 4-5 pretreatment + "
+                                "black mass + hydrometallurgy EOL chain"
+                            ),
+                            new_reported_value=None,
+                            new_reported_unit=None,
+                            expected_document_source_id=verma_sid,
                         )
                     elif es["flow_code"] == "logistics-road-freight-factor":
-                        es["source_id"] = giz_freight_sid
-                        es["source_document_id"] = None
-                        es["locator"] = (
-                            "Fuel-based Indian 12-16 t HDV freight WTW (GIZ/TERI 2022 TTW + "
-                            "Abdul-Manan 2022 diesel WTT) replacing restricted SFC factor"
+                        es = apply_exchange_source_replacement(
+                            es,
+                            new_source_id=giz_freight_sid,
+                            new_source_document_id=giz_freight_doc_id,
+                            new_locator=(
+                                "Fuel-based Indian 12-16 t HDV freight WTW (GIZ/TERI 2022 TTW + "
+                                "Abdul-Manan 2022 diesel WTT) replacing restricted SFC factor"
+                            ),
+                            new_reported_value=None,
+                            new_reported_unit=None,
+                            expected_document_source_id=giz_freight_sid,
+                        )
+                    elif use_desnz_bom and es["flow_code"] in desnz_bom_procs:
+                        _d_pcode, _d_pid, desnz_sid = desnz_bom_procs[es["flow_code"]]
+                        desnz_doc_id = _resolve_primary_doc_id(db, desnz_sid)
+                        es = apply_exchange_source_replacement(
+                            es,
+                            new_source_id=desnz_sid,
+                            new_source_document_id=desnz_doc_id,
+                            new_locator=str(
+                                DESNZ_2025_OPEN_MATERIAL_REPLACEMENTS[es["flow_code"]]["locator"]
+                            ),
+                            new_reported_value=None,
+                            new_reported_unit=None,
+                            expected_document_source_id=desnz_sid,
                         )
                 db.execute(
                     text(
@@ -1481,6 +1950,9 @@ def build_nexon_open_v5(
                     pa["high_value"] = 0.0902
                     pa["source_id"] = giz_freight_sid
                     pa["source_type"] = "government"
+                    pa["origin"] = "india"
+                    pa["transformation"] = "derived"
+                    pa["estimation_basis"] = "estimated"
                     pa["locator"] = (
                         "GIZ/TERI 2022 / FREIGHT-GOV p.26 Table 4 (10t payload, 5.10 km/L diesel "
                         "TTW) + Abdul-Manan 2022 Nature CC BY 4.0 India diesel WTT (16.4 g/MJ)"
@@ -1488,6 +1960,25 @@ def build_nexon_open_v5(
                     pa["assumption_note"] = (
                         "Reconstructed fuel-based road freight WTW CO2e/t-km replacing "
                         "non-redistributable SFC India factor."
+                    )
+                if pa["code"] == "logistics-rail-freight-factor" and use_extended:
+                    rail_res = compute_open_rail_freight_replacement()
+                    desnz_sid = ext_sources["desnz-ghg-conversion-factors-2025"]
+                    pa = apply_parameter_replacement(
+                        pa,
+                        base_value=float(rail_res.wtw_kg_co2e_per_tkm),
+                        low_value=float(rail_res.ttw_kg_co2e_per_tkm),
+                        high_value=float(rail_res.wtw_kg_co2e_per_tkm),
+                        source_id=desnz_sid,
+                        source_type="government",
+                        origin="foreign_or_generic",
+                        transformation="adapted",
+                        estimation_basis="estimated",
+                        locator=(
+                            "UK DESNZ 2025 OGL v3.0 ID 27_315_3151_14_1 + 28_911_3151_14_1 "
+                            "(0.02779 TTW + 0.00691 WTT kg CO2e/t-km)"
+                        ),
+                        assumption_note=rail_res.limitation,
                     )
                 db.execute(
                     text(
@@ -1582,7 +2073,12 @@ def build_nexon_open_v5(
                     },
                 )
 
-            # Copy composition verbatim from v4 (preserves ANL/team/GNCAP/Sphera/BPCL provenance)
+            # Copy composition verbatim from v4 (rewiring plastic/rubber/fluids material_process_id in open-v4)
+            desnz_comp_map = {
+                "average_plastic": "gncap-2025-plastic-screening",
+                "rubber": "gncap-2025-rubber-screening",
+                "unresolved_initial_fluids": "research-initial-fluids-proxy",
+            }
             for row in (
                 db.execute(
                     text(
@@ -1600,6 +2096,11 @@ def build_nexon_open_v5(
             ):
                 new_vid = var_map[row["variant_id"]]
                 cp = dict(row)
+                mpid = (
+                    desnz_bom_procs[desnz_comp_map[cp["component"]]][1]
+                    if (use_desnz_bom and cp["component"] in desnz_comp_map)
+                    else proc_map[cp["material_process_id"]]
+                )
                 db.execute(
                     text(
                         "INSERT INTO mobius.vehicle_composition ("
@@ -1615,7 +2116,7 @@ def build_nexon_open_v5(
                         **cp,
                         "id": uid(f"comp:{var_pt[new_vid]}:{cp['component']}", dst_label),
                         "new_vid": new_vid,
-                        "mpid": proc_map[cp["material_process_id"]],
+                        "mpid": mpid,
                     },
                 )
 
@@ -1692,6 +2193,8 @@ def main() -> int:
     parser.add_argument("--database-url", default=os.environ.get("MOBIUS_DATABASE_URL", ""))
     parser.add_argument("--src-label", default=SRC_LABEL)
     parser.add_argument("--dst-label", default=DST_LABEL)
+    parser.add_argument("--open-v3", action="store_true")
+    parser.add_argument("--open-v4", action="store_true")
     parser.add_argument("--apply", action="store_true")
     parser.add_argument("--confirm-db", action="store_true")
     args = parser.parse_args()
@@ -1699,11 +2202,18 @@ def main() -> int:
         raise SystemExit("Provide --database-url or set MOBIUS_DATABASE_URL.")
     if args.apply and not args.confirm_db:
         raise SystemExit("Refusing to write without --confirm-db.")
+    dst_label = (
+        V4_DST_LABEL
+        if args.open_v4 and args.dst_label == DST_LABEL
+        else (V3_DST_LABEL if args.open_v3 and args.dst_label == DST_LABEL else args.dst_label)
+    )
     res = build_nexon_open_v5(
         args.database_url,
         apply=args.apply,
         src_label=args.src_label,
-        dst_label=args.dst_label,
+        dst_label=dst_label,
+        extended_open_providers=True if (args.open_v3 or args.open_v4) else None,
+        replace_desnz_bom_and_fluids=True if args.open_v4 else None,
     )
     print(json.dumps(res, indent=2))
     return 0

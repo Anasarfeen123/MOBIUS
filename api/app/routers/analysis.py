@@ -19,8 +19,10 @@ from app.execution import (
     QUALITY_ATTRIBUTION_VERSION,
     ExecutionService,
     calculate_isolated,
+    compute_inventory_completeness,
     enforce_internal_auth_state,
     get_execution,
+    merge_inventory_completeness,
     require_run_disclosure,
     scenario_limitations_with_codes,
 )
@@ -210,6 +212,8 @@ def stored_result(
             "limitation_codes",
             limitation_codes if "limitations" not in row["payload"] else [],
         ),
+        "inventory_completeness": row["payload"].get("inventory_completeness")
+        or compute_inventory_completeness(run["snapshot"]),
     }
     try:
         validated = RunResult.model_validate(payload)
@@ -578,6 +582,10 @@ def comparison(
         "scenario_classification": classification,
         "limitations": limitations,
         "limitation_codes": limitation_codes,
+        "inventory_completeness": merge_inventory_completeness(
+            ev_result.get("inventory_completeness"),
+            ice_result.get("inventory_completeness"),
+        ),
     }
 
 
@@ -754,5 +762,9 @@ def _tornado(
         "scenario_classification": classification,
         "limitations": limitations,
         "limitation_codes": limitation_codes,
+        "inventory_completeness": merge_inventory_completeness(
+            ev[1].get("inventory_completeness"),
+            ice[1].get("inventory_completeness"),
+        ),
         "excluded": excluded,
     }

@@ -242,6 +242,25 @@ export type ScenarioClassification =
   | "internal_research_scenario"
   | "validated_production";
 
+export type InventoryCompletenessStatus =
+  | "COMPLETE"
+  | "PARTIAL"
+  | "RESEARCH_PROXY"
+  | "BLOCKED";
+
+export interface InventoryCompleteness {
+  status: InventoryCompletenessStatus;
+  connected_flows: number;
+  cutoff_flows: number;
+  recovered_coproduct_flows: number;
+  total_flows: number;
+  cutoff_codes: string[];
+  stage_coverage: Record<string, { connected: number; cutoff: number; recovered_coproduct: number }>;
+  breakeven_suitable: boolean;
+  comparison_suitable: boolean;
+  warning?: string | null;
+}
+
 export interface RunResult {
   run_id: string;
   variant_id: string;
@@ -254,6 +273,7 @@ export interface RunResult {
   scenario_classification?: ScenarioClassification;
   limitations?: string[];
   limitation_codes?: string[];
+  inventory_completeness?: InventoryCompleteness | null;
   functional_unit: FunctionalUnit;
   lifetime_km: number;
   total_kg_co2e: number;
@@ -293,6 +313,7 @@ export interface Comparison {
   scenario_classification?: ScenarioClassification;
   limitations?: string[];
   limitation_codes?: string[];
+  inventory_completeness?: InventoryCompleteness | null;
 }
 
 export interface TornadoBar {
@@ -313,6 +334,7 @@ export interface Tornado {
   scenario_classification?: ScenarioClassification;
   limitations?: string[];
   limitation_codes?: string[];
+  inventory_completeness?: InventoryCompleteness | null;
   excluded?: { code: string; reason: string }[];
 }
 

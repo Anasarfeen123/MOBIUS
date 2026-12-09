@@ -36,6 +36,7 @@ V6_STAGE_ROWS: Final[tuple[tuple[str, float, float, float, float], ...]] = (
     ("assembly", 20.0, 0.01, 0.002, 0.0005),
     ("logistics", 10.0, 0.01, 0.0, 0.0001),
     ("use", 300.0, 0.2, 0.03, 0.005),
+    ("maintenance", 0.0, 0.0, 0.0, 0.0),
     ("end_of_life", 15.0, 0.01, 0.001, 0.0002),
 )
 
@@ -79,6 +80,7 @@ class V6ReferencePackage:
     canonical_stage_by_process_id: dict[str, str | None]
     bundle: ExportBundle
     numpy_reference: dict[str, Any]
+    seed_entities: tuple[Any, ...] = ()
 
 
 def build_v6_reference_jsonld_package(
@@ -241,6 +243,7 @@ def build_v6_reference_jsonld_package(
     )
     product_flows.append(root_flow)
 
+    root_ref_eid = _uid("exchange:root:ref")
     root_ref_exchange = schema.Exchange(
         internal_id=1,
         amount=1.0,
@@ -255,15 +258,31 @@ def build_v6_reference_jsonld_package(
         ),
         flow_property=fp_item_ref,
         unit=unit_item_ref,
-        description="V6 reference vehicle functional unit (1 item)",
+        description=(
+            f"MOBIUS exchange {root_ref_eid}; V6 reference vehicle functional unit (1 item)"
+        ),
     )
     root_exchanges.append(root_ref_exchange)
+    manifest_exchanges.append(
+        {
+            "exchange_id": root_ref_eid,
+            "process_id": root_pid,
+            "direction": "output",
+            "is_elementary": False,
+            "is_reference": True,
+            "is_cutoff": False,
+            "flow_id": root_flow_id,
+            "flow_type": schema.FlowType.PRODUCT_FLOW.value,
+            "provider_id": None,
+            "exported_amount": 1.0,
+        }
+    )
 
     for idx, (stage_code, co2_f, ch4_f, ch4_nf, n2o) in enumerate(V6_STAGE_ROWS, start=1):
         pid = _uid(f"process:{stage_code}")
         fid = _uid(f"flow:prod:{stage_code}")
         process_ids_by_stage[stage_code] = pid
-        canonical_stage = CANONICAL_STAGE_MAP_V6[stage_code]
+        canonical_stage = CANONICAL_STAGE_MAP_V6.get(stage_code, stage_code)
         canonical_stage_by_pid[pid] = canonical_stage
 
         pflow = schema.Flow(
@@ -287,6 +306,11 @@ def build_v6_reference_jsonld_package(
             flow_type=schema.FlowType.PRODUCT_FLOW,
             ref_type=schema.RefType.Flow,
         )
+        stage_ref_eid = _uid(f"exchange:{stage_code}:ref")
+        ex_co2_eid = _uid(f"exchange:{stage_code}:co2_fossil_air")
+        ex_ch4f_eid = _uid(f"exchange:{stage_code}:ch4_fossil_air")
+        ex_ch4nf_eid = _uid(f"exchange:{stage_code}:ch4_nonfossil_air")
+        ex_n2o_eid = _uid(f"exchange:{stage_code}:n2o_air")
         ex_list = [
             schema.Exchange(
                 internal_id=1,
@@ -296,6 +320,7 @@ def build_v6_reference_jsonld_package(
                 flow=pflow_ref,
                 flow_property=fp_item_ref,
                 unit=unit_item_ref,
+                description=f"MOBIUS exchange {stage_ref_eid}",
             ),
             schema.Exchange(
                 internal_id=2,
@@ -305,6 +330,7 @@ def build_v6_reference_jsonld_package(
                 flow=elem_refs["co2_fossil_air"],
                 flow_property=fp_mass_ref,
                 unit=unit_kg_ref,
+                description=f"MOBIUS exchange {ex_co2_eid}",
             ),
             schema.Exchange(
                 internal_id=3,
@@ -314,6 +340,7 @@ def build_v6_reference_jsonld_package(
                 flow=elem_refs["ch4_fossil_air"],
                 flow_property=fp_mass_ref,
                 unit=unit_kg_ref,
+                description=f"MOBIUS exchange {ex_ch4f_eid}",
             ),
             schema.Exchange(
                 internal_id=4,
@@ -323,6 +350,7 @@ def build_v6_reference_jsonld_package(
                 flow=elem_refs["ch4_nonfossil_air"],
                 flow_property=fp_mass_ref,
                 unit=unit_kg_ref,
+                description=f"MOBIUS exchange {ex_ch4nf_eid}",
             ),
             schema.Exchange(
                 internal_id=5,
@@ -332,8 +360,43 @@ def build_v6_reference_jsonld_package(
                 flow=elem_refs["n2o_air"],
                 flow_property=fp_mass_ref,
                 unit=unit_kg_ref,
+                description=f"MOBIUS exchange {ex_n2o_eid}",
             ),
         ]
+        manifest_exchanges.append(
+            {
+                "exchange_id": stage_ref_eid,
+                "process_id": pid,
+                "direction": "output",
+                "is_elementary": False,
+                "is_reference": True,
+                "is_cutoff": False,
+                "flow_id": fid,
+                "flow_type": schema.FlowType.PRODUCT_FLOW.value,
+                "provider_id": None,
+                "exported_amount": 1.0,
+            }
+        )
+        for elem_eid, elem_key, elem_amt in (
+            (ex_co2_eid, "co2_fossil_air", co2_f),
+            (ex_ch4f_eid, "ch4_fossil_air", ch4_f),
+            (ex_ch4nf_eid, "ch4_nonfossil_air", ch4_nf),
+            (ex_n2o_eid, "n2o_air", n2o),
+        ):
+            manifest_exchanges.append(
+                {
+                    "exchange_id": elem_eid,
+                    "process_id": pid,
+                    "direction": "output",
+                    "is_elementary": True,
+                    "is_reference": False,
+                    "is_cutoff": False,
+                    "flow_id": elem_refs[elem_key].id,
+                    "flow_type": schema.FlowType.ELEMENTARY_FLOW.value,
+                    "provider_id": None,
+                    "exported_amount": elem_amt,
+                }
+            )
         proc = schema.Process(
             id=pid,
             name=f"V6 Reference Process - {stage_code}",
@@ -358,6 +421,7 @@ def build_v6_reference_jsonld_package(
         )
 
         root_ex_iid = idx + 1
+        root_stage_eid = _uid(f"exchange:root:{stage_code}")
         root_exchanges.append(
             schema.Exchange(
                 internal_id=root_ex_iid,
@@ -370,6 +434,7 @@ def build_v6_reference_jsonld_package(
                 default_provider=schema.Ref(
                     id=pid, name=proc.name, ref_type=schema.RefType.Process
                 ),
+                description=f"MOBIUS exchange {root_stage_eid}",
             )
         )
         process_links.append(
@@ -386,7 +451,7 @@ def build_v6_reference_jsonld_package(
         )
         manifest_exchanges.append(
             {
-                "exchange_id": _uid(f"exchange:root:{stage_code}"),
+                "exchange_id": root_stage_eid,
                 "process_id": root_pid,
                 "direction": "input",
                 "is_elementary": False,
@@ -395,6 +460,7 @@ def build_v6_reference_jsonld_package(
                 "flow_id": fid,
                 "flow_type": schema.FlowType.PRODUCT_FLOW.value,
                 "provider_id": pid,
+                "exported_amount": 1.0,
             }
         )
 
@@ -406,7 +472,6 @@ def build_v6_reference_jsonld_package(
         exchanges=root_exchanges,
         other_properties={
             "mobius_process_id": root_pid,
-            "mobius_stage": None,
             "mobius_dataset_label": "v6-independent-elementary-reference",
         },
         version="01.00.000",
@@ -456,7 +521,9 @@ def build_v6_reference_jsonld_package(
 
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
-        zf.writestr("meta.info.json", json.dumps({"olca_schema_version": 2}, sort_keys=True))
+        meta_zi = zipfile.ZipInfo("meta.info.json", date_time=(2026, 12, 9, 0, 0, 0))
+        meta_zi.compress_type = zipfile.ZIP_DEFLATED
+        zf.writestr(meta_zi, json.dumps({"olca_schema_version": 2}, sort_keys=True))
         folder_map: list[tuple[str, list[Any]]] = [
             ("unit_groups", [ug_mass, ug_item]),
             ("flow_properties", [fp_mass, fp_item]),
@@ -505,54 +572,242 @@ def build_v6_reference_jsonld_package(
         canonical_stage_by_process_id=canonical_stage_by_pid,
         bundle=bundle,
         numpy_reference=evaluate_v6_elementary_oracle(),
+        seed_entities=(
+            ug_mass,
+            ug_item,
+            fp_mass,
+            fp_item,
+            *elem_flows,
+            *product_flows,
+            impact_category,
+            impact_method,
+        ),
     )
+
+
+def _rel_diff(actual: float, reference: float) -> float:
+    denom = abs(reference)
+    if denom == 0.0:
+        return abs(actual - reference)
+    return abs(actual - reference) / denom
+
+
+def _within_tolerance(actual: float, reference: float, tolerance_rel: float) -> bool:
+    if reference == 0.0:
+        return abs(actual) <= 1e-6
+    return _rel_diff(actual, reference) <= tolerance_rel
+
+
+def _seed_v6_metadata_over_ipc(client: Any, pkg: V6ReferencePackage) -> None:
+    """Ensure supporting unit groups, properties, flows, and IPCC AR6 method exist in IPC DB."""
+    cls_map = {
+        schema.UnitGroup: "UnitGroup",
+        schema.FlowProperty: "FlowProperty",
+        schema.Flow: "Flow",
+        schema.ImpactCategory: "ImpactCategory",
+        schema.ImpactMethod: "ImpactMethod",
+    }
+    for entity in pkg.seed_entities:
+        ent_cls = type(entity)
+        if ent_cls not in cls_map or not entity.id:
+            continue
+        existing = client.get(ent_cls, str(entity.id))
+        if existing is None:
+            client.put(entity)
+
+
+def validate_v6_desktop_receipt(
+    receipt: dict[str, Any],
+    pkg: V6ReferencePackage,
+    *,
+    expected_server_version: str | None = None,
+    tolerance_rel: float = 0.001,
+) -> dict[str, Any]:
+    """Validate an operator-supplied openLCA Desktop calculation receipt before parity check."""
+    if not isinstance(receipt, dict):
+        raise ValueError("V6 Desktop receipt must be a JSON object.")
+    if str(receipt.get("model_sha256", "")).strip() != pkg.model_sha256:
+        raise ValueError(
+            "V6 Desktop receipt model_sha256 does not match the current V6 reference package."
+        )
+    if str(receipt.get("impact_method_sha256", "")).strip() != pkg.impact_method_sha256:
+        raise ValueError(
+            "V6 Desktop receipt impact_method_sha256 does not match the current V6 impact method."
+        )
+    desktop_version = str(receipt.get("desktop_version", "")).strip()
+    if not desktop_version:
+        raise ValueError("V6 Desktop receipt must declare a non-empty desktop_version.")
+    if expected_server_version and desktop_version != expected_server_version.strip():
+        raise ValueError(
+            f"V6 Desktop receipt version {desktop_version!r} differs from IPC version "
+            f"{expected_server_version!r}."
+        )
+    raw_total = receipt.get("total_kg_co2e")
+    if raw_total is None or isinstance(raw_total, bool):
+        raise ValueError("V6 Desktop receipt missing numeric total_kg_co2e.")
+    total = float(raw_total)
+    raw_stages = receipt.get("stages")
+    if not isinstance(raw_stages, dict):
+        raise ValueError("V6 Desktop receipt must include a 'stages' object covering all 7 stages.")
+    expected_stages = list(pkg.numpy_reference["canonical_stages"].keys())
+    stages: dict[str, float] = {}
+    for stage in expected_stages:
+        if (
+            stage not in raw_stages
+            or raw_stages[stage] is None
+            or isinstance(raw_stages[stage], bool)
+        ):
+            raise ValueError(f"V6 Desktop receipt is missing numeric stage {stage!r}.")
+        stages[stage] = float(raw_stages[stage])
+    stage_sum = sum(stages.values())
+    if not _within_tolerance(stage_sum, total, tolerance_rel):
+        raise ValueError(f"V6 Desktop receipt stage sum {stage_sum} disagrees with total {total}.")
+    return {
+        "desktop_version": desktop_version,
+        "total_kg_co2e": total,
+        "stages": stages,
+    }
 
 
 def run_v6_openlca_ipc_parity(
     *,
     url: str,
     server_version: str,
-    desktop_totals: dict[str, float] | None = None,
+    desktop_receipt: dict[str, Any] | None = None,
     tolerance_rel: float = 0.001,
 ) -> dict[str, Any]:
     """Execute real openLCA IPC calculation on the V6 reference JSON-LD model & check 0.1%."""
     pkg = build_v6_reference_jsonld_package()
     engine = OpenLcaEngine(url, timeout_s=60.0, retries=0, server_version=server_version)
-    ipc_run: OpenLcaRun = calculate_bundle(
-        engine.client(),
-        engine,
-        pkg.bundle,
-        demand_flow_id=pkg.root_flow_id,
-        demand_amount=1.0,
-        functional_unit="1 reference vehicle",
-        impact_method_id=pkg.impact_method_id,
-        impact_method_name=pkg.impact_method_name,
-        use_phase_separate=False,
-    )
+    client = engine.client()
+    try:
+        _seed_v6_metadata_over_ipc(client, pkg)
+        ipc_run: OpenLcaRun = calculate_bundle(
+            client,
+            engine,
+            pkg.bundle,
+            demand_flow_id=pkg.root_flow_id,
+            demand_amount=1.0,
+            functional_unit="1 reference vehicle",
+            impact_method_id=pkg.impact_method_id,
+            impact_method_name=pkg.impact_method_name,
+            use_phase_separate=False,
+        )
+
+        # Also extract per-stage IPC contributions directly from Result API.
+        numpy_stages = {k: float(v) for k, v in pkg.numpy_reference["canonical_stages"].items()}
+        ipc_stages: dict[str, float] = {stage: 0.0 for stage in numpy_stages}
+        root = next(p for p in pkg.bundle.processes if p.id == pkg.root_process_id)
+        root_ref = next(e for e in root.exchanges or [] if e.is_quantitative_reference is True)
+        ps_ref = client.create_product_system(
+            root,
+            schema.LinkingConfig(
+                prefer_unit_processes=True,
+                provider_linking=schema.ProviderLinking.ONLY_DEFAULTS,
+            ),
+        )
+        if ps_ref is None or not ps_ref.id:
+            raise AssertionError(
+                "openLCA IPC did not return a product system for stage extraction."
+            )
+        calc_res: Any | None = None
+        try:
+            setup = schema.CalculationSetup(
+                amount=1.0,
+                target=ps_ref,
+                unit=root_ref.unit,
+                flow_property=root_ref.flow_property,
+                impact_method=schema.Ref(
+                    id=pkg.impact_method_id,
+                    name=pkg.impact_method_name,
+                    ref_type=schema.RefType.ImpactMethod,
+                ),
+                with_costs=False,
+                with_regionalization=False,
+            )
+            calc_res = engine.calculate(client, setup, timeout_s=60.0)
+            indicator_ref = schema.Ref(
+                id=pkg.impact_category_id,
+                name=pkg.impact_method_name,
+                ref_type=schema.RefType.ImpactCategory,
+            )
+            raw_contribs = calc_res.get_impact_contributions_of(indicator_ref) or []
+            for item in raw_contribs:
+                tf = getattr(item, "tech_flow", None)
+                prov = getattr(tf, "provider", None) if tf is not None else None
+                pid = str(getattr(prov, "id", "") or "")
+                amt = float(getattr(item, "amount", 0.0) or 0.0)
+                stage = pkg.canonical_stage_by_process_id.get(pid)
+                if stage is None:
+                    if abs(amt) > 1e-6:
+                        raise AssertionError(
+                            f"Unexpected non-zero root/unmapped IPC contribution {pid}: {amt}"
+                        )
+                    continue
+                ipc_stages[stage] = ipc_stages.get(stage, 0.0) + amt
+        finally:
+            if calc_res is not None:
+                calc_res.dispose()
+            client.delete(schema.Ref(id=str(ps_ref.id), ref_type=schema.RefType.ProductSystem))
+    finally:
+        engine.close(client)
+
     ipc_total = ipc_run.impacts[0].amount
     numpy_total = float(pkg.numpy_reference["total_kg_co2e"])
-    rel_err_numpy = abs(ipc_total - numpy_total) / abs(numpy_total)
+    rel_err_numpy = _rel_diff(ipc_total, numpy_total)
+    stage_rel_diffs_numpy = {
+        stage: _rel_diff(ipc_stages[stage], numpy_stages[stage]) for stage in numpy_stages
+    }
     result: dict[str, Any] = {
         "model_sha256": pkg.model_sha256,
         "impact_method_sha256": pkg.impact_method_sha256,
         "zip_sha256": pkg.zip_sha256,
         "ipc_total_kg_co2e": ipc_total,
+        "ipc_stages_kg_co2e": ipc_stages,
         "numpy_total_kg_co2e": numpy_total,
+        "numpy_stages_kg_co2e": numpy_stages,
         "ipc_vs_numpy_rel_diff": rel_err_numpy,
+        "ipc_vs_numpy_stage_rel_diffs": stage_rel_diffs_numpy,
         "desktop_vs_ipc_passed": False,
     }
+    if not _within_tolerance(sum(ipc_stages.values()), ipc_total, 1e-6):
+        raise AssertionError(f"IPC stage sum {sum(ipc_stages.values())} != IPC total {ipc_total}")
     if rel_err_numpy > tolerance_rel:
         raise AssertionError(
             f"IPC total {ipc_total} diverges from NumpyEngine {numpy_total} by {rel_err_numpy:.6f}"
         )
-    if desktop_totals is not None:
-        desk_total = float(desktop_totals["total_kg_co2e"])
-        rel_desk = abs(desk_total - ipc_total) / abs(desk_total)
+    for stage, np_val in numpy_stages.items():
+        if not _within_tolerance(ipc_stages[stage], np_val, tolerance_rel):
+            raise AssertionError(
+                f"IPC stage {stage!r} ({ipc_stages[stage]}) diverges from NumpyEngine ({np_val})"
+            )
+
+    if desktop_receipt is not None:
+        validated = validate_v6_desktop_receipt(
+            desktop_receipt,
+            pkg,
+            expected_server_version=server_version,
+            tolerance_rel=tolerance_rel,
+        )
+        desk_total = validated["total_kg_co2e"]
+        desk_stages = validated["stages"]
+        rel_desk = _rel_diff(desk_total, ipc_total)
+        stage_rel_diffs_desk = {
+            stage: _rel_diff(desk_stages[stage], ipc_stages[stage]) for stage in ipc_stages
+        }
+        result["desktop_version"] = validated["desktop_version"]
         result["desktop_total_kg_co2e"] = desk_total
+        result["desktop_stages_kg_co2e"] = desk_stages
         result["desktop_vs_ipc_rel_diff"] = rel_desk
-        if rel_desk > tolerance_rel:
+        result["desktop_vs_ipc_stage_rel_diffs"] = stage_rel_diffs_desk
+        if not _within_tolerance(desk_total, ipc_total, tolerance_rel):
             raise AssertionError(
                 f"Desktop total {desk_total} diverges from IPC {ipc_total} by {rel_desk:.6f}"
             )
+        for stage, ipc_val in ipc_stages.items():
+            if not _within_tolerance(desk_stages[stage], ipc_val, tolerance_rel):
+                raise AssertionError(
+                    f"Desktop stage {stage!r} ({desk_stages[stage]}) diverges from IPC ({ipc_val})"
+                )
         result["desktop_vs_ipc_passed"] = True
     return result

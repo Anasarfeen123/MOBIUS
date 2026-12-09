@@ -50,6 +50,39 @@ class ImportReport:
         return not self.failed
 
 
+def _topological_provider_order(processes: list[Any] | tuple[Any, ...]) -> list[Any]:
+    """Order processes so default providers are imported before dependent consumers."""
+    by_id: dict[str, int] = {}
+    for idx, proc in enumerate(processes):
+        pid = str(getattr(proc, "id", "") or "")
+        if pid and pid not in by_id:
+            by_id[pid] = idx
+
+    visited: set[int] = set()
+    visiting: set[int] = set()
+    ordered: list[Any] = []
+
+    def visit(idx: int) -> None:
+        if idx in visited or idx in visiting:
+            return
+        visiting.add(idx)
+        proc = processes[idx]
+        for ex in getattr(proc, "exchanges", None) or []:
+            prov = getattr(ex, "default_provider", None)
+            prov_id = str(getattr(prov, "id", "") or "") if prov is not None else ""
+            if prov_id and prov_id in by_id:
+                dep_idx = by_id[prov_id]
+                if dep_idx != idx:
+                    visit(dep_idx)
+        visiting.remove(idx)
+        visited.add(idx)
+        ordered.append(proc)
+
+    for idx in range(len(processes)):
+        visit(idx)
+    return ordered
+
+
 def import_processes(
     client: IPCClient,
     processes: list[Any] | tuple[Any, ...],
@@ -57,7 +90,7 @@ def import_processes(
     imported: list[ImportedProcess] = []
     failed: list[FailedImport] = []
 
-    for process in processes:
+    for process in _topological_provider_order(processes):
         process_id = str(getattr(process, "id", "") or "")
         process_name = str(getattr(process, "name", "") or "")
 
@@ -118,10 +151,46 @@ def import_processes(
 
 
 def _canonical_process(process: Any) -> str:
-    """Canonicalize an olca-schema process for read-before-write idempotency."""
+    """Canonicalize an olca-schema process for read-before-write idempotency.
+
+    Strips server-populated default fields that openLCA 2.7.x attaches on
+    JSON-LD read-back (`lastChange`, `lastInternalId`, empty optional lists,
+    default `isInfrastructureProcess=false`, `isAvoidedProduct=false`,
+    `isQuantitativeReference=false`, default empty `processDocumentation`, and
+    derived `refUnit` on nested Refs) while strictly preserving every identity,
+    provider, flow, unit, amount, description, and provenance field.
+    """
     if hasattr(process, "to_json"):
         document = json.loads(process.to_json())
     else:
         document = vars(process).copy()
     document.pop("lastChange", None)
+    document.pop("lastInternalId", None)
+    for empty_list_key in ("allocationFactors", "parameters", "socialAspects"):
+        if document.get(empty_list_key) == []:
+            document.pop(empty_list_key, None)
+    if document.get("isInfrastructureProcess") is False:
+        document.pop("isInfrastructureProcess", None)
+    if document.get("processDocumentation") == {"isCopyrightProtected": False}:
+        document.pop("processDocumentation", None)
+    exchanges = document.get("exchanges")
+    if isinstance(exchanges, list):
+        for ex in exchanges:
+            if not isinstance(ex, dict):
+                continue
+            if ex.get("isAvoidedProduct") is False:
+                ex.pop("isAvoidedProduct", None)
+            if ex.get("isQuantitativeReference") is False:
+                ex.pop("isQuantitativeReference", None)
+            for ref_key in ("flow", "flowProperty", "defaultProvider"):
+                ref_val = ex.get(ref_key)
+                if isinstance(ref_val, dict):
+                    ref_val.pop("refUnit", None)
+                    if ref_key == "defaultProvider":
+                        ref_val.pop("category", None)
+                        ref_val.pop("flowType", None)
+                        ref_val.pop("processType", None)
+        exchanges.sort(
+            key=lambda item: (item.get("internalId", 0), str(item.get("description", "")))
+        )
     return json.dumps(document, sort_keys=True, separators=(",", ":"), allow_nan=False)

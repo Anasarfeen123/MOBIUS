@@ -574,6 +574,197 @@ OPEN_LFP_BACKGROUND_PROVIDERS: Final[dict[str, dict[str, object]]] = {
     },
 }
 
+EXTENDED_OPEN_LFP_BACKGROUND_PROVIDERS: Final[dict[str, dict[str, object]]] = {
+    "cathode": {
+        "provider_code": "lfp-cathode-cam-verma-2026",
+        "source_key": "verma-india-battery-manufacturing-2026",
+        "source_sha256": "ab783cbd202b8c3def71539643ce51950389f905193fda18719708df2447a493",
+        "unit": "kg",
+        "ef_kg_co2e_per_unit": Decimal("27.6") / Decimal("2.0649"),
+        "boundary": "cradle_to_gate",
+        "geography": "IN",
+        "gwp_method": "RESEARCH-SCENARIO-MIXED-GWP100",
+        "classification": "VERIFIED_COMPATIBLE",
+        "locator": "Verma et al. (2026) Minerals 16(3) 247 Sec. 3.1 (27.6 kg CO2e/kWh) & Table 2",
+    },
+    "graphite": {
+        "provider_code": "dai-2019-greet2018-anode-graphite",
+        "source_key": "dai-2019-batteries-ccby",
+        "source_sha256": "f5546c8baaa05ce53df1e5bd49c39dcd803fbf42ae9ae79f68bd7ee92b6055cd",
+        "unit": "kg",
+        "ef_kg_co2e_per_unit": Decimal("4.9"),
+        "boundary": "cradle_to_gate",
+        "geography": "GLO",
+        "gwp_method": "AR5-GWP100-PROXY",
+        "classification": "RESEARCH_PROXY",
+        "locator": "Dai et al. (2019) Batteries 5(2) 48 Table 3 (GREET 2018 anode graphite)",
+    },
+    "LiPF6": {
+        "provider_code": "dai-2019-greet2018-lipf6",
+        "source_key": "dai-2019-batteries-ccby",
+        "source_sha256": "f5546c8baaa05ce53df1e5bd49c39dcd803fbf42ae9ae79f68bd7ee92b6055cd",
+        "unit": "kg",
+        "ef_kg_co2e_per_unit": Decimal("12.2"),
+        "boundary": "cradle_to_gate",
+        "geography": "GLO",
+        "gwp_method": "AR5-GWP100-PROXY",
+        "classification": "RESEARCH_PROXY",
+        "locator": "Dai et al. (2019) Batteries 5(2) 48 Table 3 (GREET 2018 LiPF6 salt)",
+    },
+    "EC": {
+        "provider_code": "falcone-2022-ethylene-carbonate",
+        "source_key": "falcone-2022-batteries-ccby",
+        "source_sha256": "ece92bdf781ae998c70c8ccd29a0cdd8172f0da02bed7ae8d1d25f5aacc3ca8d",
+        "unit": "kg",
+        "ef_kg_co2e_per_unit": Decimal("0.47"),
+        "boundary": "cradle_to_gate",
+        "geography": "GLO",
+        "gwp_method": "CO2-ONLY-GWP100",
+        "classification": "RESEARCH_PROXY",
+        "locator": "Falcone et al. (2022) Batteries 8(8) 76 Sec. 3.2.2 EC solvent",
+    },
+    "DMC": {
+        "provider_code": "falcone-2022-dimethyl-carbonate",
+        "source_key": "falcone-2022-batteries-ccby",
+        "source_sha256": "ece92bdf781ae998c70c8ccd29a0cdd8172f0da02bed7ae8d1d25f5aacc3ca8d",
+        "unit": "kg",
+        "ef_kg_co2e_per_unit": Decimal("1.72"),
+        "boundary": "cradle_to_gate",
+        "geography": "GLO",
+        "gwp_method": "CO2-ONLY-GWP100",
+        "classification": "RESEARCH_PROXY",
+        "locator": "Falcone et al. (2022) Batteries 8(8) 76 Sec. 3.2.2 DMC solvent",
+    },
+    "PP": {
+        "provider_code": "desnz-2025-pp-primary-plastic",
+        "source_key": "desnz-ghg-conversion-factors-2025",
+        "source_sha256": "8bfdb45b81ec4a88e3bdf4584637330f62e6bd09ce1940e654c5d7b7f736de94",
+        "unit": "kg",
+        "ef_kg_co2e_per_unit": Decimal("2.57757172"),
+        "boundary": "cradle_to_gate",
+        "geography": "GB/RER",
+        "gwp_method": "AR5-GWP100",
+        "classification": "VERIFIED_COMPATIBLE",
+        "locator": "UK DESNZ 2025 OGL v3.0 ID 19_505_5144_15_1 Plastics: PP Primary (2577.57 kg/t)",
+    },
+    "PE": {
+        "provider_code": "desnz-2025-ldpe-lldpe-primary-plastic",
+        "source_key": "desnz-ghg-conversion-factors-2025",
+        "source_sha256": "8bfdb45b81ec4a88e3bdf4584637330f62e6bd09ce1940e654c5d7b7f736de94",
+        "unit": "kg",
+        "ef_kg_co2e_per_unit": Decimal("2.96507790"),
+        "boundary": "cradle_to_gate",
+        "geography": "GB/RER",
+        "gwp_method": "AR5-GWP100",
+        "classification": "VERIFIED_COMPATIBLE",
+        "locator": "UK DESNZ 2025 OGL v3.0 ID 19_505_5136_15_1 Plastics: LDPE & LLDPE Primary",
+    },
+    "PET": {
+        "provider_code": "desnz-2025-pet-primary-plastic",
+        "source_key": "desnz-ghg-conversion-factors-2025",
+        "source_sha256": "8bfdb45b81ec4a88e3bdf4584637330f62e6bd09ce1940e654c5d7b7f736de94",
+        "unit": "kg",
+        "ef_kg_co2e_per_unit": Decimal("3.86390131"),
+        "boundary": "cradle_to_gate",
+        "geography": "GB/RER",
+        "gwp_method": "AR5-GWP100",
+        "classification": "VERIFIED_COMPATIBLE",
+        "locator": "UK DESNZ 2025 OGL v3.0 ID 19_505_5140_15_1 Plastics: PET Primary",
+    },
+    "electronics": {
+        "provider_code": "dai-2019-greet2018-bms-electronics",
+        "source_key": "dai-2019-batteries-ccby",
+        "source_sha256": "f5546c8baaa05ce53df1e5bd49c39dcd803fbf42ae9ae79f68bd7ee92b6055cd",
+        "unit": "kg",
+        "ef_kg_co2e_per_unit": Decimal("26.5"),
+        "boundary": "cradle_to_gate",
+        "geography": "GLO",
+        "gwp_method": "AR5-GWP100-PROXY",
+        "classification": "RESEARCH_PROXY",
+        "locator": "Dai et al. (2019) Batteries 5(2) 48 Table 3 (GREET 2018 BMS component)",
+    },
+    "insulation": {
+        "provider_code": "desnz-2025-mineral-wool-insulation",
+        "source_key": "desnz-ghg-conversion-factors-2025",
+        "source_sha256": "8bfdb45b81ec4a88e3bdf4584637330f62e6bd09ce1940e654c5d7b7f736de94",
+        "unit": "kg",
+        "ef_kg_co2e_per_unit": Decimal("1.86179306"),
+        "boundary": "cradle_to_gate",
+        "geography": "GB",
+        "gwp_method": "AR5-GWP100",
+        "classification": "RESEARCH_PROXY",
+        "locator": "UK DESNZ 2025 OGL v3.0 ID 19_500_5024_15_1 Construction: Insulation Primary",
+    },
+    "coolant": {
+        "provider_code": "open-derived-50-50-meg-water-coolant",
+        "source_key": "schowanek-2018-erasm-ccby;desnz-ghg-conversion-factors-2025",
+        "source_sha256": "d97d299f4d556bc6e6426690602730ccb22214420125c8aee50c25a7d7fb49a0",
+        "unit": "kg",
+        "ef_kg_co2e_per_unit": (
+            Decimal("0.5") * (Decimal("44.05") / Decimal("62.07")) * Decimal("1.598")
+            + Decimal("0.5") * Decimal("0.00019130156")
+        ),
+        "boundary": "cradle_to_gate",
+        "geography": "RER/GLO",
+        "gwp_method": "AR5-GWP100",
+        "classification": "OPEN_DERIVED",
+        "locator": (
+            "50:50 wt% MEG:water via stoichiometric EO hydrolysis (44.05/62.07 * 1.598 kg CO2e/kg, "
+            "Schowanek et al. 2018 Table 3 CC BY) + DESNZ water; synthesis steam utility unmodeled"
+        ),
+    },
+    "nitrogen": {
+        "provider_code": "eiga-cea-2026-gaseous-nitrogen",
+        "source_key": "eiga-pp33-nitrogen-2019;cea-co2-v22",
+        "source_sha256": "71f132abfcb3b204351e7d0490ee25fb652c22470ab7bc22f24dfe414311cb1d",
+        "unit": "kg",
+        "ef_kg_co2e_per_unit": Decimal("0.243") * Decimal("0.675"),
+        "boundary": "cradle_to_gate",
+        "geography": "IN",
+        "gwp_method": "CEA-V22-CO2",
+        "classification": "OPEN_DERIVED",
+        "locator": (
+            "EIGA PP 33/19 gaseous N2 (@40 bar) 243 kWh/t * India CEA v22 FY26 0.675 kg CO2/kWh"
+        ),
+    },
+    "lime": {
+        "provider_code": "mdpi-2023-quicklime-cao-kiln",
+        "source_key": "mdpi-quicklime-lca-2023",
+        "source_sha256": "6241a96e35d3660d049e029ae869901af3be332ac4930d4b6edb9b79eb8500a9",
+        "unit": "kg",
+        "ef_kg_co2e_per_unit": Decimal("1.13988"),
+        "boundary": "cradle_to_gate",
+        "geography": "CN-PROXY",
+        "gwp_method": "MIXED-GWP100",
+        "classification": "RESEARCH_PROXY",
+        "locator": "MDPI Sustainability 2023 15(13) 10185 Table 4 3-yr avg (1139.88 kg CO2e/t CaO)",
+    },
+    "process water": {
+        "provider_code": "desnz-2025-water-supply",
+        "source_key": "desnz-ghg-conversion-factors-2025",
+        "source_sha256": "8bfdb45b81ec4a88e3bdf4584637330f62e6bd09ce1940e654c5d7b7f736de94",
+        "unit": "L",
+        "ef_kg_co2e_per_unit": Decimal("0.00019130156"),
+        "boundary": "cradle_to_gate",
+        "geography": "GB",
+        "gwp_method": "AR5-GWP100",
+        "classification": "VERIFIED_COMPATIBLE",
+        "locator": "UK DESNZ 2025 OGL v3.0 ID 17_404_4005_10_1 Water supply (191.30 kg/ML)",
+    },
+    "water": {
+        "provider_code": "desnz-2025-water-supply",
+        "source_key": "desnz-ghg-conversion-factors-2025",
+        "source_sha256": "8bfdb45b81ec4a88e3bdf4584637330f62e6bd09ce1940e654c5d7b7f736de94",
+        "unit": "L",
+        "ef_kg_co2e_per_unit": Decimal("0.00019130156"),
+        "boundary": "cradle_to_gate",
+        "geography": "GB",
+        "gwp_method": "AR5-GWP100",
+        "classification": "VERIFIED_COMPATIBLE",
+        "locator": "UK DESNZ 2025 OGL v3.0 ID 17_404_4005_10_1 Water supply (191.30 kg/ML)",
+    },
+}
+
 VERMA_INTERMEDIATE_BLACK_MASS_KG_PER_KWH: Final[Decimal] = Decimal("3.5129")
 
 LFP_RECOVERED_PRODUCT_FLOWS: Final[frozenset[str]] = frozenset(
@@ -599,6 +790,7 @@ class OpenLfpExchangeCoverage:
     emission_factor_kg_per_unit: Decimal | None
     impact_kg_co2e: Decimal
     note: str
+    classification: str = "MISSING_PROVIDER"
 
 
 @dataclass(frozen=True)
@@ -621,16 +813,22 @@ class OpenLfpProductSystemEvaluation:
 
 def build_open_lfp_product_system(
     capacity_kwh: Decimal,
+    *,
+    extended_open_providers: bool = False,
 ) -> OpenLfpProductSystemEvaluation:
     """Build and solve the 8-process open-access Verma et al. (2026) LFP physical product system.
 
-    Connects Cell -> Module -> Pack manufacturing and Pretreatment -> Black-mass generation ->
-    Hydrometallurgical processing -> Recovered materials & Unrecovered residues strictly to
-    available verified open providers. Unprovided battery chemicals/wastes stay explicit cutoffs
-    (`emission_factor=None`) so incomplete coverage is never masked by arbitrary factors.
+    By default ``extended_open_providers=False`` reproduces the initial open-v2 baseline
+    (8 core energy/metal providers, 26 cutoffs). Setting ``extended_open_providers=True`` adds
+    14 newly qualified open-licence CC BY 4.0 / OGL v3.0 / EIGA providers covering 19 of 21
+    missing physical inputs while retaining 7 genuinely unmodeled cutoffs (PVDF binder, H2SO4
+    leach reagent, and 5 hazardous EOL residue streams).
     """
     if capacity_kwh <= 0:
         raise ValueError("capacity_kwh must be positive")
+    active_providers = dict(OPEN_LFP_BACKGROUND_PROVIDERS)
+    if extended_open_providers:
+        active_providers.update(EXTENDED_OPEN_LFP_BACKGROUND_PROVIDERS)
 
     chain_map = {
         "cell": "lfp-cell-mfg-verma-2026",
@@ -696,13 +894,22 @@ def build_open_lfp_product_system(
                     emission_factor_kg_per_unit=None,
                     impact_kg_co2e=Decimal(0),
                     note=note,
+                    classification=(
+                        "RECOVERED_COPRODUCT"
+                        if cov_status == "RECOVERED_COPRODUCT_OUTPUT"
+                        else (
+                            "INTERMEDIATE_FLOW"
+                            if cov_status == "INTERMEDIATE_PRODUCT_LINK"
+                            else "MISSING_PROVIDER"
+                        )
+                    ),
                 )
             )
             continue
 
         # Physical input
         chain_proc = chain_map[item.stage]
-        provider = OPEN_LFP_BACKGROUND_PROVIDERS.get(item.flow)
+        provider = active_providers.get(item.flow)
         if provider is None:
             cutoff_inputs += 1
             records.append(
@@ -720,9 +927,10 @@ def build_open_lfp_product_system(
                     emission_factor_kg_per_unit=None,
                     impact_kg_co2e=Decimal(0),
                     note=(
-                        f"No open verified provider for {item.flow} ({item.unit}) in DB; "
-                        "kept cutoff."
+                        f"No open verified provider for {item.flow} ({item.unit}); "
+                        "retained as explicit cutoff."
                     ),
+                    classification="MISSING_PROVIDER",
                 )
             )
             continue
@@ -732,6 +940,7 @@ def build_open_lfp_product_system(
         impact = scaled * ef
         connected_inputs += 1
         proc_totals[chain_proc] += impact
+        row_class = str(provider.get("classification", "VERIFIED_COMPATIBLE"))
         records.append(
             OpenLfpExchangeCoverage(
                 code=item.code,
@@ -747,6 +956,7 @@ def build_open_lfp_product_system(
                 emission_factor_kg_per_unit=ef,
                 impact_kg_co2e=impact,
                 note=f"Connected to {provider['provider_code']} ({provider['boundary']}).",
+                classification=row_class,
             )
         )
 
@@ -824,13 +1034,120 @@ def build_open_lfp_product_system(
         process_contributions_kg_co2e=proc_totals,
         is_complete_lca=False,
         completeness_note=(
-            "Partial physical Verma (2026, CC BY 4.0) product system: connects open Al, Cu, steel, "
-            "carbon black, soda ash, CEA electricity, diesel TTW+WTT, and natural gas heat; "
-            f"{cutoff_inputs} inputs/residues lack verified open background LCI (cathode, "
-            "graphite, PVDF, LiPF6, EC, DMC, PP/PE/PET, electronics, H2SO4, N2, lime, water, "
-            "waste treatment) and remain explicit cutoffs. Not equivalent to complete v4 Hao 2017."
+            (
+                "Extended open Verma (2026, CC BY 4.0) LFP physical chain: connects 14 additional "
+                "open-licence CC BY 4.0 / UK OGL v3.0 / EIGA providers covering cathode CAM, "
+                "graphite, LiPF6, EC, DMC, PP/PE/PET, BMS electronics, lime, gaseous N2, coolant, "
+                "water supply, and thermal insulation; 7 cutoffs remain unmodeled (PVDF, H2SO4, "
+                "and 5 EOL hazardous residues)."
+            )
+            if extended_open_providers
+            else (
+                "Partial physical Verma (2026, CC BY 4.0) product system: connects open Al, Cu, "
+                "steel, carbon black, soda ash, CEA electricity, diesel TTW+WTT, and natural gas "
+                f"heat; {cutoff_inputs} inputs/residues lack verified open background LCI "
+                "(cathode, graphite, PVDF, LiPF6, EC, DMC, PP/PE/PET, electronics, H2SO4, N2, "
+                "lime, water, waste treatment) and remain explicit cutoffs. Not equivalent to "
+                "complete v4 Hao 2017."
+            )
         ),
     )
+
+
+@dataclass(frozen=True)
+class RailFreightReplacementResult:
+    ttw_kg_co2e_per_tkm: Decimal
+    wtt_kg_co2e_per_tkm: Decimal
+    wtw_kg_co2e_per_tkm: Decimal
+    is_production_eligible: bool
+    limitation: str
+
+
+def compute_open_rail_freight_replacement() -> RailFreightReplacementResult:
+    """Open UK DESNZ 2025 OGL v3.0 freight-rail proxy replacing restricted SFC rail default.
+
+    DESNZ 2025 Table 27/28 Freight train (ID 27_315_3151_14_1 + 28_911_3151_14_1):
+    TTW = 0.02779 kg CO2e/t-km; WTT = 0.00691 kg CO2e/t-km; WTW = 0.03470 kg CO2e/t-km.
+    Retained as a foreign UK/EU proxy for the unreferenced Indian rail parameter because
+    no redistributable Indian Railways GTKM intensity table exists locally.
+    """
+    ttw = Decimal("0.02779")
+    wtt = Decimal("0.00691")
+    return RailFreightReplacementResult(
+        ttw_kg_co2e_per_tkm=ttw,
+        wtt_kg_co2e_per_tkm=wtt,
+        wtw_kg_co2e_per_tkm=ttw + wtt,
+        is_production_eligible=False,
+        limitation=(
+            "UK DESNZ 2025 OGL v3.0 rail freight conversion proxy (AR5 GWP100) replacing "
+            "non-redistributable SFC India factor on an unreferenced scenario option; foreign "
+            "rail grid/diesel mix differs from Indian Railways."
+        ),
+    )
+
+
+DESNZ_2025_OPEN_MATERIAL_REPLACEMENTS: Final[dict[str, dict[str, object]]] = {
+    "gncap-2025-plastic-screening": {
+        "provider_code": "desnz-2025-average-plastics-primary",
+        "source_key": "desnz-ghg-conversion-factors-2025",
+        "source_sha256": "8bfdb45b81ec4a88e3bdf4584637330f62e6bd09ce1940e654c5d7b7f736de94",
+        "unit": "kg",
+        "ef_kg_co2e_per_unit": Decimal("3.17249932"),
+        "boundary": "cradle_to_gate",
+        "geography": "GB/RER",
+        "gwp_method": "AR5-GWP100",
+        "classification": "RESEARCH_PROXY",
+        "locator": (
+            "UK DESNZ 2025 OGL v3.0 ID 19_505_5120_15_1 Plastics: average plastics "
+            "Primary material production (3172.49932 kg CO2e/t)"
+        ),
+    },
+    "gncap-2025-rubber-screening": {
+        "provider_code": "desnz-2025-tyres-primary",
+        "source_key": "desnz-ghg-conversion-factors-2025",
+        "source_sha256": "8bfdb45b81ec4a88e3bdf4584637330f62e6bd09ce1940e654c5d7b7f736de94",
+        "unit": "kg",
+        "ef_kg_co2e_per_unit": Decimal("3.3355719"),
+        "boundary": "cradle_to_gate",
+        "geography": "GB/RER",
+        "gwp_method": "AR5-GWP100",
+        "classification": "RESEARCH_PROXY",
+        "locator": (
+            "UK DESNZ 2025 OGL v3.0 ID 19_500_5044_15_1 Construction: Tyres "
+            "Primary material production (3335.5719 kg CO2e/t)"
+        ),
+    },
+    "research-initial-fluids-proxy": {
+        "provider_code": "desnz-2025-mineral-oil-primary",
+        "source_key": "desnz-ghg-conversion-factors-2025",
+        "source_sha256": "8bfdb45b81ec4a88e3bdf4584637330f62e6bd09ce1940e654c5d7b7f736de94",
+        "unit": "kg",
+        "ef_kg_co2e_per_unit": Decimal("1.401"),
+        "boundary": "cradle_to_gate",
+        "geography": "GB/RER",
+        "gwp_method": "AR5-GWP100",
+        "classification": "RESEARCH_PROXY",
+        "locator": (
+            "UK DESNZ 2025 OGL v3.0 ID 19_500_5036_15_1 Construction: Mineral oil "
+            "Primary material production (1401 kg CO2e/t)"
+        ),
+    },
+    "maintenance-fluids": {
+        "provider_code": "desnz-2025-maintenance-lubricants-l",
+        "source_key": "desnz-ghg-conversion-factors-2025",
+        "source_sha256": "8bfdb45b81ec4a88e3bdf4584637330f62e6bd09ce1940e654c5d7b7f736de94",
+        "unit": "L",
+        "ef_kg_co2e_per_unit": Decimal("1.401") * Decimal("0.85"),
+        "boundary": "cradle_to_gate",
+        "geography": "GB/RER",
+        "gwp_method": "AR5-GWP100",
+        "classification": "OPEN_DERIVED",
+        "locator": (
+            "UK DESNZ 2025 OGL v3.0 ID 19_500_5036_15_1 Mineral oil (1.401 kg CO2e/kg) * "
+            "0.85 kg/L generic automotive oil density = 1.19085 kg CO2e/L"
+        ),
+    },
+}
 
 
 @dataclass(frozen=True)

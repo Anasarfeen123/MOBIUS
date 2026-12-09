@@ -101,13 +101,19 @@ export function Breakeven({
     </div>
   );
 
+  const partialInventory = data.inventory_completeness?.status === "PARTIAL";
   return (
     <ChartFrame
       title="Breakeven distance"
-      subtitle={outcomeText(data.breakeven)}
+      subtitle={
+        partialInventory
+          ? `${outcomeText(data.breakeven)} · Conditional on incomplete inventory (excludes unresolved background inputs)`
+          : outcomeText(data.breakeven)
+      }
       legend={data.cumulative.map((c) => ({ label: names[c.variant_id], color: colors[c.variant_id], line: true }))}
       illustrative={data.illustrative}
       researchScenario={Boolean(data.research_scenario || data.scenario_classification === "internal_research_scenario")}
+      partialInventory={partialInventory}
       table={table}
     >
       <div

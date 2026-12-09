@@ -146,7 +146,7 @@ def calculate_bundle(
         impacts: list[OpenLcaImpact] = []
 
         for item in raw_impacts or []:
-            indicator = item.indicator
+            indicator = getattr(item, "impact_category", None) or getattr(item, "indicator", None)
             if indicator is None or not indicator.id or item.amount is None:
                 raise OpenLcaRunError("openLCA returned an incomplete impact result.")
             impacts.append(
