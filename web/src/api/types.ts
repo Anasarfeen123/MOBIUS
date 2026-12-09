@@ -90,7 +90,7 @@ export interface QualityFields {
   verification: "verified" | "unverified";
   origin: "india" | "foreign_or_generic";
   transformation: "none" | "derived" | "adapted";
-  estimation_basis: "measured" | "estimated";
+  estimation_basis: "measured" | "declared" | "estimated";
   publication_status: "draft" | "reviewed" | "published" | "placeholder";
 }
 

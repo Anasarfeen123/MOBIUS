@@ -5,6 +5,7 @@ This is internal draft storage only, not the public partial-vehicle importer.
 No new source rights, verified flags, kerb mass, composition, or product system
 are manufactured. The existing private ledger and original version stay intact.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -22,10 +23,16 @@ SOURCE_VERSION = "2026-04-india-v0.1"
 TARGET_VERSION = "nexon-pair-candidate-20261208"
 PAIR = {
     "06571303-4a0b-5a79-b751-efb1aad853b2": (
-        "4741dfde-9359-5851-b06b-9b0674927328", "Nexon", "1.2L Revotron 6MT", "ICE_PETROL",
+        "4741dfde-9359-5851-b06b-9b0674927328",
+        "Nexon",
+        "1.2L Revotron 6MT",
+        "ICE_PETROL",
     ),
     "a50eec8b-3351-51b3-9d7c-c7b955eb9d21": (
-        "c02eadb3-c7d7-5e86-9e9d-9ddbce807215", "Nexon.ev", "45 kWh LFP", "BEV",
+        "c02eadb3-c7d7-5e86-9e9d-9ddbce807215",
+        "Nexon.ev",
+        "45 kWh LFP",
+        "BEV",
     ),
 }
 PINS = {
@@ -74,6 +81,16 @@ def validate_fact(row: dict) -> PartialSpecification:
     )
 
 
+def _classification_columns(evidence_class: str) -> tuple[str, str, str]:
+    """Return conservative pre-inspection 0018 classification columns per evidence_class."""
+    if evidence_class == "model_family_range":
+        return ("unverified_observation", "derivation_verified", "model_family_range")
+    if evidence_class in {"estimated", "calculated"}:
+        return ("unverified_observation", "derivation_unverified", "engineering_estimate")
+    # manufacturer_declared / certified_test remain unverified until primary PDF inspection.
+    return ("unverified_observation", "not_derived", "unverified_candidate")
+
+
 def same_quantity(existing: dict, fact: PartialSpecification) -> bool:
     return (
         Decimal(str(existing["value"])) == Decimal(str(fact.value))
@@ -89,12 +106,21 @@ def recover(db: Connection, apply: bool) -> dict:
     q("SELECT pg_advisory_xact_lock(hashtext('mobius-nexon-private-recovery-v1'))")
     versions = {}
     for label in (SOURCE_VERSION, TARGET_VERSION):
-        version = q(
-            """SELECT id, status, is_synthetic, research_reference_only
-               FROM mobius.dataset_version WHERE label=:label""" + (" FOR UPDATE" if apply else ""),
-            label=label,
-        ).mappings().one()
-        if version["status"] != "draft" or version["is_synthetic"] or version["research_reference_only"]:
+        version = (
+            q(
+                """SELECT id, status, is_synthetic, research_reference_only
+               FROM mobius.dataset_version WHERE label=:label"""
+                + (" FOR UPDATE" if apply else ""),
+                label=label,
+            )
+            .mappings()
+            .one()
+        )
+        if (
+            version["status"] != "draft"
+            or version["is_synthetic"]
+            or version["research_reference_only"]
+        ):
             raise ValueError("Expected the two existing ordinary, real unpublished versions")
         versions[label] = version["id"]
     candidate = versions[TARGET_VERSION]
@@ -106,12 +132,20 @@ def recover(db: Connection, apply: bool) -> dict:
         v=candidate,
     ).scalar_one():
         raise ValueError("Candidate has runs or product systems; preserve its snapshot")
-    if q("SELECT count(*) FROM mobius.vehicle_variant WHERE dataset_version_id=:v",
-         v=candidate).scalar_one() != 2:
+    if (
+        q(
+            "SELECT count(*) FROM mobius.vehicle_variant WHERE dataset_version_id=:v", v=candidate
+        ).scalar_one()
+        != 2
+    ):
         raise ValueError("Candidate must contain exactly the two reviewed variants")
 
-    result = {"inserted": 0, "already_represented": 0, "schedules_inserted": 0,
-              "schedules_already_represented": 0}
+    result = {
+        "inserted": 0,
+        "already_represented": 0,
+        "schedules_inserted": 0,
+        "schedules_already_represented": 0,
+    }
     per_variant = {}
     for source_id, (target_id, model, trim, powertrain) in PAIR.items():
         for vid, label in ((source_id, SOURCE_VERSION), (target_id, TARGET_VERSION)):
@@ -119,13 +153,16 @@ def recover(db: Connection, apply: bool) -> dict:
                 """SELECT make,model,variant,model_year,subcategory_code,powertrain_code
                    FROM mobius.vehicle_variant
                    WHERE id=CAST(:id AS uuid) AND dataset_version_id=:version
-                   """ + (" FOR UPDATE" if apply else ""),
-                id=vid, version=versions[label],
+                   """
+                + (" FOR UPDATE" if apply else ""),
+                id=vid,
+                version=versions[label],
             ).one()
-            if tuple(row) != ("Tata Motors",model,trim,2026,"CAR_COMPACT_SUV",powertrain):
+            if tuple(row) != ("Tata Motors", model, trim, 2026, "CAR_COMPACT_SUV", powertrain):
                 raise ValueError("Exact source or candidate variant identity mismatch")
-        facts = q(
-            """SELECT f.*,s.citation_key,s.source_type,l.may_store_values,
+        facts = (
+            q(
+                """SELECT f.*,s.citation_key,s.source_type,l.may_store_values,
                       trim(d.document_sha256) AS document_sha256,
                       EXISTS(SELECT 1 FROM mobius.source_document sd
                          WHERE sd.source_id=f.source_id AND sd.sha256=d.document_sha256)
@@ -135,15 +172,19 @@ def recover(db: Connection, apply: bool) -> dict:
                JOIN mobius.source s ON s.id=f.source_id
                JOIN mobius.licence l ON l.id=s.licence_id
                WHERE f.variant_id=CAST(:v AS uuid) ORDER BY f.code""",
-            v=source_id,
-        ).mappings().all()
+                v=source_id,
+            )
+            .mappings()
+            .all()
+        )
         expected_count = 27 if powertrain == "ICE_PETROL" else 30
         if len(facts) != expected_count:
             raise ValueError("Original private vehicle fact count differs from reviewed audit")
         valid = {r["code"]: (dict(r), validate_fact(dict(r))) for r in facts}
         for code, (r, fact) in valid.items():
-            existing = q(
-                """SELECT vs.value,vs.unit_symbol,vs.source_id,vs.locator,vs.quality,
+            existing = (
+                q(
+                    """SELECT vs.value,vs.unit_symbol,vs.source_id,vs.locator,vs.quality,
                           vs.evidence_class,s.citation_key,l.may_store_values,
                           EXISTS(SELECT 1 FROM mobius.source_document sd
                             WHERE sd.source_id=vs.source_id AND sd.sha256=:pin) AS pinned
@@ -151,21 +192,29 @@ def recover(db: Connection, apply: bool) -> dict:
                    LEFT JOIN mobius.source s ON s.id=vs.source_id
                    LEFT JOIN mobius.licence l ON l.id=s.licence_id
                    WHERE vs.variant_id=CAST(:v AS uuid) AND vs.code=:code
-                   """ + (" FOR UPDATE OF vs" if apply else ""),
-                v=target_id, code=code, pin=PINS[r["citation_key"]],
-            ).mappings().first()
+                   """
+                    + (" FOR UPDATE OF vs" if apply else ""),
+                    v=target_id,
+                    code=code,
+                    pin=PINS[r["citation_key"]],
+                )
+                .mappings()
+                .first()
+            )
             if existing is not None:
                 if not same_quantity(dict(existing), fact):
                     raise ValueError(f"Existing candidate quantity conflicts: {model}/{code}")
                 # A same-valued alternate brochure source is retained, not relabelled.
                 key = existing["citation_key"]
                 if (
-                    key not in PINS or not existing["may_store_values"]
+                    key not in PINS
+                    or not existing["may_store_values"]
                     or not existing["locator"]
                     or not q(
                         """SELECT EXISTS(SELECT 1 FROM mobius.source_document
                            WHERE source_id=:source AND sha256=:pin)""",
-                        source=existing["source_id"], pin=PINS.get(key,""),
+                        source=existing["source_id"],
+                        pin=PINS.get(key, ""),
                     ).scalar_one()
                 ):
                     raise ValueError(f"Existing candidate provenance conflicts: {model}/{code}")
@@ -173,18 +222,30 @@ def recover(db: Connection, apply: bool) -> dict:
                 continue
             result["inserted"] += 1
             if apply:
+                obs_status, deriv_status, ev_grade = _classification_columns(fact.evidence_class)
                 q(
                     """INSERT INTO mobius.vehicle_specification
                        (variant_id,code,value,unit_symbol,source_id,locator,
-                        evidence_class,quality,assumption_note)
+                        evidence_class,quality,assumption_note,
+                        source_observation_status,derivation_status,evidence_grade)
                        VALUES(CAST(:v AS uuid),:code,:value,:unit,:source,:locator,
-                              :evidence,CAST(:quality AS jsonb),:note)""",
-                    v=target_id, code=code, value=fact.value, unit=fact.unit,
-                    source=r["source_id"], locator=fact.locator, evidence=fact.evidence_class,
-                    quality=json.dumps(fact.quality.model_dump()), note=NOTE,
+                              :evidence,CAST(:quality AS jsonb),:note,:obs,:deriv,:grade)""",
+                    v=target_id,
+                    code=code,
+                    value=fact.value,
+                    unit=fact.unit,
+                    source=r["source_id"],
+                    locator=fact.locator,
+                    evidence=fact.evidence_class,
+                    quality=json.dumps(fact.quality.model_dump()),
+                    note=NOTE,
+                    obs=obs_status,
+                    deriv=deriv_status,
+                    grade=ev_grade,
                 )
-        schedules = q(
-            """SELECT m.*,s.citation_key,trim(d.document_sha256) AS pin,l.may_store_values,
+        schedules = (
+            q(
+                """SELECT m.*,s.citation_key,trim(d.document_sha256) AS pin,l.may_store_values,
                       EXISTS(SELECT 1 FROM mobius.source_document sd
                          WHERE sd.source_id=m.source_id AND sd.sha256=d.document_sha256)
                          AS pinned
@@ -193,20 +254,32 @@ def recover(db: Connection, apply: bool) -> dict:
                JOIN mobius.source s ON s.id=m.source_id
                JOIN mobius.licence l ON l.id=s.licence_id
                WHERE m.variant_id=CAST(:v AS uuid) ORDER BY m.component""",
-            v=source_id,
-        ).mappings().all()
+                v=source_id,
+            )
+            .mappings()
+            .all()
+        )
         if len(schedules) != (11 if powertrain == "ICE_PETROL" else 7):
             raise ValueError("Original maintenance schedule count differs from reviewed audit")
         for row in schedules:
-            if (PINS.get(row["citation_key"]) != row["pin"] or not row["pinned"]
-                or not row["may_store_values"] or not row["locator"]):
+            if (
+                PINS.get(row["citation_key"]) != row["pin"]
+                or not row["pinned"]
+                or not row["may_store_values"]
+                or not row["locator"]
+            ):
                 raise ValueError("Maintenance source is not pinned and storable")
-            old = q(
-                """SELECT component,operation,schedule,condition,source_id,locator
+            old = (
+                q(
+                    """SELECT component,operation,schedule,condition,source_id,locator
                    FROM mobius_private.maintenance_schedule
                    WHERE variant_id=CAST(:v AS uuid) AND component=:component""",
-                v=target_id, component=row["component"],
-            ).mappings().first()
+                    v=target_id,
+                    component=row["component"],
+                )
+                .mappings()
+                .first()
+            )
             if old is not None:
                 if any(old[k] != row[k] for k in old):
                     raise ValueError("Existing candidate maintenance schedule differs")
@@ -219,9 +292,13 @@ def recover(db: Connection, apply: bool) -> dict:
                        (variant_id,component,operation,schedule,condition,source_id,locator)
                        VALUES(CAST(:v AS uuid),:component,:operation,CAST(:schedule AS jsonb),
                               :condition,:source,:locator)""",
-                    v=target_id, component=row["component"], operation=row["operation"],
-                    schedule=json.dumps(row["schedule"]), condition=row["condition"],
-                    source=row["source_id"], locator=row["locator"],
+                    v=target_id,
+                    component=row["component"],
+                    operation=row["operation"],
+                    schedule=json.dumps(row["schedule"]),
+                    condition=row["condition"],
+                    source=row["source_id"],
+                    locator=row["locator"],
                 )
         if apply:
             q(
@@ -236,11 +313,19 @@ def recover(db: Connection, apply: bool) -> dict:
     result["kerb_mass_changed"] = False
     result["licences_changed"] = False
     result["production_eligible_added"] = 0
-    result["publication_blockers"] = dict(Counter(q(
-        "SELECT rule FROM mobius.publish_blockers(:v)", v=candidate,
-    ).scalars().all()))
+    result["publication_blockers"] = dict(
+        Counter(
+            q(
+                "SELECT rule FROM mobius.publish_blockers(:v)",
+                v=candidate,
+            )
+            .scalars()
+            .all()
+        )
+    )
     result["missing_required_specs"] = q(
-        "SELECT count(*) FROM mobius.missing_required_vehicle_specs(:v)", v=candidate,
+        "SELECT count(*) FROM mobius.missing_required_vehicle_specs(:v)",
+        v=candidate,
     ).scalar_one()
     return result
 

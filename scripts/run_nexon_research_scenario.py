@@ -32,7 +32,7 @@ from app.production_model import (
     load_product_system,
 )
 
-DEFAULT_DATASET_LABEL = "nexon-research-scenario-20261208-v2"
+DEFAULT_DATASET_LABEL = "nexon-research-scenario-20261208-v3"
 METHOD_NAME = RESEARCH_METHOD_NAME
 
 

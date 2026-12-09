@@ -59,6 +59,7 @@ export const VALUE_LABEL: Record<string, string> = {
   derived: "Derived",
   adapted: "Adapted",
   measured: "Measured",
+  declared: "Declared",
   estimated: "Estimated",
   draft: "Draft",
   reviewed: "Reviewed",
