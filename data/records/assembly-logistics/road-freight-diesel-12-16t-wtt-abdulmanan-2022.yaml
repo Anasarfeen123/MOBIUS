@@ -4,7 +4,7 @@ code: road-freight-diesel-12-16t-wtt-abdulmanan-2022
 name: Road freight by Indian 12-16 t diesel truck, diesel production (well-to-tank) GHG per tonne-km
 group: assembly-logistics
 stage: distribution
-value: 0.0115114
+value: 0.0114422
 unit: kg CO2e/tonne-km
 boundary: well_to_tank                 # diesel production only; tailpipe is road-freight-diesel-12-16t-combustion-giz-2022-unrounded
 gas_basis: co2e
@@ -34,26 +34,26 @@ supporting_sources:
 
 quality:
   source_type: peer_reviewed
-  verification: unverified             # diesel density 832.5 kg/m3 (parameter diesel_density) not yet read from its source; the other inputs are verified
+  verification: verified               # all inputs read at their locators by the curator (density: HPCL p. 3, 9 Dec 2026)
   origin: india
   origin_geography: IN
   origin_year: 2022
   transformation: derived
   transformation_note: >-
-    0.8325 kg/L x 43.0 MJ/kg = 35.7975 MJ/L; x 16.4 g CO2e/MJ = 0.587079 kg CO2e/L;
-    x 0.0196078 L/tkm = 0.0115114 kg CO2e/tonne-km.
+    0.8275 kg/L (parameter diesel_density, HPCL spec midpoint) x 43.0 MJ/kg = 35.5825 MJ/L;
+    x 16.4 g CO2e/MJ = 0.583553 kg CO2e/L; x 0.0196078 L/tkm = 0.0114422 kg CO2e/tonne-km.
   estimation_basis: estimated
   estimation_method: >-
     Fuel use per tonne-km (GIZ/TERI 12-16 t) times diesel energy per litre times the India diesel
     well-to-tank intensity. Team decision 9 Dec 2026: Track 3 basis as the base.
   publication_status: draft
 
-range: { low: 0.0081896, high: 0.0233254, distribution: null }   # same ITF survey range as the combustion record
+range: { low: 0.0081404, high: 0.0231853, distribution: null }   # same ITF survey range as the combustion record
 alternatives:
   - citation_key: itf-lca-tool-india-v2beta-manual
-    value: 0.0081896
+    value: 0.0081404
     unit: kg CO2e/tonne-km
-    reason: "SENSITIVITY LOW: survey Dhanbad 0.0139504 L/tkm x 0.587079 kg/L. HIGH (YAML only): Delhi 0.0397315 L/tkm gives 0.0233254."
+    reason: "SENSITIVITY LOW: survey Dhanbad 0.0139498 L/tkm x 0.583553 kg/L. HIGH (YAML only): Delhi 0.0397312 L/tkm gives 0.0231853."
   - citation_key: itf-lca-tool-india-v1-xlsx
     value: 0.0146041
     unit: kg CO2e/tonne-km
@@ -66,4 +66,5 @@ notes: >-
   Flagged out of any strict-AR6 total (product-system rule unconfirmed_gwp_basis_records). Kept
   separate from the CO2-only combustion record because of the GWP mismatch. Cross-check: ITF
   tool's own diesel well-to-wheel factor is 89.09 g CO2e/MJ (WTW_Fuel_properties!K96); 74.10 +
-  16.4 = 90.5. Becomes verified once diesel_density is read from its source.
+  16.4 = 90.5. Track 3 code uses density 832.5 kg/m3 (0.0115114); team decision 9 Dec 2026 is
+  827.5 (HPCL midpoint), to be aligned on the Track 3 side.
