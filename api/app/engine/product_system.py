@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from app.engine.base import STAGES
+from app.engine.base import PROCESS_STAGES, STAGES
 from app.engine.exporter import ExportBundle
 
 
@@ -60,12 +60,14 @@ def build_product_system_plan(
     demand_amount: float,
     functional_unit: str,
     require_all_stages: bool = True,
+    use_phase_separate: bool = False,
 ) -> ProductSystemPlan:
     """Resolve a demand through explicit providers without inferring links.
 
     Cut-off inputs remain at the system boundary and are recorded in the plan;
     they do not create provider links. The builder refuses coproduct allocation
     because MOBIUS has no allocation contract in the current database schema.
+    Set use_phase_separate when use is computed from vehicle-use parameters.
     """
     if not demand_flow_id:
         raise ProductSystemError("demand_flow_id is required.")
@@ -88,7 +90,6 @@ def build_product_system_plan(
         process_meta[process_id] = row
 
     reference_owner: dict[str, str] = {}
-    reference_exchange_by_process: dict[str, Any] = {}
     for process_id, process in by_id.items():
         reference_exchanges = [
             exchange
@@ -109,7 +110,6 @@ def build_product_system_plan(
                 f"and {process_id}."
             )
         reference_owner[flow_id] = process_id
-        reference_exchange_by_process[process_id] = reference
 
     if demand_flow_id not in reference_owner:
         raise ProviderCompletenessError(
@@ -222,8 +222,20 @@ def build_product_system_plan(
         (process_id, process_meta.get(process_id, {}).get("stage"))
         for process_id in sorted(visited)
     )
-    covered = tuple(sorted({stage for _, stage in stage_by_process if stage in STAGES}))
-    missing = tuple(stage for stage in STAGES if stage not in covered)
+    process_stages = {stage for _, stage in stage_by_process if stage is not None}
+    if use_phase_separate and "use" in process_stages:
+        raise ProductSystemError(
+            "The use stage is calculated separately from vehicle-use parameters; "
+            "a linked use-stage process would double-count use."
+        )
+    required_stages = PROCESS_STAGES if use_phase_separate else STAGES
+    if use_phase_separate and (unsupported := process_stages.difference(required_stages)):
+        raise ProductSystemError(
+            "Product system contains unsupported linked process stages: "
+            + ", ".join(sorted(unsupported))
+        )
+    covered = tuple(sorted(process_stages.intersection(required_stages)))
+    missing = tuple(stage for stage in required_stages if stage not in covered)
     if require_all_stages and missing:
         raise IncompleteProductSystemError(
             "Product system is missing lifecycle stages: " + ", ".join(missing)

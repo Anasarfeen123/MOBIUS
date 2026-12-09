@@ -5,6 +5,17 @@ from typing import Literal, Protocol
 
 EngineKind = Literal["openlca-ipc", "numpy-fallback"]
 
+PROCESS_STAGES = (
+    "materials",
+    "components",
+    "assembly",
+    "distribution",
+    "maintenance",
+    "end_of_life",
+)
+
+# Seven reported lifecycle stages. Use is calculated separately.
+
 STAGES = (
     "materials",
     "components",

@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "comparison_id": "nexon-petrol-vs-nexon-ev-2026",
+  "systems": [
+    {
+      "system_id": "nexon-petrol-12mt-2026",
+      "file": "nexon-petrol-12mt-2026.json",
+      "variant_code": "tata-nexon-petrol-12mt-2026",
+      "linked_stages": 6,
+      "status": "blocked_missing_verified_vehicle_inventory"
+    },
+    {
+      "system_id": "nexon-ev-45-lfp-2026",
+      "file": "nexon-ev-45-lfp-2026.json",
+      "variant_code": "tata-nexon-ev-45-2026",
+      "linked_stages": 6,
+      "status": "blocked_missing_verified_vehicle_inventory"
+    }
+  ],
+  "comparison_status": "blocked_until_both_systems_are_calculation_ready",
+  "comparability_requirements": [
+    "same functional unit",
+    "same lifetime distance",
+    "same system boundary",
+    "same approved characterisation method",
+    "documented treatment of unconfirmed GWP-basis records"
+  ]
+}
