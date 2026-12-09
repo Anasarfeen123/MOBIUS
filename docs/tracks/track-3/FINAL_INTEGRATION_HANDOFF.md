@@ -2,7 +2,7 @@
 
 ## Repository State and Synchronized Baseline
 
-- Active branch: `track3` (local corrective commit on top of pushed checkpoint `f109d13`; upstream `Anasarfeen123/MOBIUS:main` at `95391c6` via PR #60 merging PR #59).
+- Active branch: `track3` (integrated with upstream `Anasarfeen123/MOBIUS:main` at `50fa4c1907dcd22768de8e9f89974011f37c898b`, including PRs #61, #63, #65, #66, #67, and #68).
 - No unfinished Codex continuation files remain. No automatic push or PR creation was run.
 
 ## Completed Database, Backend, Verification & UI Deliverables
@@ -30,15 +30,54 @@
 4. **Frontend Research-Scenario Disclosures (`web/`)**:
    - Added explicit research-scenario indicators, GWP/characterisation-set context, and EOL/mixed-GWP limitation notices in [types.ts](../../../web/src/api/types.ts), [ResultsCanvas.tsx](../../../web/src/pages/cockpit/ResultsCanvas.tsx), [LifecycleRibbon.tsx](../../../web/src/components/charts/LifecycleRibbon.tsx), [StageBars.tsx](../../../web/src/components/charts/StageBars.tsx), [Tornado.tsx](../../../web/src/components/charts/Tornado.tsx), [Breakeven.tsx](../../../web/src/components/charts/Breakeven.tsx), [common.tsx](../../../web/src/components/charts/common.tsx), [glass.css](../../../web/src/styles/glass.css), and [ui.test.tsx](../../../web/src/test/ui.test.tsx).
 
-## Verification Summary
+## Verification Summary (Pre-PR Baseline Synchronized with `upstream/main` `90fa0eb`)
 
-- Backend linters & types: `ruff check .` clean, `ruff format --check` clean across `114` Python files; `mypy app` `0` issues in `41` source files.
-- Backend test suite (`mobius_test`): **541 passed, 6 skipped** (`test_openlca_integration.py`, `test_builder_non_destructive.py` `MOBIUS_TEST_DATABASE=1` gate, `test_postgres_export_repository.py` fixture-DB pair, `V6`, `V17`), **0 failed**; `16/18` acceptance checks passing (`V1–V5, V7–V16, V18 PASS`). Regression suites include `test_spec_classification_guards.py` (including migration `0019` SQL & ingest guards), `test_negative_quality_shares.py`, `test_tyre_accounting_regression.py`, and `test_scenario_limitations.py`.
-- Frontend (`web`): `eslint .` clean; `tsc -b --noEmit` clean; `vitest run --run` **17 files / 95 tests passed**; `tsc -b && vite build` clean `dist/` (`0` client token/secret references).
-- Browser validation (Playwright Chromium): `e2e/assessment.spec.ts` **18 / 18 passed**; `e2e/research.live.spec.ts` **1 / 1 passed** (verifying unauthenticated `403` fail-closed state, `HttpOnly` cookie login, `nexon-research-scenario-20261208-v2` E0 run + 7-stage reconciliation, new run IDs on `Re-run snapshot` with immutable totals/stages, `Cache-Control: no-store`, and `DELETE` logout restoring `403`).
+- Backend linters & types: `ruff check .` clean (`0` issues), `ruff format --check .` clean across `124` Python files; `mypy app ../scripts/build_nexon_v4.py` `0` issues in `47` source files.
+- Backend test suite (isolated freshly migrated disposable PostgreSQL DBs with `MOBIUS_TEST_DATABASE=1`, post-`0022`): `pytest -rs --cov=app --ignore=tests/test_postgres_export_repository.py` **614 passed, 3 skipped, 0 failed** (`84%` statement coverage across `5,099` statements; skipped: `test_openlca_integration.py:11` requiring live openLCA IPC, `V6` Desktop/IPC parity, `V17` recycling validation). Standalone `pytest tests/test_postgres_export_repository.py` with `db/fixtures/exporter_sample.sql`: **11 passed in 0.26s**. `pytest tests/validation`: **74 passed, 2 skipped** (`16/18` acceptance checks passing: `V1–V5, V7–V16, V18 PASS`; `V6`, `V17 OPEN`).
+- Migration validation: Fresh install (`0001..0022` + seeds), pre-`0019` upgrade (`0001..0018 -> 0022`), upstream `0019` upgrade (`0d12e917 -> 0022`), and historical `b332ce62` post-`0019` backup upgrade (`mobius_20261208_131336.dump` -> `0020..0022`, `311 -> 114` exempt rows, `197` estimated revoked, `0` published mutated, `29` runs/`24` results preserved, plus injected transactional rollback test) all converged to identical SQL predicate MD5 digests across all 7 database guard/blocker functions.
+- Frontend (`web`): `eslint .` clean; `tsc -b --noEmit` clean; `vitest run` **18 files / 99 tests passed**; `tsc -b && vite build` clean `dist/` (`81` seed records, `0` client token/secret references).
+- Browser validation (Playwright Chromium): `e2e/assessment.spec.ts` **19 / 19 passed** (`43.7s`). Against an isolated upgraded disposable database (`mobius_20261208_185652.dump` + `0022`), authenticated `e2e/research.live.spec.ts` **1 / 1 passed** (`9.2s` test, `9.9s` runner) end-to-end (unauthorized `403` fail-closed, UI token login -> `HttpOnly` cookie, `research-reference-253-20261207` browse-only, blocked `v2` honestly labeled `Draft (incomplete)`, selectable `nexon-research-scenario-20261208-v3`, E20 block -> E0 benchmark execution creating 2 new runs with 7-stage reconciliation, Comparison/Lifecycle/Break-even/Sensitivity/Data & sources tabs, `Re-run snapshot` distinct run IDs, `Lock research access` logout -> `403`, and `production_executable === false`).
+- Canonical `mobius` database remains untouched (`dv = 8`, `114` exempt `measured` rows, `0` estimated exemptions, `calc_run = 32`, `specs = 421`, `result = 27`, `0` boundary violations across all `7` model dataset versions). Pre-upgrade backup: `mobius_pre_upgrade_20261208_185533.dump` (SHA-256 `1e8ed43f7416ca59cea99a08029f596e2432a9b6283d253a248a5bc57c35be97`). Final verified backup: `mobius_20261208_185652.dump` (SHA-256 `ce077f9168caa1d5c15d4640b34d94ac73fecffdc7acb0b3837dec139fe42529`, `verify-restore` parity passed, manifest `mobius_20261208_185652.dump.manifest.json`).
 
 ## Final Pre-PR Corrective Hardening (Post-`f109d13`)
 
 - **Security (`vite.config.ts`, `catalog.py`, `analysis.py`, `health.py`)**: Bound Vite dev server to `127.0.0.1` whenever `MOBIUS_INTERNAL_ACCESS_TOKEN` is set; removed unconditional proxy token injection (loopback + explicit `MOBIUS_DEV_AUTO_PROXY_TOKEN=1` with no `Forwarded` / `X-Forwarded-For` / `X-Real-Ip` headers required); enforced `Cache-Control: no-store, private`, `Pragma: no-cache`, and `Vary` across `/internal/session`, `/health`, catalog, and non-public result/comparison/tornado endpoints.
 - **Specification Integrity (`0019_strict_spec_classification_integrity.sql`, `execution.py`, `catalog.py`, `vehicle_ingest.py`)**: Backfilled `legacy_classification_exempt` strictly on `311` pre-`0019` non-published OEM rows (`false` default for all new specs); wrapped `is_exact_verified_vehicle_spec()` and `is_permitted_internal_research_spec()` in `coalesce(..., false)` so incomplete/`NULL` or estimated/derived metadata cannot bypass exact OEM or internal gates across ingestion, publication, and execution.
-- **Browser Validation & Documentation Sync**: Rebuilt `e2e/research.live.spec.ts` around cookie auth, logout fail-closed checks, deterministic `Re-run snapshot` new run IDs with identical results, and seven-stage reconciliation; synchronized `track3` (`f109d13`) / upstream `main` (`95391c6`) checkpoints and post-`0019` database counts across Track 3 notes and handoff docs.
+- **Browser Validation & Documentation Sync**: Rebuilt `e2e/research.live.spec.ts` around cookie auth, logout fail-closed checks, deterministic `Re-run snapshot` new run IDs with identical results, and seven-stage reconciliation; synchronized `track3` (`f109d13`) / upstream `main` (`95391c6`) checkpoints across Track 3 notes and handoff docs.
+
+## Final Pre-PR Reconciliation (Post-`90fa0eb` / `e74ab56`)
+
+- **Migration `0019` Preserved Upstream & Forward `0020`–`0022`**: Preserved [0019_strict_spec_classification_integrity.sql](../../../db/migrations/0019_strict_spec_classification_integrity.sql) identically to `upstream/main` (`sha256: 0d12e917a8554da2bfd6f0e6c2827f6d616cea65390e98835b4b762d9523c8f1`), retained forward migration [0020_legacy_specification_exemption_correction.sql](../../../db/migrations/0020_legacy_specification_exemption_correction.sql) (`311 -> 114` exempt rows on canonical `131336` backup upgrade, `0` published mutations) + [0021_internal_research_oem_declaration_gate.sql](../../../db/migrations/0021_internal_research_oem_declaration_gate.sql), and added [0022_explicit_declared_spec_classification.sql](../../../db/migrations/0022_explicit_declared_spec_classification.sql) distinguishing explicit primary `'declared'` specs (`estimation_basis = 'declared'`) from `'measured'` and `'estimated'`.
+- **Quality-Attribution Versioning & Historical Rerun Safety**: [execution.py](../../../api/app/execution.py) stamps `QUALITY_ATTRIBUTION_VERSION = "stage-parameter-v2"` (`use` stage quality aggregated strictly from use-stage parameters without chassis `'declared'` leakage) in new snapshots; [analysis.py](../../../api/app/routers/analysis.py) reproduces Era 2 (`attribution_basis = "positive_contributions"`) historical `v2`/`v3` runs identically on rerun while rejecting ambiguous pre-`be7706e` Era 1 (`v1`, no `attribution_basis`) and explicit mismatched versions at `409 VERSION_MISMATCH` without modifying stored historical results (`GET /results` remains `200`).
+- **Successor `nexon-v4` & Recycling Helpers**: Added [build_nexon_v4.py](../../../scripts/build_nexon_v4.py) (`nexon-research-scenario-20261208-v4` removing secondary-Al EOL double-crediting, typing `53` audited OEM specs as `'declared'`, adding TMPVL BRSR FY26 `1.76 GJ/veh` & AR6-tagged SFC freight) and [recycling.py](../../../api/app/calc/recycling.py) (`allocate_recycling` supporting Net-Scrap, Cutoff, and CFF). Formal V6 (openLCA) and V17 (India-specific ELV/LFP scientific data) remain `OPEN`.
+- **Offline Deployment & Upgrade Hardening (`scripts/clean-boot.ps1`)**: Removed schema-present migration skipping (requiring tracked `mobius.schema_migration` or explicit `-ExistingMigrations <NNNN>`), removed unsafe `-DumpMigrations = 8` default (requiring explicit `-DumpMigrations` or verified `<dump>.manifest.json` checksum/baseline), started `postgres` and completed migrations/seeds before launching `api`/`web`, added Git-commit + archive SHA-256 + Docker image ID manifest generation/verification for `-SaveImages` / `-Offline`, and preserved `${MOBIUS_ENGINE:-numpy}` default in `docker-compose.yml` and `.env.example` (per PR #63; `openlca` remains opt-in; V6/openLCA parity and strict production readiness remain false).
+
+## Teammate Handoff & Remaining Track Responsibilities
+
+### Authoritative Research Backup Restore (Authorized Internal Teammates Only)
+Transfer `mobius_20261208_185652.dump`, `mobius_20261208_185652.dump.sha256`, and `mobius_20261208_185652.dump.manifest.json` securely out-of-band (`chmod 600`; **never** commit to GitHub, public Drive links, or Supabase due to restricted licences and `mobius_private`).
+
+```powershell
+# Windows PowerShell (Docker Compose stack from repo root, using separate local DB volume)
+(Get-FileHash C:\path\to\mobius_20261208_185652.dump -Algorithm SHA256).Hash.ToLower()
+powershell -ExecutionPolicy Bypass -File scripts\clean-boot.ps1 -Wipe -RestoreDump C:\path\to\mobius_20261208_185652.dump -DumpMigrations 21 -DumpSha256 ce077f9168caa1d5c15d4640b34d94ac73fecffdc7acb0b3837dec139fe42529
+```
+
+```bash
+# WSL / Linux (disposable PostgreSQL restore + authorized internal NumPy API)
+sha256sum -c /path/to/mobius_20261208_185652.dump.sha256
+createdb -h 127.0.0.1 -p 55441 -U mobius mobius_handoff
+pg_restore -h 127.0.0.1 -p 55441 -U mobius -d mobius_handoff --no-owner --exit-on-error /path/to/mobius_20261208_185652.dump
+MOBIUS_DATABASE_URL="postgresql+psycopg://mobius:<pw>@127.0.0.1:55441/mobius_handoff" \
+MOBIUS_ENGINE=numpy MOBIUS_ALLOW_INTERNAL_EDUCATIONAL_USE=true \
+MOBIUS_ALLOW_RESEARCH_CHARACTERISATION=true MOBIUS_INTERNAL_ACCESS_TOKEN="<token>" \
+api/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+In the UI (`/app?data=live`), sign in with the token, select `nexon-research-scenario-20261208-v3`, select **Passenger cars -> Compact SUV -> Nexon 1.2L Revotron 6MT + Nexon.ev 45 kWh LFP**, click **Use E0 petrol** on the Missing data step, and run to inspect comparison, 7-stage reconciliation, sensitivity tornado, and breakeven. `nexon-pair-candidate-20261208` remains `production_eligible = false` (`NO_KERB_MASS`, `NO_COMPOSITION`, `NO_PRODUCT_SYSTEM`, `SPEC_SOURCE_REQUIRED`).
+
+### Remaining Work by Track Owner
+- **Track 1 (Susnata)**: Collect primary exact OEM sources or verified measurements for the `3` mandatory Nexon spec gaps (`kerb_weight_kg` ICE trim, `arai_fuel_efficiency_kmpl`, `battery_pack_mass_kg` — driving `7` `SPEC_SOURCE_REQUIRED` blockers in `v4`), obtain redistributable licences/replacements for the `7` restricted active Nexon citations (`15` `LICENCE_FORBIDS_REDISTRIBUTE` blockers), and resolve the remaining `29` `unverified` observations in `research-reference-253-20261207` (`224 / 253` now verified & SHA-256 pinned in isolated PG17 scientific update) plus `2026-04-india-v0.1` gaps.
+- **Track 2 (Adnan)**: Complete V6 (openLCA Desktop vs IPC parity) and formal AR6 characterization approval in `api/app/engine/characterisation.toml` (replacing mixed-GWP research factors for any production release).
+- **Track 4 (Anas)**: Maintain frontend live/research disclosures and coordinate any UI polish against PR #68 without altering Track 3 auth/readiness gates.
+- **Track 5 (Siddharth Jain)**: Complete V17 (recycling & avoided-product validation) and execute the full independent Windows offline `-SaveImages` / `-Offline` smoke test on a clean machine.

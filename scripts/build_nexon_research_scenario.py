@@ -746,7 +746,8 @@ def clone_dataset_version(
     cur.execute(
         """
         SELECT vs.variant_id, vs.code, vs.value, vs.unit_symbol, vs.source_id, vs.locator,
-               vs.assumption_note, vs.quality, vs.evidence_class
+               vs.assumption_note, vs.quality, vs.evidence_class,
+               vs.source_observation_status, vs.derivation_status, vs.evidence_grade
         FROM mobius.vehicle_specification vs
         JOIN mobius.vehicle_variant vv ON vv.id = vs.variant_id
         WHERE vv.dataset_version_id = %s
@@ -757,8 +758,9 @@ def clone_dataset_version(
         cur.execute(
             """
             INSERT INTO mobius.vehicle_specification
-              (id, variant_id, code, value, unit_symbol, source_id, locator, assumption_note, quality, evidence_class)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb, %s)
+              (id, variant_id, code, value, unit_symbol, source_id, locator, assumption_note,
+               quality, evidence_class, source_observation_status, derivation_status, evidence_grade)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb, %s, %s, %s, %s)
             """,
             (
                 uid(f"spec:{var_map[row[0]]}:{row[1]}", target_label),
@@ -771,6 +773,9 @@ def clone_dataset_version(
                 row[6],
                 json.dumps(row[7]),
                 row[8],
+                row[9],
+                row[10],
+                row[11],
             ),
         )
 
@@ -1063,21 +1068,471 @@ def populate_nexon_research_scenario(
                 (src_map["research-scenario-nexon-20261208"], ice_vid),
             )
 
-            # Ensure BEV kerb_weight_kg keeps exact OEM declaration status (not model_family_range)
+            # Per-record audited Tata Motors OEM declarations & family-range bounds (53 + 4).
+            # Never perform blanket UPDATEs and never falsely relabel manufacturer-declared
+            # figures as estimation_basis='measured'; classify each audited row explicitly.
+            audited_oem_specs: dict[tuple[str, str], tuple[str, float, str, str]] = {
+                # Nexon.ev 45 kWh LFP — tata-nexon-ev-brochure-2026 (sha256:5dd25e65c4b6)
+                ("BEV", "battery_capacity_kwh"): (
+                    "tata-nexon-ev-brochure-2026",
+                    45.0,
+                    "kWh",
+                    "PDF p.38 (45 column): Battery pack 45 kWh.",
+                ),
+                ("BEV", "boot_space_l"): (
+                    "tata-nexon-ev-brochure-2026",
+                    350.0,
+                    "L",
+                    "PDF p.38 (shared 45 & MR row): Boot space 350 L.",
+                ),
+                ("BEV", "max_power_kw"): (
+                    "tata-nexon-ev-brochure-2026",
+                    106.0,
+                    "kW",
+                    "PDF p.38 (45 column): Electric motor power 106 kW.",
+                ),
+                ("BEV", "max_torque_nm"): (
+                    "tata-nexon-ev-brochure-2026",
+                    215.0,
+                    "Nm",
+                    "PDF p.38 (shared 45 & MR row): Electric motor torque 215 Nm.",
+                ),
+                ("BEV", "midc_range_km"): (
+                    "tata-nexon-ev-brochure-2026",
+                    489.0,
+                    "km",
+                    "PDF p.38 (45 column): Certified MIDC Part 1+2 range 489 km.",
+                ),
+                ("BEV", "overall_height_mm"): (
+                    "tata-nexon-ev-brochure-2026",
+                    1625.0,
+                    "mm",
+                    "PDF p.38 (Length x Width x Height): 1625 mm.",
+                ),
+                ("BEV", "overall_length_mm"): (
+                    "tata-nexon-ev-brochure-2026",
+                    3995.0,
+                    "mm",
+                    "PDF p.38 (Length x Width x Height): 3995 mm.",
+                ),
+                ("BEV", "overall_width_mm"): (
+                    "tata-nexon-ev-brochure-2026",
+                    1802.0,
+                    "mm",
+                    "PDF p.38 (Length x Width x Height): 1802 mm.",
+                ),
+                ("BEV", "real_world_c75_range_km_high"): (
+                    "tata-nexon-ev-brochure-2026",
+                    375.0,
+                    "km",
+                    "PDF p.38 (45 column): C75 real-world range upper bound 375 km.",
+                ),
+                ("BEV", "real_world_c75_range_km_low"): (
+                    "tata-nexon-ev-brochure-2026",
+                    350.0,
+                    "km",
+                    "PDF p.38 (45 column): C75 real-world range lower bound 350 km.",
+                ),
+                ("BEV", "unladen_ground_clearance_mm"): (
+                    "tata-nexon-ev-brochure-2026",
+                    190.0,
+                    "mm",
+                    "PDF p.38 (45 column): Unladen ground clearance 190 mm.",
+                ),
+                ("BEV", "wheelbase_mm"): (
+                    "tata-nexon-ev-brochure-2026",
+                    2498.0,
+                    "mm",
+                    "PDF p.38 (Dimensions table): Wheelbase 2498 mm.",
+                ),
+                # Nexon.ev 45 kWh LFP — tata-nexon-ev-manual-2026 (sha256:cd1d11ef2166)
+                ("BEV", "ac_compressor_oil_ml"): (
+                    "tata-nexon-ev-manual-2026",
+                    150.0,
+                    "mL",
+                    "PDF p.295 (printed p.287): AC Compressor Oil 150 + 10 ml.",
+                ),
+                ("BEV", "aux_battery_capacity_ah"): (
+                    "tata-nexon-ev-manual-2026",
+                    40.0,
+                    "Ah",
+                    "PDF p.297 (printed p.289): Auxiliary battery 12V DIN 40 Ah.",
+                ),
+                ("BEV", "aux_system_voltage_v"): (
+                    "tata-nexon-ev-manual-2026",
+                    12.0,
+                    "V",
+                    "PDF p.297 (printed p.289): Electrical system voltage 12 V.",
+                ),
+                ("BEV", "battery_coolant_capacity_l"): (
+                    "tata-nexon-ev-manual-2026",
+                    4.7,
+                    "L",
+                    "PDF p.295 (printed p.287): Battery Coolant System (BCS) 4.7 L.",
+                ),
+                ("BEV", "brake_fluid_capacity_l"): (
+                    "tata-nexon-ev-manual-2026",
+                    0.69,
+                    "L",
+                    "PDF p.295 (printed p.287): Brake fluid 0.69 L.",
+                ),
+                ("BEV", "front_track_mm"): (
+                    "tata-nexon-ev-manual-2026",
+                    1540.0,
+                    "mm",
+                    "PDF p.297 (printed p.289): Track front 1540 mm.",
+                ),
+                ("BEV", "gvw_kg"): (
+                    "tata-nexon-ev-manual-2026",
+                    1995.0,
+                    "kg",
+                    "PDF p.298 (printed p.290): Gross vehicle weight (Laden) 1995 kg.",
+                ),
+                ("BEV", "initial_service_km"): (
+                    "tata-nexon-ev-manual-2026",
+                    1500.0,
+                    "km",
+                    "PDF p.313 (printed p.305): First free service milestone 1,500 km.",
+                ),
+                ("BEV", "initial_service_months"): (
+                    "tata-nexon-ev-manual-2026",
+                    2.0,
+                    "month",
+                    "PDF p.313 (printed p.305): First free service milestone 2 months.",
+                ),
+                ("BEV", "kerb_weight_kg"): (
+                    "tata-nexon-ev-manual-2026",
+                    1585.0,
+                    "kg",
+                    "PDF p.298 (printed p.290): Kerb weight (unladen) 1585 kg.",
+                ),
+                ("BEV", "laden_ground_clearance_mm"): (
+                    "tata-nexon-ev-manual-2026",
+                    150.0,
+                    "mm",
+                    "PDF p.297 (printed p.289): Ground clearance (laden) 150 mm.",
+                ),
+                ("BEV", "pack_voltage_v"): (
+                    "tata-nexon-ev-manual-2026",
+                    307.2,
+                    "V",
+                    "PDF p.296 (printed p.288): 45 kWh LFP nominal pack voltage 307.2 V.",
+                ),
+                ("BEV", "rear_track_mm"): (
+                    "tata-nexon-ev-manual-2026",
+                    1530.0,
+                    "mm",
+                    "PDF p.297 (printed p.289): Track rear 1530 mm.",
+                ),
+                ("BEV", "refrigerant_charge_g"): (
+                    "tata-nexon-ev-manual-2026",
+                    560.0,
+                    "g",
+                    "PDF p.295 (printed p.287): Refrigerant R-134a 560 +- 20 g.",
+                ),
+                ("BEV", "service_interval_km"): (
+                    "tata-nexon-ev-manual-2026",
+                    7500.0,
+                    "km",
+                    "PDF p.313 (printed p.305): Periodic service interval 7,500 km.",
+                ),
+                ("BEV", "service_interval_months"): (
+                    "tata-nexon-ev-manual-2026",
+                    6.0,
+                    "month",
+                    "PDF p.313 (printed p.305): Periodic service interval 6 months.",
+                ),
+                ("BEV", "traction_coolant_capacity_l"): (
+                    "tata-nexon-ev-manual-2026",
+                    3.5,
+                    "L",
+                    "PDF p.295 (printed p.287): Traction Coolant System (TCS) 3.5 L.",
+                ),
+                ("BEV", "transaxle_oil_capacity_l"): (
+                    "tata-nexon-ev-manual-2026",
+                    0.9,
+                    "L",
+                    "PDF p.295 (printed p.287): Gearbox oil 0.9 +- 0.1 L.",
+                ),
+                # Nexon 1.2L Revotron 6MT — tata-nexon-ice-brochure-2026 (sha256:d590ff0c550a)
+                ("ICE_PETROL", "boot_space_l"): (
+                    "tata-nexon-ice-brochure-2026",
+                    382.0,
+                    "L",
+                    "PDF p.40 (Petrol/Diesel column): Boot space 382 L (ISO V215).",
+                ),
+                ("ICE_PETROL", "engine_cylinder_count"): (
+                    "tata-nexon-ice-brochure-2026",
+                    3.0,
+                    "item",
+                    "PDF p.40 (Petrol 1.2L Revotron): 3-cylinder engine.",
+                ),
+                # Nexon 1.2L Revotron 6MT — tata-nexon-ice-manual-2026 (sha256:a5165935b0ac)
+                ("ICE_PETROL", "ac_compressor_oil_ml"): (
+                    "tata-nexon-ice-manual-2026",
+                    120.0,
+                    "mL",
+                    "PDF p.293 (printed p.284): Compressor oil SP10 120 +- 15 CC.",
+                ),
+                ("ICE_PETROL", "aux_system_voltage_v"): (
+                    "tata-nexon-ice-manual-2026",
+                    12.0,
+                    "V",
+                    "PDF p.295 (printed p.286): Electrical system voltage 12 V.",
+                ),
+                ("ICE_PETROL", "coolant_capacity_l"): (
+                    "tata-nexon-ice-manual-2026",
+                    5.5,
+                    "L",
+                    "PDF p.292 (printed p.283): Coolant pre-mix 5.5 L (Petrol).",
+                ),
+                ("ICE_PETROL", "engine_displacement_cc"): (
+                    "tata-nexon-ice-manual-2026",
+                    1199.0,
+                    "cm3",
+                    "PDF p.294 (printed p.285): Petrol capacity 1199 cc.",
+                ),
+                ("ICE_PETROL", "engine_oil_capacity_l"): (
+                    "tata-nexon-ice-manual-2026",
+                    3.5,
+                    "L",
+                    "PDF p.292 (printed p.283): Engine oil 3.5 L (Petrol).",
+                ),
+                ("ICE_PETROL", "front_track_mm"): (
+                    "tata-nexon-ice-manual-2026",
+                    1540.0,
+                    "mm",
+                    "PDF p.295 (printed p.286): Track front 1540 mm.",
+                ),
+                ("ICE_PETROL", "fuel_tank_capacity_l"): (
+                    "tata-nexon-ice-manual-2026",
+                    44.0,
+                    "L",
+                    "PDF p.295 (printed p.286): Fuel tank capacity 44 L.",
+                ),
+                ("ICE_PETROL", "initial_service_km"): (
+                    "tata-nexon-ice-manual-2026",
+                    1500.0,
+                    "km",
+                    "PDF p.317 (printed p.308): First free service milestone 1,500 km.",
+                ),
+                ("ICE_PETROL", "initial_service_months"): (
+                    "tata-nexon-ice-manual-2026",
+                    2.0,
+                    "month",
+                    "PDF p.317 (printed p.308): First free service milestone 2 months.",
+                ),
+                ("ICE_PETROL", "laden_ground_clearance_mm"): (
+                    "tata-nexon-ice-manual-2026",
+                    172.0,
+                    "mm",
+                    "PDF p.295 (printed p.286): Ground clearance (laden) 172 mm.",
+                ),
+                ("ICE_PETROL", "max_power_kw"): (
+                    "tata-nexon-ice-manual-2026",
+                    88.2,
+                    "kW",
+                    "PDF p.294 (printed p.285): Petrol max output 88.2 kW @ 5500 rpm.",
+                ),
+                ("ICE_PETROL", "max_torque_nm"): (
+                    "tata-nexon-ice-manual-2026",
+                    170.0,
+                    "Nm",
+                    "PDF p.294 (printed p.285): Petrol max torque 170 Nm @ 1750-4000 rpm.",
+                ),
+                ("ICE_PETROL", "overall_height_mm"): (
+                    "tata-nexon-ice-manual-2026",
+                    1620.0,
+                    "mm",
+                    "PDF p.295 (printed p.286): Overall height 1620 mm.",
+                ),
+                ("ICE_PETROL", "overall_length_mm"): (
+                    "tata-nexon-ice-manual-2026",
+                    3995.0,
+                    "mm",
+                    "PDF p.295 (printed p.286): Overall length 3995 mm.",
+                ),
+                ("ICE_PETROL", "overall_width_mm"): (
+                    "tata-nexon-ice-manual-2026",
+                    1804.0,
+                    "mm",
+                    "PDF p.295 (printed p.286): Max width 1804 mm.",
+                ),
+                ("ICE_PETROL", "rear_track_mm"): (
+                    "tata-nexon-ice-manual-2026",
+                    1530.0,
+                    "mm",
+                    "PDF p.295 (printed p.286): Track rear 1530 mm.",
+                ),
+                ("ICE_PETROL", "refrigerant_charge_g"): (
+                    "tata-nexon-ice-manual-2026",
+                    500.0,
+                    "g",
+                    "PDF p.293 (printed p.284): Refrigerant R-134a 500 +- 20 g.",
+                ),
+                ("ICE_PETROL", "service_interval_km"): (
+                    "tata-nexon-ice-manual-2026",
+                    7500.0,
+                    "km",
+                    "PDF p.317 (printed p.308): Periodic service interval 7,500 km.",
+                ),
+                ("ICE_PETROL", "service_interval_months"): (
+                    "tata-nexon-ice-manual-2026",
+                    6.0,
+                    "month",
+                    "PDF p.317 (printed p.308): Periodic service interval 6 months.",
+                ),
+                ("ICE_PETROL", "transaxle_oil_capacity_l"): (
+                    "tata-nexon-ice-manual-2026",
+                    2.3,
+                    "L",
+                    "PDF p.292 (printed p.283): Transaxle oil 2.3 L (6MT TA 6300).",
+                ),
+                ("ICE_PETROL", "wheelbase_mm"): (
+                    "tata-nexon-ice-manual-2026",
+                    2498.0,
+                    "mm",
+                    "PDF p.295 (printed p.286): Wheelbase 2498 mm.",
+                ),
+            }
+            audited_family_bounds: dict[tuple[str, str], tuple[str, float, str, str]] = {
+                ("ICE_PETROL", "kerb_weight_min_kg"): (
+                    "tata-nexon-ice-manual-2026",
+                    1180.0,
+                    "kg",
+                    "PDF p.296 (printed p.287): Petrol family kerb weight min 1180 kg.",
+                ),
+                ("ICE_PETROL", "kerb_weight_max_kg"): (
+                    "tata-nexon-ice-manual-2026",
+                    1278.0,
+                    "kg",
+                    "PDF p.296 (printed p.287): Petrol family kerb weight max 1278 kg.",
+                ),
+                ("ICE_PETROL", "gvw_kg_min"): (
+                    "tata-nexon-ice-manual-2026",
+                    1590.0,
+                    "kg",
+                    "PDF p.296 (printed p.287): Petrol family GVW min 1590 kg.",
+                ),
+                ("ICE_PETROL", "gvw_kg_max"): (
+                    "tata-nexon-ice-manual-2026",
+                    1688.0,
+                    "kg",
+                    "PDF p.296 (printed p.287): Petrol family GVW max 1688 kg.",
+                ),
+            }
+
             cur.execute(
                 """
-                UPDATE mobius.vehicle_specification
-                SET evidence_class = 'manufacturer_declared',
-                    source_observation_status = 'source_observation_verified',
-                    derivation_status = 'not_derived',
-                    evidence_grade = 'exact_oem_declared'
-                WHERE variant_id = %s AND code = 'kerb_weight_kg'
+                SELECT vs.id, vv.powertrain_code, vs.code, vs.value, vs.unit_symbol,
+                       vs.evidence_class, vs.locator, vs.quality, src.citation_key,
+                       sd.sha256
+                FROM mobius.vehicle_specification vs
+                JOIN mobius.vehicle_variant vv ON vv.id = vs.variant_id
+                LEFT JOIN mobius.source src ON src.id = vs.source_id
+                LEFT JOIN LATERAL (
+                    SELECT sha256 FROM mobius.source_document
+                    WHERE source_id = vs.source_id
+                    ORDER BY created_at DESC LIMIT 1
+                ) sd ON true
+                WHERE vv.dataset_version_id = %s
+                ORDER BY vv.powertrain_code, vs.code
                 """,
-                (bev_vid,),
+                (dst_vid,),
             )
-
-            # NOTE: Do NOT run a blanket UPDATE verifying cloned vehicle_specification rows;
-            # preserved OEM & family-range statuses remain untouched from nex-pair-candidate.
+            for (
+                spec_id,
+                pt_code,
+                sp_code,
+                sp_val,
+                sp_unit,
+                sp_ev_cls,
+                sp_loc,
+                sp_qual,
+                sp_ckey,
+                sp_sha,
+            ) in cur.fetchall():
+                key = (pt_code, sp_code)
+                if key in audited_oem_specs:
+                    exp_ckey, exp_val, exp_unit, pdf_obs = audited_oem_specs[key]
+                    if (
+                        sp_ckey == exp_ckey
+                        and abs(float(sp_val) - exp_val) <= 1e-9
+                        and sp_unit == exp_unit
+                        and sp_ev_cls == "manufacturer_declared"
+                        and bool((sp_loc or "").strip())
+                        and isinstance(sp_qual, dict)
+                        and sp_qual.get("source_type") == "manufacturer"
+                        and sp_qual.get("verification") == "verified"
+                        and sp_qual.get("transformation", "none") == "none"
+                    ):
+                        sha_note = f"sha256:{sp_sha[:12]}" if sp_sha else "pinned source_document"
+                        note = (
+                            f"Exact OEM declaration verified against primary Tata Motors PDF "
+                            f"({exp_ckey}, {sha_note}; {pdf_obs}) Retaining quality.estimation_basis='estimated' "
+                            f"only because schema enum lacks 'declared' (not independently team-measured); "
+                            f"internal draft without public reuse clearance."
+                        )
+                        new_q = {
+                            **sp_qual,
+                            "source_type": "manufacturer",
+                            "verification": "verified",
+                            "transformation": "none",
+                            "estimation_basis": sp_qual.get("estimation_basis") or "estimated",
+                            "publication_status": "draft",
+                            "source_observation_status": "source_observation_verified",
+                            "derivation_status": "not_derived",
+                            "spec_grade": "exact_oem_declared",
+                            "is_exact_oem_spec": True,
+                        }
+                        cur.execute(
+                            """
+                            UPDATE mobius.vehicle_specification
+                            SET quality = %s::jsonb,
+                                assumption_note = %s,
+                                source_observation_status = 'source_observation_verified',
+                                derivation_status = 'not_derived',
+                                evidence_grade = 'exact_oem_declared',
+                                legacy_classification_exempt = false
+                            WHERE id = %s
+                            """,
+                            (json.dumps(new_q), note, spec_id),
+                        )
+                elif key in audited_family_bounds:
+                    exp_ckey, exp_val, exp_unit, pdf_obs = audited_family_bounds[key]
+                    if (
+                        sp_ckey == exp_ckey
+                        and abs(float(sp_val) - exp_val) <= 1e-9
+                        and sp_unit == exp_unit
+                        and sp_ev_cls == "model_family_range"
+                        and isinstance(sp_qual, dict)
+                    ):
+                        sha_note = f"sha256:{sp_sha[:12]}" if sp_sha else "pinned source_document"
+                        note = (
+                            f"Non-exact OEM model-family range bound verified against primary Tata Motors PDF "
+                            f"({exp_ckey}, {sha_note}; {pdf_obs}); spans multiple Petrol trims rather than Pure+ 6MT alone."
+                        )
+                        new_q = {
+                            **sp_qual,
+                            "source_observation_status": "source_observation_verified",
+                            "derivation_status": "not_derived",
+                            "spec_grade": "model_family_range",
+                            "is_exact_oem_spec": False,
+                            "publication_status": "draft",
+                        }
+                        cur.execute(
+                            """
+                            UPDATE mobius.vehicle_specification
+                            SET quality = %s::jsonb,
+                                assumption_note = %s,
+                                source_observation_status = 'source_observation_verified',
+                                derivation_status = 'not_derived',
+                                evidence_grade = 'model_family_range',
+                                legacy_classification_exempt = false
+                            WHERE id = %s
+                            """,
+                            (json.dumps(new_q), note, spec_id),
+                        )
 
             # Add missing required specifications: explicitly keep verification='unverified'
             # for estimated/midpoint/literature proxies while recording verified source observation
