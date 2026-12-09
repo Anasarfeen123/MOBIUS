@@ -341,6 +341,7 @@ def test_v17_no_double_credit() -> None:
                     e_virgin=ev,
                     e_recycled_input=eri,
                     e_recycled_eol=ero,
+                    e_eol_processing=0.0,
                     e_collection_sorting=sorting,
                     e_residual_disposal=disposal,
                     recycled_content_r1=r1,
@@ -350,6 +351,10 @@ def test_v17_no_double_credit() -> None:
                 )
             ],
             method=RecyclingMethod.NET_SCRAP,
+            assembly_kg_co2e=0.0,
+            distribution_kg_co2e=0.0,
+            maintenance_kg_co2e=0.0,
+            components_kg_co2e=0.0,
         )
         assert rep.gross_manufacturing_kg_co2e == pytest.approx(exp_mfg, abs=1e-9)
         assert rep.gross_eol_handling_kg_co2e == pytest.approx(exp_eol, abs=1e-9)
@@ -373,6 +378,7 @@ def test_v17_no_double_credit() -> None:
         assembly_kg_co2e=25.0,
         distribution_kg_co2e=5.0,
         maintenance_kg_co2e=10.0,
+        components_kg_co2e=0.0,
     )
     by_code = dict(bev_rep.material_results)
     assert by_code["secondary_cast_aluminium"].net_scrap_fraction == 0.0
@@ -405,7 +411,10 @@ def test_v17_no_double_credit() -> None:
             }
         ]
     }
-    ok = assert_product_system_no_double_credit(valid_ps, comp_rows)
+    synthetic_credit_caps = {"steel": 1.0, "wrought_aluminium": 2.0, "copper": 1.0}
+    ok = assert_product_system_no_double_credit(
+        valid_ps, comp_rows, max_credit_per_kg_by_material=synthetic_credit_caps
+    )
     assert ok["eol_credit_kg_co2e"] == pytest.approx(-100.0)
 
     # Invalid Case A: credit exceeds the synthetic primary-metal upper bound.
@@ -419,12 +428,19 @@ def test_v17_no_double_credit() -> None:
         ]
     }
     with pytest.raises(DoubleCreditError, match="secondary-input double credit"):
-        assert_product_system_no_double_credit(invalid_ps, comp_rows)
+        assert_product_system_no_double_credit(
+            invalid_ps, comp_rows, max_credit_per_kg_by_material=synthetic_credit_caps
+        )
 
     # Deliberately invalid Case B: naive 0/100 credit alongside R1 > 0
     with pytest.raises(DoubleCreditError, match="AVOIDED_BURDEN_NAIVE"):
         evaluate_integrated_vehicle_recycling(
-            synthetic_materials, method=RecyclingMethod.AVOIDED_BURDEN_NAIVE
+            synthetic_materials,
+            method=RecyclingMethod.AVOIDED_BURDEN_NAIVE,
+            assembly_kg_co2e=0.0,
+            distribution_kg_co2e=0.0,
+            maintenance_kg_co2e=0.0,
+            components_kg_co2e=0.0,
         )
 
     # Deliberately invalid Case C: negative credit smuggled inside materials stage
@@ -438,7 +454,9 @@ def test_v17_no_double_credit() -> None:
         ]
     }
     with pytest.raises(DoubleCreditError, match="outside separate avoided_product EOL"):
-        assert_product_system_no_double_credit(smuggled_ps, comp_rows)
+        assert_product_system_no_double_credit(
+            smuggled_ps, comp_rows, max_credit_per_kg_by_material=synthetic_credit_caps
+        )
 
 
 @pytest.mark.check("V18")

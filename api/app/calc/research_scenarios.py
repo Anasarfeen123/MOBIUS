@@ -359,7 +359,13 @@ def recycling_net_scrap_scenario(
 ) -> dict[str, float]:
     """Run integrated V17-validated Net-Scrap accounting for research sensitivity scenarios."""
     rep = evaluate_integrated_vehicle_recycling(
-        materials, method=RecyclingMethod.NET_SCRAP, enforce_v17_guard=True
+        materials,
+        method=RecyclingMethod.NET_SCRAP,
+        assembly_kg_co2e=0.0,
+        distribution_kg_co2e=0.0,
+        maintenance_kg_co2e=0.0,
+        components_kg_co2e=0.0,
+        enforce_v17_guard=True,
     )
     return {
         "gross_manufacturing_kg_co2e": rep.gross_manufacturing_kg_co2e,
