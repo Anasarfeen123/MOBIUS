@@ -8,6 +8,7 @@ from typing import Literal
 import pytest
 
 from app.calc.lfp_open_inventory import (
+    DESNZ_2025_OPEN_MATERIAL_REPLACEMENTS,
     LFP_MANUFACTURING_TABLE3_PER_KWH,
     LFP_RECYCLING_TABLE4_5_PER_KWH,
     VERMA_2026_DOI,
@@ -16,6 +17,7 @@ from app.calc.lfp_open_inventory import (
     compute_fuel_based_road_freight,
     compute_generic_india_ice_bom_sensitivity,
     compute_lfp_recycling_partial_energy_screen,
+    compute_open_rail_freight_replacement,
     evaluate_v6_elementary_oracle,
     scale_verma_lfp_inventory,
 )
@@ -32,7 +34,10 @@ from app.calc.research_scenarios import (
     recycling_net_scrap_scenario,
 )
 from app.calc.use_phase import tailpipe_factor_kg_per_l, use_phase_ice
-from app.engine.v6_reference_jsonld import build_v6_reference_jsonld_package
+from app.engine.v6_reference_jsonld import (
+    build_v6_reference_jsonld_package,
+    validate_v6_desktop_receipt,
+)
 
 
 def synthetic_e20(
@@ -227,3 +232,81 @@ def test_v6_self_contained_openlca_jsonld_archive_validates_cleanly() -> None:
     assert len(pkg.zip_bytes) > 1000
     assert pkg.root_process_id in pkg.canonical_stage_by_process_id
     assert pkg.canonical_stage_by_process_id[pkg.root_process_id] is None
+
+
+def test_v6_desktop_receipt_validation_enforces_hashes_version_and_all_7_stages() -> None:
+    pkg = build_v6_reference_jsonld_package()
+    stages = {k: float(v) for k, v in pkg.numpy_reference["canonical_stages"].items()}
+    valid = {
+        "model_sha256": pkg.model_sha256,
+        "impact_method_sha256": pkg.impact_method_sha256,
+        "desktop_version": "2.7.1",
+        "total_kg_co2e": float(pkg.numpy_reference["total_kg_co2e"]),
+        "stages": stages,
+    }
+    parsed = validate_v6_desktop_receipt(valid, pkg, expected_server_version="2.7.1")
+    assert parsed["total_kg_co2e"] == pytest.approx(546.8424, rel=1e-9)
+
+    bad_model = {**valid, "model_sha256": "0" * 64}
+    with pytest.raises(ValueError, match="model_sha256"):
+        validate_v6_desktop_receipt(bad_model, pkg)
+
+    bad_method = {**valid, "impact_method_sha256": "0" * 64}
+    with pytest.raises(ValueError, match="impact_method_sha256"):
+        validate_v6_desktop_receipt(bad_method, pkg)
+
+    bad_ver = {**valid, "desktop_version": "2.6.0"}
+    with pytest.raises(ValueError, match="differs from IPC version"):
+        validate_v6_desktop_receipt(bad_ver, pkg, expected_server_version="2.7.1")
+
+    missing_stage = {**valid, "stages": {k: v for k, v in stages.items() if k != "use"}}
+    with pytest.raises(ValueError, match="missing numeric stage 'use'"):
+        validate_v6_desktop_receipt(missing_stage, pkg)
+
+    bad_sum = {**valid, "total_kg_co2e": 999.0}
+    with pytest.raises(ValueError, match="disagrees with total"):
+        validate_v6_desktop_receipt(bad_sum, pkg)
+
+
+def test_extended_open_lfp_providers_resolve_19_of_21_missing_inputs_honestly() -> None:
+    ext = build_open_lfp_product_system(Decimal("45"), extended_open_providers=True)
+    # 15 baseline + 19 newly qualified open inputs = 34 connected inputs out of 36 inputs
+    assert ext.connected_inputs_count == 34
+    # 7 remaining honest cutoffs: PVDF + sulfuric acid + 5 hazardous EOL residue streams
+    assert ext.cutoff_inputs_count == 7
+    assert ext.is_complete_lca is False
+
+    # Cathode CAM (~1242 kg) + Graphite (~232.5 kg) + BMS (~94.9 kg) vs Verma 56.2 kg/kWh
+    assert float(ext.manufacturing_partial_kg_co2e) > 2500.0
+    assert float(ext.recycling_connected_kg_co2e) > 114.23
+
+    cutoff_flows = {r.flow for r in ext.exchanges if r.classification == "MISSING_PROVIDER"}
+    assert cutoff_flows == {
+        "PVDF",
+        "sulfuric acid",
+        "flue dust",
+        "solid waste",
+        "waste water",
+        "wastewater",
+    }
+
+    # Check open rail replacement
+    rail = compute_open_rail_freight_replacement()
+    assert float(rail.wtw_kg_co2e_per_tkm) == pytest.approx(0.03470, rel=1e-9)
+    assert rail.is_production_eligible is False
+
+    # Check DESNZ 2025 OGL v3.0 open replacements for plastics, tyres, mineral oil, fluids
+    assert set(DESNZ_2025_OPEN_MATERIAL_REPLACEMENTS) == {
+        "gncap-2025-plastic-screening",
+        "gncap-2025-rubber-screening",
+        "research-initial-fluids-proxy",
+        "maintenance-fluids",
+    }
+    plastic_ef = DESNZ_2025_OPEN_MATERIAL_REPLACEMENTS["gncap-2025-plastic-screening"][
+        "ef_kg_co2e_per_unit"
+    ]
+    assert isinstance(plastic_ef, Decimal)
+    assert float(plastic_ef) == pytest.approx(3.17249932, rel=1e-9)
+    maint_ef = DESNZ_2025_OPEN_MATERIAL_REPLACEMENTS["maintenance-fluids"]["ef_kg_co2e_per_unit"]
+    assert isinstance(maint_ef, Decimal)
+    assert float(maint_ef) == pytest.approx(1.19085, rel=1e-9)

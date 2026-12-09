@@ -309,50 +309,160 @@ def evaluate_integrated_vehicle_recycling(
     )
 
 
+def _solve_process_scales(product_system: dict[str, Any]) -> dict[str, float]:
+    """Solve linear process activity scales relative to the product-system root."""
+    procs = product_system.get("processes") or []
+    codes = [str(p.get("code") or "") for p in procs]
+    idx = {c: i for i, c in enumerate(codes) if c}
+    n = len(procs)
+    if n == 0 or not idx:
+        return {}
+    has_internal_links = any(
+        not inp.get("cutoff") and str(inp.get("process") or "") in idx
+        for p in procs
+        for inp in (p.get("inputs") or [])
+    )
+    if not has_internal_links:
+        return {c: 1.0 for c in codes if c}
+
+    root_code = str(product_system.get("root") or "")
+    if root_code not in idx:
+        referenced = {
+            str(inp.get("process") or "")
+            for p in procs
+            for inp in (p.get("inputs") or [])
+            if not inp.get("cutoff") and str(inp.get("process") or "") in idx
+        }
+        top_level = [c for c in codes if c and c not in referenced]
+        root_code = top_level[0] if len(top_level) == 1 else ""
+    if root_code not in idx:
+        return {c: 1.0 for c in codes if c}
+
+    tech = np.zeros((n, n), dtype=float)
+    for j, proc in enumerate(procs):
+        ref_amt = float(proc.get("reference_amount") or 1.0)
+        tech[j, j] += ref_amt
+        for inp in proc.get("inputs") or []:
+            if inp.get("cutoff"):
+                continue
+            prov = str(inp.get("process") or "")
+            if prov in idx:
+                tech[idx[prov], j] -= float(inp.get("amount") or 0.0)
+    demand = np.zeros(n, dtype=float)
+    demand[idx[root_code]] = 1.0
+    try:
+        scales = np.linalg.solve(tech, demand)
+    except np.linalg.LinAlgError:
+        return {c: 1.0 for c in codes if c}
+    return {c: float(scales[idx[c]]) for c in codes if c}
+
+
+def _infer_single_credit_material(proc_code: str, elem: dict[str, Any]) -> str | None:
+    """Return an explicit single material tag when an avoided credit targets one material."""
+    explicit = elem.get("material_code") or elem.get("credit_material")
+    if explicit:
+        return str(explicit)
+    haystack = f"{proc_code} {elem.get('flow') or ''} {elem.get('credit_evidence') or ''}".lower()
+    if "primary metals" in haystack or " + " in haystack:
+        return None
+    matches: list[str] = []
+    aliases = (
+        (
+            "cast_aluminium",
+            ("cast_aluminium", "cast-aluminium", "cast_al", "cast al", "secondary_cast_al"),
+        ),
+        (
+            "wrought_aluminium",
+            ("wrought_aluminium", "wrought-aluminium", "wrought_al", "wrought al"),
+        ),
+        ("steel", ("steel",)),
+        ("copper", ("copper", " kg cu", " cu*", " cu ")),
+        ("lead_acid", ("lead_acid", "lead-acid", "lead_battery", "lead acid")),
+        ("lfp", ("lfp", "traction_pack", "lithium_iron_phosphate")),
+    )
+    for canonical, tokens in aliases:
+        if any(tok in haystack for tok in tokens):
+            matches.append(canonical)
+    return matches[0] if len(matches) == 1 else None
+
+
 def assert_product_system_no_double_credit(
     product_system: dict[str, Any],
     composition_rows: list[dict[str, Any]] | tuple[dict[str, Any], ...],
     *,
     max_credit_per_kg_by_material: dict[str, float],
-) -> dict[str, float]:
+) -> dict[str, Any]:
     """Validate an actual MOBIUS `load_product_system()` + composition graph against V17.
 
     Rejects:
     - Any negative elementary flow outside `end_of_life` or without `credit_kind='avoided_product'`.
-    - Positive/zero net credit violation when avoided credit is mixed into gross flows.
-    - Avoided-primary credits whose magnitude exceeds physical primary-only metal upper bound
-      (catches crediting secondary-input scrap like Nexon v3's secondary cast Al double-credit).
+    - Positive avoided credits.
+    - Per-material avoided-primary credits exceeding each material's primary-only bound
+      (catches excess secondary-input credit even when other materials are under-credited).
+    - Aggregate avoided-primary credits exceeding total solved primary-metal net-scrap upper bound,
+      evaluating solved process activity scaling across the product-system technosphere graph.
     """
     for material, cap in max_credit_per_kg_by_material.items():
         _check_non_negative(f"max_credit_per_kg_by_material[{material}]", cap)
+    scales = _solve_process_scales(product_system)
     total_credit = 0.0
+    credited_by_material: dict[str, float] = {}
     for proc in product_system.get("processes", []):
+        pcode = str(proc.get("code") or "")
         stage = proc.get("stage")
+        proc_scale = scales.get(pcode, 1.0)
         for elem in proc.get("elementary", []):
-            amt = float(elem["amount"])
+            raw_amt = float(elem["amount"])
+            amt = raw_amt * proc_scale
             ck = elem.get("credit_kind")
-            if amt < 0.0:
+            if raw_amt < 0.0:
                 if stage != "end_of_life" or ck != "avoided_product":
                     raise DoubleCreditError(
                         f"Negative elementary flow outside separate avoided_product EOL in "
-                        f"{proc.get('code')}: stage={stage}, credit_kind={ck}"
+                        f"{pcode}: stage={stage}, credit_kind={ck}"
                     )
                 total_credit += amt
-            elif ck == "avoided_product" and amt > 0.0:
+                per_mat = elem.get("per_material_credits") or proc.get("per_material_credits")
+                if isinstance(per_mat, dict):
+                    for mkey, mval in per_mat.items():
+                        credited_by_material[str(mkey)] = (
+                            credited_by_material.get(str(mkey), 0.0) + float(mval) * proc_scale
+                        )
+                else:
+                    single_mat = _infer_single_credit_material(pcode, elem)
+                    if single_mat is not None:
+                        credited_by_material[single_mat] = (
+                            credited_by_material.get(single_mat, 0.0) + amt
+                        )
+            elif ck == "avoided_product" and raw_amt > 0.0:
                 raise DoubleCreditError(
-                    f"avoided_product credit must be non-positive, got {amt} in {proc.get('code')}"
+                    f"avoided_product credit must be non-positive, got {raw_amt} in {pcode}"
                 )
 
     max_allowed_credit = 0.0
+    allowed_by_material: dict[str, float] = {}
     for row in composition_rows:
         comp = str(row["component"])
         mat_proc = str(row.get("material_process_code") or row.get("mat_proc") or "")
         mass = float(row["mass_kg"])
         # Secondary inputs (R1=1) cannot receive avoided-primary credit.
         if "secondary" in mat_proc:
+            allowed_by_material.setdefault(comp, 0.0)
             continue
         if comp in max_credit_per_kg_by_material:
-            max_allowed_credit += mass * max_credit_per_kg_by_material[comp]
+            bound = mass * max_credit_per_kg_by_material[comp]
+            allowed_by_material[comp] = allowed_by_material.get(comp, 0.0) + bound
+            max_allowed_credit += bound
+
+    # Enforce per-material bounds first so excess credit on Material A cannot hide under Material B.
+    for mat, credit_val in credited_by_material.items():
+        mat_bound = allowed_by_material.get(mat, 0.0)
+        if -credit_val > mat_bound + 0.05:
+            raise DoubleCreditError(
+                f"Per-material avoided credit magnitude {-credit_val:.6f} kg for {mat!r} exceeds "
+                f"primary-only net-scrap bound {mat_bound:.6f} kg "
+                "(secondary-input double credit suspected)"
+            )
 
     # Credit magnitude must not exceed primary-only upper bound (0.05 kg rounding tolerance).
     if -total_credit > max_allowed_credit + 0.05:
@@ -363,4 +473,6 @@ def assert_product_system_no_double_credit(
     return {
         "eol_credit_kg_co2e": total_credit,
         "max_allowed_primary_credit_kg_co2e": max_allowed_credit,
+        "credited_by_material": credited_by_material,
+        "allowed_by_material": allowed_by_material,
     }

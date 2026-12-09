@@ -60,6 +60,11 @@ function ResultHero({ b, stale, onEdit, onRerun, canRerun, running }: { b: RunBu
     !illustrative &&
     (b.results.some((r) => Boolean(r.research_scenario || r.scenario_classification === "internal_research_scenario")) ||
       Boolean(c?.research_scenario || c?.scenario_classification === "internal_research_scenario"));
+  const partialInventory =
+    b.results.some(
+      (r) => r.inventory_completeness?.status === "PARTIAL" || r.limitation_codes?.includes("MODEL_CUTOFFS"),
+    ) || c?.inventory_completeness?.status === "PARTIAL";
+  const completeness = c?.inventory_completeness ?? b.results.find((r) => r.inventory_completeness)?.inventory_completeness;
   const limitations = Array.from(
     new Set([...b.results.flatMap((r) => r.limitations ?? []), ...(c?.limitations ?? [])]),
   );
@@ -82,14 +87,18 @@ function ResultHero({ b, stale, onEdit, onRerun, canRerun, running }: { b: RunBu
   } else {
     const d = c.difference_kg_co2e;
     const lower = d < 0 ? ev : ice;
-    headline =
-      Math.abs(d) < 1 ? (
-        <>The {b.names[ev.id]} and the {b.names[ice.id]} emit about the same.</>
-      ) : (
-        <>
-          The {b.names[lower.id]} is <span className="num hero-delta">{tonnes(Math.abs(d))} t CO2e lower</span>.
-        </>
-      );
+      headline =
+        Math.abs(d) < 1 ? (
+          <>The {b.names[ev.id]} and the {b.names[ice.id]} emit about the same{partialInventory ? " (partial inventory)" : ""}.</>
+        ) : partialInventory ? (
+          <>
+            The {b.names[lower.id]} shows <span className="num hero-delta">{tonnes(Math.abs(d))} t CO2e lower</span> modeled emissions (partial inventory).
+          </>
+        ) : (
+          <>
+            The {b.names[lower.id]} is <span className="num hero-delta">{tonnes(Math.abs(d))} t CO2e lower</span>.
+          </>
+        );
   }
 
   return (
@@ -116,6 +125,14 @@ function ResultHero({ b, stale, onEdit, onRerun, canRerun, running }: { b: RunBu
             <i /> Internal research scenario · mixed-GWP draft
           </span>
         )}
+        {partialInventory && (
+          <span
+            className="badge badge-user"
+            title="Partial inventory — lifecycle emissions exclude unresolved background inputs. Results are not suitable for definitive environmental comparisons."
+          >
+            <i /> Partial inventory{completeness ? ` · ${completeness.cutoff_flows} unresolved cut-offs` : ""}
+          </span>
+        )}
       </div>
       <h2 className="hero-line">{headline}</h2>
       <p className="hero-sub">
@@ -126,9 +143,17 @@ function ResultHero({ b, stale, onEdit, onRerun, canRerun, running }: { b: RunBu
           </InfoTip>
         )}
       </p>
-      {((c && !c.comparable && c.reasons.length > 0) || illustrative || researchScenario) && (
+      {((c && !c.comparable && c.reasons.length > 0) || illustrative || researchScenario || partialInventory) && (
         <div className="hero-note">
           {c && !c.comparable && c.reasons.length > 0 && <>{c.reasons.join(" ")} </>}
+          {partialInventory && (
+            <Banner tone="warning" title="Partial inventory — unresolved background inputs excluded.">
+              Partial inventory — lifecycle emissions exclude unresolved background inputs. Results are not suitable for definitive environmental comparisons.
+              {completeness && completeness.cutoff_codes.length > 0
+                ? ` Unresolved cut-offs (${completeness.cutoff_flows}): ${completeness.cutoff_codes.slice(0, 8).join(", ")}${completeness.cutoff_codes.length > 8 ? "…" : ""}.`
+                : ""}
+            </Banner>
+          )}
           {illustrative && (
             <strong className="hero-illus">
               <Term k="illustrative">Illustrative data</Term>: not MOBIUS results, do not quote.

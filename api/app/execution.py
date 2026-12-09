@@ -1605,6 +1605,147 @@ def scenario_classification_for_snapshot(
     return research_scenario, classification, limitations
 
 
+def compute_inventory_completeness(snapshot: dict[str, Any]) -> dict[str, Any]:
+    """Compute structured inventory completeness and disclosure metadata from a run snapshot."""
+    ps = snapshot.get("product_system") or {}
+    processes = ps.get("processes") or []
+    process_inputs = snapshot.get("process_inputs") or []
+    stage_coverage: dict[str, dict[str, int]] = {}
+    connected_flows = 0
+    cutoff_flows = 0
+    recovered_coproduct_flows = 0
+    cutoff_codes: list[str] = []
+    foreign_proxies = 0
+
+    def _bump(stage: str, key: str) -> None:
+        bucket = stage_coverage.setdefault(
+            stage, {"connected": 0, "cutoff": 0, "recovered_coproduct": 0}
+        )
+        bucket[key] += 1
+
+    if processes:
+        for proc in processes:
+            pcode = str(proc.get("code") or "")
+            stage = str(proc.get("stage") or "unknown")
+            if (proc.get("quality") or {}).get("origin") == "foreign_or_generic":
+                foreign_proxies += 1
+            for item in proc.get("inputs") or []:
+                if item.get("cutoff"):
+                    if pcode == "lfp-eol-recovered-materials-verma-2026":
+                        recovered_coproduct_flows += 1
+                        _bump(stage, "recovered_coproduct")
+                    else:
+                        cutoff_flows += 1
+                        _bump(stage, "cutoff")
+                        cutoff_codes.append(
+                            str(item.get("flow") or item.get("process") or "cutoff")
+                        )
+                else:
+                    connected_flows += 1
+                    _bump(stage, "connected")
+    else:
+        for pi in process_inputs:
+            stage = str(pi.get("stage") or "unknown")
+            if pi.get("origin") == "foreign_or_generic":
+                foreign_proxies += 1
+            if pi.get("is_cutoff"):
+                pcode = str(pi.get("process_code") or "")
+                if pcode == "lfp-eol-recovered-materials-verma-2026":
+                    recovered_coproduct_flows += 1
+                    _bump(stage, "recovered_coproduct")
+                else:
+                    cutoff_flows += 1
+                    _bump(stage, "cutoff")
+                    if pi.get("flow_code"):
+                        cutoff_codes.append(str(pi["flow_code"]))
+            else:
+                connected_flows += 1
+                _bump(stage, "connected")
+
+    total_flows = connected_flows + cutoff_flows + recovered_coproduct_flows
+    research_scenario, _classification, _codes, _limitations = scenario_limitations_with_codes(
+        snapshot
+    )
+    if cutoff_flows > 0:
+        status = "PARTIAL"
+    elif research_scenario or foreign_proxies > 0 or bool(snapshot.get("synthetic")):
+        status = "RESEARCH_PROXY"
+    else:
+        status = "COMPLETE"
+
+    warning = (
+        "Partial inventory — lifecycle emissions exclude unresolved background inputs. "
+        "Results are not suitable for definitive environmental comparisons."
+        if status == "PARTIAL"
+        else None
+    )
+    return {
+        "status": status,
+        "connected_flows": connected_flows,
+        "cutoff_flows": cutoff_flows,
+        "recovered_coproduct_flows": recovered_coproduct_flows,
+        "total_flows": total_flows,
+        "cutoff_codes": sorted(set(cutoff_codes)),
+        "stage_coverage": stage_coverage,
+        "breakeven_suitable": status not in ("PARTIAL", "BLOCKED"),
+        "comparison_suitable": status not in ("PARTIAL", "BLOCKED"),
+        "warning": warning,
+    }
+
+
+def merge_inventory_completeness(*items: dict[str, Any] | None) -> dict[str, Any] | None:
+    """Merge EV & ICE completeness blocks conservatively for comparisons and sensitivity."""
+    valid = [item for item in items if item is not None]
+    if not valid:
+        return None
+    statuses = [str(item.get("status") or "COMPLETE") for item in valid]
+    if "BLOCKED" in statuses:
+        status = "BLOCKED"
+    elif "PARTIAL" in statuses:
+        status = "PARTIAL"
+    elif "RESEARCH_PROXY" in statuses:
+        status = "RESEARCH_PROXY"
+    else:
+        status = "COMPLETE"
+
+    merged_stages: dict[str, dict[str, int]] = {}
+    cutoff_codes: list[str] = []
+    connected = 0
+    cutoffs = 0
+    recovered = 0
+    for item in valid:
+        connected += int(item.get("connected_flows") or 0)
+        cutoffs += int(item.get("cutoff_flows") or 0)
+        recovered += int(item.get("recovered_coproduct_flows") or 0)
+        cutoff_codes.extend(str(c) for c in (item.get("cutoff_codes") or []))
+        for stg, counts in (item.get("stage_coverage") or {}).items():
+            dst = merged_stages.setdefault(
+                stg, {"connected": 0, "cutoff": 0, "recovered_coproduct": 0}
+            )
+            dst["connected"] += int(counts.get("connected") or 0)
+            dst["cutoff"] += int(counts.get("cutoff") or 0)
+            dst["recovered_coproduct"] += int(counts.get("recovered_coproduct") or 0)
+
+    warning = (
+        "Partial inventory — lifecycle emissions exclude unresolved background inputs. "
+        "Results are not suitable for definitive environmental comparisons."
+        if status == "PARTIAL"
+        else None
+    )
+    return {
+        "status": status,
+        "connected_flows": connected,
+        "cutoff_flows": cutoffs,
+        "recovered_coproduct_flows": recovered,
+        "total_flows": connected + cutoffs + recovered,
+        "cutoff_codes": sorted(set(cutoff_codes)),
+        "stage_coverage": merged_stages,
+        "breakeven_suitable": status not in ("PARTIAL", "BLOCKED"),
+        "comparison_suitable": status not in ("PARTIAL", "BLOCKED"),
+        "warning": warning,
+    }
+
+
 def build_payload(claim: Claim, calculated: Calculated) -> dict[str, Any]:
     snapshot = claim.snapshot
     result = calculated.engine_result
@@ -1651,6 +1792,7 @@ def build_payload(claim: Claim, calculated: Calculated) -> dict[str, Any]:
             "scenario_classification": classification,
             "limitations": limitations,
             "limitation_codes": limitation_codes,
+            "inventory_completeness": compute_inventory_completeness(snapshot),
             "functional_unit": snapshot["variant"]["functional_unit"],
             "lifetime_km": snapshot["scenario"]["lifetime_km"],
             "total_kg_co2e": result.total_kg_co2e,

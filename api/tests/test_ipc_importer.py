@@ -137,3 +137,56 @@ def test_import_processes_fails_when_readback_returns_none():
     assert report.success_count == 0
     assert report.failure_count == 1
     assert "unexpected process ID" in report.failed[0].error
+
+
+def test_import_processes_orders_providers_before_consumers_and_normalizes_defaults():
+    import olca_schema as schema
+
+    provider = schema.Process(
+        id="zzzz-provider",
+        name="Leaf Provider",
+        process_type=schema.ProcessType.UNIT_PROCESS,
+        exchanges=[],
+    )
+    consumer = schema.Process(
+        id="aaaa-consumer",
+        name="Root Consumer",
+        process_type=schema.ProcessType.UNIT_PROCESS,
+        exchanges=[
+            schema.Exchange(
+                internal_id=1,
+                amount=1.0,
+                is_input=True,
+                default_provider=schema.Ref(id="zzzz-provider", name="Leaf Provider"),
+            )
+        ],
+    )
+
+    class EnrichingClient:
+        def __init__(self) -> None:
+            self.order: list[str] = []
+            self.stored: dict[str, schema.Process] = {}
+
+        def get(self, model_type, uid=None, name=None):
+            return self.stored.get(uid)
+
+        def put(self, model):
+            self.order.append(model.id)
+            enriched = schema.Process.from_json(model.to_json())
+            enriched.allocation_factors = []
+            enriched.parameters = []
+            enriched.is_infrastructure_process = False
+            enriched.last_internal_id = 0
+            if enriched.exchanges:
+                ex = enriched.exchanges[0]
+                ex.is_avoided_product = False
+                if ex.default_provider is not None:
+                    ex.default_provider.category = "MOBIUS/Materials"
+                    ex.default_provider.process_type = schema.ProcessType.UNIT_PROCESS
+            self.stored[model.id] = enriched
+            return FakeReference(model.id)
+
+    client = EnrichingClient()
+    report = import_processes(client, [consumer, provider])
+    assert report.is_successful
+    assert client.order == ["zzzz-provider", "aaaa-consumer"]

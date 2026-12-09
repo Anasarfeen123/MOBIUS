@@ -40,6 +40,9 @@ export function StageBars({ series, colors }: { series: SeriesRun[]; colors: str
       researchScenario={series.some(
         (s) => Boolean(s.run.research_scenario || s.run.scenario_classification === "internal_research_scenario"),
       )}
+      partialInventory={series.some(
+        (s) => s.run.inventory_completeness?.status === "PARTIAL" || s.run.limitation_codes?.includes("MODEL_CUTOFFS"),
+      )}
       table={<StageTable series={series} />}
       lens={lens}
     >
