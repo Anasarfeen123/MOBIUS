@@ -107,6 +107,7 @@ export function Breakeven({
       subtitle={outcomeText(data.breakeven)}
       legend={data.cumulative.map((c) => ({ label: names[c.variant_id], color: colors[c.variant_id], line: true }))}
       illustrative={data.illustrative}
+      researchScenario={Boolean(data.research_scenario || data.scenario_classification === "internal_research_scenario")}
       table={table}
     >
       <div

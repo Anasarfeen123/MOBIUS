@@ -49,13 +49,20 @@ function Provenance({ r, name }: { r: RunResult; name: string }) {
  * ESTIMATED share, user assumptions) stays on one quiet line, so it never disappears after Run.
  * Every figure comes from the stored runs.
  */
-function ResultHero({ b, stale, onEdit }: { b: RunBundle; stale: boolean; onEdit?: (tab: "scenario" | "data" | "parameters") => void }) {
+function ResultHero({ b, stale, onEdit, onRerun, canRerun, running }: { b: RunBundle; stale: boolean; onEdit?: (tab: "scenario" | "data" | "parameters") => void; onRerun?: () => void; canRerun?: boolean; running?: boolean }) {
   const c = b.comparison;
   const r0 = b.results[0];
   const s = r0.scenario;
   const km0 = km(r0.lifetime_km);
   const assumed = s.user_assumptions.length;
   const illustrative = b.results.some((r) => r.illustrative);
+  const researchScenario =
+    !illustrative &&
+    (b.results.some((r) => Boolean(r.research_scenario || r.scenario_classification === "internal_research_scenario")) ||
+      Boolean(c?.research_scenario || c?.scenario_classification === "internal_research_scenario"));
+  const limitations = Array.from(
+    new Set([...b.results.flatMap((r) => r.limitations ?? []), ...(c?.limitations ?? [])]),
+  );
   const ev = b.variants.find((v) => v.powertrain_code === "BEV");
   const ice = b.variants.find((v) => v.powertrain_code !== "BEV");
   const occ = s.occupancy;
@@ -101,6 +108,14 @@ function ResultHero({ b, stale, onEdit }: { b: RunBundle; stale: boolean; onEdit
             <i /> No user assumptions
           </span>
         )}
+        {researchScenario && (
+          <span
+            className="badge badge-research"
+            title="Internal research scenario (non-redistributable draft): uses mixed-GWP factors and model-family-range mass midpoint; not validated for public or production ranking."
+          >
+            <i /> Internal research scenario · mixed-GWP draft
+          </span>
+        )}
       </div>
       <h2 className="hero-line">{headline}</h2>
       <p className="hero-sub">
@@ -111,15 +126,23 @@ function ResultHero({ b, stale, onEdit }: { b: RunBundle; stale: boolean; onEdit
           </InfoTip>
         )}
       </p>
-      {((c && !c.comparable && c.reasons.length > 0) || illustrative) && (
-        <p className="hero-note">
+      {((c && !c.comparable && c.reasons.length > 0) || illustrative || researchScenario) && (
+        <div className="hero-note">
           {c && !c.comparable && c.reasons.length > 0 && <>{c.reasons.join(" ")} </>}
           {illustrative && (
             <strong className="hero-illus">
               <Term k="illustrative">Illustrative data</Term>: not MOBIUS results, do not quote.
             </strong>
           )}
-        </p>
+          {researchScenario && (
+            <p className="hero-research" style={{ margin: 0 }}>
+              <strong>Internal research scenario (not production-validated):</strong>{" "}
+              {limitations.length > 0
+                ? limitations.join(" ")
+                : "Non-redistributable mixed-GWP100 draft using model-family-range mass midpoint and literature/proxy estimates; do not quote as exact OEM data or public ranking."}
+            </p>
+          )}
+        </div>
       )}
 
       <div className="hero-metrics">
@@ -246,19 +269,34 @@ function ResultHero({ b, stale, onEdit }: { b: RunBundle; stale: boolean; onEdit
             <Term k="dataset_version">{r0.dataset_version}</Term>
           </span>
           <span className="hash">{ENGINE_LABEL[r0.engine] ?? r0.engine}</span>
-          <span>Climate change only (GWP100, IPCC AR6)</span>
+          <span>
+            {researchScenario
+              ? "Climate change (GWP100, mixed-GWP research draft)"
+              : r0.versions?.method
+                ? `Climate change (${r0.versions.method})`
+                : "Climate change only (GWP100, IPCC AR6)"}
+          </span>
         </span>
-        {onEdit && (
+        {(onEdit || (onRerun && canRerun)) && (
           <span className="ctx-links">
-            <button type="button" className="link-btn" onClick={() => onEdit("scenario")}>
-              Scenario
-            </button>
-            <button type="button" className="link-btn" onClick={() => onEdit("data")}>
-              Missing data
-            </button>
-            <button type="button" className="link-btn" onClick={() => onEdit("parameters")}>
-              Parameters
-            </button>
+            {onEdit && (
+              <>
+                <button type="button" className="link-btn" onClick={() => onEdit("scenario")}>
+                  Scenario
+                </button>
+                <button type="button" className="link-btn" onClick={() => onEdit("data")}>
+                  Missing data
+                </button>
+                <button type="button" className="link-btn" onClick={() => onEdit("parameters")}>
+                  Parameters
+                </button>
+              </>
+            )}
+            {onRerun && canRerun && (
+              <button type="button" className="link-btn" onClick={onRerun} disabled={running} title="Re-execute directly from the pinned immutable snapshot">
+                Re-run snapshot
+              </button>
+            )}
           </span>
         )}
       </div>
@@ -307,6 +345,17 @@ function QualityPanel({ b }: { b: RunBundle }) {
                   </div>
                 );
               })}
+              {(q.negative_total_kg_co2e ?? 0) < -1e-9 && (
+                <p className="small ink-2" style={{ margin: 0 }}>
+                  Separate negative contributions ({num(q.negative_total_kg_co2e ?? 0, 1)} kg CO2e
+                  {q.negative_by_kind && Object.keys(q.negative_by_kind).length > 0
+                    ? `: ${Object.entries(q.negative_by_kind)
+                        .map(([k, val]) => `${k.replace(/_/g, " ")} ${num(val, 1)}`)
+                        .join(", ")}`
+                    : ""}
+                  ) excluded from the positive attribution denominator.
+                </p>
+              )}
             </div>
           );
         })}
@@ -666,7 +715,7 @@ function Assumptions({ b }: { b: RunBundle }) {
 }
 
 // ------------------------------------------------------------------ canvas
-export function ResultsCanvas({ onRun, canRun, running, hasVehicles, onEdit }: { onRun: () => void; canRun: boolean; running: boolean; hasVehicles: boolean; onEdit?: (tab: "scenario" | "data" | "parameters") => void }) {
+export function ResultsCanvas({ onRun, onRerun, canRun, canRerun, running, hasVehicles, onEdit }: { onRun: () => void; onRerun?: () => void; canRun: boolean; canRerun?: boolean; running: boolean; hasVehicles: boolean; onEdit?: (tab: "scenario" | "data" | "parameters") => void }) {
   const { state, stale } = useAssessment();
   const [params, setParams] = useSearchParams();
   const tab = (params.get("tab") as Tab) ?? "overview";
@@ -743,7 +792,7 @@ export function ResultsCanvas({ onRun, canRun, running, hasVehicles, onEdit }: {
         <ResultsSkeleton />
       ) : (
         <>
-          <ResultHero b={b} stale={stale} onEdit={onEdit} />
+          <ResultHero b={b} stale={stale} onEdit={onEdit} onRerun={onRerun} canRerun={canRerun} running={running} />
           <div className="results-tabs">
             <Tabs label="Result views" value={tab} onChange={setTab} items={TABS} />
           </div>

@@ -17,7 +17,7 @@ source:
   licence: HAO-MDPI-CC-BY-4.0
 quality:
   source_type: peer_reviewed
-  verification: unverified
+  verification: verified
   origin: foreign_or_generic
   origin_geography: CN
   origin_year: 2017
@@ -31,4 +31,4 @@ alternatives: []
 curated_by: Track 3 AI-assisted extraction
 reviewed_by: null
 reviewed_at: null
-notes: "Complete modeled LFP battery factor includes material/part production (103.8 kg CO2e/kWh) and cell production/assembly (5.5); do not add constituents again. Historical Chinese technology and grid, not direct Nexon.ev 45 kWh or Indian production evidence. Source does not quantify uncertainty. GWP characterisation version needs curator confirmation."
+notes: "Complete modeled LFP battery factor includes material/part production (103.8 kg CO2e/kWh) and cell production/assembly (5.5); do not add constituents again. Historical Chinese technology and grid, not direct Nexon.ev 45 kWh or Indian production evidence. Source does not quantify uncertainty. GWP characterisation version needs curator confirmation. Track 1 curator check 8 Dec 2026 (open-access copy of the same article, mdpi-res.com, read online): Table 6 p. 9 'This Study LFP' 109.3 kgCO2-eq/kWh; p. 6 text 3061 kgCO2-eq for 28 kWh (3061 / 28 = 109.3). Cradle-to-gate, recycling excluded (p. 3, p. 10). The paper does not state which IPCC GWP set converts CH4 and N2O; it cites IPCC 2006 Guidelines only for emission factors. Chinese production, 2017 data: proxy for India."

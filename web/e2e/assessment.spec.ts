@@ -33,12 +33,25 @@ const openStep = (page: Page, name: RegExp) => stepTab(page, name).click();
 
 test("homepage leads into the cockpit", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Trace the true environmental impact");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Every kilometre has a footprint");
   await expect(page.getByText("SOURCE REQUIRED").first()).toBeVisible();
+  const stageJump = page.getByRole("button", { name: "Jump to Use stage" });
+  await stageJump.click();
+  await expect(stageJump).toHaveAttribute("aria-pressed", "true");
   await shot(page, "01-home");
   await page.getByRole("link", { name: /Open the simulation/ }).first().click();
   await expect(page).toHaveURL(/\/app$/);
   await expect(page.getByText("ILLUSTRATIVE").first()).toBeVisible();
+});
+
+test("homepage stays usable across the target viewport range", async ({ page }) => {
+  for (const width of [375, 768, 1024, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Open the simulation/ }).first()).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), `horizontal overflow at ${width}px`).toBeLessThanOrEqual(0);
+  }
 });
 
 test("full Nexon petrol vs Nexon.ev simulation", async ({ page }) => {
@@ -223,14 +236,13 @@ test("tabs gate, flag and navigate", async ({ page }) => {
   await expect(page).toHaveURL(/step=vehicles/);
 });
 
-test("theme toggle switches to dark and back", async ({ page }) => {
+test("light theme is the default and the toggle switches both themes", async ({ page }) => {
   await page.goto("/app/database");
-  // Dark is the default; the toggle goes to light and back.
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  const theme = page.getByRole("group", { name: "Theme" });
-  await expect(theme.getByRole("button", { name: "Dark theme" })).toHaveAttribute("aria-pressed", "true");
-  await theme.getByRole("button", { name: "Light theme" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  const theme = page.getByRole("group", { name: "Theme" });
+  await expect(theme.getByRole("button", { name: "Light theme" })).toHaveAttribute("aria-pressed", "true");
   await theme.getByRole("button", { name: "Dark theme" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await theme.getByRole("button", { name: "Light theme" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
 });

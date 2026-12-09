@@ -73,6 +73,7 @@ def test_product_system_requires_six_linked_process_stages_when_requested():
             demand_flow_id=flow_id,
             demand_amount=1.0,
             functional_unit="kg steel part",
+            use_phase_separate=True,
         )
 
 
@@ -172,4 +173,5 @@ def test_linked_use_stage_is_rejected_because_use_is_calculated_separately():
             demand_amount=1.0,
             functional_unit="kg steel part",
             require_all_stages=False,
+            use_phase_separate=True,
         )

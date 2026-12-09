@@ -4,9 +4,12 @@ import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import App from "../App";
 import { MockSource } from "../data/mockSource";
+import { applyTheme, readTheme } from "../lib/theme";
 
 async function mount(entry: string) {
   window.localStorage.clear();
+  // Match main.tsx, which applies the persisted (or default light) theme before rendering.
+  applyTheme(readTheme());
   render(
     <MemoryRouter initialEntries={[entry]}>
       <App source={new MockSource(0)} />

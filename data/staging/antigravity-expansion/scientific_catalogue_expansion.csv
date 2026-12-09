@@ -176,11 +176,11 @@ ghgpi-fuel-atf-co2-ef,fuels,use,70000.0,kg CO2/TJ,combustion_only,ghgpi-fuel-com
 ghgpi-fuel-cng-co2-ef,fuels,use,56100.0,kg CO2/TJ,combustion_only,ghgpi-fuel-combustion-2016,GHGPI-OPEN-ATTRIBUTION,public_draft_candidate
 ghgpi-fuel-diesel-co2-ef,fuels,use,74100.0,kg CO2/TJ,combustion_only,ghgpi-fuel-combustion-2016,GHGPI-OPEN-ATTRIBUTION,public_draft_candidate
 ghgpi-fuel-kerosene-co2-ef,fuels,use,71900.0,kg CO2/TJ,combustion_only,ghgpi-fuel-combustion-2016,GHGPI-OPEN-ATTRIBUTION,public_draft_candidate
-ghgpi-fuel-ldo-co2-ef,fuels,use,74100.0,kg CO2/TJ,combustion_only,ghgpi-fuel-combustion-2016,GHGPI-OPEN-ATTRIBUTION,public_draft_candidate
+ghgpi-fuel-ldo-co2-ef,fuels,use,74100.0,kg CO2/TJ,combustion_only,ghgpi-transport-2016,GHGPI-OPEN-ATTRIBUTION,public_draft_candidate
 ghgpi-fuel-lpg-co2-ef,fuels,use,63100.0,kg CO2/TJ,combustion_only,ghgpi-fuel-combustion-2016,GHGPI-OPEN-ATTRIBUTION,public_draft_candidate
 ghgpi-fuel-lshs-co2-ef,fuels,use,74680.0,kg CO2/TJ,combustion_only,ghgpi-fuel-combustion-2016,GHGPI-OPEN-ATTRIBUTION,public_draft_candidate
 ghgpi-fuel-noncoking-coal-co2-ef,fuels,use,96000.0,kg CO2/TJ,combustion_only,ghgpi-fuel-combustion-2016,GHGPI-OPEN-ATTRIBUTION,public_draft_candidate
-ghgpi-fuel-residual-oil-co2-ef,fuels,use,77400.0,kg CO2/TJ,combustion_only,ghgpi-fuel-combustion-2016,GHGPI-OPEN-ATTRIBUTION,public_draft_candidate
+ghgpi-fuel-residual-oil-co2-ef,fuels,use,77400.0,kg CO2/TJ,combustion_only,ghgpi-transport-2016,GHGPI-OPEN-ATTRIBUTION,public_draft_candidate
 ghgpi-rail-diesel-co2e-ef,fuels,use,82031.47,kg CO2e/TJ,combustion_only,ghgpi-transport-2016,GHGPI-OPEN-ATTRIBUTION,public_draft_candidate
 ghgpi-road-cng-co2e-ef,fuels,use,59660.6,kg CO2e/TJ,combustion_only,ghgpi-transport-2016,GHGPI-OPEN-ATTRIBUTION,public_draft_candidate
 ghgpi-road-diesel-co2e-ef,fuels,use,75280.92,kg CO2e/TJ,combustion_only,ghgpi-transport-2016,GHGPI-OPEN-ATTRIBUTION,public_draft_candidate

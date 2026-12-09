@@ -18,6 +18,8 @@ def build_run_export(
     """Build a deterministic export from a stored run and validated result.
 
     Performs no database access and never recalculates results.
+    The snapshot is copied verbatim. Callers must verify permission to disclose it
+    and the result before sharing an export.
     """
     if not isinstance(result, RunResult):
         raise TypeError("Run export requires a validated RunResult")

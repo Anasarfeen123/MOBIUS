@@ -211,8 +211,18 @@ def _connect(url: str) -> psycopg.Connection[Any]:
     return psycopg.connect(url.replace("postgresql+psycopg://", "postgresql://"))
 
 
-def _prepare_version(cur: psycopg.Cursor[Any], label: str, note: str) -> str:
-    cur.execute("SELECT id, status FROM dataset_version WHERE label = %s", (label,))
+def _prepare_version(
+    cur: psycopg.Cursor[Any],
+    label: str,
+    note: str,
+    incoming: dict[tuple[str, str], str],
+) -> str:
+    cur.execute(
+        """SELECT id, status,
+                  COALESCE((to_jsonb(d)->>'research_reference_only')::boolean, false)
+           FROM dataset_version d WHERE label = %s FOR UPDATE""",
+        (label,),
+    )
     row = cur.fetchone()
     if row and row[1] != "draft":
         raise LoadError(
@@ -220,6 +230,33 @@ def _prepare_version(cur: psycopg.Cursor[Any], label: str, note: str) -> str:
         )
     if row:
         vid = row[0]
+        if row[2]:
+            raise LoadError("Reference-only versions cannot be rebuilt by the scientific loader")
+        # Never replace an enriched draft with an older seed. The loader rebuilds rows,
+        # so extra integrations and later verification would otherwise be silently lost.
+        for table in ("process", "parameter"):
+            cur.execute(
+                f"SELECT code, verification::text FROM {table} WHERE dataset_version_id = %s",
+                (vid,),
+            )
+            for code, verification in cur.fetchall():
+                if (table, code) not in incoming:
+                    raise LoadError(
+                        f"Draft '{label}' contains an input missing from this seed: {code}; "
+                        "use a new version, not a destructive reload"
+                    )
+                if verification == "verified" and incoming[(table, code)] != "verified":
+                    raise LoadError(
+                        f"Draft '{label}' has later verification for {code}; "
+                        "use a new version, not a verification downgrade"
+                    )
+        cur.execute(
+            """SELECT EXISTS (SELECT 1 FROM vehicle_variant WHERE dataset_version_id = %s)
+                   OR EXISTS (SELECT 1 FROM calc_run WHERE dataset_version_id = %s)""",
+            (vid, vid),
+        )
+        if _one(cur)[0]:
+            raise LoadError(f"Draft '{label}' has vehicle inventories or runs; use a new version")
         cur.execute(
             "DELETE FROM exchange_source WHERE exchange_id IN (SELECT e.id FROM exchange e "
             "JOIN process p ON p.id = e.process_id WHERE p.dataset_version_id = %s)",
@@ -471,6 +508,52 @@ def _resolve_elementary_flow(name: str, rec: dict[str, Any], gas: str) -> str:
     return "co2_fossil_air"
 
 
+def _load_supporting_sources(
+    cur: psycopg.Cursor[Any],
+    name: str,
+    rec: dict[str, Any],
+    primary_key: str,
+    exchange_id: Any,
+    sources: dict[str, tuple[str, str | None]],
+) -> None:
+    """Link the other documents a derived value was computed from (role 'supporting').
+
+    Example: an activity amount from one report multiplied by an emission factor from another.
+    Each entry needs its own citation_key and locator; the primary source is not repeated.
+    """
+    entries = rec.get("supporting_sources") or []
+    if not isinstance(entries, list):
+        raise LoadError(f"{name}: supporting_sources must be a list")
+    seen: set[str] = set()
+    for entry in entries:
+        if not isinstance(entry, dict):
+            raise LoadError(f"{name}: each supporting source must be a mapping")
+        skey = entry.get("citation_key")
+        locator = entry.get("locator")
+        if not skey or not locator:
+            raise LoadError(f"{name}: a supporting source needs citation_key and locator")
+        if skey not in sources:
+            raise LoadError(f"{name}: supporting citation_key '{skey}' is not in sources.yaml")
+        if skey == primary_key:
+            raise LoadError(f"{name}: supporting source '{skey}' repeats the primary source")
+        if skey in seen:
+            raise LoadError(f"{name}: supporting source '{skey}' is listed twice")
+        seen.add(skey)
+        cur.execute(
+            """INSERT INTO exchange_source (exchange_id, source_id, role, locator,
+              source_document_id, reported_value, reported_unit)
+               VALUES (%s,%s,'supporting',%s,%s,%s,%s)""",
+            (
+                exchange_id,
+                sources[skey][0],
+                str(locator),
+                sources[skey][1],
+                _number(name, "supporting_sources.value", entry.get("value")),
+                entry.get("unit"),
+            ),
+        )
+
+
 def _load_process(
     cur: psycopg.Cursor[Any],
     vid: str,
@@ -565,6 +648,7 @@ def _load_process(
                reported_value, reported_unit) VALUES (%s,%s,'primary',%s,%s,%s,%s)""",
         (eid, sid, src.get("locator") or "not given", doc_id, value, rec.get("unit")),
     )
+    _load_supporting_sources(cur, name, rec, key, eid, sources)
     for alt in rec.get("alternatives") or []:
         akey = alt.get("citation_key") if isinstance(alt, dict) else None
         if not akey:
@@ -597,7 +681,22 @@ def load_into(cur: psycopg.Cursor[Any], records_dir: Path, label: str) -> Report
     report = Report()
     records = read_records(records_dir)
     cur.execute("SET search_path = mobius, public")
-    vid = _prepare_version(cur, label, f"Loaded from {records_dir.name}/ by app.provenance.loader")
+    incoming: dict[tuple[str, str], str] = {}
+    for path, rec in records:
+        code = rec.get("code")
+        if not isinstance(code, str) or rec.get("value") is None:
+            continue
+        table = (
+            "parameter"
+            if rec.get("group") == "parameters"
+            or path.parent.name == "parameters"
+            or rec.get("record_type") == "parameter"
+            else "process"
+        )
+        incoming[(table, code)] = (rec.get("quality") or {}).get("verification") or "unverified"
+    vid = _prepare_version(
+        cur, label, f"Loaded from {records_dir.name}/ by app.provenance.loader", incoming
+    )
     _load_licences(cur, records_dir / "licences.yaml", report)
     sources = _load_sources(cur, records_dir / "sources.yaml")
     units: dict[str, str] = {}

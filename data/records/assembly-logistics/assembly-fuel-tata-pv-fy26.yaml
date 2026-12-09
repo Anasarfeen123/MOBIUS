@@ -1,0 +1,71 @@
+# Track 1 record, 8 Dec 2026. Derived from verified records and IPCC defaults; see transformation_note.
+code: assembly-fuel-tata-pv-fy26
+name: Vehicle assembly, fuel burned in the factories (natural gas, propane, LPG, petrol, diesel), Tata Motors passenger vehicles company average FY2025-26 (per vehicle produced)
+group: assembly-logistics
+stage: assembly
+value: 42.6517
+unit: kg CO2/vehicle
+boundary: gate_to_gate                 # on-site combustion only; no upstream fuel production
+gas_basis: co2
+gwp_set: null
+geography: IN
+reference_year: null
+reference_period: FY2025-26
+import_basis: not_applicable
+
+source:
+  citation_key: tata-pv-annual-report-fy26
+  locator: >-
+    PDF p. 77 (printed p. 72), Specific energy consumption: FY26 direct energy 0.74 GJ per vehicle
+    produced (fuel 471,959 GJ); PDF p. 571, fuel breakdown: natural gas 389,043 GJ, propane 60,307,
+    petrol 10,678, diesel 7,181, LPG 4,750 (sum 471,959); vehicle production 640,286.
+    Activity amount = record tata-pv-fy26-fuel-energy-per-vehicle (740 MJ/vehicle).
+  document_sha256: 88bf67991efaa3f1e5330c67fffde7c2232465f5c7af1478098babbea2af9778
+  licence: TATA-ANNUAL-REPORT
+
+supporting_sources:
+  - citation_key: ipcc-2006-v2-ch1
+    locator: >-
+      Table 1.4, default effective CO2 emission factors (kg/TJ): Natural Gas 56,100 (printed
+      p. 1.24, PDF p. 24); Liquefied Petroleum Gases 63,100, Motor Gasoline 69,300, Gas/Diesel Oil
+      74,100 (printed p. 1.23, PDF p. 23). Fuel-mix weighted factor = 57.6374 kg CO2/GJ.
+    value: 57.6374
+    unit: kg CO2/GJ
+
+quality:
+  source_type: manufacturer
+  verification: verified               # inputs verified; IPCC rows checked in Table 1.4; arithmetic checked by the curator
+  origin: india
+  origin_geography: IN
+  origin_year: 2026
+  transformation: derived
+  transformation_note: >-
+    CO2 by fuel (GJ x kg/TJ / 1000): natural gas 389,043 x 56,100 = 21,825,312; propane 60,307 x
+    63,100 = 3,805,372; LPG 4,750 x 63,100 = 299,725; petrol 10,678 x 69,300 = 739,985; diesel
+    7,181 x 74,100 = 532,112; total 27,202,507 kg CO2 / 471,959 GJ = 57.6374 kg CO2/GJ.
+    740 MJ/vehicle (tata-pv-fy26-fuel-energy-per-vehicle) = 0.740 GJ x 57.6374 = 42.6517 kg CO2/vehicle.
+  estimation_basis: estimated
+  estimation_method: >-
+    Company-average fuel energy per vehicle (TMPVL + TPEML) used as a proxy for one Nexon, with the
+    company's own fuel mix weighted by energy and IPCC 2006 Tier 1 default CO2 factors. Propane has
+    no separate row in Table 1.4, so the Liquefied Petroleum Gases factor is used for it.
+  publication_status: draft
+
+range: { low: null, high: null, distribution: null }
+alternatives:
+  - citation_key: tata-pv-annual-report-fy26
+    value: 42.48
+    unit: kg CO2/vehicle
+    reason: >-
+      Same method with the unrounded amount: 27,202,507 kg / 640,286 vehicles = 42.48 kg CO2/vehicle
+      (471,959 GJ / 640,286 = 737.1 MJ). The base uses the report's rounded 0.74 GJ/vehicle (0.4 %).
+
+curated_by: "Track 1 · Susnata Mandal"
+reviewed_by: null                      # no second-person review (team decision 4 Dec 2026)
+reviewed_at: null
+notes: >-
+  Company average, not a Nexon or Sanand plant allocation; the plant-specific slot
+  assembly-thermal-nexon-plant stays null. CO2 only: CH4/N2O from on-site combustion are small and
+  not included. Energy shares of the mix: natural gas 82.4 %, propane 12.8 %, petrol 2.3 %,
+  diesel 1.5 %, LPG 1.0 %. Pairs with assembly-electricity-tata-pv-fy26-grid; together
+  286.40 kg CO2/vehicle.

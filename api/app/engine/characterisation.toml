@@ -1,6 +1,13 @@
-
-# Characterisation factor sets for production runs. Production runs require an
-# approved method; approval needs an explicit team decision and provenance.
+# Characterisation factor sets for production runs on the NumPy engine (api/app/production_model.py).
+#
+# A method is used only when status = "approved", with approved_by and approved_on filled in.
+# Until then every production run is refused with "Characterisation method ... is not approved".
+# Approval belongs to Track 2 (engine) with Track 1 (data); see docs/methodology.md section 3:
+# IPCC AR6 GWP100, and AR5 and AR6 never mixed.
+#
+# accepts_co2e_gwp_sets lists the GWP bases whose already-characterised CO2e figures this method
+# takes at face value (factor 1 for ghg_co2e_air). A process reporting CO2e under any other basis is
+# refused, never converted.
 
 schema_version = 1
 
@@ -10,18 +17,51 @@ version = "AR6 WG1 (2021), Chapter 7, Table 7.15"
 approved_by = ""
 approved_on = ""
 accepts_co2e_gwp_sets = ["IPCC-AR6-GWP100", "EF 3.1 (IPCC 2021 / AR6)"]
-note = """Proposed primary method. 'EF 3.1 (IPCC 2021 / AR6)' is the label on
-records whose source explicitly declares that basis. Unknown-basis and AR5
-records are not accepted. Team approval is pending; production runs therefore
-remain blocked. CO2-only records use factor 1.0 only when correctly classified
-as CO2."""
+note = """Proposed by Track 4 to connect the run queue. "EF 3.1 (IPCC 2021 / AR6)" is the label on \
+the 10 EPD records whose PDF states the EN 15804 reference package based on EF 3.1 (checked 8 Dec \
+2026). Not accepted: the Hao and Verma batteries, NITI aluminium, ICA copper, the NMC111 pack (AR5) \
+and EPDs that do not state their package. Before approving, check that CO2-only records (gas_basis \
+co2, e.g. the CEA grid factors) should count as kg CO2e at factor 1."""
 
 [methods."IPCC-AR6-GWP100".factors.co2_fossil_air]
 factor = 1.0
 unit = "kg"
-note = "CO2 is the reference gas of the GWP metric."
+note = "CO2 is the reference gas of every GWP metric: 1 kg CO2e per kg by definition."
 
 [methods."IPCC-AR6-GWP100".factors.ghg_co2e_air]
 factor = 1.0
 unit = "kg"
-note = "Already-characterised CO2e; accepted only with an explicitly approved AR6 GWP basis."
+note = "Already characterised CO2e, accepted only from processes whose gwp_set is in accepts_co2e_gwp_sets."
+
+# Internal-only research path; excluded from production readiness and public requests.
+[methods."RESEARCH-SCENARIO-MIXED-GWP100"]
+status = "research"
+version = "track3-research-scenario-20261208-mixed-gwp"
+approved_by = ""
+approved_on = ""
+accepts_co2e_gwp_sets = [
+  "RESEARCH-SCENARIO-MIXED-GWP100",
+  "IPCC-AR6-GWP100",
+  "IPCC-AR5-GWP100",
+  "IPCC-AR4-GWP100",
+  "EF 3.1 (IPCC 2021 / AR6)",
+  "EN 15804+A2, reference package not stated",
+  "EF 3.0 (IPCC 2013 / AR5)",
+  "EN 15804+A2 EF 3.1 (GWP-total; CFs from IPCC 2013)",
+  "EN 15804+A2 climate-change total",
+  "EF 3.0 climate change",
+  "as reported by NITI (tCO2e)",
+  "as reported by NITI (tCO2)",
+  "study-reported-GWP100-method-unconfirmed",
+]
+note = "Internal research scenario only. Mixed reported GWP bases are accepted for exploratory analysis; never use for public or production ranking."
+
+[methods."RESEARCH-SCENARIO-MIXED-GWP100".factors.co2_fossil_air]
+factor = 1.0
+unit = "kg"
+note = "CO2 reference factor for exploratory research calculation."
+
+[methods."RESEARCH-SCENARIO-MIXED-GWP100".factors.ghg_co2e_air]
+factor = 1.0
+unit = "kg"
+note = "Accepts already-characterised values under the explicitly listed mixed research bases."

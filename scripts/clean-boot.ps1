@@ -9,6 +9,8 @@
 #   powershell -ExecutionPolicy Bypass -File scripts\clean-boot.ps1 -NoWeb     # skip the website container
 #   powershell -ExecutionPolicy Bypass -File scripts\clean-boot.ps1 -LoadRecords   # also load data/records as a DRAFT seed-v0.1
 #   powershell -ExecutionPolicy Bypass -File scripts\clean-boot.ps1 -Wipe -RestoreDump C:\full\path\mobius-seed-v0.1.dump
+#   powershell -ExecutionPolicy Bypass -File scripts\clean-boot.ps1 -SaveImages   # ONLINE, once: build + save images to dist\mobius-images.tar
+#   powershell -ExecutionPolicy Bypass -File scripts\clean-boot.ps1 -Wipe -Offline -RestoreDump C:\full\path\mobius-seed-v0.1.dump   # no internet needed
 #
 # -Wipe deletes the local database volume (docker compose down -v). Use it only
 # when you want a fresh database.
@@ -18,12 +20,19 @@
 # belongs to Track 1 and is deliberately not automated here.
 #
 # -RestoreDump restores Track 1's pg_dump (custom format) into an EMPTY database instead of running
-# the migrations, then applies only the migrations newer than the dump (see -DumpMigrations), and
-# restarts the api. Use it together with -Wipe. It cannot be combined with -LoadRecords (the dump
+# the migrations, then applies only the migrations newer than the dump (see -DumpMigrations), restarts
+# the api, and runs the idempotent seeds (so seed files newer than the dump are applied). Use it with -Wipe. It cannot be combined with -LoadRecords (the dump
 # already holds a published seed-v0.1, and published versions are never changed).
 #   -DumpSha256      optional: expected SHA-256 of the dump; the script refuses a different file.
 #   -DumpMigrations  highest migration number already inside the dump (default 8 = 0008).
 # The dump is private to the team: keep it OUTSIDE the repository and never commit it.
+#
+# -SaveImages (run it ONLINE, and again after any change to api/ or web/): builds the api and web images,
+# pulls postgres, and saves all images into -ImageArchive (default dist\mobius-images.tar). The archive is
+# ignored by Git (dist/). Copy it to the demo laptop together with the dump. Then exits.
+#
+# -Offline: never builds and never pulls. If an image is missing locally it is loaded from -ImageArchive,
+# then the stack starts with --no-build. Migrations and seeds come from the db\ folder, so they need no internet.
 #
 # Assumes the default POSTGRES_USER / POSTGRES_DB (both "mobius") from .env.example.
 
@@ -33,7 +42,10 @@ param(
     [switch]$LoadRecords,
     [string]$RestoreDump = "",
     [string]$DumpSha256 = "",
-    [int]$DumpMigrations = 8
+    [int]$DumpMigrations = 8,
+    [switch]$Offline,
+    [switch]$SaveImages,
+    [string]$ImageArchive = "dist\mobius-images.tar"
 )
 
 $ErrorActionPreference = "Continue"
@@ -69,6 +81,48 @@ if (-not (Test-Path ".env")) {
     Write-Host "Created .env from .env.example"
 }
 
+# 2b. Save the images for offline use, then stop (needs internet)
+if ($SaveImages) {
+    Write-Host "Building the api and web images and saving all images to $ImageArchive ..."
+    docker compose build api web
+    if ($LASTEXITCODE -ne 0) { Fail "docker compose build failed" }
+    docker compose pull postgres
+    if ($LASTEXITCODE -ne 0) { Fail "Could not pull the postgres image (internet is needed for -SaveImages)." }
+    $images = @(docker compose config --images)
+    $dir = Split-Path $ImageArchive
+    if ($dir) { New-Item -ItemType Directory -Force $dir | Out-Null }
+    docker save -o $ImageArchive @images
+    if ($LASTEXITCODE -ne 0) { Fail "docker save failed" }
+    Write-Host "Saved: $($images -join ', ')"
+    Write-Host "File: $((Resolve-Path $ImageArchive).Path) ($((Get-Item $ImageArchive).Length) bytes). Never commit it."
+    exit 0
+}
+
+# 2c. Offline: make sure every image is available locally (load the archive if not)
+if ($Offline) {
+    $images = @(docker compose config --images)
+    $missing = @()
+    foreach ($img in $images) {
+        docker image inspect $img *> $null
+        if ($LASTEXITCODE -ne 0) { $missing += $img }
+    }
+    if ($missing.Count -gt 0) {
+        Write-Host "Images missing locally: $($missing -join ', ')"
+        if (-not (Test-Path $ImageArchive)) {
+            Fail "Offline mode needs the image archive: $ImageArchive was not found. Run -SaveImages once while online."
+        }
+        Write-Host "Loading images from $ImageArchive ..."
+        docker load -i $ImageArchive
+        if ($LASTEXITCODE -ne 0) { Fail "docker load failed" }
+        foreach ($img in $missing) {
+            docker image inspect $img *> $null
+            if ($LASTEXITCODE -ne 0) { Fail "Image still missing after docker load: $img. Re-create the archive with -SaveImages." }
+        }
+    } else {
+        Write-Host "All images are already present locally."
+    }
+}
+
 # 3. Optional wipe
 if ($Wipe) {
     Write-Host "Wiping containers and the database volume..."
@@ -80,7 +134,12 @@ if ($Wipe) {
 $services = @("postgres", "api")
 if (-not $NoWeb) { $services += "web" }
 Write-Host "Starting: $($services -join ', ') ..."
-docker compose up -d --build @services
+if ($Offline) {
+    Write-Host "Offline mode: no build, no pull."
+    docker compose up -d --no-build --pull never @services
+} else {
+    docker compose up -d --build @services
+}
 if ($LASTEXITCODE -ne 0) { Fail "docker compose up failed" }
 
 # 5. Wait for postgres to be healthy
@@ -128,16 +187,13 @@ if ($RestoreDump) {
     }
 }
 
-# 7. Seeds (idempotent). Skipped after a restore: the dump already contains the reference data.
-if ($RestoreDump) {
-    Write-Host "Seeds skipped: the dump already contains the reference data."
-} else {
-    Write-Host "Loading seeds..."
-    foreach ($f in (Get-ChildItem "db\seeds\*.sql" | Sort-Object Name)) {
-        Write-Host "  $($f.Name)"
-        docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U mobius -d mobius -q -f "/db/seeds/$($f.Name)"
-        if ($LASTEXITCODE -ne 0) { Fail "Seed failed: $($f.Name)" }
-    }
+# 7. Seeds (idempotent). Also run after a restore, so seed files newer than the dump
+#    (for example db/seeds/0002_production_profiles.sql) are applied.
+Write-Host "Loading seeds..."
+foreach ($f in (Get-ChildItem "db\seeds\*.sql" | Sort-Object Name)) {
+    Write-Host "  $($f.Name)"
+    docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U mobius -d mobius -q -f "/db/seeds/$($f.Name)"
+    if ($LASTEXITCODE -ne 0) { Fail "Seed failed: $($f.Name)" }
 }
 
 # 7b. Optional: load data/records as a DRAFT dataset version (never publishes).

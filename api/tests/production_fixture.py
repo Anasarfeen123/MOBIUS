@@ -104,7 +104,9 @@ def seed_production(db: Connection, label: str) -> dict[str, UUID]:
     assert label.startswith("test-")
     version = mobius_uuid5(f"test-production-dataset:{label}")
     licence = mobius_uuid5(f"test-production-licence:{label}")
+    supporting_licence = mobius_uuid5(f"test-production-supporting-licence:{label}")
     source = mobius_uuid5(f"test-production-source:{label}")
+    supporting_source = mobius_uuid5(f"test-production-supporting-source:{label}")
     document = mobius_uuid5(f"test-production-document:{label}")
     db.execute(
         text("""
@@ -128,6 +130,28 @@ def seed_production(db: Connection, label: str) -> dict[str, UUID]:
         VALUES (:id, :key, 'Production run-path fixture', 'MOBIUS tests', 'team', :licence)
     """),
         {"id": source, "key": f"test-production-{label}", "licence": licence},
+    )
+    db.execute(
+        text("""
+        INSERT INTO mobius.licence
+          (id, code, original_licence, may_store_values, may_transform_values,
+           may_redistribute_values, may_redistribute_documents, attribution, reviewed_on)
+        VALUES (:id, :code, 'Supporting test fixture', true, true, true, false,
+                'MOBIUS tests', current_date)
+    """),
+        {"id": supporting_licence, "code": f"TEST-SUPPORT-{label}"},
+    )
+    db.execute(
+        text("""
+        INSERT INTO mobius.source (id, citation_key, title, publisher, source_type, licence_id)
+        VALUES (:id, :key, 'Supporting production run-path fixture', 'MOBIUS tests',
+                'team', :licence)
+    """),
+        {
+            "id": supporting_source,
+            "key": f"test-production-supporting-{label}",
+            "licence": supporting_licence,
+        },
     )
     db.execute(
         text("""
@@ -183,13 +207,21 @@ def seed_production(db: Connection, label: str) -> dict[str, UUID]:
             text("""
             INSERT INTO mobius.exchange
               (id, process_id, direction, flow_code, is_reference, is_elementary,
-               amount, unit_id, provider_id, required_boundary_tag)
+               amount, unit_id, provider_id, required_boundary_tag,
+               credit_kind, credit_evidence)
             VALUES (:id, :process, :direction, :flow, :reference, :elementary,
                     :amount, :unit, :provider,
                     CASE WHEN CAST(:provider AS uuid) IS NULL THEN NULL
-                         ELSE 'cradle_to_gate'::mobius.boundary_tag END)
+                         ELSE 'cradle_to_gate'::mobius.boundary_tag END,
+                    :credit_kind, :credit_evidence)
         """),
-            {"id": exchange_id, "process": process_ids[process], **values},
+            {
+                "id": exchange_id,
+                "process": process_ids[process],
+                "credit_kind": None,
+                "credit_evidence": None,
+                **values,
+            },
         )
         db.execute(
             text("""
@@ -204,6 +236,15 @@ def seed_production(db: Connection, label: str) -> dict[str, UUID]:
                 "document": document,
             },
         )
+        if process == "assembly" and values["elementary"]:
+            db.execute(
+                text("""
+                INSERT INTO mobius.exchange_source
+                  (exchange_id, source_id, role, locator)
+                VALUES (:exchange, :source, 'supporting', 'supporting fixture emission factor')
+            """),
+                {"exchange": exchange_id, "source": supporting_source},
+            )
 
     for code, (_, ref, inputs, emissions, _) in PROCESSES.items():
         rows: list[dict[str, Any]] = [
@@ -238,6 +279,12 @@ def seed_production(db: Connection, label: str) -> dict[str, UUID]:
                 "amount": amount,
                 "unit": unit_ids["kg"],
                 "provider": None,
+                "credit_kind": "avoided_product" if (code == "recycling" and amount < 0) else None,
+                "credit_evidence": (
+                    "Test fixture avoided-product credit"
+                    if (code == "recycling" and amount < 0)
+                    else None
+                ),
             }
             for flow, amount in emissions
         ]
@@ -337,4 +384,11 @@ def seed_production(db: Connection, label: str) -> dict[str, UUID]:
         text("UPDATE mobius.dataset_version SET status = 'published' WHERE id = :id"),
         {"id": version},
     )
-    return {"pinned": pinned_id, "petrol": petrol_id, "stale": stale_id, "version": version}
+    return {
+        "pinned": pinned_id,
+        "petrol": petrol_id,
+        "stale": stale_id,
+        "version": version,
+        "supporting_licence": supporting_licence,
+        "supporting_source": supporting_source,
+    }

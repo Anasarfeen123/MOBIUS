@@ -20,16 +20,15 @@ import argparse
 import json
 import tomllib
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 from sqlalchemy import Connection, create_engine, text
 
-from app.engine.base import PROCESS_STAGES
 from app.errors import MobiusError
 from app.provenance.snapshot import snapshot_hash
 
-MODEL_STAGES = PROCESS_STAGES
+MODEL_STAGES = ("materials", "components", "assembly", "distribution", "maintenance", "end_of_life")
 CHARACTERISATION_FILE = Path(__file__).resolve().parent / "engine" / "characterisation.toml"
 
 # Parameters the production calculation reads, by powertrain. Sensitivity varies only these, so
@@ -67,14 +66,17 @@ def load_product_system(db: Connection, dataset_version_id: UUID, root_code: str
                 WHERE x.provider_id IS NOT NULL AND x.direction = 'input'
                   AND NOT x.is_elementary AND NOT x.is_cutoff
             )
-            SELECT p.code, p.name, p.stage, p.gas_basis, p.gwp_set,
+            SELECT p.code, p.name, p.stage, p.boundary, p.gas_basis, p.gwp_set,
                    p.dataset_version_id, p.source_type, p.verification, p.origin,
                    p.transformation, p.estimation_basis, p.publication_status,
                    x.id AS exchange_id, x.direction, x.flow_code, x.is_reference,
                    x.is_elementary, x.amount, u.symbol AS unit, prov.code AS provider_code,
-                   x.is_cutoff, x.cutoff_reason,
+                   x.is_cutoff, x.cutoff_reason, x.required_boundary_tag,
+                   x.credit_kind, x.credit_evidence,
                    es.source_id, es.locator, s.citation_key, s.title, s.publisher,
-                   s.edition, l.code AS licence_code
+                   s.edition, l.code AS licence_code,
+                   l.may_store_values, l.may_transform_values, l.may_redistribute_values,
+                   exchange_source_rows.sources AS exchange_source_rows
             FROM closure c
             JOIN mobius.process p ON p.id = c.id
             JOIN mobius.exchange x ON x.process_id = p.id
@@ -83,6 +85,29 @@ def load_product_system(db: Connection, dataset_version_id: UUID, root_code: str
             LEFT JOIN mobius.exchange_source es ON es.exchange_id = x.id AND es.role = 'primary'
             LEFT JOIN mobius.source s ON s.id = es.source_id
             LEFT JOIN mobius.licence l ON l.id = s.licence_id
+            LEFT JOIN LATERAL (
+                SELECT jsonb_agg(
+                    jsonb_build_object(
+                        'id', source.id,
+                        'citation_key', source.citation_key,
+                        'title', source.title,
+                        'publisher', source.publisher,
+                        'edition', source.edition,
+                        'locator', exchange_source.locator,
+                        'licence_code', licence.code,
+                        'may_store_values', licence.may_store_values,
+                        'may_transform_values', licence.may_transform_values,
+                        'may_redistribute_values', licence.may_redistribute_values,
+                        'role', exchange_source.role
+                    ) ORDER BY CASE exchange_source.role WHEN 'primary' THEN 0 ELSE 1 END,
+                               source.citation_key
+                ) AS sources
+                FROM mobius.exchange_source exchange_source
+                JOIN mobius.source source ON source.id = exchange_source.source_id
+                JOIN mobius.licence licence ON licence.id = source.licence_id
+                WHERE exchange_source.exchange_id = x.id
+                  AND exchange_source.role IN ('primary', 'supporting')
+            ) exchange_source_rows ON TRUE
             ORDER BY p.code, x.id
         """),
             {"version": dataset_version_id, "root": root_code},
@@ -93,6 +118,10 @@ def load_product_system(db: Connection, dataset_version_id: UUID, root_code: str
     if not rows:
         raise _refuse(f"Product-system root process {root_code} is not in this dataset version")
     processes: dict[str, dict[str, Any]] = {}
+    closure_permissions: dict[str, dict[str, Any]] = {}
+    unverified_processes: list[str] = []
+    placeholder_processes: list[str] = []
+    unsourced_elementary: list[str] = []
     for row in rows:
         if row["dataset_version_id"] != dataset_version_id:
             raise _refuse(
@@ -105,6 +134,7 @@ def load_product_system(db: Connection, dataset_version_id: UUID, root_code: str
                 "code": row["code"],
                 "name": row["name"],
                 "stage": row["stage"],
+                "boundary": row["boundary"],
                 "gas_basis": row["gas_basis"],
                 "gwp_set": row["gwp_set"],
                 "quality": {field: row[field] for field in _QUALITY_FIELDS},
@@ -112,50 +142,107 @@ def load_product_system(db: Connection, dataset_version_id: UUID, root_code: str
                 "inputs": [],
                 "elementary": [],
                 "source": None,
+                "exchange_sources": [],
             },
         )
+        if row["publication_status"] == "placeholder" and row["code"] not in placeholder_processes:
+            placeholder_processes.append(row["code"])
+        if (
+            row["verification"] != "verified"
+            and row["source_type"] != "team"
+            and row["code"] not in unverified_processes
+        ):
+            unverified_processes.append(row["code"])
         amount = float(row["amount"])
         if row["is_reference"]:
+            if process["reference"] is not None:
+                raise _refuse(f"Process {row['code']} has multiple reference products")
+            if row["direction"] != "output" or row["is_elementary"]:
+                raise _refuse(f"Process {row['code']} reference exchange must be a product output")
             process["reference"] = {"flow": row["flow_code"], "amount": amount, "unit": row["unit"]}
         elif row["is_elementary"]:
-            process["elementary"].append(
-                {
-                    "flow": row["flow_code"],
-                    "direction": row["direction"],
-                    "amount": amount,
-                    "unit": row["unit"],
-                }
-            )
+            if row["source_id"] is None:
+                unsourced_elementary.append(f"{row['code']}:{row['flow_code']}")
+            elem: dict[str, Any] = {
+                "flow": row["flow_code"],
+                "direction": row["direction"],
+                "amount": amount,
+                "unit": row["unit"],
+            }
+            if row["credit_kind"] is not None:
+                elem["credit_kind"] = row["credit_kind"]
+            if row["credit_evidence"]:
+                elem["credit_evidence"] = row["credit_evidence"]
+            process["elementary"].append(elem)
         elif row["direction"] == "input":
-            process["inputs"].append(
-                {
-                    "flow": row["flow_code"],
-                    "amount": amount,
-                    "unit": row["unit"],
-                    "provider": row["provider_code"],
-                    "cutoff": bool(row["is_cutoff"]),
-                }
-            )
+            if row["is_cutoff"] and not (row["cutoff_reason"] or "").strip():
+                raise _refuse(f"Process {row['code']} cut-off exchange lacks a reason")
+            item: dict[str, Any] = {
+                "flow": row["flow_code"],
+                "amount": amount,
+                "unit": row["unit"],
+                "provider": row["provider_code"],
+                "cutoff": bool(row["is_cutoff"]),
+            }
+            if row["required_boundary_tag"] is not None:
+                item["required_boundary_tag"] = row["required_boundary_tag"]
+            process["inputs"].append(item)
         else:
             raise _refuse(
                 f"Process {row['code']} has a second product output; no allocation contract exists"
             )
-        # A process is cited by the source of its emission factor (its elementary exchange).
-        if row["source_id"] is not None and (row["is_elementary"] or process["source"] is None):
-            process["source"] = {
-                "id": str(row["source_id"]),
-                "citation_key": row["citation_key"],
-                "title": row["title"],
-                "publisher": row["publisher"],
-                "edition": row["edition"],
-                "locator": row["locator"] or "",
-                "licence_code": row["licence_code"],
+        source_rows = row["exchange_source_rows"] or []
+        for source_row in source_rows:
+            sid = str(source_row["id"])
+            closure_permissions[sid] = {
+                "citation_key": source_row["citation_key"],
+                "licence_code": source_row["licence_code"],
+                "store": bool(source_row["may_store_values"]),
+                "transform": bool(source_row["may_transform_values"]),
+                "redistribute": bool(source_row["may_redistribute_values"]),
             }
+            src_summary = {
+                "id": sid,
+                "citation_key": source_row["citation_key"],
+                "title": source_row["title"],
+                "publisher": source_row["publisher"],
+                "edition": source_row["edition"],
+                "locator": source_row["locator"] or "",
+                "licence_code": source_row["licence_code"],
+                "role": source_row["role"],
+            }
+            if sid not in {s["id"] for s in process["exchange_sources"]}:
+                process["exchange_sources"].append(src_summary)
+            # Keep the primary citation in the compact field; retain every permitted source in
+            # exchange_sources and closure_permissions so supporting factor citations and their
+            # licences travel through the immutable run snapshot too.
+            if source_row["role"] == "primary" and (
+                row["is_elementary"] or process["source"] is None
+            ):
+                process["source"] = src_summary
     _check_structure(processes, root_code)
-    return {"root": root_code, "processes": [processes[code] for code in sorted(processes)]}
+    return {
+        "root": root_code,
+        "processes": [processes[code] for code in sorted(processes)],
+        "closure_provenance": {
+            "source_permissions": closure_permissions,
+            "unverified_processes": sorted(unverified_processes),
+            "placeholder_processes": sorted(placeholder_processes),
+            "unsourced_elementary": sorted(unsourced_elementary),
+        },
+    }
 
 
 def _check_structure(processes: dict[str, dict[str, Any]], root_code: str) -> None:
+    if root_code not in processes:
+        raise _refuse(f"Product-system root process {root_code} is missing")
+    root_ref = processes[root_code].get("reference")
+    if root_ref is not None and (root_ref["amount"] != 1 or root_ref["unit"] != "item"):
+        raise _refuse(
+            f"Root process {root_code} must supply 1 item, "
+            f"got {root_ref['amount']} {root_ref['unit']}",
+            "BOUNDARY_MISMATCH",
+        )
     for process in processes.values():
         code = process["code"]
         if process["reference"] is None:
@@ -174,6 +261,8 @@ def _check_structure(processes: dict[str, dict[str, Any]], root_code: str) -> No
             if item["provider"] is None and not item["cutoff"]:
                 raise _refuse(f"Process {code} has an input without a provider or a cut-off")
             if not item["cutoff"]:
+                if item["provider"] not in processes:
+                    raise _refuse(f"Process {code} references missing provider {item['provider']}")
                 _check_link(process, item, processes[item["provider"]], code == root_code)
     per_km = [
         item["provider"]
@@ -204,6 +293,17 @@ def _check_link(
             f"{link}: needs {item['flow']} in {item['unit']}, but the provider supplies "
             f"{reference['flow']} in {reference['unit']}"
         )
+    required_tag = item.get("required_boundary_tag")
+    provider_boundary = provider.get("boundary")
+    if (
+        required_tag is not None
+        and provider_boundary is not None
+        and required_tag != provider_boundary
+    ):
+        raise _refuse(
+            f"{link}: requires boundary {required_tag}, but provider is {provider_boundary}",
+            "BOUNDARY_MISMATCH",
+        )
     maintenance = provider["stage"] == "maintenance"
     if from_root:
         # The run scales km inputs of the root by lifetime distance; only maintenance may scale.
@@ -222,21 +322,33 @@ def _check_link(
 
 def model_content_hash(product_system: dict[str, Any]) -> str:
     """Hash of what the calculation reads. Sources and quality labels are not part of it."""
+
+    def _clean_input(item: dict[str, Any]) -> dict[str, Any]:
+        return {
+            k: item[k]
+            for k in ("flow", "amount", "unit", "provider", "cutoff", "required_boundary_tag")
+            if k in item
+        }
+
+    def _clean_elem(item: dict[str, Any]) -> dict[str, Any]:
+        return {
+            k: item[k]
+            for k in ("flow", "direction", "amount", "unit", "credit_kind", "credit_evidence")
+            if k in item
+        }
+
     return snapshot_hash(
         {
             "root": product_system["root"],
             "processes": [
                 {
-                    key: process[key]
-                    for key in (
-                        "code",
-                        "stage",
-                        "gas_basis",
-                        "gwp_set",
-                        "reference",
-                        "inputs",
-                        "elementary",
-                    )
+                    "code": process["code"],
+                    "stage": process["stage"],
+                    "gas_basis": process["gas_basis"],
+                    "gwp_set": process["gwp_set"],
+                    "reference": process["reference"],
+                    "inputs": [_clean_input(item) for item in process["inputs"]],
+                    "elementary": [_clean_elem(item) for item in process["elementary"]],
                 }
                 for process in product_system["processes"]
             ],
@@ -244,21 +356,28 @@ def model_content_hash(product_system: dict[str, Any]) -> str:
     )
 
 
-def load_characterisation(path: Path = CHARACTERISATION_FILE) -> dict[str, dict[str, Any]]:
-    """Return the approved characterisation factor sets, by method name."""
+RESEARCH_METHOD_NAME = "RESEARCH-SCENARIO-MIXED-GWP100"
+
+
+def _load_characterisation_by_status(
+    path: Path, *, target_status: Literal["approved", "research"]
+) -> dict[str, dict[str, Any]]:
     if not path.exists():
         return {}
     config = tomllib.loads(path.read_text(encoding="utf-8"))
-    approved: dict[str, dict[str, Any]] = {}
+    out: dict[str, dict[str, Any]] = {}
     for name, method in config.get("methods", {}).items():
-        if method.get("status") != "approved":
+        status = method.get("status")
+        if status != target_status:
             continue
-        if not method.get("approved_by") or not method.get("approved_on"):
+        if status == "approved" and (
+            not method.get("approved_by") or not method.get("approved_on")
+        ):
             raise ValueError(f"Characterisation method {name} is approved without an approver")
         factors = method.get("factors", {})
         if not factors:
-            raise ValueError(f"Characterisation method {name} is approved with no factors")
-        approved[name] = {
+            raise ValueError(f"Characterisation method {name} has no factors")
+        entry: dict[str, Any] = {
             "method": name,
             "version": str(method["version"]),
             "accepts_co2e_gwp_sets": list(method.get("accepts_co2e_gwp_sets", [])),
@@ -267,7 +386,25 @@ def load_characterisation(path: Path = CHARACTERISATION_FILE) -> dict[str, dict[
                 for flow, item in sorted(factors.items())
             },
         }
+        if target_status == "research":
+            entry["research_only"] = True
+        out[name] = entry
+    return out
+
+
+def load_characterisation(
+    path: Path = CHARACTERISATION_FILE, *, include_research: bool = False
+) -> dict[str, dict[str, Any]]:
+    """Return approved factor sets, optionally adding explicitly marked research methods."""
+    approved = _load_characterisation_by_status(path, target_status="approved")
+    if include_research:
+        approved.update(_load_characterisation_by_status(path, target_status="research"))
     return approved
+
+
+def load_research_characterisation(path: Path = CHARACTERISATION_FILE) -> dict[str, dict[str, Any]]:
+    """Return explicit opt-in research factor sets (never treated as production-approved)."""
+    return _load_characterisation_by_status(path, target_status="research")
 
 
 def check_characterisation(

@@ -6,20 +6,14 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, cast
 
+from app.engine.base import PROCESS_STAGES
 from app.engine.exporter import ExportBundle
 from app.engine.product_system import (
     ProductSystemPlan,
     build_product_system_plan,
 )
 
-LINKED_STAGES = (
-    "materials",
-    "components",
-    "assembly",
-    "distribution",
-    "maintenance",
-    "end_of_life",
-)
+LINKED_STAGES = PROCESS_STAGES
 
 
 class NexonProductSystemError(ValueError):
@@ -160,7 +154,7 @@ def build_nexon_product_system(
         demand_flow_id=demand_flow_id,
         demand_amount=demand_amount,
         functional_unit="vehicle",
-        require_all_stages=True,
+        use_phase_separate=True,
     )
 
     if plan.root_process_id != root_candidates[0]:

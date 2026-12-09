@@ -15,7 +15,7 @@ source:
   licence: HAO-MDPI-CC-BY-4.0
 quality:
   source_type: peer_reviewed
-  verification: unverified
+  verification: verified
   origin: foreign_or_generic
   origin_geography: CN
   origin_year: 2017
@@ -29,4 +29,4 @@ alternatives: []
 curated_by: Track 3 AI-assisted extraction
 reviewed_by: null
 reviewed_at: null
-notes: "Model reference mass only; do not scale to Nexon.ev without matched pack design and gross/usable capacity evidence."
+notes: "Model reference mass only; do not scale to Nexon.ev without matched pack design and gross/usable capacity evidence. Track 1 curator check 8 Dec 2026 (open-access copy, read online): Table 1 p. 4, battery weight 230 kg for the 28 kWh LFP pack. This is the Hao study pack, not the Nexon.ev 45 kWh pack."

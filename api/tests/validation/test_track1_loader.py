@@ -45,7 +45,12 @@ def _write(path: Path, data: object) -> None:
     path.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
 
 
-def make_records(tmp: Path, records: dict[str, dict], may_store: bool = True) -> Path:
+def make_records(
+    tmp: Path,
+    records: dict[str, dict],
+    may_store: bool = True,
+    extra_sources: list[dict] | None = None,
+) -> Path:
     _write(
         tmp / "licences.yaml",
         [
@@ -71,7 +76,8 @@ def make_records(tmp: Path, records: dict[str, dict], may_store: bool = True) ->
                 "file": "T.pdf",
                 "sha256": SHA,
                 "licence": "TEST-LIC",
-            }
+            },
+            *(extra_sources or []),
         ],
     )
     for rel, rec in records.items():
@@ -231,3 +237,138 @@ def test_team_records_folder_loads_without_errors(cur) -> None:
     rep = load_into(cur, DEFAULT_RECORDS, "test-loader-real")
     assert rep.errors == []
     assert rep.loaded_processes or rep.loaded_parameters
+
+
+def test_reload_preserves_enriched_draft(cur, tmp_path: Path) -> None:
+    d = make_records(
+        tmp_path,
+        {"energy/test-grid.yaml": grid(), "parameters/test_share.yaml": param()},
+    )
+    label = "test-loader-enriched"
+    load_into(cur, d, label)
+    (d / "parameters/test_share.yaml").unlink()
+    with pytest.raises(LoadError, match="missing from this seed"):
+        load_into(cur, d, label)
+    assert rows(
+        cur,
+        "SELECT count(*) FROM parameter p JOIN dataset_version d "
+        "ON d.id = p.dataset_version_id WHERE d.label = %s",
+        label,
+    ) == [(1,)]
+
+
+def test_reload_preserves_later_verification(cur, tmp_path: Path) -> None:
+    d = make_records(tmp_path, {"energy/test-grid.yaml": grid()})
+    label = "test-loader-qualified"
+    load_into(cur, d, label)
+    stale = grid()
+    stale["quality"]["verification"] = "unverified"
+    _write(d / "energy/test-grid.yaml", stale)
+    with pytest.raises(LoadError, match="verification downgrade"):
+        load_into(cur, d, label)
+    assert rows(
+        cur,
+        "SELECT p.verification FROM process p JOIN dataset_version d "
+        "ON d.id = p.dataset_version_id WHERE d.label = %s",
+        label,
+    ) == [("verified",)]
+
+
+def test_reference_only_version_cannot_be_reloaded(cur, tmp_path: Path) -> None:
+    d = make_records(tmp_path, {"energy/test-grid.yaml": grid()})
+    cur.execute(
+        "INSERT INTO mobius.dataset_version (label, research_reference_only) "
+        "VALUES ('test-loader-reference', true)"
+    )
+    with pytest.raises(LoadError, match="Reference-only"):
+        load_into(cur, d, "test-loader-reference")
+
+
+FACTOR_SRC = {
+    "citation_key": "test-factor-src",
+    "title": "Test factor source",
+    "source_type": "government",
+    "file": "F.pdf",
+    "sha256": "b" * 64,
+    "licence": "TEST-LIC",
+}
+
+
+def derived(**over: object) -> dict:
+    """Assembly process: activity amount from test-src, factor from test-factor-src."""
+    return grid(
+        code="test-assembly",
+        stage="assembly",
+        value=12.5,
+        unit="kg CO2/vehicle",
+        boundary="gate_to_gate",
+        import_basis="not_applicable",
+        supporting_sources=[
+            {
+                "citation_key": "test-factor-src",
+                "locator": "Table 9, p4",
+                "value": 0.5,
+                "unit": "kg CO2/kWh",
+            }
+        ],
+        **over,
+    )
+
+
+def test_vehicle_is_an_item_reference_unit() -> None:
+    assert parse_emission_unit("kg CO2/vehicle") == ("kg", "item")
+
+
+def test_supporting_source_is_linked_with_its_own_locator(cur, tmp_path: Path) -> None:
+    d = make_records(
+        tmp_path, {"assembly-logistics/test-assembly.yaml": derived()}, extra_sources=[FACTOR_SRC]
+    )
+    rep = load_into(cur, d, "test-loader-9")
+    assert rep.errors == [] and rep.loaded_processes == ["test-assembly"]
+    got = rows(
+        cur,
+        """SELECT es.role, s.citation_key, es.locator, sd.sha256, es.reported_value
+           FROM process p JOIN exchange e ON e.process_id = p.id AND e.is_elementary
+           JOIN exchange_source es ON es.exchange_id = e.id
+           JOIN source s ON s.id = es.source_id
+           JOIN source_document sd ON sd.id = es.source_document_id
+           WHERE p.code = 'test-assembly' ORDER BY es.role""",
+    )
+    assert got == [
+        ("primary", "test-src", "Table 1, p2", SHA, 12.5),
+        ("supporting", "test-factor-src", "Table 9, p4", "b" * 64, 0.5),
+    ]
+    ref = rows(
+        cur,
+        "SELECT e.amount, u.symbol FROM exchange e JOIN unit u ON u.id = e.unit_id "
+        "JOIN process p ON p.id = e.process_id WHERE p.code = 'test-assembly' AND e.is_reference",
+    )
+    assert ref == [(1.0, "item")]
+
+
+@pytest.mark.parametrize(
+    ("entries", "message"),
+    [
+        ([{"citation_key": "nobody", "locator": "p1"}], "not in sources.yaml"),
+        ([{"citation_key": "test-factor-src"}], "needs citation_key and locator"),
+        ([{"citation_key": "test-src", "locator": "p1"}], "repeats the primary source"),
+        (
+            [
+                {"citation_key": "test-factor-src", "locator": "p1"},
+                {"citation_key": "test-factor-src", "locator": "p2"},
+            ],
+            "listed twice",
+        ),
+        ("test-factor-src", "must be a list"),
+    ],
+)
+def test_bad_supporting_source_is_an_error(
+    cur, tmp_path: Path, entries: object, message: str
+) -> None:
+    rec = derived()
+    rec["supporting_sources"] = entries
+    d = make_records(
+        tmp_path, {"assembly-logistics/test-assembly.yaml": rec}, extra_sources=[FACTOR_SRC]
+    )
+    rep = load_into(cur, d, "test-loader-10")
+    assert any(message in e for e in rep.errors), rep.errors

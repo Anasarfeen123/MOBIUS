@@ -52,7 +52,7 @@ top bar and beside the Run button.
 | Run the API with `MOBIUS_ENGINE=numpy` (the openLCA IPC path is not connected to the run queue) | Track 2 decides; Track 5 sets it in compose | default is still `openlca` |
 | Root process per Nexon with explicit providers for all six stages; every linked input carries `required_boundary_tag` (rule V2) | Track 2 | none: the 44 processes in `data/records` are standalone factors with no links |
 | Records for the stages with no process yet: assembly, maintenance (per km) and end of life | Track 1 | none loaded; the Nexon plant, tyre and fluid records are empty |
-| CO2e records on one declared GWP basis, or that basis accepted by an approved method | Track 1 | 9 different bases in use, none AR6 |
+| CO2e records on one declared GWP basis, or that basis accepted by an approved method | Track 1 | 10 of 22 CO2e records are AR6 (EF 3.1); the LFP battery, primary aluminium and copper are not confirmed |
 | Approve a method in `characterisation.toml` (`status = "approved"`, `approved_by`, `approved_on`) | Track 2 with Track 1 | `IPCC-AR6-GWP100` proposed, not approved |
 | Nexon variants with verified specifications, mass-balanced composition and a vehicle source | Track 3 (ingest), Track 1 (verify) | drafts in `data/staging`, not loaded |
 | Pin each vehicle: `engine = numpy-fallback`, `engine_version` = `numpy-<library version>`, `model_ref` = root code, `model_content_sha256` from the command below | Track 3 | none pinned |

@@ -2,12 +2,13 @@
 
 from collections import OrderedDict
 from copy import deepcopy
+from inspect import signature
 from math import isfinite
 from threading import Lock
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy import Connection, text
 
 from app.calc.breakeven import breakeven, numerical_breakeven
@@ -17,9 +18,12 @@ from app.errors import MobiusError
 from app.execution import (
     ExecutionService,
     calculate_isolated,
+    enforce_internal_auth_state,
     get_execution,
     require_run_disclosure,
+    scenario_limitations_with_codes,
 )
+from app.production_model import load_characterisation, model_content_hash
 from app.provenance.snapshot import snapshot_hash
 from app.routers.catalog import _run_status
 from app.run_store import enqueue
@@ -43,7 +47,11 @@ def _applies(snapshot: dict[str, Any], code: str) -> bool:
 
 
 def _supported_range(
-    code: str, ev: dict[str, Any], ice: dict[str, Any]
+    code: str,
+    ev: dict[str, Any],
+    ice: dict[str, Any],
+    *,
+    allow_internal_educational_use: bool = False,
 ) -> tuple[dict[str, Any] | None, str | None]:
     """Resolve a sourced range for the solver inputs that consume this code."""
     active = [s for s in (ev, ice) if _applies(s, code)]
@@ -73,7 +81,12 @@ def _supported_range(
             if definition.get("source_id") is None:
                 return None, "No source linked for an applicable vehicle"
             permissions = definition.get("source_permissions") or {}
-            if not all(permissions.get(name) is True for name in ("store", "transform", "display")):
+            required_perms = (
+                ("store", "transform")
+                if allow_internal_educational_use
+                else ("store", "transform", "display")
+            )
+            if not all(permissions.get(name) is True for name in required_perms):
                 return None, "Source permission unavailable for an applicable vehicle"
     try:
         baselines = [
@@ -141,10 +154,21 @@ def stored_run(db: Connection, run_id: UUID) -> dict[str, Any]:
 
 
 def stored_result(
-    db: Connection, run_id: UUID, execution: ExecutionService
+    db: Connection,
+    run_id: UUID,
+    execution: ExecutionService,
+    *,
+    allow_internal_educational_use: bool = False,
+    internal_auth_denied: bool = False,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     run = stored_run(db, run_id)
-    require_run_disclosure(db, run["dataset_version_id"], run["variant_id"])
+    require_run_disclosure(
+        db,
+        run["dataset_version_id"],
+        run["variant_id"],
+        allow_internal_educational_use=allow_internal_educational_use,
+        internal_auth_denied=internal_auth_denied,
+    )
     if (
         run["engine"] != execution.adapter.kind
         or bool(run["snapshot"].get("synthetic")) != execution.adapter.synthetic
@@ -170,7 +194,22 @@ def stored_result(
     )
     if row is None or row["payload"] is None:
         raise MobiusError("RESULT_MISSING", "Completed run has no full result", 500)
-    payload = row["payload"]
+    research_scenario, classification, limitation_codes, limitations = (
+        scenario_limitations_with_codes(run["snapshot"])
+    )
+    payload = {
+        **row["payload"],
+        "disclosure_scope": row["payload"].get(
+            "disclosure_scope", run["snapshot"].get("disclosure_scope", "public")
+        ),
+        "research_scenario": row["payload"].get("research_scenario", research_scenario),
+        "scenario_classification": row["payload"].get("scenario_classification", classification),
+        "limitations": row["payload"].get("limitations", limitations),
+        "limitation_codes": row["payload"].get(
+            "limitation_codes",
+            limitation_codes if "limitations" not in row["payload"] else [],
+        ),
+    }
     try:
         validated = RunResult.model_validate(payload)
     except ValueError as exc:
@@ -204,18 +243,53 @@ def stored_result(
     return run, payload
 
 
+def _apply_restricted_cache_headers(
+    response: Response,
+    *,
+    restricted: bool,
+) -> None:
+    if restricted:
+        response.headers["Cache-Control"] = "no-store, private"
+        response.headers["Pragma"] = "no-cache"
+        response.headers["Vary"] = "Cookie, Authorization, X-Mobius-Internal-Token"
+
+
 @router.get("/runs/{run_id}/results", response_model=RunResult)
-def result(run_id: UUID, execution: Execution) -> dict[str, Any]:
+def result(
+    run_id: UUID, request: Request, response: Response, execution: Execution
+) -> dict[str, Any]:
+    allowed_internal, auth_denied = enforce_internal_auth_state(request, execution)
     with execution.db() as db:
-        _, payload = stored_result(db, run_id, execution)
+        run, payload = stored_result(
+            db,
+            run_id,
+            execution,
+            allow_internal_educational_use=allowed_internal,
+            internal_auth_denied=auth_denied,
+        )
+        _apply_restricted_cache_headers(
+            response,
+            restricted=(
+                payload.get("disclosure_scope") != "public"
+                or bool(run["snapshot"].get("disclosure_scope") != "public")
+                or allowed_internal
+            ),
+        )
         return payload
 
 
 @router.post("/runs/{run_id}/rerun", status_code=202)
-def rerun(run_id: UUID, execution: Execution) -> dict[str, Any]:
+def rerun(run_id: UUID, request: Request, execution: Execution) -> dict[str, Any]:
+    allowed_internal, auth_denied = enforce_internal_auth_state(request, execution)
     with execution.engine.begin() as db:
         run = stored_run(db, run_id)
-        require_run_disclosure(db, run["dataset_version_id"], run["variant_id"])
+        require_run_disclosure(
+            db,
+            run["dataset_version_id"],
+            run["variant_id"],
+            allow_internal_educational_use=allowed_internal,
+            internal_auth_denied=auth_denied,
+        )
         snapshot = run["snapshot"]
         if snapshot_hash(snapshot) != run["snapshot_hash"]:
             raise MobiusError("SNAPSHOT_CORRUPT", "Stored snapshot hash does not match", 409)
@@ -229,20 +303,87 @@ def rerun(run_id: UUID, execution: Execution) -> dict[str, Any]:
             raise MobiusError("VERSION_MISMATCH", "Historical engine version unavailable", 409)
         if bool(snapshot.get("synthetic")) != execution.adapter.synthetic:
             raise MobiusError("VERSION_MISMATCH", "Historical engine mode unavailable", 409)
+        if not snapshot.get("synthetic"):
+            ps = snapshot.get("product_system")
+            fs = snapshot.get("characterisation_set")
+            if ps is None or fs is None:
+                raise MobiusError("SOURCE_REQUIRED", "Historical snapshot lacks pinned model", 409)
+            if (
+                not ps.get("model_content_sha256")
+                or not snapshot.get("model_content_sha256")
+                or not snapshot.get("characterisation_sha256")
+                or not snapshot.get("characterisation")
+                or not fs.get("method")
+                or not fs.get("version")
+            ):
+                raise MobiusError(
+                    "SNAPSHOT_CORRUPT",
+                    "Historical snapshot is missing mandatory model or factor integrity fields",
+                    409,
+                )
+            if fs.get("method") != snapshot.get("characterisation"):
+                raise MobiusError("SNAPSHOT_CORRUPT", "Historical snapshot method mismatch", 409)
+            if ps.get("model_content_sha256") != snapshot.get("model_content_sha256") or (
+                model_content_hash(ps) != ps.get("model_content_sha256")
+            ):
+                raise MobiusError(
+                    "SNAPSHOT_CORRUPT", "Historical product system hash mismatch", 409
+                )
+            if snapshot_hash(fs) != snapshot["characterisation_sha256"]:
+                raise MobiusError("SNAPSHOT_CORRUPT", "Historical factor set hash mismatch", 409)
+            approved = getattr(execution.adapter, "approved_factor_sets", None)
+            if approved is None:
+                approved = load_characterisation()
+            current = approved.get(fs.get("method"))
+            if current is None and (
+                allowed_internal_educational_use := allowed_internal
+                and snapshot.get("disclosure_scope") == "internal_educational"
+            ):
+                research_sets = getattr(execution.adapter, "research_factor_sets", None) or {}
+                if allowed_internal_educational_use:
+                    current = research_sets.get(fs.get("method"))
+            if current is None or snapshot_hash(current) != snapshot_hash(fs):
+                raise MobiusError(
+                    "VERSION_MISMATCH",
+                    "Historical characterisation method or factor set changed",
+                    409,
+                )
         new_id, digest = enqueue(
             db, run["dataset_version_id"], run["variant_id"], snapshot, run["engine"]
         )
         if digest != run["snapshot_hash"]:
             raise MobiusError("SNAPSHOT_CORRUPT", "Rerun hash changed", 409)
     with execution.db() as db:
-        return _run_status(db, new_id)
+        return _run_status(
+            db,
+            new_id,
+            allow_internal_educational_use=allowed_internal,
+            internal_auth_denied=auth_denied,
+        )
 
 
 def _pair(
-    db: Connection, ids: tuple[UUID, UUID], execution: ExecutionService
+    db: Connection,
+    ids: tuple[UUID, UUID],
+    execution: ExecutionService,
+    *,
+    allow_internal_educational_use: bool = False,
+    internal_auth_denied: bool = False,
 ) -> tuple[tuple[dict[str, Any], dict[str, Any]], tuple[dict[str, Any], dict[str, Any]]]:
-    first = stored_result(db, ids[0], execution)
-    second = stored_result(db, ids[1], execution)
+    first = stored_result(
+        db,
+        ids[0],
+        execution,
+        allow_internal_educational_use=allow_internal_educational_use,
+        internal_auth_denied=internal_auth_denied,
+    )
+    second = stored_result(
+        db,
+        ids[1],
+        execution,
+        allow_internal_educational_use=allow_internal_educational_use,
+        internal_auth_denied=internal_auth_denied,
+    )
     if first[0]["snapshot"]["variant"]["powertrain_code"] == "BEV":
         ev, ice = first, second
     else:
@@ -257,6 +398,16 @@ def _pair(
     for field in ("dataset_version_id", "boundary", "characterisation"):
         if a[field] != b[field]:
             reasons.append(f"{field} differs")
+    a_fs = a.get("characterisation_set")
+    b_fs = b.get("characterisation_set")
+    a_fs_hash = a.get("characterisation_sha256") or (
+        snapshot_hash(a_fs) if a_fs is not None else None
+    )
+    b_fs_hash = b.get("characterisation_sha256") or (
+        snapshot_hash(b_fs) if b_fs is not None else None
+    )
+    if a_fs_hash != b_fs_hash or (a_fs or {}).get("version") != (b_fs or {}).get("version"):
+        reasons.append("characterisation_set differs")
     # Only parameters applicable to both powertrains are shared assumptions.
     # Efficiency, fuel economy and battery inputs may legitimately differ.
     a_applicable = set(a.get("applicable_parameter_codes", a["parameters"]))
@@ -284,6 +435,32 @@ def _pair(
     return ev, ice
 
 
+def _call_pair(
+    db: Connection,
+    ids: tuple[UUID, UUID],
+    execution: ExecutionService,
+    *,
+    allow_internal_educational_use: bool = False,
+    internal_auth_denied: bool = False,
+) -> tuple[tuple[dict[str, Any], dict[str, Any]], tuple[dict[str, Any], dict[str, Any]]]:
+    params = signature(_pair).parameters
+    if "allow_internal_educational_use" in params:
+        return _pair(
+            db,
+            ids,
+            execution,
+            allow_internal_educational_use=allow_internal_educational_use,
+            internal_auth_denied=internal_auth_denied,
+        )
+    if internal_auth_denied:
+        raise MobiusError(
+            "INTERNAL_ACCESS_DENIED",
+            "Internal educational dataset requires local loopback or valid X-Mobius-Internal-Token",
+            403,
+        )
+    return _pair(db, ids, execution)
+
+
 def _curve(run: dict[str, Any], payload: dict[str, Any]) -> list[tuple[float, float]]:
     years = int(payload["scenario"]["years"])
     annual = payload.get("annual_use_kg_co2e")
@@ -305,11 +482,28 @@ def _curve(run: dict[str, Any], payload: dict[str, Any]) -> list[tuple[float, fl
 
 
 @router.post("/comparisons", response_model=Comparison)
-def comparison(body: PairOfRuns, execution: Execution) -> dict[str, Any]:
+def comparison(
+    body: PairOfRuns, request: Request, response: Response, execution: Execution
+) -> dict[str, Any]:
+    allowed_internal, auth_denied = enforce_internal_auth_state(request, execution)
     with execution.db() as db:
-        ev, ice = _pair(db, body.run_ids, execution)
+        ev, ice = _call_pair(
+            db,
+            body.run_ids,
+            execution,
+            allow_internal_educational_use=allowed_internal,
+            internal_auth_denied=auth_denied,
+        )
     ev_run, ev_result = ev
     ice_run, ice_result = ice
+    _apply_restricted_cache_headers(
+        response,
+        restricted=(
+            ev_result.get("disclosure_scope") != "public"
+            or ice_result.get("disclosure_scope") != "public"
+            or allowed_internal
+        ),
+    )
     ev_curve, ice_curve = _curve(ev_run, ev_result), _curve(ice_run, ice_result)
     scenario = ev_result["scenario"]
     if scenario["grid_scenario"] == "constant" and not scenario["battery_replacement"]:
@@ -322,6 +516,23 @@ def comparison(body: PairOfRuns, execution: Execution) -> dict[str, Any]:
         )
     else:
         be = numerical_breakeven(ev_curve, ice_curve)
+    illustrative = ev_result["illustrative"] or ice_result["illustrative"]
+    research_scenario = bool(
+        ev_result.get("research_scenario") or ice_result.get("research_scenario")
+    )
+    classification = (
+        "illustrative_synthetic"
+        if illustrative
+        else ("internal_research_scenario" if research_scenario else "validated_production")
+    )
+    limitations = list(
+        dict.fromkeys([*ev_result.get("limitations", []), *ice_result.get("limitations", [])])
+    )
+    limitation_codes = list(
+        dict.fromkeys(
+            [*ev_result.get("limitation_codes", []), *ice_result.get("limitation_codes", [])]
+        )
+    )
     return {
         "run_ids": [ev_run["id"], ice_run["id"]],
         "comparable": True,
@@ -337,7 +548,11 @@ def comparison(body: PairOfRuns, execution: Execution) -> dict[str, Any]:
             {"variant_id": str(ev_run["variant_id"]), "points": ev_curve},
             {"variant_id": str(ice_run["variant_id"]), "points": ice_curve},
         ],
-        "illustrative": ev_result["illustrative"] or ice_result["illustrative"],
+        "illustrative": illustrative,
+        "research_scenario": research_scenario,
+        "scenario_classification": classification,
+        "limitations": limitations,
+        "limitation_codes": limitation_codes,
     }
 
 
@@ -350,11 +565,48 @@ _TORNADO_LOCKS_GUARD = Lock()
 
 
 @router.post("/sensitivity/tornado", response_model=Tornado)
-def sensitivity(body: PairOfRuns, execution: Execution) -> dict[str, Any]:
+def sensitivity(
+    body: PairOfRuns, request: Request, response: Response, execution: Execution
+) -> dict[str, Any]:
+    allowed_internal, auth_denied = enforce_internal_auth_state(request, execution)
+    # Authenticate and enforce disclosure / comparability BEFORE inspecting _TORNADO_CACHE.
+    with execution.db() as db:
+        ev, ice = _call_pair(
+            db,
+            body.run_ids,
+            execution,
+            allow_internal_educational_use=allowed_internal,
+            internal_auth_denied=auth_denied,
+        )
+    _apply_restricted_cache_headers(
+        response,
+        restricted=(
+            ev[1].get("disclosure_scope") != "public"
+            or ice[1].get("disclosure_scope") != "public"
+            or allowed_internal
+        ),
+    )
+    a, b = ev[0]["snapshot"], ice[0]["snapshot"]
+    fs_sig = tuple(
+        sorted(
+            {
+                str(
+                    s.get("characterisation_sha256")
+                    or (
+                        snapshot_hash(s["characterisation_set"])
+                        if s.get("characterisation_set") is not None
+                        else ""
+                    )
+                )
+                for s in (a, b)
+            }
+        )
+    )
     key = (
         *sorted(str(run_id) for run_id in body.run_ids),
         execution.adapter.kind,
         execution.adapter.version,
+        *fs_sig,
     )
     with _TORNADO_LOCKS_GUARD:
         pair_lock = _TORNADO_LOCKS.setdefault(key, Lock())
@@ -364,29 +616,57 @@ def sensitivity(body: PairOfRuns, execution: Execution) -> dict[str, Any]:
         if cached is not None:
             _TORNADO_CACHE.move_to_end(key)
             return cached
-        result = _tornado(body, execution)
+        result = _tornado(
+            body,
+            execution,
+            ev=ev,
+            ice=ice,
+            allow_internal_educational_use=allowed_internal,
+        )
         _TORNADO_CACHE[key] = result
         if len(_TORNADO_CACHE) > _TORNADO_CACHE_SIZE:
             _TORNADO_CACHE.popitem(last=False)
         return result
 
 
-def _tornado(body: PairOfRuns, execution: Execution) -> dict[str, Any]:
-    with execution.db() as db:
-        ev, ice = _pair(db, body.run_ids, execution)
+def _tornado(
+    body: PairOfRuns,
+    execution: Execution,
+    *,
+    ev: tuple[dict[str, Any], dict[str, Any]] | None = None,
+    ice: tuple[dict[str, Any], dict[str, Any]] | None = None,
+    allow_internal_educational_use: bool = False,
+) -> dict[str, Any]:
+    if ev is None or ice is None:
+        with execution.db() as db:
+            ev, ice = _call_pair(
+                db,
+                body.run_ids,
+                execution,
+                allow_internal_educational_use=allow_internal_educational_use,
+            )
     a, b = ev[0]["snapshot"], ice[0]["snapshot"]
     if a["versions"]["engine"] != execution.adapter.version:
         raise MobiusError("VERSION_MISMATCH", "Pinned engine unavailable", 409)
     ranges = []
     excluded = []
     definitions = {**b.get("parameter_defs", {}), **a.get("parameter_defs", {})}
-    for code in sorted(definitions):
+    for code in sorted(
+        set(definitions)
+        | set(a.get("excluded_parameter_codes", []))
+        | set(b.get("excluded_parameter_codes", []))
+    ):
         if code in set(a["scenario"].get("user_assumptions", [])) | set(
             b["scenario"].get("user_assumptions", [])
         ):
             excluded.append({"code": code, "reason": "User assumption"})
             continue
-        definition, reason = _supported_range(code, a, b)
+        definition, reason = _supported_range(
+            code,
+            a,
+            b,
+            allow_internal_educational_use=allow_internal_educational_use,
+        )
         if definition is None:
             excluded.append({"code": code, "reason": reason})
             continue
@@ -420,6 +700,16 @@ def _tornado(body: PairOfRuns, execution: Execution) -> dict[str, Any]:
 
     stored_difference = ev[1]["total_kg_co2e"] - ice[1]["total_kg_co2e"]
     baseline, bars = tornado(ranges, difference_at, stored_difference)
+    ev_res, _ev_class, ev_codes, ev_lims = scenario_limitations_with_codes(a)
+    ice_res, _ice_class, ice_codes, ice_lims = scenario_limitations_with_codes(b)
+    research_scenario = ev_res or ice_res
+    classification = (
+        "illustrative_synthetic"
+        if a["synthetic"] or b["synthetic"]
+        else ("internal_research_scenario" if research_scenario else "validated_production")
+    )
+    limitations = list(dict.fromkeys([*ev_lims, *ice_lims]))
+    limitation_codes = list(dict.fromkeys([*ev_codes, *ice_codes]))
     return {
         "baseline_difference": baseline,
         "bars": [
@@ -435,5 +725,9 @@ def _tornado(body: PairOfRuns, execution: Execution) -> dict[str, Any]:
             for bar in bars
         ],
         "illustrative": a["synthetic"],
+        "research_scenario": research_scenario,
+        "scenario_classification": classification,
+        "limitations": limitations,
+        "limitation_codes": limitation_codes,
         "excluded": excluded,
     }

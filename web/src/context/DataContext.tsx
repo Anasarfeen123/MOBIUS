@@ -1,5 +1,5 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import type { DataMode } from "../api/types";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import type { DataMode, Health } from "../api/types";
 import { MockSource } from "../data/mockSource";
 import { CachedSource, DEMO_BASE, LiveSource, type DataSource } from "../data/source";
 
@@ -15,8 +15,18 @@ interface DataState {
   reason: string | null;
   /** False when LIVE reads the database but no calculation engine is installed (runs refused). */
   calculations: boolean;
+  /** Strict production readiness and authorized internal research readiness stay separate. */
+  productionCalculations: boolean;
+  researchCalculations: boolean;
+  internalConfigured: boolean;
+  internalAuthorized: boolean;
   /** What a real run still needs, from the API's health check; empty when runs can go ahead. */
   blockers: string[];
+  researchBlockers: string[];
+  /** True when authorized internal research execution is active (non-production). */
+  internalResearchReady?: boolean;
+  /** True when strict production execution is active. */
+  productionReady?: boolean;
 }
 
 interface DataContextValue extends DataState {
@@ -25,6 +35,7 @@ interface DataContextValue extends DataState {
   /** True when a synthetic-only demo API is deployed beside the real one. */
   demoAvailable: boolean;
   setDataset(choice: DatasetChoice): void;
+  refreshReadiness(): Promise<boolean>;
 }
 
 const Ctx = createContext<DataContextValue>({
@@ -32,10 +43,16 @@ const Ctx = createContext<DataContextValue>({
   mode: null,
   reason: null,
   calculations: false,
+  productionCalculations: false,
+  researchCalculations: false,
+  internalConfigured: false,
+  internalAuthorized: false,
   blockers: [],
+  researchBlockers: [],
   dataset: "real",
   demoAvailable: false,
   setDataset: () => undefined,
+  refreshReadiness: async () => false,
 });
 
 function readDataset(): DatasetChoice {
@@ -44,6 +61,39 @@ function readDataset(): DatasetChoice {
   } catch {
     return "real";
   }
+}
+
+function summarizeHealth(h: Health) {
+  const blockers = h.production_blockers ?? [];
+  const researchBlockers = h.internal_blockers ?? [];
+  const productionCalculations =
+    (h.production_executable === true || (h.status === "ok" && h.engine_reachable && h.method_approved === true)) &&
+    blockers.length === 0;
+  const researchCalculations = h.internal_calculation_executable === true && researchBlockers.length === 0;
+  const calculations = h.synthetic_executable === true || productionCalculations || researchCalculations;
+  const internalConfigured = h.internal_calculation_configured === true;
+  const internalAuthorized = h.internal_access_authorized === true;
+  const reason = productionCalculations
+    ? null
+    : h.synthetic_executable === true
+      ? null
+      : researchCalculations
+        ? "Internal research execution active (non-production, mixed-GWP draft)."
+        : blockers.length
+          ? `Real runs need: ${blockers.join("; ")}.`
+          : "No calculation engine is installed yet: the database is live, runs are unavailable.";
+  return {
+    reason,
+    calculations,
+    productionCalculations,
+    researchCalculations,
+    internalConfigured,
+    internalAuthorized,
+    blockers,
+    researchBlockers,
+    internalResearchReady: researchCalculations,
+    productionReady: Boolean(h.production_executable),
+  };
 }
 
 /**
@@ -76,28 +126,56 @@ export function requestedMode(): Requested {
  * the app says so (`calculations: false`). ILLUSTRATIVE only when asked for explicitly.
  */
 export async function resolveSource(req: Requested, base?: string): Promise<DataState> {
-  if (req === "illustrative") return { source: new MockSource(), mode: "illustrative", reason: "Requested", calculations: true, blockers: [] };
-  if (req === "cached") return { source: new CachedSource(), mode: "cached", reason: "Requested", calculations: false, blockers: [] };
+  const emptyFlags = {
+    productionCalculations: false,
+    researchCalculations: false,
+    internalConfigured: false,
+    internalAuthorized: false,
+    blockers: [] as string[],
+    researchBlockers: [] as string[],
+  };
+  if (req === "illustrative") return { source: new MockSource(), mode: "illustrative", reason: "Requested", calculations: true, ...emptyFlags };
+  if (req === "cached") return { source: new CachedSource(), mode: "cached", reason: "Requested", calculations: false, ...emptyFlags };
   const live = new LiveSource(base);
   try {
     const h = await live.health();
-    // A ready engine is not enough: the API may still lack a published dataset or a pinned vehicle.
-    const blockers = h.production_blockers ?? [];
-    const calculations = h.status === "ok" && h.engine_reachable && blockers.length === 0;
     if (h.status === "ok" || h.database || req === "live") {
-      const reason = calculations ? null : blockers.length ? `Real runs need: ${blockers.join("; ")}.` : "No calculation engine is installed yet: the database is live, runs are unavailable.";
-      return { source: live, mode: "live", reason, calculations, blockers };
+      return { source: live, mode: "live", ...summarizeHealth(h) };
     }
-    return { source: new CachedSource(), mode: "cached", reason: "The API cannot reach its database; replaying cached runs.", calculations: false, blockers: [] };
+    return { source: new CachedSource(), mode: "cached", reason: "The API cannot reach its database; replaying cached runs.", calculations: false, ...emptyFlags };
   } catch {
-    if (req === "live") return { source: live, mode: "live", reason: "API unreachable", calculations: false, blockers: [] };
-    return { source: new CachedSource(), mode: "cached", reason: "API unreachable; replaying cached runs.", calculations: false, blockers: [] };
+    if (req === "live") return { source: live, mode: "live", reason: "API unreachable", calculations: false, ...emptyFlags };
+    return { source: new CachedSource(), mode: "cached", reason: "API unreachable; replaying cached runs.", calculations: false, ...emptyFlags };
   }
 }
 
 export function DataProvider({ children, source }: { children: ReactNode; source?: DataSource }) {
   const [state, setState] = useState<DataState>(
-    source ? { source, mode: source.mode, reason: null, calculations: source.mode !== "cached", blockers: [] } : { source: null, mode: null, reason: null, calculations: false, blockers: [] },
+    source
+      ? {
+          source,
+          mode: source.mode,
+          reason: null,
+          calculations: source.mode !== "cached",
+          productionCalculations: false,
+          researchCalculations: false,
+          internalConfigured: false,
+          internalAuthorized: false,
+          blockers: [],
+          researchBlockers: [],
+        }
+      : {
+          source: null,
+          mode: null,
+          reason: null,
+          calculations: false,
+          productionCalculations: false,
+          researchCalculations: false,
+          internalConfigured: false,
+          internalAuthorized: false,
+          blockers: [],
+          researchBlockers: [],
+        },
   );
   // The switch is offered only for an automatic or LIVE source; an injected source (tests) has none.
   const switchable = !source && (requestedMode() === "auto" || requestedMode() === "live");
@@ -124,18 +202,48 @@ export function DataProvider({ children, source }: { children: ReactNode; source
   useEffect(() => {
     if (source || !probed) return;
     let alive = true;
-    setState({ source: null, mode: null, reason: null, calculations: false, blockers: [] });
+    setState({
+      source: null,
+      mode: null,
+      reason: null,
+      calculations: false,
+      productionCalculations: false,
+      researchCalculations: false,
+      internalConfigured: false,
+      internalAuthorized: false,
+      blockers: [],
+      researchBlockers: [],
+    });
     void resolveSource(requestedMode(), dataset === "demo" ? DEMO_BASE : undefined).then((s) => alive && setState(s));
     return () => {
       alive = false;
     };
   }, [source, probed, dataset]);
 
+  const refreshReadiness = useCallback(async () => {
+    if (!state.source || state.source.mode !== "live") return false;
+    try {
+      const h = await state.source.health();
+      const summary = summarizeHealth(h);
+      setState((current) => ({ ...current, ...summary }));
+      return summary.internalAuthorized;
+    } catch {
+      setState((current) => ({
+        ...current,
+        researchCalculations: false,
+        internalAuthorized: false,
+        internalResearchReady: false,
+      }));
+      return false;
+    }
+  }, [state.source]);
+
   const value = useMemo<DataContextValue>(
     () => ({
       ...state,
       dataset,
       demoAvailable,
+      refreshReadiness,
       setDataset: (next: DatasetChoice) => {
         setChoice(next);
         try {
@@ -145,7 +253,7 @@ export function DataProvider({ children, source }: { children: ReactNode; source
         }
       },
     }),
-    [state, dataset, demoAvailable],
+    [state, dataset, demoAvailable, refreshReadiness],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

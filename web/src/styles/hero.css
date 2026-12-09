@@ -1,6 +1,6 @@
 /* Landing hero (pages/site/HeroSheet.tsx): the cover sheet of the drawing set. Same paper, grid and
    ruling as the stage sheets below (variables shared with .sheets in drive.css). Ink does the
-   drawing; marigold marks the plotter head and the note being read; the headline's accent word
+   drawing; marigold marks the note being read; the headline's accent word
    takes the site's Prussian blue. */
 
 /* Full-bleed under the sticky nav (16px top padding + 60px bar), and the stage sheets after it too,
@@ -22,6 +22,16 @@
     linear-gradient(90deg, var(--grid) 1px, transparent 1px);
   background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
   color: var(--sheet-ink);
+}
+/* While the landing page's code loads: the same paper, empty, so nothing else flashes first. */
+.hsheet-blank {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  margin: 0;
+}
+.site-route-in:has(> .hsheet) {
+  animation: none;
 }
 .hsheet ::selection {
   background: color-mix(in srgb, var(--spark) 45%, transparent);
@@ -111,38 +121,6 @@
   margin: 14px auto 30px;
   aspect-ratio: 1118 / 736;
 }
-/* The sketch is a transparency mask, so its pencil lines take the sheet's ink in either theme. */
-.hsheet-car {
-  position: absolute;
-  inset: 0;
-  background: var(--sheet-ink);
-  -webkit-mask: url("/drive/nexon-ev-rear-sketch.webp") center / contain no-repeat;
-  mask: url("/drive/nexon-ev-rear-sketch.webp") center / contain no-repeat;
-}
-.hsheet-head {
-  position: absolute;
-  top: -8%;
-  bottom: -8%;
-  width: 2px;
-  margin-left: -1px;
-  background: var(--spark);
-}
-.hsheet-head::before,
-.hsheet-head::after {
-  content: "";
-  position: absolute;
-  left: -4px;
-  width: 10px;
-  height: 2px;
-  background: var(--spark);
-}
-.hsheet-head::before {
-  top: 0;
-}
-.hsheet-head::after {
-  bottom: 0;
-}
-
 .hsheet-balloons {
   position: absolute;
   inset: 0;
@@ -159,7 +137,27 @@
   transition: opacity 240ms var(--ease);
 }
 
-/* The 3D car draws over the 2D sketch, which fades out once the first 3D frame is on screen. */
+/* The balloons appear with the car. Without WebGL or the model, the drawing closes up. */
+.hsheet-drawing:not([data-3d="ready"]) .hsheet-balloons {
+  visibility: hidden;
+}
+.hsheet-drawing[data-3d="failed"] {
+  grid-template-rows: none;
+  align-content: center;
+}
+.hsheet-drawing[data-3d="failed"] .hsheet-art {
+  display: block;
+  width: min(100%, calc(48svh * 1118 / 736));
+  margin: 14px auto 30px;
+}
+.hsheet-fallback {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border: 1px solid var(--rule-soft);
+  filter: saturate(0.72);
+}
 .hsheet-3d {
   position: absolute;
   inset: 0;
@@ -174,21 +172,19 @@
 .hsheet-3d-canvas:active {
   cursor: grabbing;
 }
-.hsheet-art .hsheet-car,
-.hsheet-art .hsheet-head {
-  transition: opacity 700ms var(--ease);
-}
-.hsheet-art[data-3d="ready"] .hsheet-car,
-.hsheet-art[data-3d="ready"] .hsheet-head {
-  opacity: 0;
-}
 .hsheet-balloon path {
   fill: none;
   stroke: var(--sheet-ink);
   stroke-width: 2;
 }
+.hsheet-balloon path.hsheet-halo {
+  stroke: var(--paper);
+  stroke-width: 9;
+}
 .hsheet-dot {
-  fill: var(--sheet-ink);
+  fill: var(--paper);
+  stroke: var(--sheet-ink);
+  stroke-width: 2.6;
   transform-box: fill-box;
   transform-origin: center;
 }
@@ -210,7 +206,7 @@
   fill: var(--spark);
 }
 .hsheet-balloon[data-on] .hsheet-dot {
-  fill: var(--spark-ink, var(--sheet-ink));
+  fill: var(--spark);
 }
 
 /* scale: the seven stages in order, cradle to grave */

@@ -206,7 +206,8 @@
   background: var(--b-info-bg);
 }
 .badge-adapted,
-.badge-proxy {
+.badge-proxy,
+.badge-research {
   color: var(--b-warn);
   background: var(--b-warn-bg);
 }
@@ -1111,6 +1112,9 @@ input[type="range"]:focus-visible::-webkit-slider-thumb {
   font-style: italic;
   color: var(--mode-illustrative);
   margin-right: 4px;
+}
+.chart-mode-research {
+  color: var(--b-warn);
 }
 
 /* ------------------------------------------------------------------ tips and glossary terms */

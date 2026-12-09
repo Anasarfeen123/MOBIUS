@@ -51,8 +51,8 @@ class OpenLcaRun:
     impact_method_name: str
     snapshot_sha256: str
     engine_configuration: dict[str, Any]
-    selected_impact: OpenLcaImpact
-    contributions: ContributionSummary
+    selected_impact: OpenLcaImpact | None = None
+    contributions: ContributionSummary | None = None
 
 
 def calculate_bundle(
@@ -65,12 +65,20 @@ def calculate_bundle(
     functional_unit: str,
     impact_method_id: str,
     impact_method_name: str,
+    use_phase_separate: bool = False,
     impact_category_id: str | None = None,
     timeout_s: float | None = None,
 ) -> OpenLcaRun:
-    """Import and calculate one export without implicit provider or engine fallback."""
+    """Calculate an export with explicit providers.
+
+    For vehicle systems whose use phase is computed separately, reconcile the
+    selected GWP indicator to the six linked process stages.
+    """
     if not impact_method_id.strip() or not impact_method_name.strip():
         raise OpenLcaRunError("A named, pinned impact method is required.")
+
+    if impact_category_id is not None and not use_phase_separate:
+        raise OpenLcaRunError("Impact category selection requires use_phase_separate.")
 
     check_library_versions()
     desktop_version = check_server_version(engine.server_version)
@@ -80,7 +88,7 @@ def calculate_bundle(
         demand_flow_id=demand_flow_id,
         demand_amount=demand_amount,
         functional_unit=functional_unit,
-        require_all_stages=True,
+        use_phase_separate=use_phase_separate,
     )
 
     import_report = import_processes(client, bundle.processes)
@@ -153,44 +161,47 @@ def calculate_bundle(
         if not impacts:
             raise OpenLcaRunError("openLCA returned no impact results for the selected method.")
 
-        if impact_category_id is None:
-            if len(impacts) != 1:
+        selected = None
+        contribution_summary = None
+        if use_phase_separate:
+            if impact_category_id is None:
+                if len(impacts) != 1:
+                    raise OpenLcaRunError(
+                        "The selected impact method returned multiple categories. "
+                        "Pass impact_category_id to select the intended GWP indicator."
+                    )
+                selected = impacts[0]
+            else:
+                selected_matches = [
+                    impact for impact in impacts if impact.impact_category_id == impact_category_id
+                ]
+                if len(selected_matches) != 1:
+                    raise OpenLcaRunError(
+                        f"Expected exactly one result for impact category "
+                        f"{impact_category_id}; found {len(selected_matches)}."
+                    )
+                selected = selected_matches[0]
+
+            if selected.unit.strip().lower() not in {"kg co2e", "kg co₂e"}:
                 raise OpenLcaRunError(
-                    "The selected impact method returned multiple categories. "
-                    "Pass impact_category_id to select the intended GWP indicator."
+                    f"Selected impact category unit is not kg CO2e: {selected.unit!r}."
                 )
-            selected = impacts[0]
-        else:
-            selected_matches = [
-                impact for impact in impacts if impact.impact_category_id == impact_category_id
-            ]
-            if len(selected_matches) != 1:
-                raise OpenLcaRunError(
-                    f"Expected exactly one result for impact category "
-                    f"{impact_category_id}; found {len(selected_matches)}."
+
+            indicator_ref = schema.Ref(
+                id=selected.impact_category_id,
+                name=selected.impact_category_name,
+                ref_type=schema.RefType.ImpactCategory,
+            )
+            raw_contributions = result.get_impact_contributions_of(indicator_ref)
+
+            try:
+                contribution_summary = reconcile_process_contributions(
+                    raw_contributions or [],
+                    plan,
+                    selected.amount,
                 )
-            selected = selected_matches[0]
-
-        if selected.unit.strip().lower() not in {"kg co2e", "kg co₂e"}:
-            raise OpenLcaRunError(
-                f"Selected impact category unit is not kg CO2e: {selected.unit!r}."
-            )
-
-        indicator_ref = schema.Ref(
-            id=selected.impact_category_id,
-            name=selected.impact_category_name,
-            ref_type=schema.RefType.ImpactCategory,
-        )
-        raw_contributions = result.get_impact_contributions_of(indicator_ref)
-
-        try:
-            contribution_summary = reconcile_process_contributions(
-                raw_contributions or [],
-                plan,
-                selected.amount,
-            )
-        except ContributionError as exc:
-            raise OpenLcaRunError(f"Process contribution validation failed: {exc}") from exc
+            except ContributionError as exc:
+                raise OpenLcaRunError(f"Process contribution validation failed: {exc}") from exc
 
         ipc_version = _locked_ipc_version()
         engine_configuration: dict[str, Any] = {
@@ -199,8 +210,6 @@ def calculate_bundle(
             "provider_linking": "ONLY_DEFAULTS",
             "with_regionalization": False,
             "with_costs": False,
-            "process_contributions": "result/impact-contributions-of",
-            "contribution_reconciliation_tolerance": 1e-6,
         }
 
         snapshot = {
@@ -211,16 +220,19 @@ def calculate_bundle(
             "functional_unit": functional_unit,
             "impact_method_id": impact_method_id,
             "impact_method_name": impact_method_name,
-            "impact_category_id": selected.impact_category_id,
             "engine": engine.kind,
             "engine_version": desktop_version,
             "ipc_library_version": ipc_version,
             "schema_library_version": _locked_schema_version(),
             "engine_configuration": engine_configuration,
-            "process_contributions": contribution_summary.process_contributions,
-            "stage_contributions": contribution_summary.stage_contributions,
-            "eol_credit_kg_co2e": contribution_summary.eol_credit_kg_co2e,
         }
+
+        if selected is not None:
+            engine_configuration.update(
+                process_contributions="result/impact-contributions-of",
+                contribution_reconciliation_tolerance=1e-6,
+            )
+            snapshot["impact_category_id"] = selected.impact_category_id
 
         return OpenLcaRun(
             engine=engine.kind,

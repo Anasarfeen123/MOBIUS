@@ -20,7 +20,7 @@ source:
   licence: GOI-PUBLICATION
 quality:
   source_type: government
-  verification: unverified
+  verification: verified
   origin: india
   origin_geography: IN
   origin_year: 2024
@@ -37,5 +37,4 @@ alternatives: []
 curated_by: Track 3 AI-assisted extraction
 reviewed_by: null
 reviewed_at: null
-notes: Historical CEA workbook factor. Excludes upstream and transmission/distribution
-  losses. Human verification pending.
+notes: "Historical CEA workbook factor. Excludes upstream and transmission/distribution losses. Track 1 curator check 8 Dec 2026: workbook downloaded from the CEA website (CDM - CO2 Baseline Database page, Version 22.0 XLSX); sha256 f2341efe... matches. Results!N14 = 0.7121402774, rounds to 0.71214; column header Results!N12 = 2024-25; block header 'Emission Factors (tCO2/MWh) (excl. Imports)'. The seed-v0.1 record grid-cea-v22-fy2024-25 (0.710) is the same year including imports (Results!Z14 = 0.7101023036); the two differ only in import basis, not a conflict."

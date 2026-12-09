@@ -20,6 +20,7 @@ from app.engine.numpy_solver import (
     NumpyEngine,
     characterize_inventory,
 )
+from app.production_model import model_content_hash
 from app.provenance.snapshot import snapshot_hash
 
 SYNTHETIC_MODEL_SHA256 = snapshot_hash(
@@ -243,12 +244,14 @@ class ProductionNumpyAdapter:
     """
 
     approved_methods: tuple[str, ...] = ()
+    approved_factor_sets: dict[str, dict[str, Any]] | None = None
+    research_factor_sets: dict[str, dict[str, Any]] | None = None
     kind: str = "numpy-fallback"
     version: str = NumpyEngine().version
     synthetic: bool = False
 
     def readiness(self) -> EngineReadiness:
-        ready = bool(self.approved_methods)
+        ready = bool(self.approved_methods) or bool(self.approved_factor_sets)
         blockers = (
             ()
             if ready
@@ -261,7 +264,72 @@ class ProductionNumpyAdapter:
         factor_set = snapshot.get("characterisation_set")
         if product_system is None or factor_set is None:
             raise CalculationError("SOURCE_REQUIRED", "Snapshot has no pinned product system")
-        if factor_set["method"] not in self.approved_methods:
+
+        pinned_hash = product_system.get("model_content_sha256")
+        snapshot_pin = snapshot.get("model_content_sha256")
+        factor_pin = snapshot.get("characterisation_sha256")
+        dataset_version_id = snapshot.get("dataset_version_id")
+        dataset_version = snapshot.get("dataset_version")
+        snapshot_engine_version = (snapshot.get("versions") or {}).get("engine")
+        snapshot_method = snapshot.get("characterisation")
+        method_name = factor_set.get("method")
+        method_version = factor_set.get("version")
+
+        if not all(
+            isinstance(v, str) and v.strip()
+            for v in (
+                pinned_hash,
+                snapshot_pin,
+                factor_pin,
+                dataset_version_id,
+                dataset_version,
+                snapshot_engine_version,
+                snapshot_method,
+                method_name,
+                method_version,
+            )
+        ):
+            raise CalculationError(
+                "VERSION_MISMATCH",
+                "Snapshot is missing mandatory model, factor, dataset, or engine integrity fields",
+            )
+        if snapshot_engine_version != self.version:
+            raise CalculationError("VERSION_MISMATCH", "Pinned engine version unavailable")
+        if snapshot_method != method_name:
+            raise CalculationError("VERSION_MISMATCH", "Snapshot characterisation method mismatch")
+
+        computed = model_content_hash(product_system)
+        if snapshot_pin != pinned_hash or computed != pinned_hash:
+            raise CalculationError("VERSION_MISMATCH", "Pinned product system content hash differs")
+        if snapshot_hash(factor_set) != factor_pin:
+            raise CalculationError(
+                "VERSION_MISMATCH", "Pinned characterisation factors differ from snapshot hash"
+            )
+
+        approved = set(self.approved_methods) | set(self.approved_factor_sets or {})
+        research_sets = self.research_factor_sets or {}
+        if method_name in approved:
+            if self.approved_factor_sets is not None:
+                current = self.approved_factor_sets.get(method_name)
+                if current is None or snapshot_hash(current) != snapshot_hash(factor_set):
+                    raise CalculationError(
+                        "VERSION_MISMATCH", "Characterisation method version or factors changed"
+                    )
+        elif method_name in research_sets:
+            if snapshot.get("disclosure_scope") != "internal_educational":
+                raise CalculationError(
+                    "SOURCE_REQUIRED",
+                    "Research characterisation requires internal educational disclosure scope",
+                )
+            current_research = research_sets.get(method_name)
+            if current_research is None or snapshot_hash(current_research) != snapshot_hash(
+                factor_set
+            ):
+                raise CalculationError(
+                    "VERSION_MISMATCH",
+                    "Research characterisation method version or factors changed",
+                )
+        else:
             raise CalculationError(
                 "VERSION_MISMATCH", "Characterisation method is no longer approved"
             )
@@ -297,31 +365,88 @@ class ProductionNumpyAdapter:
         for code, value in sorted(impact.process_contributions_kg_co2e.items()):
             process = by_code[code]
             stage = process["stage"]
-            if value < 0:
-                if stage != "end_of_life":
+            scale = float(inventory.process_scaling[code])
+            positive_process = 0.0
+            negative_by_kind: dict[str, float] = {}
+            credit_process = 0.0
+            for item in process["elementary"]:
+                sign = 1.0 if item["direction"] == "output" else -1.0
+                cf = float(factor_set["factors"][item["flow"]]["value"])
+                contrib = scale * sign * float(item["amount"]) * cf
+                if contrib < 0:
+                    kind = item.get("credit_kind")
+                    if kind == "avoided_product":
+                        if (
+                            stage != "end_of_life"
+                            or not (item.get("credit_evidence") or "").strip()
+                        ):
+                            raise CalculationError(
+                                "BOUNDARY_MISMATCH",
+                                "Avoided-product credit requires end_of_life stage and "
+                                f"evidence: {code}",
+                            )
+                        credit_process += contrib
+                    elif kind in {"biogenic_removal", "negative_elementary_flow"}:
+                        if stage is None:
+                            raise CalculationError(
+                                "BOUNDARY_MISMATCH", f"Root process {code} emits directly"
+                            )
+                        negative_by_kind[kind] = negative_by_kind.get(kind, 0.0) + contrib
+                    else:
+                        raise CalculationError(
+                            "BOUNDARY_MISMATCH",
+                            f"Unclassified negative contribution in {code} ({stage or 'root'})",
+                        )
+                else:
+                    positive_process += contrib
+            gross_process = positive_process + sum(negative_by_kind.values())
+            if abs((gross_process + credit_process) - value) > 1e-6 * max(1.0, abs(value)):
+                raise CalculationError(
+                    "ENGINE_ERROR", f"Exchange contributions do not reconcile for {code}"
+                )
+            credit += credit_process
+            if gross_process != 0 or positive_process != 0 or negative_by_kind:
+                if stage is None:
                     raise CalculationError(
-                        "BOUNDARY_MISMATCH", f"Negative contribution outside end of life: {code}"
+                        "BOUNDARY_MISMATCH", f"Root process {code} emits directly"
                     )
-                credit += value
-                continue
-            if value == 0:
-                continue
-            if stage is None:
-                raise CalculationError("BOUNDARY_MISMATCH", f"Root process {code} emits directly")
-            stages[stage] += value
-            model_inputs.append(
-                {
-                    "code": code,
-                    "label": process["name"],
-                    "stage": stage,
-                    "value": value,
-                    "unit": "kg CO2e",
-                    "source": process["source"],
-                    "quality": process["quality"],
-                    "assumption_codes": [],
-                }
-            )
-        # Matrix total = gross stages + credits; the lifecycle total excludes credits.
+                stages[stage] += gross_process
+                if positive_process > 0:
+                    model_inputs.append(
+                        {
+                            "code": code,
+                            "label": process["name"],
+                            "stage": stage,
+                            "value": positive_process,
+                            "contribution_kind": "positive",
+                            "unit": "kg CO2e",
+                            "source": process["source"],
+                            "quality": process["quality"],
+                            "assumption_codes": [],
+                        }
+                    )
+                for neg_kind, neg_val in sorted(negative_by_kind.items()):
+                    if neg_val == 0:
+                        continue
+                    item_code = (
+                        f"{code}:{neg_kind}"
+                        if positive_process > 0 or len(negative_by_kind) > 1
+                        else code
+                    )
+                    model_inputs.append(
+                        {
+                            "code": item_code,
+                            "label": f"{process['name']} ({neg_kind.replace('_', ' ')})",
+                            "stage": stage,
+                            "value": neg_val,
+                            "contribution_kind": neg_kind,
+                            "unit": "kg CO2e",
+                            "source": process["source"],
+                            "quality": process["quality"],
+                            "assumption_codes": [],
+                        }
+                    )
+        # Signed matrix total = gross modeled impact + separate validated credits.
         gross = sum(stages.values())
         if abs((gross + credit) - impact.total_kg_co2e) > 1e-6 * max(1.0, abs(gross)):
             raise CalculationError("ENGINE_ERROR", "Stage contributions do not reconcile to total")

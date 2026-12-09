@@ -1,5 +1,4 @@
-// Lazy-loaded wrapper: three.js and the model load only after the page has painted. Until the first
-// 3D frame, and whenever WebGL or the model is unavailable, the 2D sketch underneath stays.
+// Lazy-loaded wrapper around the three.js scene. onFail runs when WebGL or the model is unavailable.
 import { useEffect, useRef } from "react";
 import { CAR } from "./car";
 import { createSketchScene, type AnchorOnScreen } from "./sketchScene";

@@ -1,0 +1,76 @@
+# Track 1 record, 8 Dec 2026. Derived from two verified records; see transformation_note.
+code: assembly-electricity-tata-pv-fy26-grid
+name: Vehicle assembly, purchased electricity at the all-India grid factor, Tata Motors passenger vehicles company average FY2025-26 (per vehicle produced)
+group: assembly-logistics
+stage: assembly
+value: 243.75
+unit: kg CO2/vehicle
+boundary: gate_to_gate                 # factory operations only; grid factor counts power-station CO2 only (no upstream fuel supply, no T&D losses)
+gas_basis: co2
+gwp_set: null
+geography: IN
+reference_year: null
+reference_period: FY2025-26
+import_basis: not_applicable
+
+source:
+  citation_key: tata-pv-annual-report-fy26
+  locator: >-
+    PDF p. 77 (printed p. 72), Specific energy consumption: FY26 indirect energy 1.30 GJ per
+    vehicle produced (electricity 834,579 GJ); PDF p. 571, vehicle production 640,286.
+    Activity amount = record tata-pv-fy26-electricity-per-vehicle (361.111111 kWh/vehicle).
+  document_sha256: 88bf67991efaa3f1e5330c67fffde7c2232465f5c7af1478098babbea2af9778
+  licence: TATA-ANNUAL-REPORT
+
+supporting_sources:
+  - citation_key: cea-co2-v22
+    locator: >-
+      Appendix C, Table B, row "Weighted Average Emission Rate Incl RES (2)", column 2025-26*,
+      printed p. 28 (PDF p. 33). Emission factor = record grid-cea-v22-fy2025-26.
+    value: 0.675
+    unit: kg CO2/kWh
+
+quality:
+  source_type: manufacturer
+  verification: verified               # both inputs are verified records; arithmetic checked by the curator
+  origin: india
+  origin_geography: IN
+  origin_year: 2026
+  transformation: derived
+  transformation_note: >-
+    361.111111 kWh/vehicle (tata-pv-fy26-electricity-per-vehicle) x 0.675 kg CO2/kWh
+    (grid-cea-v22-fy2025-26, incl. imports) = 243.75 kg CO2/vehicle.
+  estimation_basis: estimated
+  estimation_method: >-
+    Company-average electricity per vehicle (TMPVL + TPEML, all plants and models) used as a proxy
+    for one Nexon; priced at the CEA all-India grid factor (team decision 8 Dec 2026: grid factor as
+    the base case, Tata's reported renewable share only as a scenario).
+  publication_status: draft
+
+range: { low: null, high: null, distribution: null }
+alternatives:
+  - citation_key: tata-pv-annual-report-fy26
+    value: 54.78
+    unit: kg CO2/vehicle
+    reason: >-
+      SCENARIO, not the base case: only Tata's non-renewable electricity priced at the grid factor.
+      PDF p. 571: non-renewable 187,075 GJ of 834,579 GJ (renewable 647,504 GJ = 77.6 %).
+      187,075 GJ / 640,286 vehicles = 0.29218 GJ = 81.16 kWh x 0.675 = 54.78 kg CO2/vehicle.
+      Rests on the company's own renewable claim (market-based), so it is not used as the base.
+  - citation_key: tata-pv-annual-report-fy26
+    value: 244.40
+    unit: kg CO2/vehicle
+    reason: >-
+      Same method with the unrounded amount: 834,579 GJ / 640,286 = 1.30344 GJ = 362.069 kWh
+      x 0.675 = 244.40. The base uses the report's rounded 1.30 GJ/vehicle (difference 0.3 %).
+
+curated_by: "Track 1 · Susnata Mandal"
+reviewed_by: null                      # no second-person review (team decision 4 Dec 2026)
+reviewed_at: null
+notes: >-
+  Company average, not a Nexon or Sanand plant allocation; the plant-specific slot
+  assembly-electricity-nexon-plant stays null. The grid records cannot be linked into a product
+  system because they are stage "use" (production_model.py refuses use processes), so the grid
+  factor is applied here and the root buys this process as 1 vehicle. Electricity CO2 only:
+  CH4/N2O of generation and fuel-supply upstream are not included, matching grid-cea-v22-fy2025-26.
+  Pairs with assembly-fuel-tata-pv-fy26 (factory fuel); together 286.40 kg CO2/vehicle.

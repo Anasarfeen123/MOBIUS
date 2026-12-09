@@ -6,7 +6,7 @@ value: 1.48
 unit: kg CO2e/kg
 boundary: cradle_to_gate
 gas_basis: co2e
-gwp_set: EN 15804+A2 GWP-total
+gwp_set: "EF 3.1 (IPCC 2021 / AR6)"
 geography: IN
 reference_year: 2022
 reference_period: "2022"
@@ -31,4 +31,4 @@ alternatives: []
 curated_by: Track 3 AI-assisted extraction
 reviewed_by: null
 reviewed_at: null
-notes: "Plant data cover Aug 2021–Aug 2022. Building body-tinted float glass. Not a finished automotive windscreen; lamination, tempering, shaping and vehicle-specific composition are excluded. Track 1 curator check 6 Dec 2026: value matches the source at the locator. 18.5 / 12.5 = 1.48 confirmed."
+notes: "Plant data cover Aug 2021–Aug 2022. Building body-tinted float glass. Not a finished automotive windscreen; lamination, tempering, shaping and vehicle-specific composition are excluded. Track 1 curator check 6 Dec 2026: value matches the source at the locator. 18.5 / 12.5 = 1.48 confirmed. GWP basis checked 8 Dec 2026 (Track 1 and Track 4): the EPD states 'EN 15804 reference package based on EF 3.1'; EF 3.1 climate-change factors follow IPCC 2021 (AR6). The 'IPCC (2013)' line in the EPD belongs to the separate GWP-GHG indicator; this record uses GWP-total."

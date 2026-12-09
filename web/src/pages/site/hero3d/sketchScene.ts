@@ -67,6 +67,7 @@ uniform vec3 uInk;
 uniform float uNear;
 uniform float uFar;
 uniform float uFade;
+uniform float uDepthGain; // keeps depth edges the same whatever the lens
 varying vec2 vUv;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -107,7 +108,7 @@ void main() {
   float nEdge = length(n1 - n2) + length(n3 - n4);
   float z1 = Z(uv + o), z2 = Z(uv - o), z3 = Z(uv + vec2(-o.x, o.y)), z4 = Z(uv + vec2(o.x, -o.y));
   float zc = max(min(min(z1, z2), min(z3, z4)), 1e-3);
-  float dEdge = (abs(z1 - z2) + abs(z3 - z4)) / zc;
+  float dEdge = (abs(z1 - z2) + abs(z3 - z4)) / zc * uDepthGain;
   float edge = max(smoothstep(0.55, 1.1, nEdge), smoothstep(0.035, 0.09, dEdge));
   edge *= 0.72 + 0.28 * noise(cssFrag * 0.45); // graphite grain along the line
 
@@ -142,7 +143,8 @@ function cssColor(value: string, fallback: string): THREE.Color {
   if (!ctx) return new THREE.Color(fallback);
   ctx.fillStyle = fallback;
   ctx.fillStyle = value.trim() || fallback;
-  return new THREE.Color(ctx.fillStyle as string);
+  // Kept in sRGB: the shader writes it straight to the canvas, so it matches the page's ink.
+  return new THREE.Color().setStyle(ctx.fillStyle as string, THREE.LinearSRGBColorSpace);
 }
 
 export async function createSketchScene(host: HTMLElement, opts: Options): Promise<SketchScene> {
@@ -211,7 +213,7 @@ export async function createSketchScene(host: HTMLElement, opts: Options): Promi
 
   const scene = new THREE.Scene();
   scene.add(pivot);
-  const camera = new THREE.PerspectiveCamera(26, 1, 0.1, 100);
+  const camera = new THREE.PerspectiveCamera(car.fov, 1, 0.1, 100);
 
   // --- pass targets and the full-screen ink pass
   const target = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: true });
@@ -229,6 +231,7 @@ export async function createSketchScene(host: HTMLElement, opts: Options): Promi
       uNear: { value: camera.near },
       uFar: { value: camera.far },
       uFade: { value: 0 },
+      uDepthGain: { value: 1 },
     },
     transparent: true,
     depthTest: false,
@@ -245,7 +248,7 @@ export async function createSketchScene(host: HTMLElement, opts: Options): Promi
     dirty = true;
   };
 
-  // --- sizing: fit the car's bounding sphere to the box
+  // --- sizing: the car fits the box at any turn, so dragging never crops it
   const fit = () => {
     const w = Math.max(1, host.clientWidth);
     const h = Math.max(1, host.clientHeight);
@@ -257,37 +260,36 @@ export async function createSketchScene(host: HTMLElement, opts: Options): Promi
     post.uniforms.uDpr.value = dpr;
     post.uniforms.uScale.value = THREE.MathUtils.clamp(w / 700, 0.5, 1.15);
     camera.aspect = w / h;
-    const radius = Math.hypot(half.x, half.y / 2, half.z);
-    const vfov = THREE.MathUtils.degToRad(camera.fov);
-    const hfov = 2 * Math.atan(Math.tan(vfov / 2) * camera.aspect);
-    const dist = (radius / Math.sin(Math.min(vfov, hfov) / 2)) * 0.66;
+    const reach = Math.hypot(half.x, half.z);
+    const t = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+    const dist = Math.max(reach / (t * camera.aspect), (half.y * 0.62) / t) + half.z;
+    camera.near = dist - reach * 1.5;
+    camera.far = dist + reach * 1.5;
+    post.uniforms.uNear.value = camera.near;
+    post.uniforms.uFar.value = camera.far;
+    post.uniforms.uDepthGain.value = dist / 6.6;
     camera.position.set(0, half.y * car.eye, dist);
-    camera.lookAt(0, half.y * 0.45, 0);
+    camera.lookAt(0, half.y * 0.5, 0);
     camera.updateProjectionMatrix();
     dirty = true;
   };
 
-  // --- motion: idle sway around the resting view; drag to turn; ease back after a pause
+  // --- motion: a turntable, so the wheels stay level. Idle sway around the resting view; drag to
+  // turn; ease back after a pause
   let yaw = car.restYaw;
-  let pitch = 0;
   let dragging = false;
   let lastX = 0;
-  let lastY = 0;
   let releasedAt = -Infinity;
   let offsetYaw = 0; // the user's turn, decays back to 0
-  let offsetPitch = 0;
   const onDown = (e: PointerEvent) => {
     dragging = true;
     lastX = e.clientX;
-    lastY = e.clientY;
     canvas.setPointerCapture(e.pointerId);
   };
   const onMove = (e: PointerEvent) => {
     if (!dragging) return;
     offsetYaw += (e.clientX - lastX) * 0.008;
-    offsetPitch = THREE.MathUtils.clamp(offsetPitch + (e.clientY - lastY) * 0.004, -0.25, 0.35);
     lastX = e.clientX;
-    lastY = e.clientY;
     dirty = true;
   };
   const onUp = (e: PointerEvent) => {
@@ -300,14 +302,23 @@ export async function createSketchScene(host: HTMLElement, opts: Options): Promi
   canvas.addEventListener("pointerup", onUp);
   canvas.addEventListener("pointercancel", onUp);
 
-  // --- anchors for the drawing notes
+  // --- anchors for the drawing notes: each is dropped onto the body itself, because the car's box is
+  // wider than its doors (mirrors, arches) and a point on the box would float beside the part
+  pivot.updateMatrixWorld(true);
+  const ray = new THREE.Raycaster();
+  const anchorPoints = car.anchors.map((a) => {
+    const onBox = new THREE.Vector3(a.at[0] * half.x, a.at[1] * half.y, a.at[2] * half.z);
+    const out = new THREE.Vector3(...a.face);
+    ray.set(onBox.clone().addScaledVector(out, 1), out.clone().negate());
+    return ray.intersectObject(model, true)[0]?.point ?? onBox;
+  });
   const anchorWorld = new THREE.Vector3();
   const anchorNormal = new THREE.Vector3();
   const toCam = new THREE.Vector3();
   const anchorsOnScreen = (): AnchorOnScreen[] =>
-    car.anchors.map((a) => {
-      anchorWorld.set(a.at[0] * half.x, a.at[1] * half.y, a.at[2] * half.z).applyMatrix4(pivot.matrixWorld);
-      anchorNormal.set(...a.normal).normalize().transformDirection(pivot.matrixWorld);
+    car.anchors.map((a, i) => {
+      anchorWorld.copy(anchorPoints[i]).applyMatrix4(pivot.matrixWorld);
+      anchorNormal.set(...a.face).transformDirection(pivot.matrixWorld);
       toCam.copy(camera.position).sub(anchorWorld).normalize();
       const facing = anchorNormal.dot(toCam);
       const p = anchorWorld.clone().project(camera);
@@ -328,22 +339,19 @@ export async function createSketchScene(host: HTMLElement, opts: Options): Promi
       const idle = now - releasedAt > 2500;
       if (idle) {
         offsetYaw *= 0.94;
-        offsetPitch *= 0.94;
       }
       yaw = car.restYaw + Math.sin((t / car.swayPeriod) * Math.PI * 2) * car.sway;
       dirty = true;
-    } else if (opts.reduce && !dragging && now - releasedAt > 2500 && (Math.abs(offsetYaw) > 1e-3 || Math.abs(offsetPitch) > 1e-3)) {
+    } else if (opts.reduce && !dragging && now - releasedAt > 2500 && Math.abs(offsetYaw) > 1e-3) {
       offsetYaw *= 0.9;
-      offsetPitch *= 0.9;
       dirty = true;
     }
-    pitch = offsetPitch;
     if (!started) started = now;
     const fade = opts.reduce ? 1 : Math.min(1, (now - started) / 700);
     if (fade < 1) dirty = true;
     post.uniforms.uFade.value = fade;
     if (dirty) {
-      pivot.rotation.set(pitch * 0.4, yaw + offsetYaw, 0, "YXZ");
+      pivot.rotation.y = yaw + offsetYaw;
       pivot.updateMatrixWorld(true);
       renderer.setRenderTarget(target);
       renderer.setClearColor(0x000000, 1);

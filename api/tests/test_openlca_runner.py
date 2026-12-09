@@ -6,7 +6,7 @@ from typing import Any
 import olca_schema as schema
 import pytest
 
-from app.engine.base import PROCESS_STAGES
+from app.engine.base import PROCESS_STAGES, STAGES
 from app.engine.export_bundle_transport import (
     deserialize_export_bundle,
     serialize_export_bundle,
@@ -16,7 +16,7 @@ from app.engine.exporter import build_export
 from app.engine.openlca_runner import OpenLcaRunError, calculate_bundle
 
 
-def complete_bundle():
+def complete_bundle(stages=PROCESS_STAGES):
     flow_mappings: dict[str, dict[str, Any]] = {}
     units = [
         {
@@ -30,7 +30,7 @@ def complete_bundle():
     exchanges = []
     previous = None
 
-    for index, stage in enumerate(PROCESS_STAGES):
+    for index, stage in enumerate(stages):
         process_id = f"process-{index}"
         flow_code = f"product-{index}"
         flow_mappings[flow_code] = {
@@ -183,6 +183,7 @@ def run_calculation(client=None, engine=None, **kwargs):
         functional_unit="one product",
         impact_method_id="method-1",
         impact_method_name="Pinned GWP100",
+        use_phase_separate=True,
         **kwargs,
     )
 
@@ -312,6 +313,7 @@ def test_serialized_export_bundle_runs_through_openlca_runner():
         functional_unit="one product",
         impact_method_id="method-1",
         impact_method_name="Pinned GWP100",
+        use_phase_separate=True,
     )
 
     assert run.export_sha256 == original_bundle.manifest["sha256"]
@@ -320,3 +322,30 @@ def test_serialized_export_bundle_runs_through_openlca_runner():
     assert sum(run.contributions.stage_contributions.values()) == pytest.approx(21.0)
     assert engine.result.disposed
     assert client.deleted[0].id == "system-1"
+
+
+def test_generic_openlca_run_still_allows_linked_use_and_returns_all_categories():
+    bundle, demand_flow_id = complete_bundle(STAGES)
+    engine = FakeEngine()
+    engine.result.get_total_impacts = lambda: [
+        SimpleNamespace(
+            indicator=SimpleNamespace(id=code, name=code, ref_unit=unit),
+            amount=1.0,
+        )
+        for code, unit in (("gwp", "kg CO2e"), ("water", "m3"))
+    ]
+
+    run = calculate_bundle(
+        FakeClient(),
+        engine,
+        bundle,
+        demand_flow_id=demand_flow_id,
+        demand_amount=1.0,
+        functional_unit="one product",
+        impact_method_id="method-1",
+        impact_method_name="Multiple indicators",
+    )
+
+    assert set(run.plan.covered_stages) == set(STAGES)
+    assert [impact.impact_category_id for impact in run.impacts] == ["gwp", "water"]
+    assert run.contributions is None

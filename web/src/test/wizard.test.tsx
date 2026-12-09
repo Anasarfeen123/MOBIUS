@@ -63,6 +63,26 @@ describe("simulation wizard", () => {
     expect(screen.queryByText(/of 2 selected/)).not.toBeInTheDocument();
   });
 
+  it("does not show the illustrative default dataset when LIVE has no accessible versions", async () => {
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+    const source = Object.assign(new MockSource(0), {
+      datasetVersions: async () => [],
+    });
+    Object.defineProperty(source, "mode", { value: "live" });
+    render(
+      <MemoryRouter initialEntries={["/app?data=live"]}>
+        <App source={source} />
+      </MemoryRouter>,
+    );
+
+    await userEvent.click(await screen.findByRole("radio", { name: /Passenger cars/ }));
+    await userEvent.click(await screen.findByRole("radio", { name: /Compact SUV/ }));
+    await screen.findByText("No accessible dataset versions");
+    expect(screen.getByText("No dataset selected")).toBeInTheDocument();
+    expect(screen.queryByText("seed-v0.1 (draft)")).not.toBeInTheDocument();
+  });
+
   it("keeps a locked step focusable and says what unblocks it", async () => {
     await mount();
     const results = within(steps()).getByRole("button", { name: /Step 5: Results/ });

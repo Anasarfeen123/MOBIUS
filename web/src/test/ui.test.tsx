@@ -12,6 +12,8 @@ import { CachedSource } from "../data/source";
 import { ResultsSkeleton, TableSkeleton } from "../components/Skeleton";
 import { renderHook, act } from "@testing-library/react";
 import { useAsync } from "../lib/useAsync";
+import { rerunAll } from "../pages/cockpit/params";
+import { LiveSource } from "../data/source";
 
 describe("ModeBanner (LIVE | CACHED | ILLUSTRATIVE)", () => {
   it.each([
@@ -120,6 +122,26 @@ describe("LifecycleRibbon", () => {
     await userEvent.click(screen.getByRole("button", { name: "Table" }));
     expect(screen.getByRole("row", { name: /EoL credits \(separate, not in total\) -800/ })).toBeInTheDocument();
   });
+
+  it("shows Research scenario badge (not Illustrative) for internal research scenario runs", () => {
+    const researchRun: RunResult = {
+      ...fakeRun("r", -500),
+      engine: "numpy-fallback",
+      mode: "live",
+      illustrative: false,
+      research_scenario: true,
+      scenario_classification: "internal_research_scenario",
+    };
+    render(
+      <InspectorProvider>
+        <StageLensProvider>
+          <LifecycleRibbon series={[{ run: researchRun, name: "Nexon EV", color: "var(--series-ev)" }]} />
+        </StageLensProvider>
+      </InspectorProvider>,
+    );
+    expect(screen.getByText("Research scenario")).toBeInTheDocument();
+    expect(screen.queryByText("Illustrative")).not.toBeInTheDocument();
+  });
 });
 
 describe("data mode resolution and CACHED fallback", () => {
@@ -206,5 +228,54 @@ describe("useAsync", () => {
     act(() => result.current.reload());
     expect(result.current.error).toBeUndefined();
     expect(result.current.loading).toBe(true);
+  });
+});
+
+describe("research rerun and negative quality attribution", () => {
+  it("rerunAll posts to /runs/{id}/rerun and polls completion", async () => {
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.endsWith("/api/v1/runs/r-old/rerun") && init?.method === "POST") {
+        return new Response(
+          JSON.stringify({
+            id: "r-new",
+            variant_id: "v1",
+            status: "queued",
+            snapshot_hash: "a".repeat(64),
+            dataset_version: "nexon-research-scenario-20261208-v2",
+            engine: "numpy-fallback",
+            mode: "live",
+            created_at: "2026-12-08T00:00:00Z",
+            finished_at: null,
+            error: null,
+          }),
+          { status: 202, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      if (url.endsWith("/api/v1/runs/r-new")) {
+        return new Response(
+          JSON.stringify({
+            id: "r-new",
+            variant_id: "v1",
+            status: "succeeded",
+            snapshot_hash: "a".repeat(64),
+            dataset_version: "nexon-research-scenario-20261208-v2",
+            engine: "numpy-fallback",
+            mode: "live",
+            created_at: "2026-12-08T00:00:00Z",
+            finished_at: "2026-12-08T00:00:01Z",
+            error: null,
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      return new Response("", { status: 404 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const live = new LiveSource("");
+    const done = await rerunAll(live, ["r-old"]);
+    expect(done).toHaveLength(1);
+    expect(done[0].id).toBe("r-new");
+    expect(done[0].status).toBe("succeeded");
+    vi.unstubAllGlobals();
   });
 });
