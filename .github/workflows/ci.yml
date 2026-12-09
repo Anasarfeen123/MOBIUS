@@ -25,6 +25,7 @@ jobs:
           --health-cmd "pg_isready -U mobius" --health-interval 3s --health-timeout 3s --health-retries 20
     env:
       PGPASSWORD: mobius
+      MOBIUS_TEST_DATABASE: "1"
       MOBIUS_TEST_DATABASE_URL: postgresql+psycopg://mobius:mobius@localhost:5432/mobius_test
     defaults:
       run:
@@ -34,10 +35,10 @@ jobs:
       - uses: astral-sh/setup-uv@v4
         with:
           python-version: "3.12"
-      - name: Apply migrations and seeds
+      - name: Apply migrations, seeds, and exporter fixture
         working-directory: .
         run: |
-          for f in db/migrations/*.sql db/seeds/*.sql; do
+          for f in db/migrations/*.sql db/seeds/*.sql db/fixtures/exporter_sample.sql; do
             echo "→ $f"
             psql -h localhost -U mobius -d mobius_test -v ON_ERROR_STOP=1 -q -f "$f"
           done

@@ -9,9 +9,8 @@ transaction with:
   2. KPMG-assured TMPVL BRSR FY26 assembly energy intensity (1.76 GJ/vehicle produced
      split 547,202 GJ electricity / 304,855 GJ fuel = 313.970709 kWh + 629.705947 MJ),
      labeled explicitly as company-wide proxy rather than Nexon-plant metered.
-  3. Elimination of EOL recycled-content + avoided-virgin double-crediting on secondary
-     cast aluminium (`aluminium-secondary-india` at 0.5 kg CO2e/kg no longer receives
-     -6.12 kg CO2e/kg avoided-primary credit; avoided-primary applies only to primary Al).
+  3. Avoided-primary substitution credits from the private audited EOL inputs.
+     Secondary cast aluminium is excluded from the credit.
   4. Verified `IPCC-AR6-GWP100` classification on SFC India freight factors per primary
      `sfc-india-may2025.pdf` pp. 2-6 (retaining non-redistributable licence flags).
 """
@@ -20,16 +19,17 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 from contextlib import nullcontext
+from pathlib import Path
 from typing import Any
 from uuid import UUID
-
-from sqlalchemy import Connection, create_engine, text
 
 from app.engine_adapter import ProductionNumpyAdapter
 from app.production_model import load_product_system, model_content_hash
 from app.provenance.ids import mobius_uuid5
+from sqlalchemy import Connection, create_engine, text
 
 SRC_LABEL = "nexon-research-scenario-20261208-v3"
 DST_LABEL = "nexon-research-scenario-20261208-v4"
@@ -46,10 +46,24 @@ BRSR_ELEC_KWH_PER_VEH = (BRSR_INTENSITY_GJ_PER_VEH * (BRSR_ELEC_GJ / BRSR_TOTAL_
 BRSR_THERMAL_MJ_PER_VEH = BRSR_INTENSITY_GJ_PER_VEH * (BRSR_FUEL_GJ / BRSR_TOTAL_GJ) * 1000.0
 BRSR_THERMAL_TJ_PER_VEH = BRSR_THERMAL_MJ_PER_VEH / 1_000_000.0
 
-# EOL avoided-primary substitution factors (kg CO2e/kg virgin avoided):
-# Steel: -0.918; Primary Al: -6.12; Cu: -1.9125. Secondary cast Al (0.5 kg/kg) excluded.
-V4_ICE_EOL_CREDIT = -(690.00441000059 * 0.918 + 58.47495000005 * 6.12 + 35.08497000003 * 1.9125)
-V4_BEV_EOL_CREDIT = -(792.6893018865 * 0.918 + 38.35593396225 * 6.12 + 51.141245283 * 1.9125)
+EOL_CREDIT_PROCESSES = (
+    "nexon-ev-eol-recycling-credit",
+    "nexon-petrol-eol-recycling-credit",
+)
+
+
+def load_eol_credits(path: Path) -> dict[str, tuple[float, str]]:
+    """Read approved primary-only credit magnitudes and their private audit evidence."""
+    data = json.loads(path.read_text(encoding="utf-8"))
+    credits = {}
+    for process in EOL_CREDIT_PROCESSES:
+        entry = data[process]
+        amount = float(entry["avoided_primary_kg_co2e"])
+        evidence = entry["evidence"].strip()
+        if not math.isfinite(amount) or amount < 0 or not evidence:
+            raise ValueError("Invalid private Nexon end-of-life credit")
+        credits[process] = (-amount, evidence)
+    return credits
 
 
 def uid(key: str, label: str = DST_LABEL) -> UUID:
@@ -60,6 +74,7 @@ def build_nexon_v4(
     database_url: str,
     *,
     apply: bool = False,
+    eol_credit_path: Path | None = None,
     src_label: str = SRC_LABEL,
     dst_label: str = DST_LABEL,
     existing_conn: Connection | None = None,
@@ -128,6 +143,9 @@ def build_nexon_v4(
                     "applied": False,
                 }
 
+            if eol_credit_path is None:
+                raise ValueError("Provide the private audited Nexon end-of-life credits")
+            eol_credits = load_eol_credits(eol_credit_path)
             dst_vid = uid("dataset_version", dst_label)
             db.execute(
                 text(
@@ -184,7 +202,13 @@ def build_nexon_v4(
                         "(id, dataset_version_id, family_id, symbol, factor_to_reference) "
                         "VALUES (:id, :d, :f, :s, :k)"
                     ),
-                    {"id": new_id, "d": dst_vid, "f": uf_map[fam_id], "s": symbol, "k": factor},
+                    {
+                        "id": new_id,
+                        "d": dst_vid,
+                        "f": uf_map[fam_id],
+                        "s": symbol,
+                        "k": factor,
+                    },
                 )
 
             proc_map: dict[UUID, UUID] = {}
@@ -228,13 +252,10 @@ def build_nexon_v4(
                         "1.76 GJ/veh allocated 547,202 GJ electricity / 304,855 GJ fuel = "
                         "852,057 GJ total; company-wide PV proxy (not Nexon-specific)."
                     )
-                elif p["code"] in (
-                    "nexon-ev-eol-recycling-credit",
-                    "nexon-petrol-eol-recycling-credit",
-                ):
+                elif p["code"] in EOL_CREDIT_PROCESSES:
                     p["estimation_method"] = (
                         "Avoided-primary substitution credit applied strictly to primary wrought "
-                        "steel/Al/Cu inputs; secondary cast Al (0.5 kg CO2e/kg) excluded to "
+                        "steel/Al/Cu inputs; secondary cast Al excluded to "
                         "prevent recycled-content + EOL double-crediting."
                     )
                 db.execute(
@@ -296,20 +317,8 @@ def build_nexon_v4(
                     and x["flow_code"] == "assembly-thermal-nexon-plant"
                 ):
                     x["amount"] = BRSR_THERMAL_TJ_PER_VEH
-                elif x["pcode"] == "nexon-ev-eol-recycling-credit" and x["is_elementary"]:
-                    x["amount"] = V4_BEV_EOL_CREDIT
-                    x["credit_evidence"] = (
-                        "Avoided-primary credit on primary metals only "
-                        "(792.689 kg steel*0.918 + 38.356 kg primary wrought Al*6.12 + "
-                        "51.141 kg Cu*1.9125); 76.712 kg secondary cast Al excluded."
-                    )
-                elif x["pcode"] == "nexon-petrol-eol-recycling-credit" and x["is_elementary"]:
-                    x["amount"] = V4_ICE_EOL_CREDIT
-                    x["credit_evidence"] = (
-                        "Avoided-primary credit on primary metals only "
-                        "(690.004 kg steel*0.918 + 58.475 kg primary wrought Al*6.12 + "
-                        "35.085 kg Cu*1.9125); 70.170 kg secondary cast Al excluded."
-                    )
+                elif x["pcode"] in eol_credits and x["is_elementary"]:
+                    x["amount"], x["credit_evidence"] = eol_credits[x["pcode"]]
                 db.execute(
                     text(
                         "INSERT INTO mobius.exchange ("
@@ -410,7 +419,7 @@ def build_nexon_v4(
                     )
                     pa["assumption_note"] = (
                         "Company-wide TMPVL BRSR FY26 proxy (313.97 kWh/veh); p.77 361.11 kWh "
-                        "retained in bounds [280,450]; non-plant-specific."
+                        "retained as a sensitivity reference; non-plant-specific."
                     )
                 elif pa["code"] == "assembly-thermal-nexon-plant":
                     pa["base_value"] = BRSR_THERMAL_MJ_PER_VEH
@@ -420,7 +429,7 @@ def build_nexon_v4(
                     )
                     pa["assumption_note"] = (
                         "Company-wide TMPVL BRSR FY26 thermal proxy (629.71 MJ/veh); p.77 740 MJ "
-                        "retained in bounds [550,950]; non-plant-specific."
+                        "retained as a sensitivity reference; non-plant-specific."
                     )
                 elif pa["code"] in (
                     "logistics-road-freight-factor",
@@ -446,7 +455,11 @@ def build_nexon_v4(
                         "  :source_type, :origin, :transformation, :estimation_basis"
                         ")"
                     ),
-                    {**pa, "id": uid(f"parameter:{pa['code']}", dst_label), "d": dst_vid},
+                    {
+                        **pa,
+                        "id": uid(f"parameter:{pa['code']}", dst_label),
+                        "d": dst_vid,
+                    },
                 )
 
             var_map: dict[UUID, UUID] = {}
@@ -574,7 +587,10 @@ def build_nexon_v4(
 
             vid_by_pt = {pt: vid for vid, pt in var_pt.items()}
             hashes: dict[str, str] = {}
-            ps_pairs = [("nexon-petrol-vehicle", "ICE_PETROL"), ("nexon-ev-vehicle", "BEV")]
+            ps_pairs = [
+                ("nexon-petrol-vehicle", "ICE_PETROL"),
+                ("nexon-ev-vehicle", "BEV"),
+            ]
             for root_code, pt in ps_pairs:
                 ps = load_product_system(db, dst_vid, root_code)
                 h = model_content_hash(ps)
@@ -643,6 +659,7 @@ def build_nexon_v4(
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--database-url", default=os.environ.get("MOBIUS_DATABASE_URL", ""))
+    parser.add_argument("--eol-credits", type=Path, help="Private audited EOL credit JSON")
     parser.add_argument("--apply", action="store_true")
     parser.add_argument("--confirm-db", action="store_true")
     args = parser.parse_args()
@@ -650,7 +667,7 @@ def main() -> int:
         raise SystemExit("Provide --database-url or set MOBIUS_DATABASE_URL.")
     if args.apply and not args.confirm_db:
         raise SystemExit("Refusing to write without --confirm-db.")
-    res = build_nexon_v4(args.database_url, apply=args.apply)
+    res = build_nexon_v4(args.database_url, apply=args.apply, eol_credit_path=args.eol_credits)
     print(json.dumps(res, indent=2))
     return 0
 

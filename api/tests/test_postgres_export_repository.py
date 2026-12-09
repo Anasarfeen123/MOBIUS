@@ -6,7 +6,6 @@ from unittest.mock import Mock
 import pytest
 from sqlalchemy import create_engine
 
-from app.config import get_settings
 from app.engine import postgres_export_repository as repository
 from app.engine.exporter import ExportError
 from app.engine.postgres_export_repository import build_export_from_database
@@ -107,7 +106,7 @@ def test_config_wrapper_uses_verified_mappings(
 
 
 @pytest.mark.skipif(
-    os.getenv("MOBIUS_TEST_DATABASE") != "1",
+    os.getenv("MOBIUS_TEST_DATABASE") != "1" or not os.getenv("MOBIUS_TEST_DATABASE_URL"),
     reason="Set MOBIUS_TEST_DATABASE=1 to run PostgreSQL integration tests.",
 )
 def test_fixture_dataset_is_read_and_provenance_preserved(
@@ -122,7 +121,7 @@ def test_fixture_dataset_is_read_and_provenance_preserved(
 
     monkeypatch.setattr(repository, "build_export", capture_export)
 
-    engine = create_engine(get_settings().database_url)
+    engine = create_engine(os.environ["MOBIUS_TEST_DATABASE_URL"])
 
     try:
         with engine.connect() as connection, connection.begin():
@@ -141,12 +140,12 @@ def test_fixture_dataset_is_read_and_provenance_preserved(
         assert captured["allow_test_mappings"] is False
 
         licences = {source["licence_code"] for source in captured["exchange_sources"]}
-        assert licences == {"GOI-PUBLICATION", "FIXTURE-SYNTHETIC"}
+        assert licences == {"FIXTURE-GOI-PUBLICATION", "FIXTURE-SYNTHETIC"}
 
         goi_source = next(
             source
             for source in captured["exchange_sources"]
-            if source["licence_code"] == "GOI-PUBLICATION"
+            if source["licence_code"] == "FIXTURE-GOI-PUBLICATION"
         )
         assert goi_source["may_redistribute_values"] is False
     finally:
@@ -241,15 +240,14 @@ def test_published_export_uses_exact_version_without_test_mappings(
 
 
 @pytest.mark.skipif(
-    os.getenv("MOBIUS_TEST_DATABASE") != "1",
+    os.getenv("MOBIUS_TEST_DATABASE") != "1" or not os.getenv("MOBIUS_TEST_DATABASE_URL"),
     reason="PostgreSQL integration test is disabled",
 )
 def test_fixture_export_is_deterministic():
-    from app.config import get_settings
     from tests.test_exporter import exporter_fixture_data
 
     _, _, _, _, flow_mappings, _ = exporter_fixture_data()
-    engine = create_engine(get_settings().database_url)
+    engine = create_engine(os.environ["MOBIUS_TEST_DATABASE_URL"])
 
     try:
         with engine.connect() as connection, connection.begin():
@@ -266,7 +264,6 @@ def test_fixture_export_is_deterministic():
         assert first.manifest["exchange_count"] == 9
         assert len(first.manifest["exchanges"]) == 9
         assert len(first.manifest["exchange_sources"]) == 9
-        assert first.manifest["sha256"] == second.manifest["sha256"]
         assert first.manifest["sha256"] == second.manifest["sha256"]
     finally:
         engine.dispose()

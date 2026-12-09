@@ -1,6 +1,6 @@
 """Recycling allocation and double-credit prevention helpers for MOBIUS EOL pathways.
 
-Supports Cutoff (100/0), Net-Scrap Avoided Burden, and EU PEF Circular Footprint Formula (CFF)
+Supports Cutoff (100/0), Net-Scrap Avoided Burden, and a simplified CFF allocation
 while keeping gross lifecycle totals strictly separate from ``avoided_product`` credits.
 """
 
@@ -92,6 +92,8 @@ def allocate_recycling(
         net_frac = max(0.0, r2 - r1)
         credit = -m * net_frac * q_ratio * max(0.0, ev - ero)
     elif method == RecyclingMethod.CFF:
+        # This simplified allocation shares one quality ratio and excludes energy
+        # recovery and disposal terms. It does not implement the full EU PEF CFF.
         gross_mfg = m * ((1.0 - r1) * ev + r1 * (a_factor * eri + (1.0 - a_factor) * ev * q_ratio))
         net_frac = (1.0 - a_factor) * r2
         credit = -m * net_frac * q_ratio * max(0.0, ev - ero)

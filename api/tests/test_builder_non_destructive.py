@@ -306,7 +306,11 @@ def test_builder_non_destructive_and_atomic_on_mobius_test() -> None:
     dst_label = f"test-dst-nexon-scenario-{tag}"
     _seed_minimal_source_version(pg_url, src_label)
 
-    with patch.object(bnrs, "SRC_LABEL", src_label):
+    # This test checks transactions and versioning using only its synthetic database.
+    with (
+        patch.object(bnrs, "SRC_LABEL", src_label),
+        patch.object(bnrs, "get_real_source_files", return_value={}),
+    ):
         with (
             patch.object(bnrs, "model_content_hash", side_effect=RuntimeError("simulated crash")),
             pytest.raises(RuntimeError, match="simulated crash"),

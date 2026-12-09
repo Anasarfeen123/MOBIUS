@@ -65,13 +65,19 @@ powershell -ExecutionPolicy Bypass -File scripts\clean-boot.ps1 -Wipe -RestoreDu
 
 ```bash
 # WSL / Linux (disposable PostgreSQL restore + authorized internal NumPy API)
-sha256sum -c /path/to/mobius_20261208_185652.dump.sha256
-createdb -h 127.0.0.1 -p 55441 -U mobius mobius_handoff
-pg_restore -h 127.0.0.1 -p 55441 -U mobius -d mobius_handoff --no-owner --exit-on-error /path/to/mobius_20261208_185652.dump
-MOBIUS_DATABASE_URL="postgresql+psycopg://mobius:<pw>@127.0.0.1:55441/mobius_handoff" \
-MOBIUS_ENGINE=numpy MOBIUS_ALLOW_INTERNAL_EDUCATIONAL_USE=true \
-MOBIUS_ALLOW_RESEARCH_CHARACTERISATION=true MOBIUS_INTERNAL_ACCESS_TOKEN="<token>" \
-api/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000
+(
+  set -e
+  sha256sum -c /path/to/mobius_20261208_185652.dump.sha256
+  createdb -h 127.0.0.1 -p 55441 -U mobius mobius_handoff
+  pg_restore -h 127.0.0.1 -p 55441 -U mobius -d mobius_handoff --no-owner --single-transaction --exit-on-error /path/to/mobius_20261208_185652.dump
+  # This specific backup already contains migrations through 0021.
+  psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p 55441 -U mobius -d mobius_handoff \
+    -f db/migrations/0022_explicit_declared_spec_classification.sql
+  MOBIUS_DATABASE_URL="postgresql+psycopg://mobius:<pw>@127.0.0.1:55441/mobius_handoff" \
+  MOBIUS_ENGINE=numpy MOBIUS_ALLOW_INTERNAL_EDUCATIONAL_USE=true \
+  MOBIUS_ALLOW_RESEARCH_CHARACTERISATION=true MOBIUS_INTERNAL_ACCESS_TOKEN="<token>" \
+  api/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000
+)
 ```
 
 In the UI (`/app?data=live`), sign in with the token, select `nexon-research-scenario-20261208-v3`, select **Passenger cars -> Compact SUV -> Nexon 1.2L Revotron 6MT + Nexon.ev 45 kWh LFP**, click **Use E0 petrol** on the Missing data step, and run to inspect comparison, 7-stage reconciliation, sensitivity tornado, and breakeven. `nexon-pair-candidate-20261208` remains `production_eligible = false` (`NO_KERB_MASS`, `NO_COMPOSITION`, `NO_PRODUCT_SYSTEM`, `SPEC_SOURCE_REQUIRED`).
@@ -81,3 +87,11 @@ In the UI (`/app?data=live`), sign in with the token, select `nexon-research-sce
 - **Track 2 (Adnan)**: Complete V6 (openLCA Desktop vs IPC parity) and formal AR6 characterization approval in `api/app/engine/characterisation.toml` (replacing mixed-GWP research factors for any production release).
 - **Track 4 (Anas)**: Maintain frontend live/research disclosures and coordinate any UI polish against PR #68 without altering Track 3 auth/readiness gates.
 - **Track 5 (Siddharth Jain)**: Complete V17 (recycling & avoided-product validation) and execute the full independent Windows offline `-SaveImages` / `-Offline` smoke test on a clean machine.
+
+
+### Private inputs for rebuilding research scenarios
+
+Obtain the curator's audit files through the same authorized channel as the research database. Keep them outside the repository.
+
+- For the v3 builder, put `nexon-oem-audit.json` under `MOBIUS_PRIVATE_DIR` or the directory passed with `--private-dir`. It is a JSON array with one object per audited specification and fields `powertrain_code`, `spec_code`, `citation_key`, `value`, `unit`, `observation`, and `document_sha256`. The builder compares the source, value, unit, and document hash to the record. Without the audit file, it skips these audit-based classification upgrades.
+- For a fresh v4 build, pass `--eol-credits /path/to/private-nexon-eol-credits.json`. The JSON object is keyed by `nexon-petrol-eol-recycling-credit` and `nexon-ev-eol-recycling-credit`. Each entry holds the audited non-negative `avoided_primary_kg_co2e` magnitude and its `evidence` note. The builder records the amount as a negative credit and requires the private file before creating a new v4 dataset.

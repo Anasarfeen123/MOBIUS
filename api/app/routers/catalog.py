@@ -207,6 +207,7 @@ def dataset_versions(
                 item["status"] == "published"
                 and not item["research_reference_only"]
                 and has_pins
+                and bool(approved_sets)
                 and item["id"] in valid_pub_ids
             ) or execution.adapter.synthetic
             item["research_eligible"] = bool(
