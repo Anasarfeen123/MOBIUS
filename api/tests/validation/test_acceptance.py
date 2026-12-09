@@ -6,15 +6,30 @@ test_track1_data_core.py. Keep one test per check id at minimum; add more
 tests with the same marker as needed.
 """
 
+import json
+import os
+from pathlib import Path
+
 import numpy as np
 import pytest
 
 from app.calc.quality import FIELDS, quality_shares
+from app.calc.recycling import (
+    DoubleCreditError,
+    MaterialRecyclingInput,
+    RecyclingMethod,
+    assert_product_system_no_double_credit,
+    evaluate_integrated_vehicle_recycling,
+)
 from app.calc.use_phase import use_phase_ev
 from app.engine.exporter import ExportError, UnmappedFlowError, build_export
 from app.engine.flow_mapping_config import load_verified_flow_mappings
 from app.engine.numpy_solver import MatrixModel, NumpyEngine, convert_amount
 from app.engine.openlca_ipc import EngineTimeout, OpenLcaEngine
+from app.engine.v6_reference_jsonld import (
+    build_v6_reference_jsonld_package,
+    run_v6_openlca_ipc_parity,
+)
 from app.engine_adapter import SYNTHETIC_MODEL_SHA256, SyntheticMatrixAdapter
 from app.provenance.snapshot import snapshot_hash
 from tests.test_exporter import exporter_fixture_data
@@ -77,11 +92,44 @@ def test_v04_stage_sums() -> None:
 
 @pytest.mark.check("V6")
 def test_v06_desktop_vs_ipc() -> None:
-    """Owner: Adnan (2). openLCA Desktop and IPC totals and stages agree within 0.1%."""
-    pytest.skip(
-        "BLOCKED: no equivalent pinned model/method pair and no verified MOBIUS flow mappings "
-        "are available for Desktop/IPC parity."
+    """Owner: Adnan (2). openLCA Desktop and IPC totals and stages agree within 0.1%.
+
+    Always validates the self-contained openLCA 2.7.0 JSON-LD AR6 reference archive
+    (`546.8424 kg CO2e`) and `NumpyEngine` oracle locally, then gates live IPC + Desktop
+    execution on `MOBIUS_OPENLCA_INTEGRATION=1` and `MOBIUS_OPENLCA_SERVER_VERSION`.
+    """
+    pkg = build_v6_reference_jsonld_package()
+    assert pkg.numpy_reference["total_kg_co2e"] == pytest.approx(546.8424, abs=1e-9)
+    assert len(pkg.process_ids_by_stage) == 8
+    assert len({s for s in pkg.canonical_stage_by_process_id.values() if s is not None}) == 7
+    assert pkg.zip_sha256 and pkg.model_sha256 and pkg.impact_method_sha256
+
+    if os.getenv("MOBIUS_OPENLCA_INTEGRATION") != "1" or not os.getenv(
+        "MOBIUS_OPENLCA_SERVER_VERSION"
+    ):
+        pytest.skip(
+            "BLOCKED_EXTERNAL: self-contained V6 AR6 JSON-LD model built and verified via "
+            "NumpyEngine (546.8424 kg CO2e), but live openLCA 2.7.1 Desktop/IPC runtime is not "
+            "available here (share.greendelta.com rate-limited; Nexon Commons 0/256)."
+        )
+
+    receipt_path = os.getenv("MOBIUS_OPENLCA_DESKTOP_RECEIPT_PATH", "").strip()
+    desktop_receipt = (
+        json.loads(Path(receipt_path).read_text(encoding="utf-8")) if receipt_path else None
     )
+    parity = run_v6_openlca_ipc_parity(
+        url=os.getenv("MOBIUS_OPENLCA_URL", "http://localhost:8080"),
+        server_version=os.environ["MOBIUS_OPENLCA_SERVER_VERSION"],
+        desktop_receipt=desktop_receipt,
+    )
+    assert parity["ipc_vs_numpy_rel_diff"] <= 0.001
+    if desktop_receipt is None:
+        pytest.skip(
+            "IPC vs NumpyEngine (total & 7 stages) verified within 0.1%; set "
+            "MOBIUS_OPENLCA_DESKTOP_RECEIPT_PATH to an attested Desktop JSON receipt "
+            "with matching model_sha256, impact_method_sha256, desktop_version, total, and stages."
+        )
+    assert parity["desktop_vs_ipc_passed"] is True
 
 
 @pytest.mark.check("V7")
@@ -257,8 +305,252 @@ def test_v16_flow_integrity() -> None:
 
 @pytest.mark.check("V17")
 def test_v17_no_double_credit() -> None:
-    """Owner: Siddharth (5). Recycled content and EoL credit never both at full value."""
-    pytest.skip(OPEN)
+    """Owner: Siddharth (5) / Track 3 integrated check.
+
+    Validates V17 mathematical & product-system acceptance criteria:
+    recycled-content (R1) and end-of-life credit never both receive full avoided credit;
+    collection/sorting, residual disposal, reprocessing, mass balance, and separate
+    avoided-product credits reconcile across multi-material MatrixModel execution, and
+    deliberately invalid double-credit systems fail.
+    """
+    # 1) All 7 independent V17 oracle cases through full vehicle MatrixModel + NumpyEngine
+    oracle_cases = (
+        (100.0, 0.3, 0.0, 0.8, 1.0, 2.0, 0.5, 0.6, 0.1, 0.2, 155.0, 20.0, 0.0, 175.0),
+        (100.0, 0.3, 0.8, 0.0, 1.0, 2.0, 0.5, 0.6, 0.1, 0.2, 155.0, 28.0, 0.0, 183.0),
+        (100.0, 0.3, 0.8, 0.75, 0.9, 2.0, 0.5, 0.6, 0.1, 0.2, 155.0, 16.0, -37.8, 133.2),
+        (100.0, 0.8, 0.5, 0.8, 1.0, 2.0, 0.5, 0.6, 0.1, 0.2, 80.0, 17.0, 0.0, 97.0),
+        (100.0, 1.0, 1.0, 1.0, 1.0, 2.0, 0.5, 0.6, 0.1, 0.2, 50.0, 10.0, 0.0, 60.0),
+        (100.0, 0.0, 1.0, 1.0, 1.0, 2.0, 0.5, 0.6, 0.1, 0.2, 200.0, 10.0, -140.0, 70.0),
+        (100.0, 0.2, 0.9, 0.9, 0.8, 1.0, 0.7, 1.2, 0.1, 0.2, 94.0, 12.8, 0.0, 106.8),
+    )
+    for (
+        m,
+        r1,
+        coll,
+        eff,
+        q_ratio,
+        ev,
+        eri,
+        ero,
+        sorting,
+        disposal,
+        exp_mfg,
+        exp_eol,
+        exp_credit,
+        exp_net,
+    ) in oracle_cases:
+        rep = evaluate_integrated_vehicle_recycling(
+            [
+                MaterialRecyclingInput(
+                    material_code="oracle-mat",
+                    mass_kg=m,
+                    e_virgin=ev,
+                    e_recycled_input=eri,
+                    e_recycled_eol=ero,
+                    e_eol_processing=0.0,
+                    e_collection_sorting=sorting,
+                    e_residual_disposal=disposal,
+                    recycled_content_r1=r1,
+                    collection_rate=coll,
+                    processing_efficiency=eff,
+                    quality_ratio=q_ratio,
+                )
+            ],
+            method=RecyclingMethod.NET_SCRAP,
+            assembly_kg_co2e=0.0,
+            distribution_kg_co2e=0.0,
+            maintenance_kg_co2e=0.0,
+            components_kg_co2e=0.0,
+        )
+        assert rep.gross_manufacturing_kg_co2e == pytest.approx(exp_mfg, abs=1e-9)
+        assert rep.gross_eol_handling_kg_co2e == pytest.approx(exp_eol, abs=1e-9)
+        assert rep.avoided_product_credit_kg_co2e == pytest.approx(exp_credit, abs=1e-9)
+        assert rep.net_credit_adjusted_kg_co2e == pytest.approx(exp_net, abs=1e-9)
+        assert rep.total_recovered_mass_kg + rep.total_unrecovered_mass_kg == pytest.approx(m)
+
+    # 2) Multi-material synthetic integrated system. These fixtures are not vehicle data.
+    synthetic_materials = [
+        MaterialRecyclingInput("steel", 100.0, 3.0, 1.0, 1.5, 0.1, 0.02, 0.03, 0.2, 0.8, 0.75),
+        MaterialRecyclingInput(
+            "wrought_aluminium", 20.0, 10.0, 4.0, 6.0, 0.1, 0.02, 0.03, 0.0, 0.8, 0.75
+        ),
+        MaterialRecyclingInput(
+            "secondary_cast_aluminium", 10.0, 10.0, 4.0, 4.0, 0.1, 0.02, 0.03, 1.0, 0.8, 0.75
+        ),
+        MaterialRecyclingInput("copper", 5.0, 2.0, 0.8, 1.0, 0.1, 0.02, 0.03, 0.0, 0.8, 0.75),
+    ]
+    bev_rep = evaluate_integrated_vehicle_recycling(
+        synthetic_materials,
+        assembly_kg_co2e=25.0,
+        distribution_kg_co2e=5.0,
+        maintenance_kg_co2e=10.0,
+        components_kg_co2e=0.0,
+    )
+    by_code = dict(bev_rep.material_results)
+    assert by_code["secondary_cast_aluminium"].net_scrap_fraction == 0.0
+    assert by_code["secondary_cast_aluminium"].avoided_product_credit_kg_co2e == 0.0
+    assert by_code["steel"].avoided_product_credit_kg_co2e < 0.0
+    assert bev_rep.avoided_product_credit_kg_co2e <= 0.0
+    assert bev_rep.gross_vehicle_model_kg_co2e > bev_rep.net_credit_adjusted_kg_co2e
+
+    # 3) Product-system graph check with synthetic composition and credits.
+    comp_rows = [
+        {"component": "steel", "material_process_code": "steel-primary-test", "mass_kg": 100.0},
+        {
+            "component": "wrought_aluminium",
+            "material_process_code": "aluminium-primary-test",
+            "mass_kg": 20.0,
+        },
+        {
+            "component": "cast_aluminium",
+            "material_process_code": "aluminium-secondary-test",
+            "mass_kg": 10.0,
+        },
+        {"component": "copper", "material_process_code": "copper-primary-test", "mass_kg": 5.0},
+    ]
+    valid_ps = {
+        "processes": [
+            {
+                "code": "synthetic-eol-recycling-credit",
+                "stage": "end_of_life",
+                "elementary": [{"amount": -100.0, "credit_kind": "avoided_product"}],
+            }
+        ]
+    }
+    synthetic_credit_caps = {"steel": 1.0, "wrought_aluminium": 2.0, "copper": 1.0}
+    ok = assert_product_system_no_double_credit(
+        valid_ps, comp_rows, max_credit_per_kg_by_material=synthetic_credit_caps
+    )
+    assert ok["eol_credit_kg_co2e"] == pytest.approx(-100.0)
+
+    # Invalid Case A: credit exceeds the synthetic primary-metal upper bound.
+    invalid_ps = {
+        "processes": [
+            {
+                "code": "synthetic-eol-recycling-credit",
+                "stage": "end_of_life",
+                "elementary": [{"amount": -250.0, "credit_kind": "avoided_product"}],
+            }
+        ]
+    }
+    with pytest.raises(DoubleCreditError, match="secondary-input double credit"):
+        assert_product_system_no_double_credit(
+            invalid_ps, comp_rows, max_credit_per_kg_by_material=synthetic_credit_caps
+        )
+
+    # Deliberately invalid Case B: naive 0/100 credit alongside R1 > 0
+    with pytest.raises(DoubleCreditError, match="AVOIDED_BURDEN_NAIVE"):
+        evaluate_integrated_vehicle_recycling(
+            synthetic_materials,
+            method=RecyclingMethod.AVOIDED_BURDEN_NAIVE,
+            assembly_kg_co2e=0.0,
+            distribution_kg_co2e=0.0,
+            maintenance_kg_co2e=0.0,
+            components_kg_co2e=0.0,
+        )
+
+    # Deliberately invalid Case C: negative credit smuggled inside materials stage
+    smuggled_ps = {
+        "processes": [
+            {
+                "code": "aluminium-secondary-india",
+                "stage": "materials",
+                "elementary": [{"amount": -50.0, "credit_kind": "avoided_product"}],
+            }
+        ]
+    }
+    with pytest.raises(DoubleCreditError, match="outside separate avoided_product EOL"):
+        assert_product_system_no_double_credit(
+            smuggled_ps, comp_rows, max_credit_per_kg_by_material=synthetic_credit_caps
+        )
+
+    # Deliberately invalid Case D: per-material excess on secondary cast Al hidden under aggregate
+    synthetic_caps_with_cast = {**synthetic_credit_caps, "cast_aluminium": 0.0}
+    per_mat_masked_ps = {
+        "processes": [
+            {
+                "code": "steel-eol-credit",
+                "stage": "end_of_life",
+                "elementary": [
+                    {
+                        "amount": -40.0,
+                        "credit_kind": "avoided_product",
+                        "material_code": "steel",
+                    }
+                ],
+            },
+            {
+                "code": "cast-al-eol-credit",
+                "stage": "end_of_life",
+                "elementary": [
+                    {
+                        "amount": -50.0,
+                        "credit_kind": "avoided_product",
+                        "material_code": "cast_aluminium",
+                    }
+                ],
+            },
+        ]
+    }
+    with pytest.raises(DoubleCreditError, match=r"Per-material avoided credit.*cast_aluminium"):
+        assert_product_system_no_double_credit(
+            per_mat_masked_ps, comp_rows, max_credit_per_kg_by_material=synthetic_caps_with_cast
+        )
+
+    # Deliberately invalid Case E: scaled process chain (4x multiplier) violates bound
+    scaled_ps = {
+        "root": "synthetic-vehicle",
+        "processes": [
+            {
+                "code": "synthetic-vehicle",
+                "stage": "assembly",
+                "inputs": [{"process": "steel-eol-credit", "amount": 4.0, "cutoff": False}],
+                "elementary": [],
+            },
+            {
+                "code": "steel-eol-credit",
+                "stage": "end_of_life",
+                "inputs": [],
+                "elementary": [
+                    {
+                        "amount": -40.0,
+                        "credit_kind": "avoided_product",
+                        "material_code": "steel",
+                    }
+                ],
+            },
+        ],
+    }
+    with pytest.raises(DoubleCreditError, match=r"160\.000000 kg.*steel"):
+        assert_product_system_no_double_credit(
+            scaled_ps, comp_rows, max_credit_per_kg_by_material=synthetic_caps_with_cast
+        )
+
+    # Multi-metal aggregate credit_evidence must NOT be misclassified as single-material steel
+    agg_multi_ps = {
+        "processes": [
+            {
+                "code": "synthetic-eol-recycling-credit",
+                "stage": "end_of_life",
+                "elementary": [
+                    {
+                        "amount": -120.0,
+                        "credit_kind": "avoided_product",
+                        "credit_evidence": (
+                            "Avoided-primary credit on primary metals only "
+                            "(100 kg steel*1.0 + 20 kg primary wrought Al*2.0 + "
+                            "5 kg Cu*1.0); 10 kg secondary cast Al excluded."
+                        ),
+                    }
+                ],
+            }
+        ]
+    }
+    agg_ok = assert_product_system_no_double_credit(
+        agg_multi_ps, comp_rows, max_credit_per_kg_by_material=synthetic_caps_with_cast
+    )
+    assert agg_ok["eol_credit_kg_co2e"] == pytest.approx(-120.0)
+    assert agg_ok["credited_by_material"] == {}
 
 
 @pytest.mark.check("V18")

@@ -120,6 +120,7 @@ export function ChartFrame({
   table,
   illustrative,
   researchScenario = false,
+  partialInventory = false,
   actions,
   lens,
   className = "",
@@ -131,6 +132,7 @@ export function ChartFrame({
   table: ReactNode;
   illustrative: boolean;
   researchScenario?: boolean;
+  partialInventory?: boolean;
   actions?: ReactNode;
   lens?: string | null;
   className?: string;
@@ -156,6 +158,14 @@ export function ChartFrame({
               title="Internal research scenario (non-redistributable draft, mixed-GWP): not validated for public or production ranking."
             >
               Research scenario
+            </span>
+          )}
+          {partialInventory && (
+            <span
+              className="chart-mode chart-mode-research"
+              title="Partial inventory — lifecycle emissions exclude unresolved background inputs. Results are not suitable for definitive environmental comparisons."
+            >
+              Partial inventory
             </span>
           )}
           {actions}

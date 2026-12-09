@@ -222,6 +222,7 @@ def calculate_bundle(
             if selected.unit.strip().lower() not in {
                 "kg co2e",
                 "kg co2 eq",
+                "kg co₂e",
             }:
                 raise OpenLcaRunError(
                     f"Selected impact category unit is not kg CO2e: {selected.unit!r}."

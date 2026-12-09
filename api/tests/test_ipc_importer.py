@@ -2,6 +2,8 @@ from dataclasses import dataclass
 import json
 from types import SimpleNamespace
 
+import olca_schema as schema
+
 from app.engine.ipc_importer import import_processes
 
 
@@ -186,3 +188,108 @@ def test_failed_provider_blocks_consumer_import():
     assert report.failure_count == 2
     assert [item.id for item in client.put_calls] == ["provider"]
     assert "Provider process import failed" in report.failed[1].error
+
+
+def test_import_processes_records_none_response():
+    client = FakeIPCClient([None])
+    report = import_processes(client, [process("p1", "Process 1")])
+    assert report.failure_count == 1
+    assert "no reference" in report.failed[0].error
+
+
+def test_import_processes_continues_after_independent_failure():
+    client = FakeIPCClient(
+        [RuntimeError("connection failed"), FakeReference("p2")]
+    )
+    report = import_processes(
+        client,
+        [process("p1", "Process 1"), process("p2", "Process 2")],
+    )
+    assert report.failure_count == 1
+    assert report.success_count == 1
+    assert report.failed[0].process_id == "p1"
+    assert "connection failed" in report.failed[0].error
+    assert report.imported[0].process_id == "p2"
+
+
+def test_import_processes_rejects_missing_process_id():
+    report = import_processes(
+        FakeIPCClient([]), [process(None, "Unnamed process")]
+    )
+    assert report.failure_count == 1
+    assert report.failed[0].error == "Process has no ID"
+
+
+def test_import_processes_rejects_unexpected_reference_id():
+    report = import_processes(
+        FakeIPCClient([FakeReference("wrong-id")]),
+        [process("p1", "Process 1")],
+    )
+    assert report.failure_count == 1
+    assert "unexpected process ID" in report.failed[0].error
+
+
+def test_import_processes_fails_when_readback_is_missing():
+    class MissingReadbackClient:
+        def get(self, model_type, uid=None, name=None):
+            return None
+
+        def put(self, model):
+            return FakeReference(model.id)
+
+    report = import_processes(
+        MissingReadbackClient(), [process("p1", "Process 1")]
+    )
+    assert report.failure_count == 1
+    assert "could not be retrieved after import" in report.failed[0].error
+
+
+def test_schema_round_trip_ignores_openlca_default_enrichment():
+    provider = schema.Process(
+        id="zzzz-provider",
+        name="Leaf Provider",
+        process_type=schema.ProcessType.UNIT_PROCESS,
+        exchanges=[],
+    )
+    consumer = schema.Process(
+        id="aaaa-consumer",
+        name="Root Consumer",
+        process_type=schema.ProcessType.UNIT_PROCESS,
+        exchanges=[
+            schema.Exchange(
+                internal_id=1,
+                amount=1.0,
+                is_input=True,
+                default_provider=schema.Ref(id="zzzz-provider", name="Leaf Provider"),
+            )
+        ],
+    )
+
+    class EnrichingClient:
+        def __init__(self):
+            self.order = []
+            self.stored = {}
+
+        def get(self, model_type, uid=None, name=None):
+            return self.stored.get(uid)
+
+        def put(self, model):
+            self.order.append(model.id)
+            enriched = schema.Process.from_json(model.to_json())
+            enriched.allocation_factors = []
+            enriched.parameters = []
+            enriched.is_infrastructure_process = False
+            enriched.last_internal_id = 0
+            if enriched.exchanges:
+                exchange = enriched.exchanges[0]
+                exchange.is_avoided_product = False
+                if exchange.default_provider is not None:
+                    exchange.default_provider.category = "MOBIUS/Materials"
+                    exchange.default_provider.process_type = schema.ProcessType.UNIT_PROCESS
+            self.stored[model.id] = enriched
+            return FakeReference(model.id)
+
+    client = EnrichingClient()
+    report = import_processes(client, [consumer, provider])
+    assert report.is_successful
+    assert client.order == ["zzzz-provider", "aaaa-consumer"]

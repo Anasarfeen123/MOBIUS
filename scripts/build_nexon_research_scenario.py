@@ -27,23 +27,24 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 from typing import Any
 from uuid import UUID
 
 import psycopg
-from sqlalchemy import create_engine
-
 from app.engine.numpy_solver import NumpyEngine
 from app.production_model import load_product_system, model_content_hash
 from app.provenance.ids import mobius_uuid5
+from sqlalchemy import create_engine
 
 SRC_LABEL = "nexon-pair-candidate-20261208"
 DST_LABEL = "nexon-research-scenario-20261208"
 CHARACTERISATION_LABEL = "RESEARCH-SCENARIO-MIXED-GWP100"
 REVIEWER = "Udarsh (Track 3 Research Scenario)"
 ROOT = Path(__file__).resolve().parents[1]
+
 
 def _private_dir(override: Path | None = None) -> Path:
     if override is not None:
@@ -54,7 +55,38 @@ def _private_dir(override: Path | None = None) -> Path:
     return Path.home() / "mobius-private"
 
 
-def get_real_source_files(private_dir: Path | None = None) -> dict[str, tuple[Path, str]]:
+def load_oem_audit(
+    path: Path,
+) -> dict[tuple[str, str], tuple[str, float, str, str, str]]:
+    """Load the curator's private per-record audit without exposing its observations."""
+    if not path.exists():
+        return {}
+    audit: dict[tuple[str, str], tuple[str, float, str, str, str]] = {}
+    for row in json.loads(path.read_text(encoding="utf-8")):
+        key = (row["powertrain_code"], row["spec_code"])
+        value = float(row["value"])
+        digest = row["document_sha256"]
+        if (
+            key in audit
+            or not math.isfinite(value)
+            or len(digest) != 64
+            or any(char not in "0123456789abcdef" for char in digest)
+            or not row["observation"].strip()
+        ):
+            raise ValueError("Invalid private Nexon OEM audit entry")
+        audit[key] = (
+            row["citation_key"],
+            value,
+            row["unit"],
+            row["observation"],
+            digest,
+        )
+    return audit
+
+
+def get_real_source_files(
+    private_dir: Path | None = None,
+) -> dict[str, tuple[Path, str]]:
     pdir = _private_dir(private_dir)
     return {
         "jk-ux-royale-epd-2026": (
@@ -95,6 +127,9 @@ def builder_signature(private_dir: Path | None = None) -> str:
     h.update(Path(__file__).read_bytes())
     for k in sorted(files):
         h.update(f":{k}={files[k][1]}".encode())
+    audit_path = _private_dir(private_dir) / "nexon-oem-audit.json"
+    if audit_path.exists():
+        h.update(sha256_file(audit_path).encode("utf-8"))
     return h.hexdigest()[:16]
 
 
@@ -161,7 +196,9 @@ def source_dataset_signature(cur: psycopg.Cursor[Any], src_label: str = SRC_LABE
 
 
 def input_identity_signature(
-    cur: psycopg.Cursor[Any], src_label: str = SRC_LABEL, private_dir: Path | None = None
+    cur: psycopg.Cursor[Any],
+    src_label: str = SRC_LABEL,
+    private_dir: Path | None = None,
 ) -> str:
     """Combined deterministic input identity for scenario version-change detection."""
     h = hashlib.sha256()
@@ -478,7 +515,10 @@ def resolve_build_target(
     """Determine non-destructively whether latest version matches input_sig (no-op) or needs a new version."""
     input_sig = input_identity_signature(cur, SRC_LABEL, private_dir=private_dir)
     sig_marker = f"input_sig={input_sig}"
-    cur.execute("SELECT id, change_log FROM mobius.dataset_version WHERE label = %s", (base_label,))
+    cur.execute(
+        "SELECT id, change_log FROM mobius.dataset_version WHERE label = %s",
+        (base_label,),
+    )
     existing = cur.fetchone()
     if existing is None:
         return base_label, False
@@ -490,7 +530,8 @@ def resolve_build_target(
     while True:
         candidate = f"{base_label}-v{suffix}"
         cur.execute(
-            "SELECT id, change_log FROM mobius.dataset_version WHERE label = %s", (candidate,)
+            "SELECT id, change_log FROM mobius.dataset_version WHERE label = %s",
+            (candidate,),
         )
         row = cur.fetchone()
         if row is None:
@@ -519,9 +560,7 @@ def resolve_build_target(
 
 def clone_dataset_version(
     cur: psycopg.Cursor[Any], target_label: str, *, private_dir: Path | None = None
-) -> tuple[
-    UUID, UUID, dict[UUID, UUID], dict[UUID, UUID], dict[UUID, UUID], dict[str, UUID]
-]:
+) -> tuple[UUID, UUID, dict[UUID, UUID], dict[UUID, UUID], dict[UUID, UUID], dict[str, UUID]]:
     cur.execute("SELECT id FROM mobius.dataset_version WHERE label = %s", (SRC_LABEL,))
     src_vid = cur.fetchone()[0]
 
@@ -746,7 +785,8 @@ def clone_dataset_version(
     cur.execute(
         """
         SELECT vs.variant_id, vs.code, vs.value, vs.unit_symbol, vs.source_id, vs.locator,
-               vs.assumption_note, vs.quality, vs.evidence_class
+               vs.assumption_note, vs.quality, vs.evidence_class,
+               vs.source_observation_status, vs.derivation_status, vs.evidence_grade
         FROM mobius.vehicle_specification vs
         JOIN mobius.vehicle_variant vv ON vv.id = vs.variant_id
         WHERE vv.dataset_version_id = %s
@@ -757,8 +797,9 @@ def clone_dataset_version(
         cur.execute(
             """
             INSERT INTO mobius.vehicle_specification
-              (id, variant_id, code, value, unit_symbol, source_id, locator, assumption_note, quality, evidence_class)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb, %s)
+              (id, variant_id, code, value, unit_symbol, source_id, locator, assumption_note,
+               quality, evidence_class, source_observation_status, derivation_status, evidence_grade)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb, %s, %s, %s, %s)
             """,
             (
                 uid(f"spec:{var_map[row[0]]}:{row[1]}", target_label),
@@ -771,6 +812,9 @@ def clone_dataset_version(
                 row[6],
                 json.dumps(row[7]),
                 row[8],
+                row[9],
+                row[10],
+                row[11],
             ),
         )
 
@@ -861,9 +905,7 @@ def add_process(
     ref_flow: str,
     ref_amount: float,
     ref_unit: str,
-    inputs: list[
-        tuple[str, float, str, UUID | None, str | None, bool, str | None, UUID, str]
-    ],
+    inputs: list[tuple[str, float, str, UUID | None, str | None, bool, str | None, UUID, str]],
     elementary: list[tuple[str, float, str, UUID, str, str | None, str | None]],
 ) -> UUID:
     ns = _ns_label(dst_vid)
@@ -1063,21 +1105,116 @@ def populate_nexon_research_scenario(
                 (src_map["research-scenario-nexon-20261208"], ice_vid),
             )
 
-            # Ensure BEV kerb_weight_kg keeps exact OEM declaration status (not model_family_range)
+            audited_specs = load_oem_audit(_private_dir(private_dir) / "nexon-oem-audit.json")
+
             cur.execute(
                 """
-                UPDATE mobius.vehicle_specification
-                SET evidence_class = 'manufacturer_declared',
-                    source_observation_status = 'source_observation_verified',
-                    derivation_status = 'not_derived',
-                    evidence_grade = 'exact_oem_declared'
-                WHERE variant_id = %s AND code = 'kerb_weight_kg'
+                SELECT vs.id, vv.powertrain_code, vs.code, vs.value, vs.unit_symbol,
+                       vs.evidence_class, vs.locator, vs.quality, src.citation_key,
+                       sd.sha256
+                FROM mobius.vehicle_specification vs
+                JOIN mobius.vehicle_variant vv ON vv.id = vs.variant_id
+                LEFT JOIN mobius.source src ON src.id = vs.source_id
+                LEFT JOIN LATERAL (
+                    SELECT sha256 FROM mobius.source_document
+                    WHERE source_id = vs.source_id
+                    ORDER BY created_at DESC LIMIT 1
+                ) sd ON true
+                WHERE vv.dataset_version_id = %s
+                ORDER BY vv.powertrain_code, vs.code
                 """,
-                (bev_vid,),
+                (dst_vid,),
             )
-
-            # NOTE: Do NOT run a blanket UPDATE verifying cloned vehicle_specification rows;
-            # preserved OEM & family-range statuses remain untouched from nex-pair-candidate.
+            for (
+                spec_id,
+                pt_code,
+                sp_code,
+                sp_val,
+                sp_unit,
+                sp_ev_cls,
+                sp_loc,
+                sp_qual,
+                sp_ckey,
+                sp_sha,
+            ) in cur.fetchall():
+                key = (pt_code, sp_code)
+                if key not in audited_specs:
+                    continue
+                exp_ckey, exp_val, exp_unit, pdf_obs, expected_sha = audited_specs[key]
+                if (
+                    sp_ckey != exp_ckey
+                    or sp_sha != expected_sha
+                    or abs(float(sp_val) - exp_val) > 1e-9
+                    or sp_unit != exp_unit
+                ):
+                    continue
+                if sp_ev_cls == "manufacturer_declared":
+                    if (
+                        bool((sp_loc or "").strip())
+                        and isinstance(sp_qual, dict)
+                        and sp_qual.get("source_type") == "manufacturer"
+                        and sp_qual.get("verification") == "verified"
+                        and sp_qual.get("transformation", "none") == "none"
+                    ):
+                        sha_note = f"sha256:{sp_sha[:12]}" if sp_sha else "pinned source_document"
+                        note = (
+                            f"Exact OEM declaration verified against primary Tata Motors PDF "
+                            f"({exp_ckey}, {sha_note}; {pdf_obs}) Retaining quality.estimation_basis='estimated' "
+                            f"only because schema enum lacks 'declared' (not independently team-measured); "
+                            f"internal draft without public reuse clearance."
+                        )
+                        new_q = {
+                            **sp_qual,
+                            "source_type": "manufacturer",
+                            "verification": "verified",
+                            "transformation": "none",
+                            "estimation_basis": sp_qual.get("estimation_basis") or "estimated",
+                            "publication_status": "draft",
+                            "source_observation_status": "source_observation_verified",
+                            "derivation_status": "not_derived",
+                            "spec_grade": "exact_oem_declared",
+                            "is_exact_oem_spec": True,
+                        }
+                        cur.execute(
+                            """
+                            UPDATE mobius.vehicle_specification
+                            SET quality = %s::jsonb,
+                                assumption_note = %s,
+                                source_observation_status = 'source_observation_verified',
+                                derivation_status = 'not_derived',
+                                evidence_grade = 'exact_oem_declared',
+                                legacy_classification_exempt = false
+                            WHERE id = %s
+                            """,
+                            (json.dumps(new_q), note, spec_id),
+                        )
+                elif sp_ev_cls == "model_family_range" and isinstance(sp_qual, dict):
+                    sha_note = f"sha256:{sp_sha[:12]}" if sp_sha else "pinned source_document"
+                    note = (
+                        f"Non-exact OEM model-family range bound verified against primary Tata Motors PDF "
+                        f"({exp_ckey}, {sha_note}; {pdf_obs}); spans multiple Petrol trims rather than Pure+ 6MT alone."
+                    )
+                    new_q = {
+                        **sp_qual,
+                        "source_observation_status": "source_observation_verified",
+                        "derivation_status": "not_derived",
+                        "spec_grade": "model_family_range",
+                        "is_exact_oem_spec": False,
+                        "publication_status": "draft",
+                    }
+                    cur.execute(
+                        """
+                        UPDATE mobius.vehicle_specification
+                        SET quality = %s::jsonb,
+                            assumption_note = %s,
+                            source_observation_status = 'source_observation_verified',
+                            derivation_status = 'not_derived',
+                            evidence_grade = 'model_family_range',
+                            legacy_classification_exempt = false
+                        WHERE id = %s
+                        """,
+                        (json.dumps(new_q), note, spec_id),
+                    )
 
             # Add missing required specifications: explicitly keep verification='unverified'
             # for estimated/midpoint/literature proxies while recording verified source observation
@@ -1357,9 +1494,7 @@ def populate_nexon_research_scenario(
 
             # New research-scenario processes (preserving true GWP sets!)
             def reg(code: str, **kwargs: Any) -> UUID:
-                pid = add_process(
-                    cur, dst_vid, unit_by_sym, doc_by_source, code=code, **kwargs
-                )
+                pid = add_process(cur, dst_vid, unit_by_sym, doc_by_source, code=code, **kwargs)
                 proc_by_code[code] = pid
                 proc_boundary[code] = kwargs["boundary"]
                 return pid
@@ -1857,9 +1992,7 @@ def populate_nexon_research_scenario(
             # Steel credit: -1.2 kg CO2e/kg * 85% * 90% recovery = -0.918 kg/kg steel;
             # Aluminium credit: -8.0 * 85% * 90% = -6.12 kg/kg Al;
             # Copper credit: -2.5 * 85% * 90% = -1.9125 kg/kg Cu.
-            ice_credit = -(
-                690.00441 * 0.918 + (58.47495 + 70.16994) * 6.12 + 35.08497 * 1.9125
-            )
+            ice_credit = -(690.00441 * 0.918 + (58.47495 + 70.16994) * 6.12 + 35.08497 * 1.9125)
             bev_credit = -(
                 792.6893018865 * 0.918
                 + (38.35593396225 + 76.7118679245) * 6.12
@@ -2713,9 +2846,7 @@ def populate_nexon_research_scenario(
 
             cur.execute("SELECT * FROM mobius.boundary_violations(%s)", (dst_vid,))
             b_viol = cur.fetchall()
-            cur.execute(
-                "SELECT * FROM mobius.internal_calculation_blockers(%s)", (dst_vid,)
-            )
+            cur.execute("SELECT * FROM mobius.internal_calculation_blockers(%s)", (dst_vid,))
             i_block = cur.fetchall()
             if b_viol:
                 raise RuntimeError(f"Boundary violations in {resolved_label}: {b_viol}")
@@ -2742,9 +2873,7 @@ def populate_nexon_research_scenario(
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--database-url", default=os.environ.get("MOBIUS_DATABASE_URL", "")
-    )
+    parser.add_argument("--database-url", default=os.environ.get("MOBIUS_DATABASE_URL", ""))
     parser.add_argument("--apply", action="store_true")
     parser.add_argument("--confirm-db", action="store_true")
     parser.add_argument("--target-label", default=DST_LABEL)
