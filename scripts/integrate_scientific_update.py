@@ -29,6 +29,7 @@ import psycopg
 from psycopg import sql as psql
 from psycopg.rows import dict_row
 from sqlalchemy import create_engine, text
+from sqlalchemy.engine import make_url
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 API_ROOT = REPO_ROOT / "api"
@@ -63,6 +64,13 @@ def _to_sa_url(database_url: str) -> str:
     if "+" in database_url.split("://")[0]:
         return database_url
     return database_url.replace("postgresql://", "postgresql+psycopg://", 1)
+
+
+def _is_loopback_host(host: str | None) -> bool:
+    if not host:
+        return True
+    normalized = host.strip().lower()
+    return normalized in {"localhost", "127.0.0.1", "::1"} or normalized.startswith("/")
 
 
 def _strip_outer_tx(sql_text: str) -> str:
@@ -306,12 +314,18 @@ def integrate_scientific_update(
     expected_record_sha: str | None = None,
     expected_server_port: int | None = None,
     allow_protected_canonical: bool = False,
+    allow_remote: bool = False,
     migration_0023_path: Path = DEFAULT_MIGRATION_0023,
     roles_sql_path: Path | None = None,
     apply: bool = False,
     inject_fault_before_commit: bool = False,
 ) -> dict[str, Any]:
     """Execute validated scientific integration transaction against target DB."""
+    parsed_url = make_url(_to_sa_url(database_url))
+    if not _is_loopback_host(parsed_url.host) and not allow_remote:
+        raise RuntimeError(
+            f"Refusing remote database host {parsed_url.host!r} without --authorize-remote-target"
+        )
     if not manifest_path.exists():
         raise FileNotFoundError(f"Manifest file not found: {manifest_path}")
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -352,6 +366,13 @@ def integrate_scientific_update(
                     raise RuntimeError(
                         f"Destination identity mismatch: --confirm-target={confirm_target!r} "
                         f"!= current_database()={current_db!r}"
+                    )
+                if current_db in CANONICAL_PROTECTED_DBS and (
+                    not expected_schema_sha or not expected_record_sha
+                ):
+                    raise RuntimeError(
+                        "Canonical database integration requires both --expected-schema-sha "
+                        "and --expected-record-sha"
                     )
 
                 has_0022 = sa_conn.execute(
@@ -711,6 +732,7 @@ def main() -> int:
     parser.add_argument("--expected-record-sha", default=None)
     parser.add_argument("--expected-server-port", type=int, default=None)
     parser.add_argument("--authorize-canonical-target", action="store_true")
+    parser.add_argument("--authorize-remote-target", action="store_true")
     parser.add_argument("--migration-0023-path", type=Path, default=DEFAULT_MIGRATION_0023)
     parser.add_argument("--roles-sql-path", type=Path, default=None)
     parser.add_argument("--apply", action="store_true")
@@ -730,6 +752,7 @@ def main() -> int:
         expected_record_sha=args.expected_record_sha,
         expected_server_port=args.expected_server_port,
         allow_protected_canonical=args.authorize_canonical_target,
+        allow_remote=args.authorize_remote_target,
         migration_0023_path=args.migration_0023_path,
         roles_sql_path=args.roles_sql_path,
         apply=args.apply,

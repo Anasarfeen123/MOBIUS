@@ -35,6 +35,7 @@ inside one atomic transaction with:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 from contextlib import nullcontext
@@ -52,7 +53,9 @@ from scripts.build_nexon_open_v5 import (  # type: ignore[import-not-found]
     uid,
 )
 from sqlalchemy import Connection, create_engine, text
+from sqlalchemy.engine import make_url
 
+from app.calc.lfp_open_inventory import compute_fuel_based_road_freight
 from app.calc.recycling import assert_product_system_no_double_credit
 from app.engine_adapter import ProductionNumpyAdapter
 from app.production_model import load_product_system, model_content_hash
@@ -107,8 +110,8 @@ DOC_SPECS = [
         "industry",
         "1991-2007 (FY25 Q2.01 JSON-LD)",
         "USLCI-PUBLIC-DOMAIN-REVIEWED",
-        "bf72a1d32a3673d311a51db4a341d8ea3c3e7cc25ef63f5b1e63a8b343e1cf04",  # computed below if needed
-        "archives/Federal_LCA_Commons-commons_merged/processes/1b6afe73-a064-33a3-87b0-265ae10851e9.json",
+        "467fb28c8ae886314710c4e96c336b24b1a88d83f696ebf1f9611b19448af5d4",
+        "final-db-closure/archives/Federal_LCA_Commons-commons_merged/processes/1b6afe73-a064-33a3-87b0-265ae10851e9.json",
         "application/json",
     ),
     (
@@ -147,7 +150,23 @@ DOC_SPECS = [
 ]
 
 
-def _ensure_closure_licences_and_sources(db: Connection) -> dict[str, UUID]:
+PROTECTED_SYSTEM_DBS = frozenset({"postgres", "template0", "template1"})
+CANONICAL_PROTECTED_DBS = frozenset({"mobius"})
+
+
+def _is_loopback_host(host: str | None) -> bool:
+    if not host:
+        return True
+    normalized = host.strip().lower()
+    return normalized in {"localhost", "127.0.0.1", "::1"} or normalized.startswith("/")
+
+
+def _ensure_closure_licences_and_sources(
+    db: Connection,
+    *,
+    private_dir: Path | None = None,
+    verify_documents_on_disk: bool = True,
+) -> dict[str, UUID]:
     lic_id = mobius_uuid5("licence:USLCI-PUBLIC-DOMAIN-REVIEWED")
     db.execute(
         text(
@@ -168,23 +187,51 @@ def _ensure_closure_licences_and_sources(db: Connection) -> dict[str, UUID]:
 
     out: dict[str, UUID] = {}
     for ckey, title, pub, stype, edition, lcode, sha, spath, mime in DOC_SPECS:
-        # Check actual sha256 if file exists under mobius-private
-        priv_file = Path("/home/udarsh/mobius-private") / spath
-        if priv_file.exists():
-            import hashlib
+        file_verified_on_disk = False
+        if private_dir is not None:
+            priv_file = private_dir / spath
+            if not priv_file.is_file():
+                if verify_documents_on_disk:
+                    raise FileNotFoundError(
+                        f"Missing primary source document for {ckey} at {priv_file}; refusing to register as preserved"
+                    )
+            else:
+                actual_sha = hashlib.sha256(priv_file.read_bytes()).hexdigest()
+                if actual_sha != sha:
+                    raise RuntimeError(
+                        f"SHA-256 mismatch for {ckey} ({priv_file}): expected {sha}, got {actual_sha}"
+                    )
+                file_verified_on_disk = True
 
-            sha = hashlib.sha256(priv_file.read_bytes()).hexdigest()
-
-        existing_sid = db.execute(
-            text("SELECT id FROM mobius.source WHERE citation_key = :k"),
-            {"k": ckey},
-        ).scalar_one_or_none()
-        if existing_sid is None:
+        existing_src = (
+            db.execute(
+                text(
+                    "SELECT s.id, l.code AS licence_code, l.may_store_values, l.may_transform_values "
+                    "FROM mobius.source s JOIN mobius.licence l ON l.id = s.licence_id "
+                    "WHERE s.citation_key = :k"
+                ),
+                {"k": ckey},
+            )
+            .mappings()
+            .one_or_none()
+        )
+        if existing_src is None:
             sid = mobius_uuid5(f"source:{ckey}")
-            lid = db.execute(
-                text("SELECT id FROM mobius.licence WHERE code = :c"),
-                {"c": lcode},
-            ).scalar_one()
+            lic_row = (
+                db.execute(
+                    text(
+                        "SELECT id, may_store_values, may_transform_values "
+                        "FROM mobius.licence WHERE code = :c"
+                    ),
+                    {"c": lcode},
+                )
+                .mappings()
+                .one()
+            )
+            if not lic_row["may_store_values"] or not lic_row["may_transform_values"]:
+                raise RuntimeError(
+                    f"Incompatible licence {lcode!r} on {ckey}: store/transform must be permitted"
+                )
             db.execute(
                 text(
                     "INSERT INTO mobius.source ("
@@ -200,24 +247,36 @@ def _ensure_closure_licences_and_sources(db: Connection) -> dict[str, UUID]:
                     "p": pub,
                     "st": stype,
                     "ed": edition,
-                    "lid": lid,
+                    "lid": lic_row["id"],
                 },
             )
         else:
-            sid = UUID(str(existing_sid))
+            if existing_src["licence_code"] != lcode:
+                raise RuntimeError(
+                    f"Existing source {ckey!r} has licence {existing_src['licence_code']!r}, expected {lcode!r}"
+                )
+            if not existing_src["may_store_values"] or not existing_src["may_transform_values"]:
+                raise RuntimeError(
+                    f"Existing source {ckey!r} licence {existing_src['licence_code']!r} forbids storage or transform"
+                )
+            sid = UUID(str(existing_src["id"]))
         out[ckey] = sid
 
-        # Register source_document without claiming shared sha256 owned by another source
+        # Register source_document ONLY when verified on disk; never register missing files as preserved
         owner = db.execute(
             text("SELECT source_id FROM mobius.source_document WHERE sha256 = :h"),
             {"h": sha},
         ).scalar_one_or_none()
-        if owner is None:
+        if owner is not None:
+            if UUID(str(owner)) != sid:
+                # Existing source_document belongs to canonical/other source; do not steal ownership
+                continue
+        elif file_verified_on_disk:
             db.execute(
                 text(
                     "INSERT INTO mobius.source_document ("
                     "  id, source_id, sha256, storage_path, media_type, preserved_on"
-                    ") VALUES (:id, :sid, :sha, :sp, :mt, '2026-12-09')"
+                    ") VALUES (:id, :sid, :sha, :sp, :mt, CURRENT_DATE)"
                 ),
                 {
                     "id": mobius_uuid5(f"source_document:{ckey}:{sha}"),
@@ -230,6 +289,83 @@ def _ensure_closure_licences_and_sources(db: Connection) -> dict[str, UUID]:
     return out
 
 
+def _verify_existing_closure_dataset(
+    db: Connection,
+    *,
+    existing_vid: UUID,
+    dst_label: str,
+) -> dict[str, Any]:
+    """Validate existing dataset model hashes, counts, and provenance instead of label-only checks."""
+    counts = (
+        db.execute(
+            text(
+                "SELECT "
+                "(SELECT count(*) FROM mobius.process p WHERE p.dataset_version_id = :d) AS processes, "
+                "(SELECT count(*) FROM mobius.exchange x JOIN mobius.process p ON p.id = x.process_id WHERE p.dataset_version_id = :d) AS exchanges, "
+                "(SELECT count(*) FROM mobius.parameter pa WHERE pa.dataset_version_id = :d) AS parameters"
+            ),
+            {"d": existing_vid},
+        )
+        .mappings()
+        .one()
+    )
+    if counts["processes"] == 0 or counts["exchanges"] == 0 or counts["parameters"] == 0:
+        raise RuntimeError(f"Existing dataset {dst_label!r} is incomplete: {dict(counts)}")
+
+    systems = (
+        db.execute(
+            text(
+                "SELECT ps.model_ref, ps.model_content_sha256 "
+                "FROM mobius.vehicle_product_system ps "
+                "JOIN mobius.vehicle_variant v ON v.id = ps.variant_id "
+                "WHERE v.dataset_version_id = :d"
+            ),
+            {"d": existing_vid},
+        )
+        .mappings()
+        .all()
+    )
+    if len(systems) < 2:
+        raise RuntimeError(
+            f"Existing dataset {dst_label!r} missing pinned vehicle_product_system rows"
+        )
+    hashes: dict[str, str] = {}
+    for sys_row in systems:
+        mref = str(sys_row["model_ref"])
+        expected_h = str(sys_row["model_content_sha256"] or "")
+        live_ps = load_product_system(db, existing_vid, mref)
+        live_h = model_content_hash(live_ps)
+        if live_h != expected_h:
+            raise RuntimeError(
+                f"Model hash drift on existing {dst_label!r} ({mref}): stored={expected_h}, computed={live_h}"
+            )
+        hashes[mref] = live_h
+
+    owner_defects = int(
+        db.execute(
+            text(
+                "SELECT count(*) FROM mobius.exchange_source es "
+                "JOIN mobius.source_document sd ON sd.id = es.source_document_id "
+                "JOIN mobius.exchange x ON x.id = es.exchange_id "
+                "JOIN mobius.process p ON p.id = x.process_id "
+                "WHERE p.dataset_version_id = :d AND es.source_id <> sd.source_id"
+            ),
+            {"d": existing_vid},
+        ).scalar_one()
+    )
+    if owner_defects:
+        raise RuntimeError(
+            f"Existing dataset {dst_label!r} has {owner_defects} source_document owner mismatches"
+        )
+    return {
+        "status": "already_exists_verified",
+        "label": dst_label,
+        "id": str(existing_vid),
+        "hashes": hashes,
+        "counts": {k: int(v) for k, v in counts.items()},
+    }
+
+
 def build_nexon_closure_v1(
     database_url: str,
     *,
@@ -237,8 +373,18 @@ def build_nexon_closure_v1(
     src_label: str = SRC_LABEL,
     dst_label: str = DST_LABEL,
     existing_conn: Connection | None = None,
+    confirm_database: str | None = None,
+    private_dir: Path | None = None,
+    allow_protected_canonical: bool = False,
+    allow_remote: bool = False,
+    verify_documents_on_disk: bool = True,
 ) -> dict[str, Any]:
-    sa_url = database_url.replace("postgresql://", "postgresql+psycopg://", 1)
+    parsed_url = make_url(database_url.replace("postgresql://", "postgresql+psycopg://", 1))
+    if not _is_loopback_host(parsed_url.host) and not allow_remote:
+        raise RuntimeError(
+            f"Refusing remote database host {parsed_url.host!r} without --authorize-remote-target"
+        )
+    sa_url = parsed_url.render_as_string(hide_password=False)
     solver_ver = ProductionNumpyAdapter().version
     sa_engine = create_engine(sa_url, future=True) if existing_conn is None else None
     try:
@@ -246,6 +392,17 @@ def build_nexon_closure_v1(
         with ctx as db:
             assert db is not None
             db.execute(text("SET LOCAL search_path = mobius, public"))
+            current_db = str(db.execute(text("SELECT current_database()")).scalar_one())
+            if current_db in PROTECTED_SYSTEM_DBS:
+                raise RuntimeError(f"Refusing system database target: {current_db!r}")
+            if current_db in CANONICAL_PROTECTED_DBS and not allow_protected_canonical:
+                raise RuntimeError(
+                    f"Refusing protected canonical database {current_db!r} without --authorize-canonical-target"
+                )
+            if apply and confirm_database != current_db:
+                raise RuntimeError(
+                    f"Explicit confirm_database={current_db!r} required for apply (got {confirm_database!r})"
+                )
 
             src_vid = db.execute(
                 text("SELECT id FROM mobius.dataset_version WHERE label = :l"),
@@ -259,7 +416,9 @@ def build_nexon_closure_v1(
                 {"l": dst_label},
             ).scalar_one_or_none()
             if existing is not None:
-                return {"status": "already_exists", "label": dst_label, "id": str(existing)}
+                return _verify_existing_closure_dataset(
+                    db, existing_vid=UUID(str(existing)), dst_label=dst_label
+                )
 
             # Pre-check source IDs we'll need
             def get_sid(ckey: str) -> UUID:
@@ -272,7 +431,11 @@ def build_nexon_closure_v1(
                     )
                 )
 
-            ext_sources = _ensure_closure_licences_and_sources(db)
+            ext_sources = _ensure_closure_licences_and_sources(
+                db,
+                private_dir=private_dir,
+                verify_documents_on_disk=verify_documents_on_disk,
+            )
             gc_sid = ext_sources["global-castings-epd-2024"]
             uslci_h2so4_sid = ext_sources["uslci-sulfuric-acid-open-reviewed-2007"]
             schowanek_sid = get_sid("schowanek-2018-erasm-ccby")
@@ -391,18 +554,13 @@ def build_nexon_closure_v1(
                 trans_note = p["transformation_note"]
                 if p["code"] == "road-freight-diesel-fuel-based-2026":
                     gwp_set = "study-reported-GWP100-method-unconfirmed"
-                    diesel_wtt_per_tkm = float(
-                        HDV_FUEL_L_PER_TKM
-                        * DIESEL_DENSITY_IS1460_KG_PER_L
-                        * DIESEL_NCV_MJ_PER_KG
-                        / Decimal("1000000")
-                        * Decimal("16400")
-                    )
-                    ttw_per_tkm = float(HDV_FUEL_L_PER_TKM * FREIGHT_TTW_KG_CO2_PER_L)
+                    freight_calc = compute_fuel_based_road_freight()
+                    ttw_per_tkm = float(freight_calc.ttw_kg_co2_per_tkm)
+                    diesel_wtt_per_tkm = float(freight_calc.wtt_kg_co2e_per_tkm)
                     est_method = (
-                        f"1/(10 t * 5.10 km/L) = {float(HDV_FUEL_L_PER_TKM):.9f} L/t-km * "
+                        f"1/(10 t * 5.10 km/L) = {float(freight_calc.fuel_l_per_tkm):.9f} L/t-km * "
                         f"(2.6444 CO2/L TTW + IS 1460 0.8275 kg/L * 43 MJ/kg * 16.4 g/MJ WTT) "
-                        f"= {ttw_per_tkm:.7f} TTW + {diesel_wtt_per_tkm:.7f} WTT = {ttw_per_tkm + diesel_wtt_per_tkm:.7f} kg CO2e/t-km"
+                        f"= {ttw_per_tkm:.7f} TTW + {diesel_wtt_per_tkm:.7f} WTT = {float(freight_calc.wtw_kg_co2e_per_tkm):.7f} kg CO2e/t-km"
                     )
                     trans_note = "GWP basis unconfirmed mix of CO2 TTW and study-reported CO2e WTT (PR #76 diesel_density=827.5 kg/m3)."
 
@@ -1086,18 +1244,10 @@ def build_nexon_closure_v1(
                 locator="Nexon ICE manual 2026 p.286: 2 x 5.5 L 40:60 coolant at 60k & 120k km / 150k km (1.058 kg/L)",
             )
 
-            # Copy & update parameters (logistics-road-freight-factor & maintenance-fluids)
-            new_wtw = float(
-                HDV_FUEL_L_PER_TKM
-                * (
-                    FREIGHT_TTW_KG_CO2_PER_L
-                    + DIESEL_DENSITY_IS1460_KG_PER_L
-                    * DIESEL_NCV_MJ_PER_KG
-                    / Decimal("1000000")
-                    * Decimal("16400")
-                )
-            )
-            new_ttw = float(HDV_FUEL_L_PER_TKM * FREIGHT_TTW_KG_CO2_PER_L)
+            # Copy & update parameters (logistics-road-freight-factor & maintenance-fluids) via single helper
+            freight_param_calc = compute_fuel_based_road_freight()
+            new_wtw = float(freight_param_calc.wtw_kg_co2e_per_tkm)
+            new_ttw = float(freight_param_calc.ttw_kg_co2_per_tkm)
             for row in (
                 db.execute(
                     text(
@@ -1343,10 +1493,11 @@ def build_nexon_closure_v1(
                     },
                 )
 
-            if apply:
-                db.commit()
-            else:
-                db.rollback()
+            if sa_engine is not None:
+                if apply:
+                    db.commit()
+                else:
+                    db.rollback()
 
             return {
                 "status": "applied" if apply else "dry_run_rolled_back",
@@ -1354,6 +1505,7 @@ def build_nexon_closure_v1(
                 "id": str(dst_vid),
                 "hashes": hashes,
                 "totals_no_use": totals,
+                "transaction_owner": "standalone" if sa_engine is not None else "caller",
             }
     finally:
         if sa_engine is not None:
@@ -1361,17 +1513,34 @@ def build_nexon_closure_v1(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser()
-    parser.add_argument(
-        "--database-url",
-        default=os.environ.get(
-            "MOBIUS_DATABASE_URL",
-            "postgresql://mobius:mobius@localhost:55441/mobius_final_closure_20261209",
-        ),
-    )
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--database-url", default=os.environ.get("MOBIUS_DATABASE_URL", ""))
+    parser.add_argument("--confirm-database", default=None)
+    parser.add_argument("--private-dir", type=Path, default=None)
+    parser.add_argument("--src-label", default=SRC_LABEL)
+    parser.add_argument("--dst-label", default=DST_LABEL)
+    parser.add_argument("--authorize-canonical-target", action="store_true")
+    parser.add_argument("--authorize-remote-target", action="store_true")
+    parser.add_argument("--skip-disk-document-check", action="store_true")
     parser.add_argument("--apply", action="store_true")
     args = parser.parse_args()
-    res = build_nexon_closure_v1(args.database_url, apply=args.apply)
+    if not args.database_url:
+        raise SystemExit("Provide --database-url or set MOBIUS_DATABASE_URL.")
+    env_private = os.environ.get("MOBIUS_PRIVATE_DIR", "").strip()
+    priv = args.private_dir or (Path(env_private) if env_private else None)
+    if args.apply and not args.confirm_database:
+        raise SystemExit("Refusing --apply without explicit --confirm-database matching target DB.")
+    res = build_nexon_closure_v1(
+        args.database_url,
+        apply=args.apply,
+        src_label=args.src_label,
+        dst_label=args.dst_label,
+        confirm_database=args.confirm_database,
+        private_dir=priv,
+        allow_protected_canonical=args.authorize_canonical_target,
+        allow_remote=args.authorize_remote_target,
+        verify_documents_on_disk=not args.skip_disk_document_check,
+    )
     print(json.dumps(res, indent=2))
 
 

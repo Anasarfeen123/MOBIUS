@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from math import isfinite
 from typing import Any
 
 import olca_schema as schema
@@ -36,6 +37,14 @@ class OpenLcaImpact:
 
 
 @dataclass(frozen=True)
+class OpenLcaElementaryFlow:
+    flow_id: str
+    flow_name: str
+    amount: float
+    is_input: bool
+
+
+@dataclass(frozen=True)
 class OpenLcaRun:
     engine: str
     engine_version: str
@@ -53,6 +62,7 @@ class OpenLcaRun:
     engine_configuration: dict[str, Any]
     selected_impact: OpenLcaImpact | None = None
     contributions: ContributionSummary | None = None
+    elementary_flows: tuple[OpenLcaElementaryFlow, ...] = ()
 
 
 def calculate_bundle(
@@ -68,6 +78,7 @@ def calculate_bundle(
     use_phase_separate: bool = False,
     impact_category_id: str | None = None,
     timeout_s: float | None = None,
+    require_all_stages: bool = True,
 ) -> OpenLcaRun:
     """Calculate an export with explicit providers.
 
@@ -89,6 +100,7 @@ def calculate_bundle(
         demand_amount=demand_amount,
         functional_unit=functional_unit,
         use_phase_separate=use_phase_separate,
+        require_all_stages=require_all_stages,
     )
 
     import_report = import_processes(client, bundle.processes)
@@ -146,20 +158,45 @@ def calculate_bundle(
         impacts: list[OpenLcaImpact] = []
 
         for item in raw_impacts or []:
-            indicator = getattr(item, "impact_category", None) or getattr(item, "indicator", None)
-            if indicator is None or not indicator.id or item.amount is None:
+            # olca-schema 2.7.x calls this field ``impact_category``. Accept
+            # ``indicator`` too for older IPC payload adapters and test doubles.
+            category = getattr(item, "impact_category", None)
+            if category is None:
+                category = getattr(item, "indicator", None)
+            if category is None or not category.id or item.amount is None:
                 raise OpenLcaRunError("openLCA returned an incomplete impact result.")
             impacts.append(
                 OpenLcaImpact(
-                    impact_category_id=str(indicator.id),
-                    impact_category_name=str(indicator.name or indicator.id),
+                    impact_category_id=str(category.id),
+                    impact_category_name=str(category.name or category.id),
                     amount=float(item.amount),
-                    unit=str(indicator.ref_unit or ""),
+                    unit=str(getattr(category, "ref_unit", None) or ""),
                 )
             )
 
         if not impacts:
             raise OpenLcaRunError("openLCA returned no impact results for the selected method.")
+
+        total_flows = getattr(result, "get_total_flows", None)
+        raw_flows = total_flows() if callable(total_flows) else []
+        elementary_flows: list[OpenLcaElementaryFlow] = []
+        for item in raw_flows or []:
+            envi_flow = getattr(item, "envi_flow", None)
+            flow = getattr(envi_flow, "flow", None)
+            amount = getattr(item, "amount", None)
+            if flow is None or not getattr(flow, "id", None) or amount is None:
+                raise OpenLcaRunError("openLCA returned an incomplete elementary-flow result.")
+            amount = float(amount)
+            if not isfinite(amount):
+                raise OpenLcaRunError("openLCA returned a non-finite elementary-flow amount.")
+            elementary_flows.append(
+                OpenLcaElementaryFlow(
+                    flow_id=str(flow.id),
+                    flow_name=str(flow.name or flow.id),
+                    amount=amount,
+                    is_input=bool(getattr(envi_flow, "is_input", False)),
+                )
+            )
 
         selected = None
         contribution_summary = None
@@ -182,7 +219,11 @@ def calculate_bundle(
                     )
                 selected = selected_matches[0]
 
-            if selected.unit.strip().lower() not in {"kg co2e", "kg co₂e"}:
+            if selected.unit.strip().lower() not in {
+                "kg co2e",
+                "kg co2 eq",
+                "kg co₂e",
+            }:
                 raise OpenLcaRunError(
                     f"Selected impact category unit is not kg CO2e: {selected.unit!r}."
                 )
@@ -253,6 +294,7 @@ def calculate_bundle(
             engine_configuration=engine_configuration,
             selected_impact=selected,
             contributions=contribution_summary,
+            elementary_flows=tuple(elementary_flows),
         )
     finally:
         try:

@@ -1832,8 +1832,10 @@ class ExecutionService:
         allow_internal_educational_use: bool = False,
         allow_research_characterisation: bool = False,
         internal_access_token: str | None = None,
+        hybrid_backend: Any = None,
+        hybrid_request_builder: Any = None,
     ) -> "ExecutionService":
-        if engine_kind not in {"openlca", "numpy"}:
+        if engine_kind not in {"openlca", "numpy", "hybrid"}:
             raise ValueError("unsupported engine setting")
         adapter: CalculationAdapter
         if engine_kind == "numpy":
@@ -1847,6 +1849,22 @@ class ExecutionService:
                 approved_methods=tuple(factor_sets),
                 approved_factor_sets=factor_sets,
                 research_factor_sets=research_sets,
+            )
+        elif engine_kind == "hybrid":
+            from app.engine.hybrid_queue import Track3HybridQueueAdapter
+
+            factor_sets = load_characterisation()
+            research_sets = (
+                load_research_characterisation()
+                if (allow_internal_educational_use and allow_research_characterisation)
+                else None
+            )
+            adapter = Track3HybridQueueAdapter(
+                approved_methods=tuple(factor_sets),
+                approved_factor_sets=factor_sets,
+                research_factor_sets=research_sets,
+                hybrid_backend=hybrid_backend,
+                request_builder=hybrid_request_builder,
             )
         else:
             adapter = ProductionAdapter(kind="openlca-ipc")
