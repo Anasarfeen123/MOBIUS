@@ -84,6 +84,7 @@ def test_parameters_report_quality_and_withhold_restricted_values(
         ("licences.yaml", "TEST-LIC", "TEST-LIC-NO-REDIST"),
         ("sources.yaml", "TEST-LIC", "TEST-LIC-NO-REDIST"),
         ("sources.yaml", "test-src", "test-src-restricted"),
+        ("sources.yaml", "a" * 64, "b" * 64),
         ("licences.yaml", "may_redistribute_values: true", "may_redistribute_values: false"),
     ):
         path = restricted / name

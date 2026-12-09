@@ -26,10 +26,11 @@ from pathlib import Path
 from typing import Any
 from uuid import UUID
 
+from sqlalchemy import Connection, create_engine, text
+
 from app.engine_adapter import ProductionNumpyAdapter
 from app.production_model import load_product_system, model_content_hash
 from app.provenance.ids import mobius_uuid5
-from sqlalchemy import Connection, create_engine, text
 
 SRC_LABEL = "nexon-research-scenario-20261208-v3"
 DST_LABEL = "nexon-research-scenario-20261208-v4"
@@ -247,6 +248,12 @@ def build_nexon_v4(
                         f"{BRSR_ELEC_KWH_PER_VEH:.3f} kWh + "
                         f"{BRSR_THERMAL_MJ_PER_VEH:.3f} MJ = 1.76 GJ/veh)"
                     )
+                    p["transformation"] = "derived"
+                    p["transformation_note"] = (
+                        "Derived from TMPVL FY26 BRSR company-wide total intensity (1.76 GJ/veh) "
+                        "split by company electricity (547,202 GJ) and fuel (304,855 GJ) shares "
+                        "over 852,057 GJ total; non-plant-specific."
+                    )
                     p["estimation_method"] = (
                         "TMPVL 81st AR FY26 BRSR Principle 6 (pp.226-227 printed / 231-232 PDF): "
                         "1.76 GJ/veh allocated 547,202 GJ electricity / 304,855 GJ fuel = "
@@ -363,18 +370,22 @@ def build_nexon_v4(
                 ):
                     es["locator"] = (
                         "TMPVL AR FY26 BRSR Principle 6 PDF pp.231-232 (printed pp.226-227): "
-                        "1.76 GJ/veh * 547202/852057 = 313.970709 kWh/veh (KPMG assured)"
+                        "company-wide 1.76 GJ/veh * 547202/852057 [derived 313.970709 kWh/veh]; "
+                        "non-plant-specific"
                     )
-                    es["reported_value"] = BRSR_ELEC_KWH_PER_VEH
+                    es["reported_value"] = None
+                    es["reported_unit"] = None
                 elif (
                     es["pcode"] == "nexon-assembly-tata-pv-fy26"
                     and es["flow_code"] == "assembly-thermal-nexon-plant"
                 ):
                     es["locator"] = (
                         "TMPVL AR FY26 BRSR Principle 6 PDF pp.231-232 (printed pp.226-227): "
-                        "1.76 GJ/veh * 304855/852057 = 0.000629706 TJ/veh (KPMG assured)"
+                        "company-wide 1.76 GJ/veh * 304855/852057 [derived 0.000629706 TJ/veh]; "
+                        "non-plant-specific"
                     )
-                    es["reported_value"] = BRSR_THERMAL_TJ_PER_VEH
+                    es["reported_value"] = None
+                    es["reported_unit"] = None
                 elif es["pcode"] in (
                     "logistics-road-freight-factor",
                     "logistics-rail-freight-factor",
@@ -383,6 +394,29 @@ def build_nexon_v4(
                     es["locator"] = (
                         f"{loc0} | SFC India May 2025 PDF pp.2-6 IPCC AR6 GWP100"
                     ).strip(" |")
+
+                if es["source_document_id"] is not None:
+                    doc_meta = (
+                        db.execute(
+                            text(
+                                "SELECT sd.source_id, sd.sha256, s.citation_key "
+                                "FROM mobius.source_document sd "
+                                "JOIN mobius.source s ON s.id = sd.source_id "
+                                "WHERE sd.id = :d"
+                            ),
+                            {"d": es["source_document_id"]},
+                        )
+                        .mappings()
+                        .one_or_none()
+                    )
+                    if doc_meta is not None and doc_meta["source_id"] != es["source_id"]:
+                        loc_base = es["locator"] or ""
+                        es["locator"] = (
+                            f"{loc_base} | [archived_doc_sha256={doc_meta['sha256']} "
+                            f"owned_by={doc_meta['citation_key']}]"
+                        ).strip(" |")
+                        es["source_document_id"] = None
+
                 db.execute(
                     text(
                         "INSERT INTO mobius.exchange_source ("
