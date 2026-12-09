@@ -1,0 +1,24 @@
+{
+  "database": "mobius_recovery_20261208",
+  "dataset": "nexon-research-scenario-20261208-v3",
+  "dataset_version_id": "09fec181-7673-5fb3-b2d2-84756cf48a3a",
+  "root_processes": [
+    "nexon-petrol-vehicle",
+    "nexon-ev-vehicle"
+  ],
+  "reachable_process_counts": {
+    "nexon-petrol-vehicle": 28,
+    "nexon-ev-vehicle": 27
+  },
+  "reachable_ghg_co2e_exchange_counts": {
+    "nexon-petrol-vehicle": 20,
+    "nexon-ev-vehicle": 19
+  },
+  "unique_reachable_ghg_co2e_exchanges": 23,
+  "source_attribution_rows": 25,
+  "unique_linked_sources": 15,
+  "source_documents_found": 11,
+  "exchanges_without_source_links": 0,
+  "classification": "NOT_AUTOMATICALLY_ASSIGNED",
+  "note": "This is an evidence extraction audit, not a scientific recoverability decision. Source documents must be inspected."
+}
