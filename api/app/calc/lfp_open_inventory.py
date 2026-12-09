@@ -509,3 +509,382 @@ def evaluate_v6_elementary_oracle() -> dict[str, object]:
             "256 verified Commons mappings remain unapproved externally."
         ),
     }
+
+
+# Open background factors already present in canonical MOBIUS (`may_redistribute_values=true`).
+# Missing background providers (e.g. LFP cathode powder, graphite, LiPF6, EC, DMC, PVDF,
+# separators, BMS electronics, coolant, H2SO4, N2, lime, process water, hazardous waste LCI)
+# intentionally map to None -> explicit cutoff rather than arbitrary EFs.
+OPEN_LFP_BACKGROUND_PROVIDERS: Final[dict[str, dict[str, object]]] = {
+    "aluminium": {
+        "provider_code": "aluminium-primary-india",
+        "source_key": "niti-aluminium-roadmap",
+        "unit": "kg",
+        "ef_kg_co2e_per_unit": Decimal("20.5"),
+        "boundary": "cradle_to_gate",
+    },
+    "copper": {
+        "provider_code": "copper-cathode-global",
+        "source_key": "ica-copper-2023",
+        "unit": "kg",
+        "ef_kg_co2e_per_unit": Decimal("3.965"),
+        "boundary": "cradle_to_gate",
+    },
+    "steel": {
+        "provider_code": "steel-crca-tata",
+        "source_key": "epd-tata-steel-crca",
+        "unit": "kg",
+        "ef_kg_co2e_per_unit": Decimal("3.25"),
+        "boundary": "cradle_to_gate",
+    },
+    "carbon black": {
+        "provider_code": "ghgpi-ippu-carbon-black-process-co2",
+        "source_key": "ghgpi-ippu-2016",
+        "unit": "kg",
+        "ef_kg_co2e_per_unit": Decimal("2.62"),
+        "boundary": "gate_to_gate",
+    },
+    "soda ash": {
+        "provider_code": "ghgpi-ippu-soda-ash-process-co2",
+        "source_key": "ghgpi-ippu-2016",
+        "unit": "kg",
+        "ef_kg_co2e_per_unit": Decimal("0.138"),
+        "boundary": "gate_to_gate",
+    },
+    "electricity": {
+        "provider_code": "cea-co2-v22-fy2025-26-incl-imports",
+        "source_key": "cea-co2-v22",
+        "unit": "MJ",
+        "ef_kg_co2e_per_unit": Decimal("0.675") / Decimal("3.6"),
+        "boundary": "combustion_only",
+    },
+    "diesel": {
+        "provider_code": "ipcc-2006-diesel-combustion+abdul-manan-wtt",
+        "source_key": "ipcc-2006-v2-ch1;abdul-manan-natcomm-2022",
+        "unit": "MJ",
+        "ef_kg_co2e_per_unit": Decimal("0.0741") + Decimal("0.0164"),
+        "boundary": "well_to_tank+combustion",
+    },
+    "natural gas": {
+        "provider_code": "ghgpi-transport-2016-cng",
+        "source_key": "ghgpi-transport-2016",
+        "unit": "MJ",
+        "ef_kg_co2e_per_unit": Decimal("0.0561"),
+        "boundary": "combustion_only",
+    },
+}
+
+VERMA_INTERMEDIATE_BLACK_MASS_KG_PER_KWH: Final[Decimal] = Decimal("3.5129")
+
+LFP_RECOVERED_PRODUCT_FLOWS: Final[frozenset[str]] = frozenset(
+    {"aluminium", "copper", "steel", "lithium carbonate crude", "graphite"}
+)
+LFP_RESIDUE_FLOWS: Final[frozenset[str]] = frozenset(
+    {"flue dust", "solid waste", "waste water", "wastewater"}
+)
+
+
+@dataclass(frozen=True)
+class OpenLfpExchangeCoverage:
+    code: str
+    chain_process: str
+    direction: str
+    flow: str
+    amount_per_kwh: Decimal
+    scaled_amount: Decimal
+    unit: str
+    provider_code: str | None
+    provider_source: str | None
+    coverage_status: str
+    emission_factor_kg_per_unit: Decimal | None
+    impact_kg_co2e: Decimal
+    note: str
+
+
+@dataclass(frozen=True)
+class OpenLfpProductSystemEvaluation:
+    capacity_kwh: Decimal
+    processes: tuple[str, ...]
+    exchanges: tuple[OpenLfpExchangeCoverage, ...]
+    connected_inputs_count: int
+    cutoff_inputs_count: int
+    black_mass_intermediate_kg: Decimal
+    recovered_materials_kg: dict[str, Decimal]
+    unrecovered_residues_kg: dict[str, Decimal]
+    manufacturing_partial_kg_co2e: Decimal
+    recycling_connected_kg_co2e: Decimal
+    recycling_partial_energy_only_kg_co2: Decimal
+    process_contributions_kg_co2e: dict[str, Decimal]
+    is_complete_lca: bool
+    completeness_note: str
+
+
+def build_open_lfp_product_system(
+    capacity_kwh: Decimal = Decimal("45"),
+) -> OpenLfpProductSystemEvaluation:
+    """Build and solve the 8-process open-access Verma et al. (2026) LFP physical product system.
+
+    Connects Cell -> Module -> Pack manufacturing and Pretreatment -> Black-mass generation ->
+    Hydrometallurgical processing -> Recovered materials & Unrecovered residues strictly to
+    available verified open providers. Unprovided battery chemicals/wastes stay explicit cutoffs
+    (`emission_factor=None`) so incomplete coverage is never masked by arbitrary factors.
+    """
+    if capacity_kwh <= 0:
+        raise ValueError("capacity_kwh must be positive")
+
+    chain_map = {
+        "cell": "lfp-cell-mfg-verma-2026",
+        "module": "lfp-module-mfg-verma-2026",
+        "pack": "lfp-pack-assembly-verma-2026",
+        "pretreatment": "lfp-eol-pretreatment-verma-2026",
+        "hydrometallurgy": "lfp-eol-hydrometallurgy-verma-2026",
+    }
+    ordered_chains = (
+        "lfp-cell-mfg-verma-2026",
+        "lfp-module-mfg-verma-2026",
+        "lfp-pack-assembly-verma-2026",
+        "lfp-eol-pretreatment-verma-2026",
+        "lfp-black-mass-generation-verma-2026",
+        "lfp-eol-hydrometallurgy-verma-2026",
+        "lfp-eol-recovered-materials-verma-2026",
+        "lfp-eol-unrecovered-residues-verma-2026",
+    )
+
+    records: list[OpenLfpExchangeCoverage] = []
+    proc_totals: dict[str, Decimal] = {p: Decimal(0) for p in ordered_chains}
+    recovered: dict[str, Decimal] = {}
+    residues: dict[str, Decimal] = {}
+    connected_inputs = 0
+    cutoff_inputs = 0
+
+    for item in (*LFP_MANUFACTURING_TABLE3_PER_KWH, *LFP_RECYCLING_TABLE4_5_PER_KWH):
+        scaled = item.amount_per_kwh * capacity_kwh
+        if item.direction == "output":
+            if item.flow == "black mass":
+                target_proc = "lfp-black-mass-generation-verma-2026"
+                cov_status = "INTERMEDIATE_PRODUCT_LINK"
+                note = "Coupled intermediate Table 4 -> Table 5 (excluded from direct impact sum)."
+            elif item.flow in LFP_RECOVERED_PRODUCT_FLOWS:
+                target_proc = "lfp-eol-recovered-materials-verma-2026"
+                cov_status = "RECOVERED_COPRODUCT_OUTPUT"
+                note = (
+                    "Tracked recovered output mass; avoided-primary credit excluded unless "
+                    "net-scrap purity & open secondary/virgin LCA factors are validated."
+                )
+                recovered[item.flow] = recovered.get(item.flow, Decimal(0)) + scaled
+            else:
+                target_proc = "lfp-eol-unrecovered-residues-verma-2026"
+                cov_status = "MISSING_PROVIDER_CUTOFF"
+                note = (
+                    f"Unrecovered {item.flow} residue; no India hazardous LFP waste treatment "
+                    "provider LCI exists in open database."
+                )
+                residues[item.flow] = residues.get(item.flow, Decimal(0)) + scaled
+                cutoff_inputs += 1
+            records.append(
+                OpenLfpExchangeCoverage(
+                    code=item.code,
+                    chain_process=target_proc,
+                    direction=item.direction,
+                    flow=item.flow,
+                    amount_per_kwh=item.amount_per_kwh,
+                    scaled_amount=scaled,
+                    unit=item.unit,
+                    provider_code=None,
+                    provider_source=None,
+                    coverage_status=cov_status,
+                    emission_factor_kg_per_unit=None,
+                    impact_kg_co2e=Decimal(0),
+                    note=note,
+                )
+            )
+            continue
+
+        # Physical input
+        chain_proc = chain_map[item.stage]
+        provider = OPEN_LFP_BACKGROUND_PROVIDERS.get(item.flow)
+        if provider is None:
+            cutoff_inputs += 1
+            records.append(
+                OpenLfpExchangeCoverage(
+                    code=item.code,
+                    chain_process=chain_proc,
+                    direction="input",
+                    flow=item.flow,
+                    amount_per_kwh=item.amount_per_kwh,
+                    scaled_amount=scaled,
+                    unit=item.unit,
+                    provider_code=None,
+                    provider_source=None,
+                    coverage_status="MISSING_PROVIDER_CUTOFF",
+                    emission_factor_kg_per_unit=None,
+                    impact_kg_co2e=Decimal(0),
+                    note=(
+                        f"No open verified provider for {item.flow} ({item.unit}) in DB; "
+                        "kept cutoff."
+                    ),
+                )
+            )
+            continue
+
+        ef = provider["ef_kg_co2e_per_unit"]
+        assert isinstance(ef, Decimal)
+        impact = scaled * ef
+        connected_inputs += 1
+        proc_totals[chain_proc] += impact
+        records.append(
+            OpenLfpExchangeCoverage(
+                code=item.code,
+                chain_process=chain_proc,
+                direction="input",
+                flow=item.flow,
+                amount_per_kwh=item.amount_per_kwh,
+                scaled_amount=scaled,
+                unit=item.unit,
+                provider_code=str(provider["provider_code"]),
+                provider_source=str(provider["source_key"]),
+                coverage_status="CONNECTED_OPEN_PROVIDER",
+                emission_factor_kg_per_unit=ef,
+                impact_kg_co2e=impact,
+                note=f"Connected to {provider['provider_code']} ({provider['boundary']}).",
+            )
+        )
+
+    # Execute actual 8-process physical supply graph via NumpyEngine to ensure matrix parity.
+    idx = {code: i for i, code in enumerate(ordered_chains)}
+    n = len(ordered_chains)
+    tech = np.eye(n, dtype=float)
+    # Physical pack chain: pack <- 1 module <- 1 cell (all normalized per 1 kWh pack * capacity)
+    tech[idx["lfp-cell-mfg-verma-2026"], idx["lfp-module-mfg-verma-2026"]] = -1.0
+    tech[idx["lfp-module-mfg-verma-2026"], idx["lfp-pack-assembly-verma-2026"]] = -1.0
+    # Physical recycling chain: hydro <- black_mass <- pretreatment -> recovered / residues
+    tech[idx["lfp-eol-pretreatment-verma-2026"], idx["lfp-black-mass-generation-verma-2026"]] = -1.0
+    tech[
+        idx["lfp-black-mass-generation-verma-2026"], idx["lfp-eol-hydrometallurgy-verma-2026"]
+    ] = -1.0
+    tech[
+        idx["lfp-eol-hydrometallurgy-verma-2026"], idx["lfp-eol-recovered-materials-verma-2026"]
+    ] = -1.0
+    tech[
+        idx["lfp-eol-hydrometallurgy-verma-2026"],
+        idx["lfp-eol-unrecovered-residues-verma-2026"],
+    ] = -1.0
+
+    interventions = np.array([[float(proc_totals[code]) for code in ordered_chains]], dtype=float)
+    mfg_stages = ("components", "components", "components")
+    eol_stages = ("end_of_life", "end_of_life", "end_of_life", "end_of_life", "end_of_life")
+    model = MatrixModel(
+        technology=tech,
+        interventions=interventions,
+        characterisation=np.array([1.0], dtype=float),
+        process_ids=list(ordered_chains),
+        elementary_flow_ids=("ghg_co2e_air",),
+        process_stages=mfg_stages + eol_stages,
+        impact_method="OPEN-LFP-PHYSICAL-SCREEN",
+        impact_method_version="verma-2026-ccby",
+    )
+    demand = np.zeros(n, dtype=float)
+    demand[idx["lfp-pack-assembly-verma-2026"]] = 1.0
+    demand[idx["lfp-eol-hydrometallurgy-verma-2026"]] = 1.0
+    res = NumpyEngine().calculate(model, demand)
+
+    mfg_total = sum(
+        (
+            proc_totals[c]
+            for c in (
+                "lfp-cell-mfg-verma-2026",
+                "lfp-module-mfg-verma-2026",
+                "lfp-pack-assembly-verma-2026",
+            )
+        ),
+        Decimal(0),
+    )
+    eol_total = sum(
+        (
+            proc_totals[c]
+            for c in ("lfp-eol-pretreatment-verma-2026", "lfp-eol-hydrometallurgy-verma-2026")
+        ),
+        Decimal(0),
+    )
+    assert abs(res.total_kg_co2e - float(mfg_total + eol_total)) < 1e-6
+
+    partial_screen = compute_lfp_recycling_partial_energy_screen(capacity_kwh=capacity_kwh)
+    return OpenLfpProductSystemEvaluation(
+        capacity_kwh=capacity_kwh,
+        processes=ordered_chains,
+        exchanges=tuple(records),
+        connected_inputs_count=connected_inputs,
+        cutoff_inputs_count=cutoff_inputs,
+        black_mass_intermediate_kg=VERMA_INTERMEDIATE_BLACK_MASS_KG_PER_KWH * capacity_kwh,
+        recovered_materials_kg=recovered,
+        unrecovered_residues_kg=residues,
+        manufacturing_partial_kg_co2e=mfg_total,
+        recycling_connected_kg_co2e=eol_total,
+        recycling_partial_energy_only_kg_co2=partial_screen.partial_energy_only_co2_kg,
+        process_contributions_kg_co2e=proc_totals,
+        is_complete_lca=False,
+        completeness_note=(
+            "Partial physical Verma (2026, CC BY 4.0) product system: connects open Al, Cu, steel, "
+            "carbon black, soda ash, CEA electricity, diesel TTW+WTT, and natural gas heat; "
+            f"{cutoff_inputs} inputs/residues lack verified open background LCI (cathode, "
+            "graphite, PVDF, LiPF6, EC, DMC, PP/PE/PET, electronics, H2SO4, N2, lime, water, "
+            "waste treatment) and remain explicit cutoffs. Not equivalent to complete v4 Hao 2017."
+        ),
+    )
+
+
+@dataclass(frozen=True)
+class FuelBasedFreightResult:
+    payload_tonnes: Decimal
+    mileage_km_per_litre: Decimal
+    fuel_l_per_tkm: Decimal
+    ttw_kg_co2_per_tkm: Decimal
+    wtt_kg_co2e_per_tkm: Decimal
+    wtw_kg_co2e_per_tkm: Decimal
+    is_production_eligible: bool
+    limitation: str
+
+
+def compute_fuel_based_road_freight(
+    *,
+    payload_tonnes: Decimal = Decimal("10"),
+    mileage_km_per_litre: Decimal = Decimal("5.10"),
+    diesel_ttw_kg_co2_per_litre: Decimal = Decimal("2.6444"),
+    diesel_wtt_kg_co2e_per_mj: Decimal = Decimal("0.0164"),
+    diesel_density_kg_per_litre: Decimal = Decimal("0.8325"),
+    diesel_ncv_mj_per_kg: Decimal = Decimal("43.0"),
+) -> FuelBasedFreightResult:
+    """Independent fuel-based Indian 12-16 t HDV freight calculation replacing restricted SFC.
+
+    Physical truck inputs (10 t avg payload, 5.10 km/L) follow GIZ/TERI & Invest India GHG
+    Calculator (2022, PDF p. 26 Table 4); diesel WTT (16.4 g CO2e/MJ) follows Abdul-Manan et al.
+    (2022, Nature CC BY 4.0); NCV (43 MJ/kg) follows GHGPI Transport (2016).
+    """
+    for val in (
+        payload_tonnes,
+        mileage_km_per_litre,
+        diesel_ttw_kg_co2_per_litre,
+        diesel_wtt_kg_co2e_per_mj,
+        diesel_density_kg_per_litre,
+        diesel_ncv_mj_per_kg,
+    ):
+        if val <= 0:
+            raise ValueError("All physical freight parameters must be positive")
+    l_per_tkm = Decimal(1) / (payload_tonnes * mileage_km_per_litre)
+    ttw = l_per_tkm * diesel_ttw_kg_co2_per_litre
+    wtt_per_l = diesel_density_kg_per_litre * diesel_ncv_mj_per_kg * diesel_wtt_kg_co2e_per_mj
+    wtt = l_per_tkm * wtt_per_l
+    return FuelBasedFreightResult(
+        payload_tonnes=payload_tonnes,
+        mileage_km_per_litre=mileage_km_per_litre,
+        fuel_l_per_tkm=l_per_tkm,
+        ttw_kg_co2_per_tkm=ttw,
+        wtt_kg_co2e_per_tkm=wtt,
+        wtw_kg_co2e_per_tkm=ttw + wtt,
+        is_production_eligible=False,
+        limitation=(
+            "Fuel-based WTW engineering reconstruction combining GIZ/TERI 12-16t diesel HDV (10t "
+            "payload, 5.10 km/L, TTW CO2 only) with Abdul-Manan 2022 India AR5 diesel WTT; "
+            "excludes non-CO2 tailpipe CH4/N2O and car-carrier empty-return load adjustments."
+        ),
+    )
