@@ -37,8 +37,8 @@ class RecyclingResult:
     gross_eol_processing_kg_co2e: float
     avoided_product_credit_kg_co2e: float
     credit_adjusted_total_kg_co2e: float
-    recovered_mass_kg: float = 0.0
-    unrecovered_mass_kg: float = 0.0
+    recovered_mass_kg: float
+    unrecovered_mass_kg: float
 
 
 def _check_fraction(name: str, value: float) -> float:
@@ -59,9 +59,9 @@ def allocate_recycling(
     e_virgin: float,
     e_recycled_input: float,
     e_recycled_eol: float,
-    e_eol_processing: float = 0.0,
-    e_collection_sorting: float = 0.0,
-    e_residual_disposal: float = 0.0,
+    e_eol_processing: float,
+    e_collection_sorting: float,
+    e_residual_disposal: float,
     recycled_content_r1: float,
     collection_rate: float,
     processing_efficiency: float,
@@ -148,9 +148,9 @@ class MaterialRecyclingInput:
     e_virgin: float
     e_recycled_input: float
     e_recycled_eol: float
-    e_eol_processing: float = 0.0
-    e_collection_sorting: float = 0.0
-    e_residual_disposal: float = 0.0
+    e_eol_processing: float
+    e_collection_sorting: float
+    e_residual_disposal: float
     recycled_content_r1: float = 0.0
     collection_rate: float = 0.0
     processing_efficiency: float = 1.0
@@ -175,10 +175,10 @@ def evaluate_integrated_vehicle_recycling(
     materials: tuple[MaterialRecyclingInput, ...] | list[MaterialRecyclingInput],
     *,
     method: RecyclingMethod = RecyclingMethod.NET_SCRAP,
-    assembly_kg_co2e: float = 0.0,
-    distribution_kg_co2e: float = 0.0,
-    maintenance_kg_co2e: float = 0.0,
-    components_kg_co2e: float = 0.0,
+    assembly_kg_co2e: float,
+    distribution_kg_co2e: float,
+    maintenance_kg_co2e: float,
+    components_kg_co2e: float,
     enforce_v17_guard: bool = True,
 ) -> IntegratedVehicleRecyclingReport:
     """Solve full vehicle recycling accounting across a multi-stage MatrixModel via NumpyEngine.
@@ -313,7 +313,7 @@ def assert_product_system_no_double_credit(
     product_system: dict[str, Any],
     composition_rows: list[dict[str, Any]] | tuple[dict[str, Any], ...],
     *,
-    max_credit_per_kg_by_material: dict[str, float] | None = None,
+    max_credit_per_kg_by_material: dict[str, float],
 ) -> dict[str, float]:
     """Validate an actual MOBIUS `load_product_system()` + composition graph against V17.
 
@@ -323,12 +323,8 @@ def assert_product_system_no_double_credit(
     - Avoided-primary credits whose magnitude exceeds physical primary-only metal upper bound
       (catches crediting secondary-input scrap like Nexon v3's secondary cast Al double-credit).
     """
-    if max_credit_per_kg_by_material is None:
-        max_credit_per_kg_by_material = {
-            "steel": 0.918,
-            "wrought_aluminium": 6.12,
-            "copper": 1.9125,
-        }
+    for material, cap in max_credit_per_kg_by_material.items():
+        _check_non_negative(f"max_credit_per_kg_by_material[{material}]", cap)
     total_credit = 0.0
     for proc in product_system.get("processes", []):
         stage = proc.get("stage")
