@@ -330,10 +330,28 @@ def _load_licences(cur: psycopg.Cursor[Any], path: Path, report: Report) -> None
         )
 
 
+def _check_unique_document_hashes(sources: list[dict[str, Any]]) -> None:
+    """One preserved file belongs to one source: source_document.sha256 is globally unique."""
+    owner: dict[str, str] = {}
+    for src in sources:
+        sha = src.get("sha256")
+        if not sha:
+            continue
+        key = str(src.get("citation_key"))
+        if sha in owner and owner[sha] != key:
+            raise LoadError(
+                f"source {key}: sha256 {sha} already belongs to a different source "
+                f"({owner[sha]}); one file belongs to one source"
+            )
+        owner[sha] = key
+
+
 def _load_sources(cur: psycopg.Cursor[Any], path: Path) -> dict[str, tuple[str, str | None]]:
     """Returns citation_key -> (source id, source_document id or None)."""
     out: dict[str, tuple[str, str | None]] = {}
-    for src in _read_yaml(path) or []:
+    sources = _read_yaml(path) or []
+    _check_unique_document_hashes(sources)
+    for src in sources:
         key = src.get("citation_key")
         if not key:
             raise LoadError(f"{path}: source without a citation_key")

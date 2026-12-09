@@ -265,11 +265,21 @@ def _snapshot_historical_datasets(db: Any) -> dict[str, Any]:
                 "SELECT d.label, d.status::text AS status, "
                 "(SELECT count(*) FROM mobius.process p "
                 "WHERE p.dataset_version_id = d.id) AS proc_cnt, "
+                "(SELECT md5(coalesce(string_agg(p.code || ':' || coalesce(p.gwp_set, ''), "
+                "'|' ORDER BY p.id), '')) "
+                "FROM mobius.process p WHERE p.dataset_version_id = d.id) AS proc_hash, "
                 "(SELECT count(*) FROM mobius.exchange x "
                 "JOIN mobius.process p ON p.id = x.process_id "
                 "WHERE p.dataset_version_id = d.id) AS ex_cnt, "
+                "(SELECT md5(coalesce(string_agg(x.id::text || ':' || x.amount::text, "
+                "'|' ORDER BY x.id), '')) "
+                "FROM mobius.exchange x JOIN mobius.process p ON p.id = x.process_id "
+                "WHERE p.dataset_version_id = d.id) AS ex_hash, "
                 "(SELECT count(*) FROM mobius.parameter pa "
-                "WHERE pa.dataset_version_id = d.id) AS param_cnt "
+                "WHERE pa.dataset_version_id = d.id) AS param_cnt, "
+                "(SELECT md5(coalesce(string_agg(pa.code || ':' || pa.base_value::text, "
+                "'|' ORDER BY pa.id), '')) "
+                "FROM mobius.parameter pa WHERE pa.dataset_version_id = d.id) AS param_hash "
                 "FROM mobius.dataset_version d WHERE d.label = ANY(:labels) ORDER BY d.label"
             ),
             {"labels": list(HISTORICAL_LABELS)},
@@ -294,6 +304,7 @@ def integrate_scientific_update(
     confirm_target: str,
     expected_schema_sha: str | None = None,
     expected_record_sha: str | None = None,
+    expected_server_port: int | None = None,
     allow_protected_canonical: bool = False,
     migration_0023_path: Path = DEFAULT_MIGRATION_0023,
     roles_sql_path: Path | None = None,
@@ -322,6 +333,12 @@ def integrate_scientific_update(
                     raise RuntimeError(
                         f"Unsupported PostgreSQL version_num={pg_ver_num}; need >= 160000"
                     )
+                server_addr = sa_conn.execute(text("SELECT inet_server_addr()::text")).scalar_one()
+                server_port = sa_conn.execute(text("SELECT inet_server_port()")).scalar_one()
+                if expected_server_port is not None and server_port != expected_server_port:
+                    raise RuntimeError(
+                        f"Server port mismatch: expected {expected_server_port}, got {server_port}"
+                    )
 
                 current_db = str(sa_conn.execute(text("SELECT current_database()")).scalar_one())
                 if current_db in PROTECTED_SYSTEM_DBS:
@@ -344,13 +361,19 @@ def integrate_scientific_update(
                         "  WHERE table_schema = 'mobius' "
                         "    AND table_name = 'vehicle_specification' "
                         "    AND column_name = 'legacy_classification_exempt'"
+                        ") AND EXISTS ("
+                        "  SELECT 1 FROM pg_proc p "
+                        "  JOIN pg_namespace n ON n.oid = p.pronamespace "
+                        "  WHERE n.nspname = 'mobius' "
+                        "    AND p.proname = 'is_exact_verified_vehicle_spec' "
+                        "    AND position('declared' IN pg_get_functiondef(p.oid)) > 0"
                         ")"
                     )
                 ).scalar_one()
                 if not has_0022:
                     raise RuntimeError(
-                        "Baseline migration 0022 (legacy_classification_exempt) "
-                        "missing on target DB"
+                        "Baseline migration 0022 (column + 'declared' predicate) "
+                        "missing or drifted on target DB"
                     )
 
                 locked = sa_conn.execute(
@@ -630,6 +653,7 @@ def integrate_scientific_update(
                     "action": "applied" if apply else "dry_run_rolled_back",
                     "target_database": current_db,
                     "postgresql_version_num": pg_ver_num,
+                    "server_identity": {"addr": server_addr, "port": server_port},
                     "pre_schema_sha256": pre_schema["schema_fingerprint_sha256"],
                     "pre_record_sha256": pre_records["record_fingerprint_sha256"],
                     "post_schema_sha256": post_schema["schema_fingerprint_sha256"],
@@ -685,6 +709,7 @@ def main() -> int:
     parser.add_argument("--confirm-target", required=True)
     parser.add_argument("--expected-schema-sha", default=None)
     parser.add_argument("--expected-record-sha", default=None)
+    parser.add_argument("--expected-server-port", type=int, default=None)
     parser.add_argument("--authorize-canonical-target", action="store_true")
     parser.add_argument("--migration-0023-path", type=Path, default=DEFAULT_MIGRATION_0023)
     parser.add_argument("--roles-sql-path", type=Path, default=None)
@@ -703,6 +728,7 @@ def main() -> int:
         confirm_target=args.confirm_target,
         expected_schema_sha=args.expected_schema_sha,
         expected_record_sha=args.expected_record_sha,
+        expected_server_port=args.expected_server_port,
         allow_protected_canonical=args.authorize_canonical_target,
         migration_0023_path=args.migration_0023_path,
         roles_sql_path=args.roles_sql_path,
