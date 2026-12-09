@@ -11,12 +11,14 @@ from pydantic import BaseModel
 from sqlalchemy import Connection, create_engine, text
 from sqlalchemy.exc import SQLAlchemyError
 
+from app import execution as execution_module
 from app.config import get_settings
 from app.errors import MobiusError
 from app.execution import (
     INTERNAL_SESSION_COOKIE,
     ExecutionService,
     enforce_internal_auth_state,
+    evaluate_pinned_variants,
     get_execution,
     internal_access_authorized,
     internal_session_cookie_value,
@@ -168,18 +170,52 @@ def dataset_versions(
                 "allowed_internal": allowed_internal or execution.adapter.synthetic,
             },
         ).mappings()
+        approved_sets = (
+            execution_module.load_characterisation() if not execution.adapter.synthetic else {}
+        )
+        research_char_configured = bool(
+            getattr(execution, "allow_research_characterisation", False)
+            or getattr(execution.adapter, "research_factor_sets", None)
+        )
+        research_sets = (
+            (
+                getattr(execution.adapter, "research_factor_sets", None)
+                or execution_module.load_research_characterisation()
+            )
+            if (not execution.adapter.synthetic and allowed_internal and research_char_configured)
+            else {}
+        )
+        eval_summary = (
+            evaluate_pinned_variants(
+                db,
+                engine_kind=execution.adapter.kind,
+                engine_version=execution.adapter.version,
+                approved_sets=approved_sets,
+                research_sets=research_sets,
+                include_internal=allowed_internal,
+            )
+            if not execution.adapter.synthetic
+            else {"valid_published_datasets": set(), "valid_internal_datasets": set()}
+        )
+        valid_pub_ids = eval_summary["valid_published_datasets"]
+        valid_int_ids = eval_summary["valid_internal_datasets"]
         out = []
         for row in rows:
             item = dict(row)
             has_pins = int(item.get("pinned_count") or 0) > 0
             item["production_eligible"] = (
-                item["status"] == "published" and not item["research_reference_only"] and has_pins
+                item["status"] == "published"
+                and not item["research_reference_only"]
+                and has_pins
+                and bool(approved_sets)
+                and item["id"] in valid_pub_ids
             ) or execution.adapter.synthetic
             item["research_eligible"] = bool(
                 allowed_internal
                 and item["status"] == "draft"
                 and not item["research_reference_only"]
                 and has_pins
+                and item["id"] in valid_int_ids
             )
             out.append(item)
         return out
