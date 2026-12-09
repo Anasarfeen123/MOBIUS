@@ -1,11 +1,24 @@
 import os
 import re
+from collections.abc import Iterator
 
 import pytest
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
 
+from app.config import get_settings
+
 DB_URL = os.environ.get("MOBIUS_TEST_DATABASE_URL")
+
+
+@pytest.fixture(autouse=True)
+def _clear_settings_cache() -> Iterator[None]:
+    """Reset cached Pydantic settings around every test to prevent env-override bleed."""
+    get_settings.cache_clear()
+    try:
+        yield
+    finally:
+        get_settings.cache_clear()
 
 
 def pytest_sessionstart(session: pytest.Session) -> None:
