@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -74,9 +73,7 @@ def resolve_nexon_product_system(
         raise NexonRepositoryError("dataset_version_label is required.")
 
     if powertrain_code not in {"BEV", "ICE_PETROL"}:
-        raise NexonRepositoryError(
-            "powertrain_code must be BEV or ICE_PETROL."
-        )
+        raise NexonRepositoryError("powertrain_code must be BEV or ICE_PETROL.")
 
     version = (
         connection.execute(
@@ -92,9 +89,7 @@ def resolve_nexon_product_system(
     )
 
     if version is None:
-        raise NexonRepositoryError(
-            f"Dataset version '{dataset_version_label}' was not found."
-        )
+        raise NexonRepositoryError(f"Dataset version '{dataset_version_label}' was not found.")
 
     version = dict(version)
     version_id = version["id"]
@@ -142,9 +137,7 @@ def resolve_nexon_product_system(
 
     model_ref = product_system.get("model_ref")
     if not model_ref:
-        raise NexonRepositoryError(
-            "Vehicle product-system record has no model_ref."
-        )
+        raise NexonRepositoryError("Vehicle product-system record has no model_ref.")
 
     if product_system.get("synthetic") is True:
         raise NexonRepositoryError(
@@ -154,8 +147,7 @@ def resolve_nexon_product_system(
 
     if product_system.get("boundary") != "cradle_to_grave":
         raise NexonRepositoryError(
-            "Unexpected Nexon product-system boundary: "
-            f"{product_system.get('boundary')!r}."
+            f"Unexpected Nexon product-system boundary: {product_system.get('boundary')!r}."
         )
 
     root_rows = _fetch_all(
@@ -203,10 +195,7 @@ def resolve_nexon_product_system(
         {"version_id": version_id},
     )
 
-    processes_by_id = {
-        _id(process["id"]): process
-        for process in all_processes
-    }
+    processes_by_id = {_id(process["id"]): process for process in all_processes}
 
     exchanges_by_process: dict[str, list[dict[str, Any]]] = {}
     for exchange in all_exchanges:
@@ -216,9 +205,7 @@ def resolve_nexon_product_system(
     root_id = _id(root_process["id"])
 
     if root_id not in processes_by_id:
-        raise NexonRepositoryError(
-            "Resolved root process is absent from its dataset."
-        )
+        raise NexonRepositoryError("Resolved root process is absent from its dataset.")
 
     # Traverse explicit provider links. No provider is inferred from names,
     # flow codes, or similarity.
@@ -229,18 +216,14 @@ def resolve_nexon_product_system(
 
     def visit(process_id: str) -> None:
         if process_id in visiting:
-            raise NexonRepositoryError(
-                f"Provider cycle detected at process {process_id}."
-            )
+            raise NexonRepositoryError(f"Provider cycle detected at process {process_id}.")
 
         if process_id in visited:
             return
 
         process = processes_by_id.get(process_id)
         if process is None:
-            raise NexonRepositoryError(
-                f"Provider process {process_id} is outside the dataset."
-            )
+            raise NexonRepositoryError(f"Provider process {process_id} is outside the dataset.")
 
         visiting.add(process_id)
 
@@ -259,16 +242,14 @@ def resolve_nexon_product_system(
             if elementary:
                 if provider_id is not None:
                     raise NexonRepositoryError(
-                        f"Elementary exchange {exchange_id} "
-                        "must not have a provider."
+                        f"Elementary exchange {exchange_id} must not have a provider."
                     )
                 continue
 
             if cutoff:
                 if provider_id is not None:
                     raise NexonRepositoryError(
-                        f"Cutoff exchange {exchange_id} "
-                        "must not have a provider."
+                        f"Cutoff exchange {exchange_id} must not have a provider."
                     )
                 continue
 
@@ -289,29 +270,22 @@ def resolve_nexon_product_system(
             provider = processes_by_id[provider_id]
 
             if provider["dataset_version_id"] != version_id:
-                raise NexonRepositoryError(
-                    f"Provider {provider_id} belongs to another dataset."
-                )
+                raise NexonRepositoryError(f"Provider {provider_id} belongs to another dataset.")
 
             provider_reference_exchanges = [
                 row
                 for row in exchanges_by_process.get(provider_id, [])
-                if bool(row["is_reference"])
-                and _value(row["direction"]) == "output"
+                if bool(row["is_reference"]) and _value(row["direction"]) == "output"
             ]
 
             if len(provider_reference_exchanges) != 1:
                 raise NexonRepositoryError(
-                    f"Provider {provider_id} must have exactly one "
-                    "reference output."
+                    f"Provider {provider_id} must have exactly one reference output."
                 )
 
             provider_reference = provider_reference_exchanges[0]
 
-            if (
-                _id(provider_reference["flow_code"])
-                != _id(exchange["flow_code"])
-            ):
+            if _id(provider_reference["flow_code"]) != _id(exchange["flow_code"]):
                 raise NexonRepositoryError(
                     f"Provider {provider_id} does not produce the "
                     f"consumed flow for exchange {exchange_id}."
@@ -319,8 +293,7 @@ def resolve_nexon_product_system(
 
             if provider_reference["unit_id"] != exchange["unit_id"]:
                 raise NexonRepositoryError(
-                    f"Provider {provider_id} reference unit does not "
-                    f"match exchange {exchange_id}."
+                    f"Provider {provider_id} reference unit does not match exchange {exchange_id}."
                 )
 
             provider_links.add((exchange_id, provider_id))
@@ -331,19 +304,13 @@ def resolve_nexon_product_system(
 
     visit(root_id)
 
-    selected_processes = [
-        processes_by_id[process_id]
-        for process_id in sorted(visited)
-    ]
+    selected_processes = [processes_by_id[process_id] for process_id in sorted(visited)]
 
     selected_exchange_rows = [
-        selected_exchanges[exchange_id]
-        for exchange_id in sorted(selected_exchanges)
+        selected_exchanges[exchange_id] for exchange_id in sorted(selected_exchanges)
     ]
 
-    selected_exchange_id_values = {
-        exchange["id"] for exchange in selected_exchange_rows
-    }
+    selected_exchange_id_values = {exchange["id"] for exchange in selected_exchange_rows}
 
     selected_unit_ids = {
         exchange["unit_id"]
@@ -364,14 +331,9 @@ def resolve_nexon_product_system(
         {"version_id": version_id},
     )
 
-    selected_units = [
-        unit for unit in units
-        if unit["id"] in selected_unit_ids
-    ]
+    selected_units = [unit for unit in units if unit["id"] in selected_unit_ids]
 
-    missing_units = selected_unit_ids - {
-        unit["id"] for unit in selected_units
-    }
+    missing_units = selected_unit_ids - {unit["id"] for unit in selected_units}
 
     if missing_units:
         raise NexonRepositoryError(
@@ -415,9 +377,7 @@ def resolve_nexon_product_system(
     )
 
     selected_sources = [
-        source
-        for source in all_sources
-        if source["exchange_id"] in selected_exchange_id_values
+        source for source in all_sources if source["exchange_id"] in selected_exchange_id_values
     ]
 
     return NexonProductSystemData(

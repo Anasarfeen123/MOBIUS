@@ -1,9 +1,6 @@
-
 from __future__ import annotations
 
-from multiprocessing.dummy import connection
 from typing import Any
-from unittest.mock import Mock
 
 import pytest
 
@@ -11,7 +8,6 @@ from app.engine.nexon_repository import (
     NexonRepositoryError,
     resolve_nexon_product_system,
 )
-
 
 VERSION_ID = "version-1"
 VARIANT_ID = "variant-1"
@@ -54,15 +50,19 @@ class FakeConnection:
             "status": "draft",
             "is_synthetic": False,
         }
-        self.vehicle_rows = vehicle_rows if vehicle_rows is not None else [
-            {
-                "id": VARIANT_ID,
-                "dataset_version_id": VERSION_ID,
-                "model": "Nexon.ev",
-                "variant": "45 kWh LFP",
-                "powertrain_code": "BEV",
-            }
-        ]
+        self.vehicle_rows = (
+            vehicle_rows
+            if vehicle_rows is not None
+            else [
+                {
+                    "id": VARIANT_ID,
+                    "dataset_version_id": VERSION_ID,
+                    "model": "Nexon.ev",
+                    "variant": "45 kWh LFP",
+                    "powertrain_code": "BEV",
+                }
+            ]
+        )
         self.product_system_rows = (
             product_system_rows
             if product_system_rows is not None
@@ -75,66 +75,78 @@ class FakeConnection:
                 }
             ]
         )
-        self.processes = processes if processes is not None else [
-            {
-                "id": ROOT_ID,
-                "dataset_version_id": VERSION_ID,
-                "code": "nexon-ev-vehicle",
-                "name": "Nexon EV root",
-            },
-            {
-                "id": PROVIDER_ID,
-                "dataset_version_id": VERSION_ID,
-                "code": "aluminium-provider",
-                "name": "Aluminium provider",
-            },
-        ]
-        self.exchanges = exchanges if exchanges is not None else [
-            {
-                "id": "root-input",
-                "process_id": ROOT_ID,
-                "direction": "input",
-                "flow_code": "aluminium",
-                "is_reference": False,
-                "is_elementary": False,
-                "is_cutoff": False,
-                "provider_id": PROVIDER_ID,
-                "unit_id": UNIT_ID,
-            },
-            {
-                "id": "root-output",
-                "process_id": ROOT_ID,
-                "direction": "output",
-                "flow_code": "vehicle",
-                "is_reference": True,
-                "is_elementary": False,
-                "is_cutoff": False,
-                "provider_id": None,
-                "unit_id": UNIT_ID,
-            },
-            {
-                "id": "provider-output",
-                "process_id": PROVIDER_ID,
-                "direction": "output",
-                "flow_code": "aluminium",
-                "is_reference": True,
-                "is_elementary": False,
-                "is_cutoff": False,
-                "provider_id": None,
-                "unit_id": UNIT_ID,
-            },
-        ]
-        self.units = units if units is not None else [
-            {
-                "id": UNIT_ID,
-                "dataset_version_id": VERSION_ID,
-                "family_id": "mass",
-                "symbol": "kg",
-                "factor_to_reference": 1.0,
-                "family_code": "mass",
-                "reference_unit": "kg",
-            }
-        ]
+        self.processes = (
+            processes
+            if processes is not None
+            else [
+                {
+                    "id": ROOT_ID,
+                    "dataset_version_id": VERSION_ID,
+                    "code": "nexon-ev-vehicle",
+                    "name": "Nexon EV root",
+                },
+                {
+                    "id": PROVIDER_ID,
+                    "dataset_version_id": VERSION_ID,
+                    "code": "aluminium-provider",
+                    "name": "Aluminium provider",
+                },
+            ]
+        )
+        self.exchanges = (
+            exchanges
+            if exchanges is not None
+            else [
+                {
+                    "id": "root-input",
+                    "process_id": ROOT_ID,
+                    "direction": "input",
+                    "flow_code": "aluminium",
+                    "is_reference": False,
+                    "is_elementary": False,
+                    "is_cutoff": False,
+                    "provider_id": PROVIDER_ID,
+                    "unit_id": UNIT_ID,
+                },
+                {
+                    "id": "root-output",
+                    "process_id": ROOT_ID,
+                    "direction": "output",
+                    "flow_code": "vehicle",
+                    "is_reference": True,
+                    "is_elementary": False,
+                    "is_cutoff": False,
+                    "provider_id": None,
+                    "unit_id": UNIT_ID,
+                },
+                {
+                    "id": "provider-output",
+                    "process_id": PROVIDER_ID,
+                    "direction": "output",
+                    "flow_code": "aluminium",
+                    "is_reference": True,
+                    "is_elementary": False,
+                    "is_cutoff": False,
+                    "provider_id": None,
+                    "unit_id": UNIT_ID,
+                },
+            ]
+        )
+        self.units = (
+            units
+            if units is not None
+            else [
+                {
+                    "id": UNIT_ID,
+                    "dataset_version_id": VERSION_ID,
+                    "family_id": "mass",
+                    "symbol": "kg",
+                    "factor_to_reference": 1.0,
+                    "family_code": "mass",
+                    "reference_unit": "kg",
+                }
+            ]
+        )
         self.sources = sources if sources is not None else []
         self.execute_calls: list[str] = []
 
@@ -147,36 +159,37 @@ class FakeConnection:
 
         elif "FROM mobius.vehicle_variant v" in query:
             rows = [
-                row for row in self.vehicle_rows
+                row
+                for row in self.vehicle_rows
                 if row["dataset_version_id"] == parameters["version_id"]
                 and row["powertrain_code"] == parameters["powertrain_code"]
             ]
 
         elif "FROM mobius.vehicle_product_system ps" in query:
             rows = [
-                row for row in self.product_system_rows
+                row
+                for row in self.product_system_rows
                 if row["variant_id"] == parameters["variant_id"]
             ]
 
         elif "FROM mobius.process p" in query and "p.code = :model_ref" in query:
             rows = [
-                row for row in self.processes
+                row
+                for row in self.processes
                 if row["dataset_version_id"] == parameters["version_id"]
                 and row["code"] == parameters["model_ref"]
             ]
 
         elif "FROM mobius.process p" in query:
             rows = [
-                row for row in self.processes
+                row
+                for row in self.processes
                 if row["dataset_version_id"] == parameters["version_id"]
             ]
 
         elif "FROM mobius.exchange e" in query:
             process_ids = {row["id"] for row in self.processes}
-            rows = [
-                row for row in self.exchanges
-                if row["process_id"] in process_ids
-            ]
+            rows = [row for row in self.exchanges if row["process_id"] in process_ids]
 
         elif "FROM mobius.unit u" in query:
             rows = self.units

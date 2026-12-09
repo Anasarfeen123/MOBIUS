@@ -1,4 +1,3 @@
-
 """Execute the openLCA view of a hybrid Nexon calculation."""
 
 from __future__ import annotations
@@ -29,14 +28,15 @@ def calculate_openlca_view(
     bundle = plan.openlca_bundle
 
     if bundle.manifest.get("hybrid_engine_view") != "openlca":
+        raise HybridOpenLcaError("Execution bundle is not labelled as the openLCA hybrid view.")
+
+    if bundle.manifest.get("dataset_version") != plan.dataset_version:
         raise HybridOpenLcaError(
-            "Execution bundle is not labelled as the openLCA hybrid view."
+            "openLCA bundle dataset version does not match the hybrid execution plan."
         )
 
     if not bundle.manifest.get("sha256"):
-        raise HybridOpenLcaError(
-            "The openLCA bundle has no manifest SHA-256."
-        )
+        raise HybridOpenLcaError("The openLCA bundle has no manifest SHA-256.")
 
     if not demand_flow_id.strip():
         raise HybridOpenLcaError("A root demand flow ID is required.")
@@ -65,24 +65,30 @@ def calculate_openlca_view(
             impact_category_id=impact_category_id,
             use_phase_separate=True,
             timeout_s=timeout_s,
+            # The hybrid foreground can be incomplete; stage coverage remains
+            # recorded on the returned plan and must be interpreted accordingly.
+            require_all_stages=False,
         )
     except OpenLcaRunError as exc:
-        raise HybridOpenLcaError(
-            f"openLCA hybrid calculation failed: {exc}"
-        ) from exc
+        raise HybridOpenLcaError(f"openLCA hybrid calculation failed: {exc}") from exc
 
     if result.selected_impact is None:
-        raise HybridOpenLcaError(
-            "openLCA did not return the explicitly selected GWP impact."
-        )
+        raise HybridOpenLcaError("openLCA did not return the explicitly selected GWP impact.")
+
+    if (
+        result.impact_method_id != impact_method_id
+        or result.impact_method_name != impact_method_name
+    ):
+        raise HybridOpenLcaError("openLCA result method does not match the requested method.")
+
+    if result.selected_impact.impact_category_id != impact_category_id:
+        raise HybridOpenLcaError("openLCA result category does not match the requested category.")
 
     if result.selected_impact.unit.strip().lower() not in {
         "kg co2e",
-        "kg co₂e",
+        "kg co2 eq",
     }:
-        raise HybridOpenLcaError(
-            "openLCA selected impact is not expressed in kg CO2e."
-        )
+        raise HybridOpenLcaError("openLCA selected impact is not expressed in kg CO2e.")
 
     if (
         result.demand_flow_id != demand_flow_id
@@ -94,8 +100,6 @@ def calculate_openlca_view(
         )
 
     if result.export_sha256 != bundle.manifest["sha256"]:
-        raise HybridOpenLcaError(
-            "openLCA result export hash does not match its execution bundle."
-        )
+        raise HybridOpenLcaError("openLCA result export hash does not match its execution bundle.")
 
     return result

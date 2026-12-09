@@ -1,5 +1,4 @@
-﻿from dataclasses import dataclass
-from types import SimpleNamespace
+from dataclasses import dataclass
 
 import pytest
 
@@ -24,7 +23,6 @@ class FakeResolved:
     @property
     def exchange_ids(self):
         return tuple(str(row["id"]) for row in self.exchanges)
-
 
 
 def make_resolved():
@@ -189,7 +187,7 @@ def test_partition_is_complete_and_disjoint():
     assert set.union(*groups) == set(make_resolved().exchange_ids)
 
     for index, group in enumerate(groups):
-        for other in groups[index + 1:]:
+        for other in groups[index + 1 :]:
             assert group.isdisjoint(other)
 
 
@@ -232,10 +230,7 @@ def test_verified_physical_co2_enters_numpy_only_when_approved():
 def test_cutoff_reason_and_provenance_are_preserved():
     result = partition()
 
-    record = next(
-        row for row in result.records
-        if row.exchange_id == "e-cutoff"
-    )
+    record = next(row for row in result.records if row.exchange_id == "e-cutoff")
 
     assert record.classification is ExchangePartition.CUTOFF
     assert record.reason == "Emission factor unavailable"
@@ -307,10 +302,7 @@ def test_numpy_flow_must_also_have_openlca_mapping():
 def test_provenance_is_attached_to_the_correct_exchange():
     result = partition()
 
-    record = next(
-        row for row in result.records
-        if row.exchange_id == "e-co2"
-    )
+    record = next(row for row in result.records if row.exchange_id == "e-co2")
 
     assert len(record.source_records) == 1
     assert record.source_records[0]["source_id"] == "source-co2"

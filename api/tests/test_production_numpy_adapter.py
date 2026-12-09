@@ -289,6 +289,15 @@ def test_research_characterisation_is_loaded_only_when_explicitly_enabled():
     }
 
 
+def test_approved_ar6_characterisation_is_available_only_to_internal_opt_in():
+    from app.production_model import load_characterisation
+
+    assert load_characterisation() == {}
+    internal = load_characterisation(include_research=True)
+    assert "IPCC-AR6-GWP100" in internal
+    assert "RESEARCH-SCENARIO-MIXED-GWP100" in internal
+
+
 def test_maintenance_scales_with_lifetime_and_fixed_stages_do_not():
     snapshot = deepcopy(SNAPSHOT)
     snapshot["scenario"]["lifetime_km"] = 300000

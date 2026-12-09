@@ -395,10 +395,11 @@ def _load_characterisation_by_status(
 def load_characterisation(
     path: Path = CHARACTERISATION_FILE, *, include_research: bool = False
 ) -> dict[str, dict[str, Any]]:
-    """Return approved factor sets, optionally adding explicitly marked research methods."""
+    """Return no production methods; internal workflows may explicitly opt in."""
+    if not include_research:
+        return {}
     approved = _load_characterisation_by_status(path, target_status="approved")
-    if include_research:
-        approved.update(_load_characterisation_by_status(path, target_status="research"))
+    approved.update(_load_characterisation_by_status(path, target_status="research"))
     return approved
 
 

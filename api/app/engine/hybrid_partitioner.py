@@ -1,16 +1,17 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
-from enum import Enum
+from enum import StrEnum
 from math import isfinite
-from typing import Any, Iterable, Mapping
+from typing import Any
 
 
 class HybridPartitionError(ValueError):
     """Raised when an exchange cannot be safely partitioned."""
 
 
-class ExchangePartition(str, Enum):
+class ExchangePartition(StrEnum):
     OPENLCA = "OPENLCA"
     NUMPY_AR6 = "NUMPY_AR6"
     UNHARMONIZED = "UNHARMONIZED"
@@ -75,15 +76,10 @@ def _index_sources(
     for source in sources:
         exchange_id = _normal(_value(source, "exchange_id"))
         if not exchange_id:
-            raise HybridPartitionError(
-                "An exchange provenance record has no exchange_id."
-            )
+            raise HybridPartitionError("An exchange provenance record has no exchange_id.")
         grouped.setdefault(exchange_id, []).append(source)
 
-    return {
-        exchange_id: tuple(rows)
-        for exchange_id, rows in grouped.items()
-    }
+    return {exchange_id: tuple(rows) for exchange_id, rows in grouped.items()}
 
 
 def partition_product_system(
@@ -123,17 +119,14 @@ def partition_product_system(
         if not process_id:
             raise HybridPartitionError("A process has no stable ID.")
         if process_id in process_by_id:
-            raise HybridPartitionError(
-                f"Duplicate process ID in resolver output: {process_id}"
-            )
+            raise HybridPartitionError(f"Duplicate process ID in resolver output: {process_id}")
         process_by_id[process_id] = process
 
     if set(process_by_id) != selected_process_ids:
         missing = selected_process_ids - set(process_by_id)
         extra = set(process_by_id) - selected_process_ids
         raise HybridPartitionError(
-            f"Process closure mismatch; missing={sorted(missing)}, "
-            f"extra={sorted(extra)}"
+            f"Process closure mismatch; missing={sorted(missing)}, extra={sorted(extra)}"
         )
 
     openlca_codes = set(openlca_flow_codes)
@@ -145,8 +138,7 @@ def partition_product_system(
         )
 
     sources_not_in_closure = set(source_index) - {
-        str(_value(exchange, "id"))
-        for exchange in exchange_rows
+        str(_value(exchange, "id")) for exchange in exchange_rows
     }
     if sources_not_in_closure:
         raise HybridPartitionError(
@@ -162,13 +154,9 @@ def partition_product_system(
         process_id = _normal(_value(exchange, "process_id"))
 
         if not exchange_id or not process_id:
-            raise HybridPartitionError(
-                "An exchange is missing its stable ID or process_id."
-            )
+            raise HybridPartitionError("An exchange is missing its stable ID or process_id.")
         if exchange_id in seen_exchange_ids:
-            raise HybridPartitionError(
-                f"Duplicate exchange ID: {exchange_id}"
-            )
+            raise HybridPartitionError(f"Duplicate exchange ID: {exchange_id}")
         seen_exchange_ids.add(exchange_id)
 
         if process_id not in selected_process_ids:
@@ -193,14 +181,10 @@ def partition_product_system(
         try:
             amount = float(amount_raw)
         except (TypeError, ValueError) as exc:
-            raise HybridPartitionError(
-                f"Exchange {exchange_id} has an invalid amount."
-            ) from exc
+            raise HybridPartitionError(f"Exchange {exchange_id} has an invalid amount.") from exc
 
         if not isfinite(amount):
-            raise HybridPartitionError(
-                f"Exchange {exchange_id} has a non-finite amount."
-            )
+            raise HybridPartitionError(f"Exchange {exchange_id} has a non-finite amount.")
 
         is_reference = bool(_value(exchange, "is_reference", False))
         is_elementary = bool(_value(exchange, "is_elementary", False))
@@ -303,11 +287,9 @@ def partition_product_system(
         )
 
     def ids_for(category: ExchangePartition) -> tuple[str, ...]:
-        return tuple(sorted(
-            record.exchange_id
-            for record in records
-            if record.classification is category
-        ))
+        return tuple(
+            sorted(record.exchange_id for record in records if record.classification is category)
+        )
 
     return HybridPartition(
         records=tuple(sorted(records, key=lambda item: item.exchange_id)),
@@ -318,6 +300,7 @@ def partition_product_system(
         process_ids=tuple(sorted(selected_process_ids)),
         ar6_characterization_enabled=bool(ar6_method_approved),
     )
+
 
 def partition_nexon_product_system(
     resolved: Any,
@@ -334,10 +317,7 @@ def partition_nexon_product_system(
 
     process_ids = tuple(str(item) for item in resolved.process_ids)
 
-    units_by_id = {
-        str(unit["id"]): unit
-        for unit in resolved.units
-    }
+    units_by_id = {str(unit["id"]): unit for unit in resolved.units}
 
     normalized_processes = []
     for process in resolved.processes:
@@ -361,9 +341,7 @@ def partition_nexon_product_system(
 
         row["unit"] = unit.get("symbol")
         if not row["unit"]:
-            raise HybridPartitionError(
-                f"Unit {unit_id} has no symbol."
-            )
+            raise HybridPartitionError(f"Unit {unit_id} has no symbol.")
 
         normalized_exchanges.append(row)
 

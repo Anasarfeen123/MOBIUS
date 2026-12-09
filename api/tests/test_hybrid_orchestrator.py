@@ -1,14 +1,13 @@
-
 import json
 from types import SimpleNamespace
 
-from app.engine.hybrid_orchestrator import _validate_source_bundle
 import pytest
 
 from app.engine.exporter import ExportBundle
 from app.engine.hybrid_orchestrator import (
     HybridOrchestrationError,
     _filtered_bundle,
+    _validate_source_bundle,
 )
 
 
@@ -18,35 +17,19 @@ class FakeProcess:
         self.exchanges = list(exchanges)
 
     def to_json(self):
-        return json.dumps({
-            "id": self.id,
-            "exchanges": [
-                {"description": exchange.description}
-                for exchange in self.exchanges
-            ],
-        })
+        return json.dumps(
+            {
+                "id": self.id,
+                "exchanges": [{"description": exchange.description} for exchange in self.exchanges],
+            }
+        )
 
 
 def make_exchange(exchange_id):
-    return SimpleNamespace(
-        description=f"MOBIUS exchange {exchange_id}; flow_code=test"
-    )
+    return SimpleNamespace(description=f"MOBIUS exchange {exchange_id}; flow_code=test")
 
 
-def make_bundle():
-    processes = [
-        FakeProcess(
-            "root",
-            [
-                make_exchange("reference"),
-                make_exchange("provider-input"),
-                make_exchange("co2"),
-                make_exchange("co2e"),
-                make_exchange("cutoff"),
-            ],
-        )
-    ]
-
+def make_resolved():
     ids = [
         "reference",
         "provider-input",
@@ -55,23 +38,49 @@ def make_bundle():
         "cutoff",
     ]
 
+    return SimpleNamespace(
+        process_ids=("root",),
+        exchanges=[{"id": item, "process_id": "root"} for item in ids],
+    )
+
+
+def make_bundle():
+    ids = [
+        "reference",
+        "provider-input",
+        "co2",
+        "co2e",
+        "cutoff",
+    ]
+
+    processes = [
+        FakeProcess(
+            "root",
+            [make_exchange(item) for item in ids],
+        )
+    ]
+
+    manifest_exchanges = [{"exchange_id": item, "process_id": "root"} for item in ids]
+
+    manifest = {
+        "dataset_version": "nexon-test",
+        "process_count": 1,
+        "process_ids": ["root"],
+        "exchange_count": len(ids),
+        "processes": [{"process_id": "root"}],
+        "exchanges": manifest_exchanges,
+        "exchange_sources": [{"exchange_id": item, "source_id": f"source-{item}"} for item in ids],
+        "source_inventory": [{"id": item, "process_id": "root"} for item in ids],
+        "source_inventory_count": len(ids),
+        "source_process_ids": ["root"],
+        "source_exchange_ids": sorted(ids),
+        "serialized_exchange_ids": sorted(ids),
+        "sha256": "source-hash",
+    }
+
     return ExportBundle(
         processes=processes,
-        manifest={
-            "dataset_version": "nexon-test",
-            "process_count": 1,
-            "process_ids": ["root"],
-            "exchange_count": len(ids),
-            "exchanges": [
-                {"exchange_id": item, "process_id": "root"}
-                for item in ids
-            ],
-            "exchange_sources": [
-                {"exchange_id": item, "source_id": f"source-{item}"}
-                for item in ids
-            ],
-            "sha256": "source-hash",
-        },
+        manifest=manifest,
     )
 
 
@@ -92,10 +101,7 @@ def test_filtered_bundle_keeps_only_requested_exchanges():
 
     assert result_ids == {"reference", "provider-input", "co2"}
     assert result.manifest["exchange_count"] == 3
-    assert {
-        row["exchange_id"]
-        for row in result.manifest["exchange_sources"]
-    } == result_ids
+    assert {row["exchange_id"] for row in result.manifest["exchange_sources"]} == result_ids
 
 
 def test_filter_does_not_mutate_source_bundle():
@@ -131,7 +137,7 @@ def test_filter_rejects_missing_manifest_exchange():
 
     with pytest.raises(
         HybridOrchestrationError,
-        match="manifest is missing",
+        match="process objects do not match",
     ):
         _filtered_bundle(
             source,
@@ -155,28 +161,14 @@ def test_filter_preserves_all_processes():
 
 def test_source_validation_rejects_duplicate_exported_exchange_ids():
     source = make_bundle()
-    source.processes[0].exchanges.append(
-        make_exchange("co2")
-    )
+    source.processes[0].exchanges.append(make_exchange("co2"))
 
     with pytest.raises(
         HybridOrchestrationError,
-        match="Duplicate exported exchange ID",
+        match="Duplicate serialized exchange ID",
     ):
         _validate_source_bundle(
-            SimpleNamespace(
-                process_ids=("root",),
-                exchanges=[
-                    {"id": item, "process_id": "root"}
-                    for item in (
-                        "reference",
-                        "provider-input",
-                        "co2",
-                        "co2e",
-                        "cutoff",
-                    )
-                ],
-            ),
+            make_resolved(),
             source,
             {"root"},
         )
@@ -186,74 +178,72 @@ def test_source_validation_rejects_wrong_exchange_owner():
     source = make_bundle()
     source.processes[0].id = "wrong-process"
 
-    resolved = SimpleNamespace(
-        process_ids=("root",),
-        exchanges=[
-            {"id": item, "process_id": "root"}
-            for item in (
-                "reference",
-                "provider-input",
-                "co2",
-                "co2e",
-                "cutoff",
-            )
-        ],
-    )
-
     with pytest.raises(
         HybridOrchestrationError,
-        match="process closure",
+        match="Exported process objects",
     ):
-        _validate_source_bundle(resolved, source, {"root"})
+        _validate_source_bundle(
+            make_resolved(),
+            source,
+            {"root"},
+        )
 
 
 def test_source_validation_rejects_duplicate_manifest_exchange_ids():
     source = make_bundle()
-    source.manifest["exchanges"].append(
-        dict(source.manifest["exchanges"][0])
-    )
-
-    resolved = SimpleNamespace(
-        process_ids=("root",),
-        exchanges=[
-            {"id": item, "process_id": "root"}
-            for item in (
-                "reference",
-                "provider-input",
-                "co2",
-                "co2e",
-                "cutoff",
-            )
-        ],
-    )
+    source.manifest["exchanges"].append(dict(source.manifest["exchanges"][0]))
 
     with pytest.raises(
         HybridOrchestrationError,
-        match="duplicate exchange IDs",
+        match="duplicate serialized exchange IDs",
     ):
-        _validate_source_bundle(resolved, source, {"root"})
+        _validate_source_bundle(
+            make_resolved(),
+            source,
+            {"root"},
+        )
 
 
 def test_source_validation_rejects_missing_dataset_version():
     source = make_bundle()
     source.manifest["dataset_version"] = ""
 
-    resolved = SimpleNamespace(
-        process_ids=("root",),
-        exchanges=[
-            {"id": item, "process_id": "root"}
-            for item in (
-                "reference",
-                "provider-input",
-                "co2",
-                "co2e",
-                "cutoff",
-            )
-        ],
-    )
-
     with pytest.raises(
         HybridOrchestrationError,
         match="dataset_version",
     ):
-        _validate_source_bundle(resolved, source, {"root"})
+        _validate_source_bundle(
+            make_resolved(),
+            source,
+            {"root"},
+        )
+
+
+def test_source_validation_rejects_incomplete_source_inventory():
+    source = make_bundle()
+    source.manifest["source_inventory"].pop()
+
+    with pytest.raises(
+        HybridOrchestrationError,
+        match="Source inventory does not match",
+    ):
+        _validate_source_bundle(
+            make_resolved(),
+            source,
+            {"root"},
+        )
+
+
+def test_source_validation_rejects_serialized_exchange_mismatch():
+    source = make_bundle()
+    source.manifest["serialized_exchange_ids"].remove("co2")
+
+    with pytest.raises(
+        HybridOrchestrationError,
+        match="Declared serialized exchange IDs",
+    ):
+        _validate_source_bundle(
+            make_resolved(),
+            source,
+            {"root"},
+        )
