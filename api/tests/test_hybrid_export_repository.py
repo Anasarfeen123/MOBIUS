@@ -226,9 +226,7 @@ def test_cutoff_is_not_exported_but_is_preserved(monkeypatch):
     cutoff = next(row for row in bundle.manifest["source_inventory"] if row["id"] == "e-cutoff")
 
     assert cutoff["cutoff_reason"] == "Pending evidence"
-    assert "e-cutoff" not in {
-        row["exchange_id"] for row in bundle.manifest["exchange_sources"]
-    }
+    assert "e-cutoff" not in {row["exchange_id"] for row in bundle.manifest["exchange_sources"]}
 
 
 def test_provenance_outside_closure_is_rejected(monkeypatch):

@@ -269,7 +269,8 @@ def make_synthetic_nexon_plan(vehicle: str, demand_amount: float):
         },
     ]
     serialized_rows = [
-        row for row in exchanges
+        row
+        for row in exchanges
         if row["is_reference"] or not row["is_elementary"] or row["flow_code"] == "co2_fossil_air"
     ]
     serialized_rows = [row for row in serialized_rows if not row["is_cutoff"]]
@@ -493,23 +494,22 @@ def test_numpy_inventory_uses_vehicle_reference_demand_and_partition_bundle(
     }
     assert set(plan.numpy_bundle.manifest["serialized_exchange_ids"]) == expected_numpy_ids
     assert f"{vehicle}-aggregate-co2e" not in plan.numpy_bundle.manifest["serialized_exchange_ids"]
-    assert f"{vehicle}-unharmonized-elementary" not in plan.numpy_bundle.manifest[
-        "serialized_exchange_ids"
-    ]
-    assert f"{vehicle}-documented-cutoff" not in plan.numpy_bundle.manifest[
-        "serialized_exchange_ids"
-    ]
+    assert (
+        f"{vehicle}-unharmonized-elementary"
+        not in plan.numpy_bundle.manifest["serialized_exchange_ids"]
+    )
+    assert (
+        f"{vehicle}-documented-cutoff" not in plan.numpy_bundle.manifest["serialized_exchange_ids"]
+    )
     assert run.inventory.elementary_flow_ids == ("synthetic-physical-co2-flow",)
     assert run.inventory.export_manifest_sha256 == plan.numpy_bundle.manifest["sha256"]
-    assert {
-        row["exchange_id"] for row in plan.numpy_bundle.manifest["exchange_sources"]
-    } == set(plan.partition.numpy_ar6_exchange_ids)
+    assert {row["exchange_id"] for row in plan.numpy_bundle.manifest["exchange_sources"]} == set(
+        plan.partition.numpy_ar6_exchange_ids
+    )
 
 
 def test_numpy_inventory_rejects_missing_vehicle_demand_flow():
-    plan, _demand_flow_id, demand_amount = make_synthetic_nexon_plan(
-        "nexon-ev-45-lfp", 1.25
-    )
+    plan, _demand_flow_id, demand_amount = make_synthetic_nexon_plan("nexon-ev-45-lfp", 1.25)
 
     with pytest.raises(HybridNumpyError, match="Demand flow missing-flow has no reference process"):
         hybrid_numpy.calculate_numpy_inventory(
@@ -522,9 +522,7 @@ def test_numpy_inventory_rejects_missing_vehicle_demand_flow():
 
 def test_synthetic_factor_plumbing_keeps_aggregate_co2e_out_of_ar6_inventory():
     """The synthetic factor checks plumbing only, not a Nexon LCA result."""
-    plan, demand_flow_id, demand_amount = make_synthetic_nexon_plan(
-        "nexon-ev-45-lfp", 1.25
-    )
+    plan, demand_flow_id, demand_amount = make_synthetic_nexon_plan("nexon-ev-45-lfp", 1.25)
     run = hybrid_numpy.calculate_numpy_inventory(
         plan,
         demand_flow_id=demand_flow_id,
@@ -548,6 +546,5 @@ def test_synthetic_factor_plumbing_keeps_aggregate_co2e_out_of_ar6_inventory():
     assert characterized.impact is not None
     assert set(characterized.inventory.inventory) == {synthetic_factor.flow_id}
     assert all(
-        "aggregate-co2e" not in exchange_id
-        for exchange_id in plan.partition.numpy_ar6_exchange_ids
+        "aggregate-co2e" not in exchange_id for exchange_id in plan.partition.numpy_ar6_exchange_ids
     )

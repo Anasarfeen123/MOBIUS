@@ -1,9 +1,9 @@
 from __future__ import annotations
 
+import tomllib
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
-import tomllib
 from typing import Any
 
 from app.engine.hybrid_orchestrator import HybridExecutionPlan
@@ -14,10 +14,10 @@ from app.engine.numpy_solver import (
     InventoryResult,
     MatrixModelError,
     NumpyEngine,
-    ProductSystemPlan,
     build_inventory_model,
     characterize_inventory,
 )
+from app.engine.product_system import ProductSystemPlan
 
 AR6_METHOD = "IPCC-AR6-GWP100"
 AR6_VERSION = "AR6 WG1 (2021), Chapter 7, Table 7.15"
@@ -220,7 +220,9 @@ def approved_hybrid_characterisation_factors(
                 f"AR6 factor unit for {flow_code} does not match the verified flow mapping."
             )
         if str(run.inventory.inventory_unit_ids.get(flow_id)) != str(mapping.get("unit_id")):
-            raise HybridNumpyError(f"NumPy inventory unit for {flow_code} differs from its mapping.")
+            raise HybridNumpyError(
+                f"NumPy inventory unit for {flow_code} differs from its mapping."
+            )
 
         factors[str(flow_id)] = CharacterisationFactor(
             flow_id=str(flow_id),

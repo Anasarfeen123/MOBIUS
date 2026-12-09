@@ -75,7 +75,7 @@ def resolve_nexon_product_system(
     if powertrain_code not in {"BEV", "ICE_PETROL"}:
         raise NexonRepositoryError("powertrain_code must be BEV or ICE_PETROL.")
 
-    version = (
+    version_row = (
         connection.execute(
             text("""
                 SELECT id, label, status, is_synthetic
@@ -88,10 +88,10 @@ def resolve_nexon_product_system(
         .one_or_none()
     )
 
-    if version is None:
+    if version_row is None:
         raise NexonRepositoryError(f"Dataset version '{dataset_version_label}' was not found.")
 
-    version = dict(version)
+    version = dict(version_row)
     version_id = version["id"]
 
     vehicle_rows = _fetch_all(

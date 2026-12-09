@@ -72,9 +72,7 @@ def import_processes(
         )
 
     bundle_ids = {
-        str(getattr(item, "id", "") or "")
-        for item in processes
-        if getattr(item, "id", None)
+        str(getattr(item, "id", "") or "") for item in processes if getattr(item, "id", None)
     }
     failed_process_ids: set[str] = set()
 
@@ -258,7 +256,7 @@ def _only_missing_provider_links(expected: Any, actual: Any) -> bool:
         actual_items = actual_by_key[key]
         if len(expected_items) != len(actual_items):
             return False
-        for expected_exchange, actual_exchange in zip(expected_items, actual_items):
+        for expected_exchange, actual_exchange in zip(expected_items, actual_items, strict=True):
             expected_provider = _reference_value(expected_exchange.get("defaultProvider"))
             actual_provider = _reference_value(actual_exchange.get("defaultProvider"))
             if actual_provider == expected_provider:
@@ -308,17 +306,15 @@ def _semantic_process(process: Any, *, include_providers: bool = True) -> dict[s
                 exchange[ref_key] = _semantic_ref(exchange[ref_key])
         if include_providers:
             if isinstance(exchange.get("defaultProvider"), dict):
-                exchange["defaultProvider"] = _semantic_ref(
-                    exchange["defaultProvider"]
-                )
+                exchange["defaultProvider"] = _semantic_ref(exchange["defaultProvider"])
         else:
             exchange.pop("defaultProvider", None)
         exchanges.append(exchange)
 
     # Exchange ordering and openLCA-assigned internal IDs are not semantic.
-    exchanges.sort(key=lambda item: json.dumps(
-        item, sort_keys=True, separators=(",", ":"), allow_nan=False
-    ))
+    exchanges.sort(
+        key=lambda item: json.dumps(item, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    )
     document["exchanges"] = exchanges
     return document
 
@@ -326,7 +322,7 @@ def _semantic_process(process: Any, *, include_providers: bool = True) -> dict[s
 def _semantic_ref(reference: dict[str, Any]) -> dict[str, Any]:
     # Identity and type are the stable reference contract. Names/categories and
     # refUnit are descriptive metadata that openLCA may enrich on persistence.
-    result = {}
+    result: dict[str, Any] = {}
     for key in ("@id", "@type"):
         if key in reference:
             result[key] = reference[key]

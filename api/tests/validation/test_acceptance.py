@@ -290,15 +290,21 @@ def test_v16_flow_integrity() -> None:
             sources,
             allow_test_mappings=True,
         )
-    # The real mapping file intentionally withholds the unresolved CO2 compartment.
-    assert "co2_fossil_air" not in load_verified_flow_mappings()
+    # The verified generic CO2 proxy is distinct from the unresolved fossil
+    # descriptor; aggregate CO2e remains unmapped.
+    mappings = load_verified_flow_mappings(
+        active_database_name="FLCAC_COMMONS_MERGED",
+        active_desktop_version="2.7.1",
+    )
+    assert "co2_fossil_air" in mappings
+    assert "ghg_co2e_air" not in mappings
     with pytest.raises(UnmappedFlowError):
         build_export(
             version,
             processes,
             exchanges,
             units,
-            load_verified_flow_mappings(),
+            mappings,
             sources,
         )
 

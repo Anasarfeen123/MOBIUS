@@ -1,5 +1,5 @@
-from dataclasses import dataclass
 import json
+from dataclasses import dataclass
 from types import SimpleNamespace
 
 import olca_schema as schema
@@ -55,32 +55,50 @@ def test_repeated_import_does_not_put_identical_stable_process_again():
 
 
 def test_representation_defaults_and_reference_enrichment_are_ignored():
-    incoming = process("p1", "Process 1", [{
-        "amount": 2.0,
-        "description": "exchange-1",
-        "flow": {"@id": "f1", "@type": "Flow", "category": "MOBIUS"},
-        "flowProperty": {"@id": "fp1", "@type": "FlowProperty"},
-        "unit": {"@id": "u1", "@type": "Unit"},
-        "isInput": True,
-        "isQuantitativeReference": False,
-    }])
-    persisted_doc = {
-        "id": "p1", "name": "Process 1", "isInfrastructureProcess": False,
-        "lastInternalId": 1, "allocationFactors": [], "parameters": [],
-        "socialAspects": [], "processDocumentation": {"isCopyrightProtected": False},
-        "exchanges": [{
-            "internalId": 1, "amount": 2.0, "description": "exchange-1",
-            "flow": {"@id": "f1", "@type": "Flow", "refUnit": "kg"},
-            "flowProperty": {"@id": "fp1", "@type": "FlowProperty",
-                             "category": "Technical flow properties", "refUnit": "kg"},
-            "unit": {"@id": "u1", "@type": "Unit"},
-            "isInput": True, "isQuantitativeReference": False,
-            "isAvoidedProduct": False,
-        }],
-    }
-    existing = SimpleNamespace(
-        id="p1", name="Process 1", to_json=lambda: json.dumps(persisted_doc)
+    incoming = process(
+        "p1",
+        "Process 1",
+        [
+            {
+                "amount": 2.0,
+                "description": "exchange-1",
+                "flow": {"@id": "f1", "@type": "Flow", "category": "MOBIUS"},
+                "flowProperty": {"@id": "fp1", "@type": "FlowProperty"},
+                "unit": {"@id": "u1", "@type": "Unit"},
+                "isInput": True,
+                "isQuantitativeReference": False,
+            }
+        ],
     )
+    persisted_doc = {
+        "id": "p1",
+        "name": "Process 1",
+        "isInfrastructureProcess": False,
+        "lastInternalId": 1,
+        "allocationFactors": [],
+        "parameters": [],
+        "socialAspects": [],
+        "processDocumentation": {"isCopyrightProtected": False},
+        "exchanges": [
+            {
+                "internalId": 1,
+                "amount": 2.0,
+                "description": "exchange-1",
+                "flow": {"@id": "f1", "@type": "Flow", "refUnit": "kg"},
+                "flowProperty": {
+                    "@id": "fp1",
+                    "@type": "FlowProperty",
+                    "category": "Technical flow properties",
+                    "refUnit": "kg",
+                },
+                "unit": {"@id": "u1", "@type": "Unit"},
+                "isInput": True,
+                "isQuantitativeReference": False,
+                "isAvoidedProduct": False,
+            }
+        ],
+    }
+    existing = SimpleNamespace(id="p1", name="Process 1", to_json=lambda: json.dumps(persisted_doc))
     client = FakeIPCClient([])
     client.entities["p1"] = existing
     report = import_processes(client, [incoming])
@@ -91,23 +109,38 @@ def test_representation_defaults_and_reference_enrichment_are_ignored():
 def test_missing_provider_link_is_repaired_after_provider_is_imported():
     provider = process("provider", "Provider")
     provider_ref = {"@id": "provider", "@type": "Process", "name": "Provider"}
-    consumer = process("consumer", "Consumer", [{
-        "amount": 3.0, "description": "input-1",
-        "flow": {"@id": "flow", "@type": "Flow", "category": "MOBIUS"},
-        "flowProperty": {"@id": "fp", "@type": "FlowProperty"},
-        "unit": {"@id": "unit", "@type": "Unit"},
-        "isInput": True, "defaultProvider": provider_ref,
-    }])
+    consumer = process(
+        "consumer",
+        "Consumer",
+        [
+            {
+                "amount": 3.0,
+                "description": "input-1",
+                "flow": {"@id": "flow", "@type": "Flow", "category": "MOBIUS"},
+                "flowProperty": {"@id": "fp", "@type": "FlowProperty"},
+                "unit": {"@id": "unit", "@type": "Unit"},
+                "isInput": True,
+                "defaultProvider": provider_ref,
+            }
+        ],
+    )
     persisted_doc = {
-        "id": "consumer", "name": "Consumer",
-        "exchanges": [{
-            "amount": 3.0, "description": "input-1",
-            "flow": {"@id": "flow", "@type": "Flow", "refUnit": "kg"},
-            "flowProperty": {"@id": "fp", "@type": "FlowProperty",
-                             "category": "Technical flow properties"},
-            "unit": {"@id": "unit", "@type": "Unit"},
-            "isInput": True,
-        }],
+        "id": "consumer",
+        "name": "Consumer",
+        "exchanges": [
+            {
+                "amount": 3.0,
+                "description": "input-1",
+                "flow": {"@id": "flow", "@type": "Flow", "refUnit": "kg"},
+                "flowProperty": {
+                    "@id": "fp",
+                    "@type": "FlowProperty",
+                    "category": "Technical flow properties",
+                },
+                "unit": {"@id": "unit", "@type": "Unit"},
+                "isInput": True,
+            }
+        ],
     }
     existing_consumer = SimpleNamespace(
         id="consumer", name="Consumer", to_json=lambda: json.dumps(persisted_doc)
@@ -122,26 +155,36 @@ def test_missing_provider_link_is_repaired_after_provider_is_imported():
 
 
 def test_changed_provider_or_exchange_amount_is_not_repaired():
-    expected = process("p1", "Process 1", [{
-        "amount": 2.0, "description": "exchange-1",
-        "flow": {"@id": "f1", "@type": "Flow"},
-        "flowProperty": {"@id": "fp1", "@type": "FlowProperty"},
-        "unit": {"@id": "u1", "@type": "Unit"},
-        "isInput": True,
-        "defaultProvider": {"@id": "provider-1", "@type": "Process"},
-    }])
-    actual_doc = {
-        "id": "p1", "name": "Process 1", "exchanges": [{
-            "amount": 2.5, "description": "exchange-1",
-            "flow": {"@id": "f1", "@type": "Flow"},
-            "flowProperty": {"@id": "fp1", "@type": "FlowProperty"},
-            "unit": {"@id": "u1", "@type": "Unit"},
-            "isInput": True,
-        }],
-    }
-    existing = SimpleNamespace(
-        id="p1", name="Process 1", to_json=lambda: json.dumps(actual_doc)
+    expected = process(
+        "p1",
+        "Process 1",
+        [
+            {
+                "amount": 2.0,
+                "description": "exchange-1",
+                "flow": {"@id": "f1", "@type": "Flow"},
+                "flowProperty": {"@id": "fp1", "@type": "FlowProperty"},
+                "unit": {"@id": "u1", "@type": "Unit"},
+                "isInput": True,
+                "defaultProvider": {"@id": "provider-1", "@type": "Process"},
+            }
+        ],
     )
+    actual_doc = {
+        "id": "p1",
+        "name": "Process 1",
+        "exchanges": [
+            {
+                "amount": 2.5,
+                "description": "exchange-1",
+                "flow": {"@id": "f1", "@type": "Flow"},
+                "flowProperty": {"@id": "fp1", "@type": "FlowProperty"},
+                "unit": {"@id": "u1", "@type": "Unit"},
+                "isInput": True,
+            }
+        ],
+    }
+    existing = SimpleNamespace(id="p1", name="Process 1", to_json=lambda: json.dumps(actual_doc))
     client = FakeIPCClient([])
     client.entities["p1"] = existing
     report = import_processes(client, [expected])
@@ -152,9 +195,9 @@ def test_changed_provider_or_exchange_amount_is_not_repaired():
 
 def test_provider_import_order_and_cycle_detection():
     provider = process("provider", "Provider")
-    consumer = process("consumer", "Consumer", [{
-        "defaultProvider": {"@id": "provider", "@type": "Process"}
-    }])
+    consumer = process(
+        "consumer", "Consumer", [{"defaultProvider": {"@id": "provider", "@type": "Process"}}]
+    )
     client = FakeIPCClient([FakeReference("provider"), FakeReference("consumer")])
     report = import_processes(client, [consumer, provider])
     assert report.is_successful
@@ -180,9 +223,9 @@ def test_substantive_existing_difference_is_not_overwritten():
 
 def test_failed_provider_blocks_consumer_import():
     provider = process("provider", "Provider")
-    consumer = process("consumer", "Consumer", [{
-        "defaultProvider": {"@id": "provider", "@type": "Process"}
-    }])
+    consumer = process(
+        "consumer", "Consumer", [{"defaultProvider": {"@id": "provider", "@type": "Process"}}]
+    )
     client = FakeIPCClient([RuntimeError("provider write failed")])
     report = import_processes(client, [consumer, provider])
     assert report.failure_count == 2
@@ -198,9 +241,7 @@ def test_import_processes_records_none_response():
 
 
 def test_import_processes_continues_after_independent_failure():
-    client = FakeIPCClient(
-        [RuntimeError("connection failed"), FakeReference("p2")]
-    )
+    client = FakeIPCClient([RuntimeError("connection failed"), FakeReference("p2")])
     report = import_processes(
         client,
         [process("p1", "Process 1"), process("p2", "Process 2")],
@@ -213,9 +254,7 @@ def test_import_processes_continues_after_independent_failure():
 
 
 def test_import_processes_rejects_missing_process_id():
-    report = import_processes(
-        FakeIPCClient([]), [process(None, "Unnamed process")]
-    )
+    report = import_processes(FakeIPCClient([]), [process(None, "Unnamed process")])
     assert report.failure_count == 1
     assert report.failed[0].error == "Process has no ID"
 
@@ -237,9 +276,7 @@ def test_import_processes_fails_when_readback_is_missing():
         def put(self, model):
             return FakeReference(model.id)
 
-    report = import_processes(
-        MissingReadbackClient(), [process("p1", "Process 1")]
-    )
+    report = import_processes(MissingReadbackClient(), [process("p1", "Process 1")])
     assert report.failure_count == 1
     assert "could not be retrieved after import" in report.failed[0].error
 
