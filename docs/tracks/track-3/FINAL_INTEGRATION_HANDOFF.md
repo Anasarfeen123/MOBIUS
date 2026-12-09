@@ -65,13 +65,19 @@ powershell -ExecutionPolicy Bypass -File scripts\clean-boot.ps1 -Wipe -RestoreDu
 
 ```bash
 # WSL / Linux (disposable PostgreSQL restore + authorized internal NumPy API)
-sha256sum -c /path/to/mobius_20261208_185652.dump.sha256
-createdb -h 127.0.0.1 -p 55441 -U mobius mobius_handoff
-pg_restore -h 127.0.0.1 -p 55441 -U mobius -d mobius_handoff --no-owner --exit-on-error /path/to/mobius_20261208_185652.dump
-MOBIUS_DATABASE_URL="postgresql+psycopg://mobius:<pw>@127.0.0.1:55441/mobius_handoff" \
-MOBIUS_ENGINE=numpy MOBIUS_ALLOW_INTERNAL_EDUCATIONAL_USE=true \
-MOBIUS_ALLOW_RESEARCH_CHARACTERISATION=true MOBIUS_INTERNAL_ACCESS_TOKEN="<token>" \
-api/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000
+(
+  set -e
+  sha256sum -c /path/to/mobius_20261208_185652.dump.sha256
+  createdb -h 127.0.0.1 -p 55441 -U mobius mobius_handoff
+  pg_restore -h 127.0.0.1 -p 55441 -U mobius -d mobius_handoff --no-owner --single-transaction --exit-on-error /path/to/mobius_20261208_185652.dump
+  # This specific backup already contains migrations through 0021.
+  psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -p 55441 -U mobius -d mobius_handoff \
+    -f db/migrations/0022_explicit_declared_spec_classification.sql
+  MOBIUS_DATABASE_URL="postgresql+psycopg://mobius:<pw>@127.0.0.1:55441/mobius_handoff" \
+  MOBIUS_ENGINE=numpy MOBIUS_ALLOW_INTERNAL_EDUCATIONAL_USE=true \
+  MOBIUS_ALLOW_RESEARCH_CHARACTERISATION=true MOBIUS_INTERNAL_ACCESS_TOKEN="<token>" \
+  api/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000
+)
 ```
 
 In the UI (`/app?data=live`), sign in with the token, select `nexon-research-scenario-20261208-v3`, select **Passenger cars -> Compact SUV -> Nexon 1.2L Revotron 6MT + Nexon.ev 45 kWh LFP**, click **Use E0 petrol** on the Missing data step, and run to inspect comparison, 7-stage reconciliation, sensitivity tornado, and breakeven. `nexon-pair-candidate-20261208` remains `production_eligible = false` (`NO_KERB_MASS`, `NO_COMPOSITION`, `NO_PRODUCT_SYSTEM`, `SPEC_SOURCE_REQUIRED`).
