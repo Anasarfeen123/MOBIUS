@@ -203,7 +203,7 @@
   may_redistribute_documents: false
   attribution: "Argonne National Laboratory GREET 2018, as reproduced in ITF (2023), ITF Transport Life-cycle Assessment Tool for India v1.0, sheet and cell as cited"
   reviewed_on: 2026-12-09
-  notes: "Team decision 9 Dec 2026 (review of PR #76): internal use and screening only; masked in public outputs."
+  notes: "Team decision 9 Dec 2026 (review of PR #76): GREET-derived values are withheld from the public records (same policy as Track 3, value_detail withheld_non_redistributable); they stay in the curator's private files only. No public record uses this code."
 
 - code: GHGPI-USAGE-POLICY
   original_licence: "GHG Platform India usage policy, Phase III Energy methodology note, PDF p. 2: re-production or re-distribution must carry citation and acknowledgment to CSTEP and GHG Platform India."
@@ -223,7 +223,7 @@
   may_redistribute_documents: false
   attribution: "Knehr, Kubal, Effat and Ahmed (2026), Estimated Cost of EV Batteries: 2019-2026, Argonne National Laboratory, p. 19"
   reviewed_on: 2026-12-09
-  notes: "Same restriction as Track 3 (ANL-BATPAC-PRIVATE-REFERENCE). Internal use and screening only; masked in public outputs."
+  notes: "Same restriction as Track 3 (ANL-BATPAC-PRIVATE-REFERENCE). ANL numbers are withheld from the public records; only the derived Nexon.ev pack mass is public, with its ANL input withheld."
 
 - code: WEB-SECONDARY-REPORT
   original_licence: "Commercial web page (automotive media / listings). No reuse licence checked; only a single reported fact (a claimed type-approval figure) is cited, not page content."

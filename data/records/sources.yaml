@@ -651,18 +651,6 @@
   sha256: ef957906a47c107353d6c5a21c4217f19f042e0c6965338bf632861589ee8120
   licence: ITF-OECD-PUBLICATION
 
-- citation_key: itf-lca-tool-india-v1-xlsx-greet2018
-  title: "GREET 2018 default values reproduced in the ITF Transport Life-cycle Assessment Tool for India, v1.0 (Excel workbook; sheets MFG_inputs, Vehi_Inputs, Vehi_Fluids, Vehi_ADR)"
-  publisher: "Argonne National Laboratory (GREET 2018), via International Transport Forum (OECD)"
-  source_type: government
-  edition: "v1.0, August 2023 (GREET2 2018 sheets)"
-  url: "https://www.itf-oecd.org/node/28271"
-  accessed_on: 2026-12-09
-  file: "itf_transport_life-cycle_assessment_tool_for_india_v1.0.xlsx"
-  pages: null
-  sha256: ef957906a47c107353d6c5a21c4217f19f042e0c6965338bf632861589ee8120
-  licence: GREET-VIA-ITF-THIRD-PARTY
-
 - citation_key: itf-lca-tool-india-v1-manual
   title: "User Manual: ITF Transport Life-cycle Assessment Tool for India (v1.0)"
   publisher: "International Transport Forum (OECD); ITF Policy Papers No. 121"

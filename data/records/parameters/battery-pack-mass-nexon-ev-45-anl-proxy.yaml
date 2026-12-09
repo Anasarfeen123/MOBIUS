@@ -12,35 +12,33 @@ reference_period: "2026"
 source:
   citation_key: anl-gpra-2026-ev-battery-cost
   locator: >-
-    p. 19, LFP pack specific energy 157 (2025) and 161 (2026) WhRated/kg; midpoint 159 Wh/kg =
-    record battery-pack-specific-energy-lfp-anl-2026. Pack energy 45 kWh: Nexon.ev brochure
-    (citation tata-nexon-ev-brochure, sha256 5dd25e65...), PDF p. 38, "Battery pack (kWh) 45 30".
+    p. 19, modeled LFP pack rated specific energy (value withheld: ANL licence does not allow
+    redistribution). Pack energy 45 kWh: Nexon.ev brochure (citation tata-nexon-ev-brochure,
+    sha256 5dd25e65...), PDF p. 38, "Battery pack (kWh) 45 30".
   document_sha256: c16438ae5777212d873e93d98341db5e1d9e8ff2061157146abe9877bea7358e
   licence: ANL-PUBLICATION              # restricted since 9 Dec 2026 (may_redistribute_values: false)
 quality:
   source_type: government
-  verification: verified               # 159 Wh/kg (ANL p. 19) and 45 kWh (brochure p. 38) read by the curator on 9 Dec 2026
+  verification: verified               # ANL p. 19 and brochure p. 38 read by the curator on 9 Dec 2026
   origin: foreign_or_generic
   origin_geography: US
   origin_year: 2026
   transformation: derived
-  transformation_note: "45,000 Wh / 159 Wh/kg = 283.02 kg, rounded to 283.0"
+  transformation_note: "45,000 Wh / ANL midpoint pack specific energy (withheld) = 283.02 kg, rounded to 283.0; same value as Track 3 (283.018868)"
   estimation_basis: estimated
   estimation_method: "Engineering proxy: Nexon.ev pack energy divided by a modeled US LFP pack specific energy; not a measured or manufacturer-declared mass"
   publication_status: draft
-range: { low: 279.5, high: 368.9, distribution: null }   # 45/0.161 (ANL 2026 only) to 45/0.122 (Hao 2017)
+range: { low: 283.0, high: 368.9, distribution: null }   # base to 45/0.122 (Hao 2017); ANL-only bound withheld
 alternatives:
   - citation_key: hao-lfp-pack-china-2017
     value: 368.9
     unit: kg
     reason: "SENSITIVITY (team decision 9 Dec 2026): 45,000 / 122 Wh/kg (record battery-pack-specific-energy-lfp-hao-2017) = 368.85 kg."
-  - citation_key: anl-gpra-2026-ev-battery-cost
-    value: 279.5
-    unit: kg
-    reason: "2026 ANL value only: 45,000 / 161 = 279.50 kg."
 curated_by: "Track 1 · Susnata Mandal"
-reviewed_by: null
-reviewed_at: null
+reviewed_by: "Track 1 · Susnata Mandal"
+reviewed_at: 2026-12-09
 notes: >-
   Team decision 9 Dec 2026 (Track 4 agreed): ANL midpoint as the base, Hao 2017 as the sensitivity.
+  ANL inputs withheld from public files (review of PR #76); the curator keeps them privately. The
+  base still carries the ANL licence, so it shows as LICENCE_FORBIDS_REDISTRIBUTE until cleared.
   Rated-energy basis; if 45 kWh is usable energy the real pack is heavier.

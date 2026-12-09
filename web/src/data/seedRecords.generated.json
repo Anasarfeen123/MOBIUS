@@ -307,6 +307,56 @@
       "file": "data/records/assembly-logistics/maintenance-tyres.yaml"
     },
     {
+      "code": "road-freight-diesel-12-16t-combustion-giz-2022-unrounded",
+      "name": "Road freight by Indian 12-16 t diesel truck, tailpipe CO2 per tonne-km, unrounded from the GIZ/TERI inputs",
+      "group": "assembly-logistics",
+      "stage": "distribution",
+      "value": 0.051851,
+      "withheld": null,
+      "unit": "kg CO2/tonne-km",
+      "boundary": "combustion_only",
+      "geography": "IN",
+      "period": "2022",
+      "source": {
+        "citation_key": "giz-teri-freight-calculator-2022",
+        "title": "Freight Greenhouse Gas Calculator User Instruction Guide",
+        "publisher": "GIZ India; analysis by TERI",
+        "edition": "June 2022",
+        "url": null,
+        "locator": "PDF p. 26 (printed p. 10), Table 3: diesel 2.6444 kg CO2/L; Table 4, row 12-16 t truck: average payload 10 t, mileage 5.10 km/L, reported factor 0.05 kg CO2/tkm (rounded by the source).",
+        "licence": "GIZ-FREIGHT-REPORT",
+        "sha256": "1ce1b46d8080eba234fd697d3b40b4a9bc9dc3e6d2e4091bd0db3781a33f13fa"
+      },
+      "quality": {
+        "source_type": "industry",
+        "verification": "verified",
+        "origin": "india",
+        "transformation": "derived",
+        "estimation_basis": "estimated",
+        "publication_status": "draft"
+      },
+      "transformation_note": "1 / (10 t x 5.10 km/L) = 0.0196078 L/tkm; x 2.6444 kg CO2/L = 0.0518510 kg CO2/tonne-km. The source prints the same quantity rounded to 0.05.",
+      "range": {
+        "low": 0.0368888,
+        "high": 0.1050652
+      },
+      "alternatives": [
+        {
+          "value": 0.0368888,
+          "unit": "kg CO2/tonne-km",
+          "reason": "SENSITIVITY LOW: survey, Dhanbad heavy commercial vehicle, Table A.7 p. 34 mean 5.539 km/L and Table A.13 p. 36 mean payload 12.942 t: 2.6444 / (5.539 x 12.942). SENSITIVITY HIGH (same document, YAML only): Delhi 5.393 km/L and 4.667 t gives 0.1050652. General freight trucks, not car carriers."
+        },
+        {
+          "value": 0.0659856,
+          "unit": "kg CO2/tonne-km",
+          "reason": "ITF heavy truck (IEA-informed), sheet Transport!C58 = 0.8904936569555196 MJ/tkm x GHGPI road diesel 74.10 g CO2/MJ (citation ghgpi-phase3-energy-2019, Table 3.6.C, PDF p. 29). Medium truck C60 = 1.2585306485543672 MJ/tkm gives 0.0932571. Base in the first version of PR #76; replaced by the Track 3 basis on 9 Dec 2026."
+        }
+      ],
+      "curated_by": "Track 1 · Susnata Mandal",
+      "notes": "Per tonne-km of vehicle carried; the distribution stage multiplies by vehicle mass (t) x distribution_distance_km. NOT INCLUDED: tailpipe CH4 and N2O (GHGPI road diesel 3.9 kg/TJ each, IPCC defaults), about 1.18 g CO2e/MJ at AR6, i.e. about 0.00083 kg CO2e/tkm (1.6 %); and empty return running of car carriers. Kept separate from the well-to-tank record because the GWP bases differ (this record is CO2 only; the WTT value's GWP set is not stated by its source). The source-rounded 0.05 stays in record road-freight-diesel-12-16t-giz-2022 as context.",
+      "file": "data/records/assembly-logistics/road-freight-diesel-12-16t-combustion-giz-2022-unrounded.yaml"
+    },
+    {
       "code": "road-freight-diesel-12-16t-giz-2022",
       "name": "Indian 12–16 tonne diesel truck freight CO2 per payload tonne-km",
       "group": "assembly-logistics",
@@ -341,6 +391,56 @@
       "curated_by": "Track 3 AI-assisted extraction",
       "notes": "This isolated Table 4 value is tailpipe CO2 only despite the calculator's broad WTW description. The 2.6444 kg CO2/L and vehicle mileage yield about 0.05185 kg CO2/tkm; the reported factor rounds to 0.05. Add an appropriate upstream diesel factor separately for WTW and account for empty backhaul only if modeled. Not the null WTW CO2e logistics-road-freight-factor. Track 1 curator check 6 Dec 2026: value matches the source at the locator. Table 4 row 12-16 t: payload 10, mileage 5.10, 0.05 confirmed. Tank-to-wheel CO2 only; Track 4 (6 Dec 2026) needs a well-to-wheel CO2e factor for the logistics slot, so this record is context only.",
       "file": "data/records/assembly-logistics/road-freight-diesel-12-16t-giz-2022.yaml"
+    },
+    {
+      "code": "road-freight-diesel-12-16t-wtt-abdulmanan-2022",
+      "name": "Road freight by Indian 12-16 t diesel truck, diesel production (well-to-tank) GHG per tonne-km",
+      "group": "assembly-logistics",
+      "stage": "distribution",
+      "value": 0.0114422,
+      "withheld": null,
+      "unit": "kg CO2e/tonne-km",
+      "boundary": "well_to_tank",
+      "geography": "IN",
+      "period": "FY2018-19",
+      "source": {
+        "citation_key": "abdul-manan-2022-natcomms",
+        "title": "Electrifying passenger road transport in India requires near-term electricity grid decarbonisation",
+        "publisher": "Nature Communications 13:2095",
+        "edition": "2022; doi:10.1038/s41467-022-29620-x",
+        "url": "https://doi.org/10.1038/s41467-022-29620-x",
+        "locator": "Methods, \"Fuel productions (CIe)\", PDF p. 10: well-to-tank carbon intensity of diesel 16.4 gCO2eq/MJ (India crude mix and refining). Methods p. 9: CO2, CH4 and N2O counted; no GWP set named.",
+        "licence": "NATCOMMS-CC-BY-4.0",
+        "sha256": "83d7f69a72e0354c03a71822fc47d14db009197981bc6a091f6c941a38672aa4"
+      },
+      "quality": {
+        "source_type": "peer_reviewed",
+        "verification": "verified",
+        "origin": "india",
+        "transformation": "derived",
+        "estimation_basis": "estimated",
+        "publication_status": "draft"
+      },
+      "transformation_note": "0.8275 kg/L (parameter diesel_density, HPCL spec midpoint) x 43.0 MJ/kg = 35.5825 MJ/L; x 16.4 g CO2e/MJ = 0.583553 kg CO2e/L; x 0.0196078 L/tkm = 0.0114422 kg CO2e/tonne-km.",
+      "range": {
+        "low": 0.0081404,
+        "high": 0.0231853
+      },
+      "alternatives": [
+        {
+          "value": 0.0081404,
+          "unit": "kg CO2e/tonne-km",
+          "reason": "SENSITIVITY LOW: survey Dhanbad 0.0139498 L/tkm x 0.583553 kg/L. HIGH (YAML only): Delhi 0.0397312 L/tkm gives 0.0231853."
+        },
+        {
+          "value": 0.0146041,
+          "unit": "kg CO2e/tonne-km",
+          "reason": "ITF heavy truck 0.8904936569555196 MJ/tkm (Transport!C58) x 16.4 g/MJ. Base in the first version of PR #76."
+        }
+      ],
+      "curated_by": "Track 1 · Susnata Mandal",
+      "notes": "Flagged out of any strict-AR6 total (product-system rule unconfirmed_gwp_basis_records). Kept separate from the CO2-only combustion record because of the GWP mismatch. Cross-check: ITF tool's own diesel well-to-wheel factor is 89.09 g CO2e/MJ (WTW_Fuel_properties!K96); 74.10 + 16.4 = 90.5. Track 3 code uses density 832.5 kg/m3 (0.0115114); team decision 9 Dec 2026 is 827.5 (HPCL midpoint), to be aligned on the Track 3 side.",
+      "file": "data/records/assembly-logistics/road-freight-diesel-12-16t-wtt-abdulmanan-2022.yaml"
     },
     {
       "code": "battery-manufacturing-lfp-verma-india-2026",
@@ -2220,6 +2320,42 @@
       "file": "data/records/parameters/battery-pack-mass-lfp-hao-2017.yaml"
     },
     {
+      "code": "battery-pack-mass-nexon-ev-45-anl-proxy",
+      "name": "Nexon.ev 45 battery pack mass, engineering proxy from ANL LFP pack specific energy",
+      "group": "parameters",
+      "stage": "components",
+      "value": null,
+      "withheld": "Value withheld: the ANL-PUBLICATION licence does not allow redistributing values",
+      "unit": "kg",
+      "boundary": "gate_to_gate",
+      "geography": "IN",
+      "period": "2026",
+      "source": {
+        "citation_key": "anl-gpra-2026-ev-battery-cost",
+        "title": "Estimated Cost of EV Batteries: 2019-2026",
+        "publisher": "Argonne National Laboratory, Chemical Sciences and Engineering Division",
+        "edition": "19 August 2026 (Knehr, Kubal, Effat, Ahmed); BatPaC 6.0",
+        "url": "https://www.anl.gov/sites/www/files/2026-09/GPRA2026%202026-08-19.pdf",
+        "locator": null,
+        "licence": "ANL-PUBLICATION",
+        "sha256": "c16438ae5777212d873e93d98341db5e1d9e8ff2061157146abe9877bea7358e"
+      },
+      "quality": {
+        "source_type": "government",
+        "verification": "verified",
+        "origin": "foreign_or_generic",
+        "transformation": "derived",
+        "estimation_basis": "estimated",
+        "publication_status": "draft"
+      },
+      "transformation_note": null,
+      "range": null,
+      "alternatives": [],
+      "curated_by": "Track 1 · Susnata Mandal",
+      "notes": null,
+      "file": "data/records/parameters/battery-pack-mass-nexon-ev-45-anl-proxy.yaml"
+    },
+    {
       "code": "battery-pack-specific-energy-lfp-hao-2017",
       "name": "Modeled Chinese LFP battery rated specific energy",
       "group": "parameters",
@@ -2414,11 +2550,50 @@
       "file": "data/records/parameters/coal_transport_per_mwh.yaml"
     },
     {
-      "code": "distribution_distance_km",
-      "name": "Plant-to-dealer distance",
+      "code": "diesel_density",
+      "name": "Density of high-speed diesel (HSD, BS-VI) at 15 °C, midpoint of the HPCL specification range",
       "group": "parameters",
       "stage": null,
-      "value": null,
+      "value": 827.5,
+      "withheld": null,
+      "unit": "kg/m3",
+      "boundary": null,
+      "geography": null,
+      "period": "2017",
+      "source": {
+        "citation_key": "hpcl-ms-hsd-bs6-specs",
+        "title": "MS-BS-VI Specifications (MS_HSD_BS-VI_SPECS)",
+        "publisher": "Hindustan Petroleum Corporation Limited (HPCL)",
+        "edition": "file created August 2020; states conformity to IS 2796:2017",
+        "url": "https://www.hindustanpetroleum.com/images/pdf/MS_HSD_BS-VI_SPECS.pdf",
+        "locator": "PDF p. 3, \"HSD-BS-VI Specifications\", row 3 \"DENSITY AT 15° C\", method IS 1448 P:16: min 810.0, max 845.0 kg/m3 (same limits for top, middle and bottom samples). Product conforms to IS 1460: 2017.",
+        "licence": "OMC-PRODUCT-SPEC",
+        "sha256": "26501c079fa9f521912d271bafadf3f27e9de37b7a4c73c5aa05f21eba4b0471"
+      },
+      "quality": {
+        "source_type": "industry",
+        "verification": "verified",
+        "origin": "india",
+        "transformation": "derived",
+        "estimation_basis": "estimated",
+        "publication_status": "draft"
+      },
+      "transformation_note": "(810.0 + 845.0) / 2 = 827.5 kg/m3",
+      "range": {
+        "low": 810,
+        "high": 845
+      },
+      "alternatives": [],
+      "curated_by": "Track 1 · Susnata Mandal",
+      "notes": "A specification range, not a measured average. Track 3 used 832.5 kg/m3 (no source given); it is inside this range and is replaced by 827.5 (team decision 9 Dec 2026). Used by road-freight-diesel-12-16t-wtt-abdulmanan-2022: 0.8275 kg/L x 43.0 MJ/kg = 35.5825 MJ/L.",
+      "file": "data/records/parameters/diesel_density.yaml"
+    },
+    {
+      "code": "distribution_distance_km",
+      "name": "Plant-to-dealer distance by road (assumed)",
+      "group": "parameters",
+      "stage": null,
+      "value": 1000,
       "withheld": null,
       "unit": "km",
       "boundary": null,
@@ -2435,18 +2610,27 @@
         "sha256": null
       },
       "quality": {
-        "source_type": "manufacturer",
+        "source_type": "team",
         "verification": "unverified",
         "origin": "india",
         "transformation": "none",
-        "estimation_basis": "measured",
+        "estimation_basis": "estimated",
         "publication_status": "draft"
       },
       "transformation_note": null,
-      "range": null,
-      "alternatives": [],
-      "curated_by": "Track 4 · Anas Arfeen",
-      "notes": "Plant location for each variant still to confirm; a national average distance would be ESTIMATED.",
+      "range": {
+        "low": 500,
+        "high": 2000
+      },
+      "alternatives": [
+        {
+          "value": 6000,
+          "unit": "km",
+          "reason": "ITF India tool default for a private car (sheet Transport, columns X and Y): 5,000 km by train (row 10) plus 1,000 km by electric heavy truck (row 13). Not used: the team models road delivery by diesel truck."
+        }
+      ],
+      "curated_by": "Track 1 · Susnata Mandal",
+      "notes": "ASSUMPTION (team decision 9 Dec 2026, Track 4 agreed): 1,000 km by diesel truck from plant to dealer, both Nexon variants. Sensitivity 500-2,000 km, the same bounds as the Track 3 screening design (scripts/build_nexon_research_scenario.py, \"09_distribution_screening\" scenario), so the two implementations share one central value and range. Neither the value nor the bounds are sourced; plant and dealer locations are not modelled. Distribution emissions = vehicle mass (t) x this distance x (road-freight-diesel-12-16t-combustion-giz-2022-unrounded + road-freight-diesel-12-16t-wtt-abdulmanan-2022).",
       "file": "data/records/parameters/distribution_distance_km.yaml"
     },
     {
@@ -2565,6 +2749,51 @@
       "curated_by": "Track 1 · Susnata Mandal",
       "notes": "Applies to E20-calibrated cars (likely the 2026 Nexon). ASSUMPTION: midpoint as base.",
       "file": "data/records/parameters/e20_fe_penalty_e20_tuned.yaml"
+    },
+    {
+      "code": "fe_test_nexon_petrol_12_6mt",
+      "name": "Type-approval (ARAI, MIDC) fuel economy, Nexon 1.2 turbo petrol manual (FY2018-19 test value used as a PROXY for the 2026 Pure+ 6MT)",
+      "group": "parameters",
+      "stage": null,
+      "value": 17.857,
+      "withheld": null,
+      "unit": "km/L",
+      "boundary": null,
+      "geography": null,
+      "period": "FY2018-19",
+      "source": {
+        "citation_key": "abdul-manan-2022-natcomms",
+        "title": "Electrifying passenger road transport in India requires near-term electricity grid decarbonisation",
+        "publisher": "Nature Communications 13:2095",
+        "edition": "2022; doi:10.1038/s41467-022-29620-x",
+        "url": "https://doi.org/10.1038/s41467-022-29620-x",
+        "locator": "Table 1, PDF p. 3: Tata Nexon, Gasoline 1.2 L, ARAI-certified (MIDC) fuel consumption 5.6 L/100 km (vehicles sold in FY2018-19; data from manufacturers' websites, 2020).",
+        "licence": "NATCOMMS-CC-BY-4.0",
+        "sha256": "83d7f69a72e0354c03a71822fc47d14db009197981bc6a091f6c941a38672aa4"
+      },
+      "quality": {
+        "source_type": "peer_reviewed",
+        "verification": "verified",
+        "origin": "india",
+        "transformation": "derived",
+        "estimation_basis": "measured",
+        "publication_status": "draft"
+      },
+      "transformation_note": "100 / 5.6 L/100 km = 17.857 km/L",
+      "range": {
+        "low": 17.44,
+        "high": 17.857
+      },
+      "alternatives": [
+        {
+          "value": 17.44,
+          "unit": "km/L",
+          "reason": "SECONDARY-REPORTED, UNVERIFIED (sensitivity low): 1.2 turbo petrol manual mileage as stated on the Autocar India Nexon mileage page; the same figure is on CarDekho (Pure Plus, citation cardekho-nexon-pure-plus-web) and V3Cars (Track 3, 9 Dec 2026). Matches the post-2023 facelift. Not a test measurement by the team and not read from an ARAI or Tata document."
+        }
+      ],
+      "curated_by": "Track 1 · Susnata Mandal",
+      "notes": "The base is the pre-2023-facelift Nexon (FY2018-19); the 2026 Pure+ 6MT may differ. Primary source still missing: ARAI type-approval certificate, Form 22 or a Tata declared figure for the 2026 variant; neither the May 2026 brochure nor the owner's manual states ARAI mileage. If one is found, it replaces both values. Test-cycle value: the real-world factor (k_rw) is applied separately in the use phase. Earlier version of PR #76 had 17.44 as base marked measured; corrected.",
+      "file": "data/records/parameters/fe_test_nexon_petrol_12_6mt.yaml"
     },
     {
       "code": "grid_ch4_per_kwh",
@@ -3047,10 +3276,34 @@
   ],
   "sources": [
     {
+      "citation_key": "abdul-manan-2022-natcomms",
+      "title": "Electrifying passenger road transport in India requires near-term electricity grid decarbonisation",
+      "publisher": "Nature Communications 13:2095",
+      "url": "https://doi.org/10.1038/s41467-022-29620-x"
+    },
+    {
+      "citation_key": "anl-gpra-2026-ev-battery-cost",
+      "title": "Estimated Cost of EV Batteries: 2019-2026",
+      "publisher": "Argonne National Laboratory, Chemical Sciences and Engineering Division",
+      "url": "https://www.anl.gov/sites/www/files/2026-09/GPRA2026%202026-08-19.pdf"
+    },
+    {
+      "citation_key": "autocarindia-nexon-mileage-web",
+      "title": "Tata Nexon mileage (web page)",
+      "publisher": "Autocar India",
+      "url": "https://www.autocarindia.com/cars/tata/nexon/mileage"
+    },
+    {
       "citation_key": "bpcl-ms-is2796-2017",
       "title": "MS IS 2796: 2017 Requirements (Motor Gasoline Requirements - MS IS 2796: 2017)",
       "publisher": "Bharat Petroleum Corporation Limited (BPCL)",
       "url": "https://www.bharatpetroleum.in/images/files/motor%20gasoline.pdf"
+    },
+    {
+      "citation_key": "cardekho-nexon-pure-plus-web",
+      "title": "Tata Nexon Pure Plus overview (web page)",
+      "publisher": "CarDekho",
+      "url": "https://www.cardekho.com/overview/Tata_Nexon/Tata_Nexon_Pure_Plus.htm"
     },
     {
       "citation_key": "cea-co2-v20",
@@ -3105,6 +3358,12 @@
       "title": "EPD: Average Hot Rolled Pickled & Oiled Steel from AM/NS India (EPD-IES-0012008 / S-P-12008)",
       "publisher": "AM/NS India; The International EPD System",
       "url": null
+    },
+    {
+      "citation_key": "epd-jk-tyre-ux-royale-215-55r18",
+      "title": "Environmental Product Declaration, 215/55R18 UX Royale (EPD-IES-0025021:003)",
+      "publisher": "JK Tyre Limited; The International EPD System (licensee EPD India)",
+      "url": "https://ps.prod.environdec.com/library/epd25021"
     },
     {
       "citation_key": "epd-jsw-crca",
@@ -3191,6 +3450,12 @@
       "url": null
     },
     {
+      "citation_key": "ghgpi-phase3-energy-2019",
+      "title": "Methodology Note, National & State Level Greenhouse Gas Estimates 2005 to 2015, Energy Sector",
+      "publisher": "GHG Platform India; Center for Study of Science, Technology and Policy (CSTEP)",
+      "url": "https://cstep.in/drupal/sites/default/files/2020-05/GHGPI-PhaseIII-Methodology%20Note-Energy-Sep%202019.pdf"
+    },
+    {
       "citation_key": "giz-teri-freight-calculator-2022",
       "title": "Freight Greenhouse Gas Calculator User Instruction Guide",
       "publisher": "GIZ India; analysis by TERI",
@@ -3231,6 +3496,30 @@
       "title": "2006 IPCC Guidelines for National Greenhouse Gas Inventories, Volume 2: Energy, Chapter 1: Introduction",
       "publisher": "Intergovernmental Panel on Climate Change (IPCC), National Greenhouse Gas Inventories Programme",
       "url": "https://www.ipcc-nggip.iges.or.jp/public/2006gl/pdf/2_Volume2/V2_1_Ch1_Introduction.pdf"
+    },
+    {
+      "citation_key": "itf-lca-tool-india-freight-v2beta-xlsx",
+      "title": "ITF Transport Life-cycle Assessment Tool for India, v2.0 BETA with freight (Excel workbook)",
+      "publisher": "International Transport Forum (OECD)",
+      "url": "https://www.itf-oecd.org/node/28271"
+    },
+    {
+      "citation_key": "itf-lca-tool-india-v1-manual",
+      "title": "User Manual: ITF Transport Life-cycle Assessment Tool for India (v1.0)",
+      "publisher": "International Transport Forum (OECD); ITF Policy Papers No. 121",
+      "url": "https://itf-oecd.org/sites/default/files/repositories/user-manual-itf-transport-life-cycle-assessment-tool-india-v1.0.pdf"
+    },
+    {
+      "citation_key": "itf-lca-tool-india-v1-xlsx",
+      "title": "ITF Transport Life-cycle Assessment Tool for India, v1.0 (Excel workbook)",
+      "publisher": "International Transport Forum (OECD)",
+      "url": "https://www.itf-oecd.org/node/28271"
+    },
+    {
+      "citation_key": "itf-lca-tool-india-v2beta-manual",
+      "title": "ITF Transport Life-cycle Assessment Tool for India, Version 2.0 BETA: User Manual",
+      "publisher": "International Transport Forum (OECD)",
+      "url": "https://itf-oecd.org/sites/default/files/repositories/user-manual-itf-transport-life-cycle-assessment-tool-india-v2.0-beta.pdf"
     },
     {
       "citation_key": "mallapragada-2018-coal-lca",

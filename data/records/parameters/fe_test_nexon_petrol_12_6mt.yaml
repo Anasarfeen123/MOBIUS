@@ -1,7 +1,7 @@
 # Track 1 parameter, 9 Dec 2026, revised after review of PR #76: base aligned with Track 3
 # (17.857 km/L, peer-reviewed); 17.44 km/L kept as secondary-reported evidence.
 code: fe_test_nexon_petrol_12_6mt
-name: Type-approval (ARAI, MIDC) fuel economy, Nexon 1.2 turbo petrol manual
+name: Type-approval (ARAI, MIDC) fuel economy, Nexon 1.2 turbo petrol manual (FY2018-19 test value used as a PROXY for the 2026 Pure+ 6MT)
 group: parameters
 value: 17.857
 unit: km/L
@@ -21,10 +21,12 @@ quality:
   origin_year: 2022
   transformation: derived
   transformation_note: "100 / 5.6 L/100 km = 17.857 km/L"
-  estimation_basis: measured           # a reported type-approval test result, not a model
+  estimation_basis: measured           # the historical observation itself is a type-approval test result; its use for 2026 is a proxy (see estimation_method)
   estimation_method: >-
-    Team decision 9 Dec 2026 (review of PR #76): same base as the Track 3 implementation
-    (fe base 17.857143).
+    PROXY: the historical ARAI test observation for the pre-2023-facelift Nexon (FY2018-19 cohort),
+    kept unchanged as reported, applied to the 2026 Pure+ 6MT because no primary figure for the
+    2026 variant is preserved. Team decision 9 Dec 2026 (review of PR #76): same base as the
+    Track 3 implementation (fe base 17.857143).
   publication_status: draft
 range: { low: 17.44, high: 17.857, distribution: null }
 alternatives:
