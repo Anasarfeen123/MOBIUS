@@ -92,7 +92,7 @@ export default defineConfig(({ mode }) => {
             });
           },
         }
-      : apiTarget;
+      : { target: apiTarget, changeOrigin: true };
 
   return {
     plugins: [react(), runCache(), carImageDevProxy(env.CARIMAGE_DEV_KEY ?? process.env.CARIMAGE_DEV_KEY)],
@@ -101,6 +101,7 @@ export default defineConfig(({ mode }) => {
       // Never expose a token-enabled dev server on network interfaces; bind loopback only.
       host: loopbackOnly ? "127.0.0.1" : true,
       port: 5173,
+      allowedHosts: [".onrender.com"],
       proxy: {
         "/api": apiProxyConfig,
         "/health": apiProxyConfig,

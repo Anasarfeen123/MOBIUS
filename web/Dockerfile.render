@@ -1,0 +1,9 @@
+FROM node:22-alpine
+WORKDIR /app/web
+COPY web/package.json web/package-lock.json* ./
+RUN npm ci || npm install
+COPY web/ ./
+COPY data/records /app/data/records
+COPY data/cache /app/data/cache
+RUN npm run build
+CMD ["sh", "-c", "npx vite preview --host 0.0.0.0 --port ${PORT:-10000}"]
