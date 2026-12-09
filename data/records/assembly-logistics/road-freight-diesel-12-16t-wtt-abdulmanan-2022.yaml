@@ -1,0 +1,69 @@
+# Track 1 record, 9 Dec 2026 (review of PR #76). Same inputs as the Track 3 freight
+# calculation (api/app/calc/lfp_open_inventory.py, compute_fuel_based_road_freight).
+code: road-freight-diesel-12-16t-wtt-abdulmanan-2022
+name: Road freight by Indian 12-16 t diesel truck, diesel production (well-to-tank) GHG per tonne-km
+group: assembly-logistics
+stage: distribution
+value: 0.0115114
+unit: kg CO2e/tonne-km
+boundary: well_to_tank                 # diesel production only; tailpipe is road-freight-diesel-12-16t-combustion-giz-2022-unrounded
+gas_basis: co2e
+gwp_set: study-reported-GWP100-set-not-stated   # paper counts CO2, CH4, N2O but names no GWP set: NOT confirmed AR6
+geography: IN
+reference_year: null
+reference_period: FY2018-19
+import_basis: not_applicable
+
+source:
+  citation_key: abdul-manan-2022-natcomms
+  locator: >-
+    Methods, "Fuel productions (CIe)", PDF p. 10: well-to-tank carbon intensity of diesel
+    16.4 gCO2eq/MJ (India crude mix and refining). Methods p. 9: CO2, CH4 and N2O counted; no GWP set named.
+  document_sha256: 83d7f69a72e0354c03a71822fc47d14db009197981bc6a091f6c941a38672aa4
+  licence: NATCOMMS-CC-BY-4.0
+
+supporting_sources:
+  - citation_key: giz-teri-freight-calculator-2022
+    locator: "PDF p. 26, Table 4, row 12-16 t: payload 10 t, mileage 5.10 km/L"
+    value: 0.0196078
+    unit: L/tonne-km
+  - citation_key: ghgpi-phase3-energy-2019
+    locator: "Table 3.6.C, PDF p. 29 (printed p. 25): diesel NCV 43.00 TJ/kt"
+    value: 43.0
+    unit: MJ/kg
+
+quality:
+  source_type: peer_reviewed
+  verification: unverified             # diesel density 832.5 kg/m3 (parameter diesel_density) not yet read from its source; the other inputs are verified
+  origin: india
+  origin_geography: IN
+  origin_year: 2022
+  transformation: derived
+  transformation_note: >-
+    0.8325 kg/L x 43.0 MJ/kg = 35.7975 MJ/L; x 16.4 g CO2e/MJ = 0.587079 kg CO2e/L;
+    x 0.0196078 L/tkm = 0.0115114 kg CO2e/tonne-km.
+  estimation_basis: estimated
+  estimation_method: >-
+    Fuel use per tonne-km (GIZ/TERI 12-16 t) times diesel energy per litre times the India diesel
+    well-to-tank intensity. Team decision 9 Dec 2026: Track 3 basis as the base.
+  publication_status: draft
+
+range: { low: 0.0081896, high: 0.0233254, distribution: null }   # same ITF survey range as the combustion record
+alternatives:
+  - citation_key: itf-lca-tool-india-v2beta-manual
+    value: 0.0081896
+    unit: kg CO2e/tonne-km
+    reason: "SENSITIVITY LOW: survey Dhanbad 0.0139504 L/tkm x 0.587079 kg/L. HIGH (YAML only): Delhi 0.0397315 L/tkm gives 0.0233254."
+  - citation_key: itf-lca-tool-india-v1-xlsx
+    value: 0.0146041
+    unit: kg CO2e/tonne-km
+    reason: "ITF heavy truck 0.8904936569555196 MJ/tkm (Transport!C58) x 16.4 g/MJ. Base in the first version of PR #76."
+
+curated_by: "Track 1 · Susnata Mandal"
+reviewed_by: "Track 1 · Susnata Mandal"
+reviewed_at: 2026-12-09
+notes: >-
+  Flagged out of any strict-AR6 total (product-system rule unconfirmed_gwp_basis_records). Kept
+  separate from the CO2-only combustion record because of the GWP mismatch. Cross-check: ITF
+  tool's own diesel well-to-wheel factor is 89.09 g CO2e/MJ (WTW_Fuel_properties!K96); 74.10 +
+  16.4 = 90.5. Becomes verified once diesel_density is read from its source.

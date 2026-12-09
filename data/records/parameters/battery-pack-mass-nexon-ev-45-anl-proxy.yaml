@@ -16,7 +16,7 @@ source:
     record battery-pack-specific-energy-lfp-anl-2026. Pack energy 45 kWh: Nexon.ev brochure
     (citation tata-nexon-ev-brochure, sha256 5dd25e65...), PDF p. 38, "Battery pack (kWh) 45 30".
   document_sha256: c16438ae5777212d873e93d98341db5e1d9e8ff2061157146abe9877bea7358e
-  licence: ANL-PUBLICATION
+  licence: ANL-PUBLICATION              # restricted since 9 Dec 2026 (may_redistribute_values: false)
 quality:
   source_type: government
   verification: verified               # 159 Wh/kg (ANL p. 19) and 45 kWh (brochure p. 38) read by the curator on 9 Dec 2026

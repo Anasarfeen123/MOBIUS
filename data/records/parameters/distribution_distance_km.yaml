@@ -18,19 +18,23 @@ quality:
   transformation: none
   estimation_basis: estimated
   publication_status: draft
-range: { low: null, high: null, distribution: null }
+range: { low: 500, high: 2000, distribution: null }   # ASSUMPTION: Track 3 screening design, see notes
 alternatives:
   - citation_key: itf-lca-tool-india-v1-xlsx
     value: 6000
     unit: km
     reason: >-
-      ITF India tool default for a private car (sheet Transport, column X/Y): 5,000 km by train
+      ITF India tool default for a private car (sheet Transport, columns X and Y): 5,000 km by train
       (row 10) plus 1,000 km by electric heavy truck (row 13). Not used: the team models road
       delivery by diesel truck.
 curated_by: "Track 1 · Susnata Mandal"
-reviewed_by: null
+reviewed_by: "Track 1 · Susnata Mandal"
+reviewed_at: 2026-12-09
 notes: >-
-  ASSUMPTION (team decision, agreed by Track 4 on 9 Dec 2026): 1,000 km by heavy diesel truck from
-  plant to dealer, used for both Nexon variants. Not sourced; plant and dealer locations are not
-  modelled. Distribution emissions = vehicle mass (t) x this distance x the two heavy-truck records
-  (road-freight-heavy-truck-diesel-combustion-itf-ghgpi and ...-production-itf-abdulmanan).
+  ASSUMPTION (team decision 9 Dec 2026, Track 4 agreed): 1,000 km by diesel truck from plant to
+  dealer, both Nexon variants. Sensitivity 500-2,000 km, the same bounds as the Track 3 screening
+  design (scripts/build_nexon_research_scenario.py, "09_distribution_screening" scenario), so the
+  two implementations share one central value and range. Neither the value nor the bounds are
+  sourced; plant and dealer locations are not modelled. Distribution emissions = vehicle mass (t)
+  x this distance x (road-freight-diesel-12-16t-combustion-giz-2022-unrounded +
+  road-freight-diesel-12-16t-wtt-abdulmanan-2022).

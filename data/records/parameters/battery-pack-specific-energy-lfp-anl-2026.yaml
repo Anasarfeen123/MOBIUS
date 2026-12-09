@@ -15,7 +15,7 @@ source:
     p. 19, "2025-2026 LFP Battery Specific Energy & Energy Density" (LFP-Graphite, 75 kWhRated,
     200 kW battery): Specific Energy (Pack) 157 WhRated/kg in 2025 and 161 WhRated/kg in 2026.
   document_sha256: c16438ae5777212d873e93d98341db5e1d9e8ff2061157146abe9877bea7358e
-  licence: ANL-PUBLICATION
+  licence: ANL-PUBLICATION              # restricted since 9 Dec 2026 (may_redistribute_values: false)
 quality:
   source_type: government
   verification: verified

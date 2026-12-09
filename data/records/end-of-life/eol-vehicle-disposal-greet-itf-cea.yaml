@@ -1,6 +1,6 @@
 # Track 1 record, 9 Dec 2026. Derived; see transformation_note. FOREIGN PROXY (GREET 2018 disposal energy).
 code: eol-vehicle-disposal-greet-itf-cea
-name: Vehicle end-of-life dismantling and shredding electricity per kg of vehicle, GREET 2018 proxy (via ITF India tool) at the all-India grid factor
+name: Vehicle end-of-life dismantling and shredding electricity per kg of vehicle mass EXCLUDING battery, fluids and fuel, GREET 2018 proxy (via ITF India tool) at the all-India grid factor
 group: end-of-life
 stage: end_of_life
 value: 0.2136734
@@ -14,14 +14,14 @@ reference_period: FY2025-26
 import_basis: not_applicable
 
 source:
-  citation_key: itf-lca-tool-india-v1-xlsx
+  citation_key: itf-lca-tool-india-v1-xlsx-greet2018
   locator: >-
     Sheet "Vehi_Inputs", cell B142 "Vehicle Disposal" = 1.4962315016 mmBtu per vehicle; sheet
     "Vehi_ADR" (GREET 2) P60 and P73: all of it electricity (share 1, P67). Vehicle weight
     Vehi_Inputs C39 = 3,053.9316231 lb (column header C38 "ICEV: Conventional Material"; table
     title A37 "Vehicle Components Weight, pounds (excluding battery, fluids, and fuel)").
   document_sha256: ef957906a47c107353d6c5a21c4217f19f042e0c6965338bf632861589ee8120
-  licence: ITF-OECD-PUBLICATION
+  licence: GREET-VIA-ITF-THIRD-PARTY
 
 supporting_sources:
   - citation_key: cea-co2-v22
@@ -41,7 +41,7 @@ quality:
   transformation_note: >-
     1.4962315016 mmBtu x 293.0710702 kWh/mmBtu = 438.502 kWh per GREET reference car;
     3,053.9316231 lb x 0.45359237 = 1,385.240 kg; 438.502 / 1,385.240 = 0.316553 kWh/kg;
-    x 0.675 kg CO2/kWh = 0.2136734 kg CO2 per kg of vehicle.
+    x 0.675 kg CO2/kWh = 0.2136734 kg CO2 per kg of vehicle (battery, fluids and fuel excluded).
   estimation_basis: estimated
   estimation_method: >-
     GREET 2 vehicle-disposal electricity scaled per kg (team decision 9 Dec 2026, Track 4 agreed:
@@ -51,13 +51,13 @@ quality:
 
 range: { low: null, high: null, distribution: null }
 alternatives:
-  - citation_key: itf-lca-tool-india-v1-xlsx
+  - citation_key: itf-lca-tool-india-v1-xlsx-greet2018
     value: 295.99
     unit: kg CO2/vehicle
     reason: >-
       SENSITIVITY: flat GREET value for its own reference car (1,385 kg), not scaled by mass:
       438.502 kWh x 0.675 = 295.99 kg CO2 per vehicle.
-  - citation_key: itf-lca-tool-india-v1-xlsx
+  - citation_key: itf-lca-tool-india-v1-xlsx-greet2018
     value: 0.1533532
     unit: kg CO2e/kg
     reason: >-
@@ -67,11 +67,15 @@ alternatives:
       so not directly comparable with the CO2-only base.
 
 curated_by: "Track 1 · Susnata Mandal"
-reviewed_by: null
-reviewed_at: null
+reviewed_by: "Track 1 · Susnata Mandal"
+reviewed_at: 2026-12-09
 notes: >-
-  Per kg of vehicle mass. With the petrol kerb weight 1,229 kg: 262.60 kg CO2 (range 252.13-273.07
-  for 1,180-1,278 kg). For the EV, multiply by its mass once pinned. GREET weight excludes battery,
-  fluids and fuel; applying it to kerb weight slightly overstates disposal energy. Battery
-  end-of-life is not included. Legal ELV/BWM recycling targets are not emission factors and are not
-  used here.
+  MASS BOUNDARY (corrected after review of PR #76): multiply ONLY by the vehicle mass excluding
+  battery, fluids and fuel, the same boundary as the GREET reference weight (Vehi_Inputs A37). Do
+  NOT multiply by kerb weight: for the Nexon.ev that would put the traction pack (about 283 kg,
+  parameter battery-pack-mass-nexon-ev-45-anl-proxy) into this stage and double-count battery
+  end-of-life, which is modelled separately. The Nexon masses on this boundary are not yet pinned
+  (kerb weight minus traction or 12 V battery, fuel and fluids); until they are, no per-vehicle
+  figure is stated here. Battery end-of-life is not included. Licence: GREET values are third-party
+  content in the ITF workbook, restricted (masked in public outputs). Legal ELV/BWM recycling
+  targets are not emission factors and are not used here.

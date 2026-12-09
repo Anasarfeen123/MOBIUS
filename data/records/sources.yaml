@@ -651,6 +651,18 @@
   sha256: ef957906a47c107353d6c5a21c4217f19f042e0c6965338bf632861589ee8120
   licence: ITF-OECD-PUBLICATION
 
+- citation_key: itf-lca-tool-india-v1-xlsx-greet2018
+  title: "GREET 2018 default values reproduced in the ITF Transport Life-cycle Assessment Tool for India, v1.0 (Excel workbook; sheets MFG_inputs, Vehi_Inputs, Vehi_Fluids, Vehi_ADR)"
+  publisher: "Argonne National Laboratory (GREET 2018), via International Transport Forum (OECD)"
+  source_type: government
+  edition: "v1.0, August 2023 (GREET2 2018 sheets)"
+  url: "https://www.itf-oecd.org/node/28271"
+  accessed_on: 2026-12-09
+  file: "itf_transport_life-cycle_assessment_tool_for_india_v1.0.xlsx"
+  pages: null
+  sha256: ef957906a47c107353d6c5a21c4217f19f042e0c6965338bf632861589ee8120
+  licence: GREET-VIA-ITF-THIRD-PARTY
+
 - citation_key: itf-lca-tool-india-v1-manual
   title: "User Manual: ITF Transport Life-cycle Assessment Tool for India (v1.0)"
   publisher: "International Transport Forum (OECD); ITF Policy Papers No. 121"
@@ -710,3 +722,29 @@
   pages: 11
   sha256: 235548b4e8ed9f45ea8e836f87c1013f78273ba8d68ce453bcae2a41b62fe635
   licence: EPD-INTERNATIONAL
+
+# Secondary web sources for the 17.44 km/L Nexon petrol figure (Track 3, 9 Dec 2026). Web pages;
+# no file preserved, so no sha256. Licence: values cited as reported facts only.
+- citation_key: autocarindia-nexon-mileage-web
+  title: "Tata Nexon mileage (web page)"
+  publisher: "Autocar India"
+  source_type: industry
+  edition: "web page, as accessed"
+  url: "https://www.autocarindia.com/cars/tata/nexon/mileage"
+  accessed_on: 2026-12-09
+  file: null
+  pages: null
+  sha256: null
+  licence: WEB-SECONDARY-REPORT
+
+- citation_key: cardekho-nexon-pure-plus-web
+  title: "Tata Nexon Pure Plus overview (web page)"
+  publisher: "CarDekho"
+  source_type: industry
+  edition: "web page, as accessed"
+  url: "https://www.cardekho.com/overview/Tata_Nexon/Tata_Nexon_Pure_Plus.htm"
+  accessed_on: 2026-12-09
+  file: null
+  pages: null
+  sha256: null
+  licence: WEB-SECONDARY-REPORT
