@@ -189,3 +189,65 @@ def test_production_adapter_splits_mixed_biogenic_exchanges_and_validates_snapsh
     with pytest.raises(CalculationError) as exc:
         adapter.calculate(broken)
     assert exc.value.code == "VERSION_MISMATCH"
+
+
+def test_declared_estimation_basis_not_counted_as_measured_or_estimated() -> None:
+    """Direct manufacturer `declared` rows stay separate from `measured` and `estimated`."""
+    inputs = [
+        {"code": "oem_spec", "value": 60.0, "quality": _base_q(estimation_basis="declared")},
+        {"code": "lab_test", "value": 30.0, "quality": _base_q(estimation_basis="measured")},
+        {"code": "eng_est", "value": 10.0, "quality": _base_q(estimation_basis="estimated")},
+    ]
+    res = quality_shares(inputs, 100.0, set())
+    eb = res["by_field"]["estimation_basis"]
+    assert eb["declared"] == pytest.approx(0.6)
+    assert eb["measured"] == pytest.approx(0.3)
+    assert eb["estimated"] == pytest.approx(0.1)
+    assert res["estimated"] == pytest.approx(0.1)
+
+
+def test_zero_impact_stages_signed_totals_and_deterministic_quality_shares() -> None:
+    """Zero-impact inputs, mixed declared/measured/estimated, and signed totals stay exact."""
+    inputs = [
+        {
+            "code": "assembly_zero",
+            "value": 0.0,
+            "contribution_kind": "positive",
+            "quality": _base_q(estimation_basis="declared"),
+        },
+        {
+            "code": "oem_mfg",
+            "value": 120.0,
+            "contribution_kind": "positive",
+            "quality": _base_q(estimation_basis="declared"),
+        },
+        {
+            "code": "lab_cell",
+            "value": 40.0,
+            "contribution_kind": "positive",
+            "quality": _base_q(estimation_basis="measured"),
+        },
+        {
+            "code": "use_mix",
+            "value": 40.0,
+            "contribution_kind": "positive",
+            "quality": _base_q(estimation_basis="estimated", origin="foreign_or_generic"),
+        },
+        {
+            "code": "biogenic_credit",
+            "value": -25.0,
+            "contribution_kind": "biogenic_removal",
+            "quality": _base_q(source_type="peer_reviewed"),
+        },
+    ]
+    first = quality_shares(inputs, 175.0, set())
+    second = quality_shares(deepcopy(inputs), 175.0, set())
+    assert first == second
+    assert first["positive_total_kg_co2e"] == pytest.approx(200.0)
+    assert first["negative_total_kg_co2e"] == pytest.approx(-25.0)
+    for shares in first["by_field"].values():
+        assert all(0.0 <= v <= 1.0 for v in shares.values())
+        assert sum(shares.values()) == pytest.approx(1.0)
+    assert first["by_field"]["estimation_basis"]["declared"] == pytest.approx(0.6)
+    assert first["by_field"]["estimation_basis"]["measured"] == pytest.approx(0.2)
+    assert first["by_field"]["estimation_basis"]["estimated"] == pytest.approx(0.2)

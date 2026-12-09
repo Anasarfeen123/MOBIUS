@@ -255,8 +255,12 @@ def test_fixture_export_is_deterministic():
         with engine.connect() as connection, connection.begin():
             connection.exec_driver_sql("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
 
-            first = build_export_from_database(connection, "fixture-exporter-v0", flow_mappings)
-            second = build_export_from_database(connection, "fixture-exporter-v0", flow_mappings)
+            first = build_export_from_database(
+                connection, "fixture-exporter-v0", flow_mappings, allow_test_mappings=True
+            )
+            second = build_export_from_database(
+                connection, "fixture-exporter-v0", flow_mappings, allow_test_mappings=True
+            )
 
         assert len(first.processes) == 3
         assert first.manifest["exchange_count"] == 9
