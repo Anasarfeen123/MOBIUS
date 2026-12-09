@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from decimal import Decimal
+from typing import Literal
 
 import pytest
 
@@ -20,6 +21,7 @@ from app.calc.lfp_open_inventory import (
 )
 from app.calc.recycling import MaterialRecyclingInput
 from app.calc.research_scenarios import (
+    ExploratoryE20UseResult,
     coupled_bev_pack_mass_kg,
     exploratory_e20_use_phase,
     freight_fuel_based_scenario,
@@ -31,6 +33,32 @@ from app.calc.research_scenarios import (
 )
 from app.calc.use_phase import tailpipe_factor_kg_per_l, use_phase_ice
 from app.engine.v6_reference_jsonld import build_v6_reference_jsonld_package
+
+
+def synthetic_e20(
+    *,
+    lifetime_km: float = 1000.0,
+    penalty_basis: Literal[
+        "consumption_increase_l_per_km", "economy_reduction_km_per_l"
+    ] = "consumption_increase_l_per_km",
+    ethanol_iluc_kg_co2e_per_l: float = 0.0,
+) -> ExploratoryE20UseResult:
+    """Synthetic-only test scenario; these values are not evidence or vehicle data."""
+    return exploratory_e20_use_phase(
+        lifetime_km=lifetime_km,
+        base_e0_fe_km_per_l=10.0,
+        fuel_economy_penalty_fraction=0.05,
+        penalty_basis=penalty_basis,
+        ethanol_volume_fraction=0.20,
+        petrol_density_kg_per_l=0.75,
+        petrol_ncv_mj_per_kg=40.0,
+        petrol_ef_kg_co2_per_gj=70.0,
+        petrol_wtt_kg_co2e_per_l=0.4,
+        ethanol_wtt_kg_co2e_per_l=0.6,
+        ethanol_iluc_kg_co2e_per_l=ethanol_iluc_kg_co2e_per_l,
+        ethanol_density_kg_per_l=0.8,
+        ethanol_tailpipe_biogenic_kg_co2_per_kg=1.9,
+    )
 
 
 def test_verma_lfp_47_rows_and_partial_energy_screen() -> None:
@@ -46,7 +74,7 @@ def test_verma_lfp_47_rows_and_partial_energy_screen() -> None:
     assert black_mass_rows[0]["is_intermediate_link_only"] is True
     assert black_mass_rows[0]["scaled_amount"] == Decimal("158.0805")
 
-    screen = compute_lfp_recycling_partial_energy_screen()
+    screen = compute_lfp_recycling_partial_energy_screen(Decimal("45"))
     assert screen.electricity_kwh == Decimal("53.870")
     assert screen.diesel_mj == Decimal("249.8265")
     assert screen.natural_gas_mj == Decimal("770.1615")
@@ -58,10 +86,10 @@ def test_verma_lfp_47_rows_and_partial_energy_screen() -> None:
 
 
 def test_generic_india_ice_bom_keeps_residual_explicit() -> None:
-    bom = compute_generic_india_ice_bom_sensitivity(Decimal("1229"))
-    assert bom["steel"] == Decimal("700.53")
-    assert bom["other_unspecified"] == Decimal("245.80")
-    assert sum(bom.values()) == Decimal("1229")
+    bom = compute_generic_india_ice_bom_sensitivity(Decimal("1000"))
+    assert bom["steel"] == Decimal("570.00")
+    assert bom["other_unspecified"] == Decimal("200.00")
+    assert sum(bom.values()) == Decimal("1000")
 
 
 def test_v6_independent_elementary_oracle_reconciles_with_numpy_solver() -> None:
@@ -79,28 +107,22 @@ def test_v6_independent_elementary_oracle_reconciles_with_numpy_solver() -> None
 
 
 def test_coupled_battery_pack_mass_and_e20_scenarios() -> None:
-    base = coupled_bev_pack_mass_kg(45.0, 159.0)
-    high_e = coupled_bev_pack_mass_kg(45.0, 180.0)
-    low_e = coupled_bev_pack_mass_kg(45.0, 140.0)
-    assert base.derived_pack_mass_kg == pytest.approx(283.0188679245283, abs=1e-9)
-    assert high_e.derived_pack_mass_kg == pytest.approx(250.0, abs=1e-9)
-    assert low_e.derived_pack_mass_kg == pytest.approx(321.42857142857144, abs=1e-9)
+    # Synthetic arithmetic fixtures only; they do not represent an OEM vehicle.
+    base = coupled_bev_pack_mass_kg(4.0, 200.0)
+    high_e = coupled_bev_pack_mass_kg(4.0, 250.0)
+    low_e = coupled_bev_pack_mass_kg(4.0, 160.0)
+    assert base.derived_pack_mass_kg == pytest.approx(20.0, abs=1e-9)
+    assert high_e.derived_pack_mass_kg == pytest.approx(16.0, abs=1e-9)
+    assert low_e.derived_pack_mass_kg == pytest.approx(25.0, abs=1e-9)
     assert base.is_exact_oem_mass is False
 
     # Validate E0 stays separate and E20 accounts fossil, biogenic, WTT, and ILUC cleanly
-    e0_tp = tailpipe_factor_kg_per_l(69.3, 44.3, 0.7475, petrol_volume_share=1.0)
-    e0_use = use_phase_ice(150000.0, 17.857143, e0_tp, ef_wtt_kg_per_l=0.425)
+    # Synthetic-only comparison inputs; do not quote as vehicle factors.
+    e0_tp = tailpipe_factor_kg_per_l(70.0, 40.0, 0.75, petrol_volume_share=1.0)
+    e0_use = use_phase_ice(1000.0, 10.0, e0_tp, ef_wtt_kg_per_l=0.4)
 
-    e20_zero_iluc = exploratory_e20_use_phase(
-        fuel_economy_penalty_fraction=0.05,
-        ethanol_wtt_kg_co2e_per_l=0.68,
-        ethanol_iluc_kg_co2e_per_l=0.0,
-    )
-    e20_high_iluc = exploratory_e20_use_phase(
-        fuel_economy_penalty_fraction=0.05,
-        ethanol_wtt_kg_co2e_per_l=0.68,
-        ethanol_iluc_kg_co2e_per_l=2.0,
-    )
+    e20_zero_iluc = synthetic_e20(ethanol_iluc_kg_co2e_per_l=0.0)
+    e20_high_iluc = synthetic_e20(ethanol_iluc_kg_co2e_per_l=2.0)
     assert e20_zero_iluc.is_production_certified is False
     assert e20_zero_iluc.iluc_basis_note == "explicit_no_iluc_stress_case"
     assert e20_zero_iluc.biogenic_ethanol_tailpipe_disclosed_kg_co2 > 0
@@ -136,36 +158,51 @@ def test_fuel_based_freight_and_scenario_domain_bounds() -> None:
     assert fr.is_production_eligible is False
 
     # Verify distinction between +5% consumption (L/km) vs -5% fuel economy (km/L)
-    cons_5 = exploratory_e20_use_phase(
-        fuel_economy_penalty_fraction=0.05,
-        penalty_basis="consumption_increase_l_per_km",
-    )
-    econ_5 = exploratory_e20_use_phase(
-        fuel_economy_penalty_fraction=0.05,
-        penalty_basis="economy_reduction_km_per_l",
-    )
+    cons_5 = synthetic_e20(penalty_basis="consumption_increase_l_per_km")
+    econ_5 = synthetic_e20(penalty_basis="economy_reduction_km_per_l")
     assert cons_5.km_per_l_change_fraction == pytest.approx(-(0.05 / 1.05), rel=1e-9)
     assert econ_5.consumption_l_per_km_change_fraction == pytest.approx((1 / 0.95) - 1, rel=1e-9)
     assert cons_5.effective_fe_km_per_l > econ_5.effective_fe_km_per_l
 
     with pytest.raises(ValueError):
-        exploratory_e20_use_phase(lifetime_km=-10.0)
+        synthetic_e20(lifetime_km=-10.0)
     with pytest.raises(ValueError):
-        petrol_kerb_mass_scenario(400.0)
+        petrol_kerb_mass_scenario(
+            kerb_weight_kg=12.0,
+            low_bound_kg=10.0,
+            high_bound_kg=11.0,
+            basis_note="synthetic test inputs",
+        )
     with pytest.raises(ValueError):
-        petrol_fuel_economy_scenario(50.0)
+        petrol_fuel_economy_scenario(
+            fe_test_km_per_l=50.0,
+            low_bound_km_per_l=10.0,
+            high_bound_km_per_l=40.0,
+            basis_note="synthetic test inputs",
+        )
 
-    km_s = petrol_kerb_mass_scenario()
-    fe_s = petrol_fuel_economy_scenario()
-    bom_s = material_composition_proxy_scenario(1229.0)
+    km_s = petrol_kerb_mass_scenario(
+        kerb_weight_kg=12.0,
+        low_bound_kg=10.0,
+        high_bound_kg=14.0,
+        basis_note="synthetic test inputs",
+    )
+    fe_s = petrol_fuel_economy_scenario(
+        fe_test_km_per_l=15.0,
+        low_bound_km_per_l=12.0,
+        high_bound_km_per_l=18.0,
+        basis_note="synthetic test inputs",
+    )
+    bom_s = material_composition_proxy_scenario(1000.0)
     fluid_s = maintenance_fluid_schedule_scenario(
         fluid_name="Q8 Formula Techno Eco FE 0W-20",
         raw_pcf_kg_co2e_per_kg=1.37,
         density_kg_per_l=0.843,
         fill_litres=3.5,
         service_interval_km=15000.0,
+        lifetime_km=100000.0,
     )
-    fr_s = freight_fuel_based_scenario(vehicle_mass_tonnes=1.585)
+    fr_s = freight_fuel_based_scenario(vehicle_mass_tonnes=1.0, distance_km=100.0)
     rec_s = recycling_net_scrap_scenario(
         [
             MaterialRecyclingInput(
@@ -178,9 +215,9 @@ def test_fuel_based_freight_and_scenario_domain_bounds() -> None:
     )
     assert km_s.is_manufacturer_certified is False
     assert fe_s.is_manufacturer_certified is False
-    assert bom_s["other_unspecified"] == pytest.approx(245.80)
-    assert fluid_s.replacement_events_excluding_initial_and_retirement == 9
-    assert fr_s.value == pytest.approx(1585.0 * float(fr.wtw_kg_co2e_per_tkm), rel=1e-9)
+    assert bom_s["other_unspecified"] == pytest.approx(200.0)
+    assert fluid_s.replacement_events_excluding_initial_and_retirement == 6
+    assert fr_s.value == pytest.approx(100.0 * float(fr.wtw_kg_co2e_per_tkm), rel=1e-9)
     assert rec_s["avoided_product_credit_kg_co2e"] < 0.0
 
 

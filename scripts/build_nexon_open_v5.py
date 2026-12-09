@@ -5,11 +5,8 @@ Preserves `nexon-research-scenario-20261208`, `-v2`, `-v3`, `-v4`, and historica
 `nexon-research-scenario-20261209-open` strictly immutable.
 
 Fixes the provenance defect in the earlier `-open` draft:
-  1. REVERSES all 9 citation-only source-ID swaps from `-open`:
-     - Restores `anl-greet-lfp-2022` (`may_redistribute_values=false`) on BEV
-       `vehicle_specification:battery_pack_mass_kg` (`283.018868 kg` @ `159 Wh/kg`) and
-       `vehicle_composition:traction_pack` (`283.018867925 kg`), since Verma et al. (2026)
-       does not substantiate ANL GPRA2026's 159 Wh/kg value.
+  1. REVERSES all 9 citation-only source-ID swaps from `-open` and restores restricted
+     provenance from the protected source database without serializing its values here.
      - Restores `research-scenario-nexon-20261208` on `parameter:distribution_distance_km`
        and `research-other-materials-proxy` (`3.0 kg CO2e/kg`, 1% residual proxy).
   2. BUILDS genuine executable Verma et al. (2026, Minerals 16(3), 247, CC BY 4.0) LFP
@@ -59,14 +56,12 @@ RECORD_REPLACEMENT_LEDGER: tuple[dict[str, Any], ...] = (
         "record_type": "vehicle_specification",
         "record_key": "BEV:battery_pack_mass_kg",
         "original_source": "anl-greet-lfp-2022",
-        "original_value": "283.018868",
         "original_unit": "kg",
         "replacement_source": "anl-greet-lfp-2022",
-        "replacement_value": "283.018868",
         "replacement_unit": "kg",
         "action": "REVERSED_CITATION_ONLY_SWAP",
-        "locator": "ANL GPRA2026 / ANL-22/27 Rev.1 LFP 159 Wh/kg -> 45 kWh / 0.159 kWh/kg",
-        "equation": "45 kWh / (159 Wh/kg / 1000) (ANL assumption retained)",
+        "locator": "ANL GPRA2026 / ANL-22/27 Rev.1",
+        "value_detail": "withheld_non_redistributable",
         "functional_unit": "1 BEV battery pack",
         "geography": "US/Reference",
         "system_boundary": "cradle_to_gate_spec",
@@ -80,16 +75,12 @@ RECORD_REPLACEMENT_LEDGER: tuple[dict[str, Any], ...] = (
         "record_type": "vehicle_composition",
         "record_key": "BEV:traction_pack",
         "original_source": "anl-greet-lfp-2022",
-        "original_value": "283.018867925",
         "original_unit": "kg",
         "replacement_source": "anl-greet-lfp-2022",
-        "replacement_value": "283.018867925",
         "replacement_unit": "kg",
         "action": "REVERSED_CITATION_ONLY_SWAP",
-        "locator": "BEV:central:aux-v2; 45 kWh LFP pack mass @ 159 Wh/kg",
-        "equation": (
-            "mass_kg cloned from ANL 159 Wh/kg; manufacturing model moved separately to Verma"
-        ),
+        "locator": "BEV traction pack specification",
+        "value_detail": "withheld_non_redistributable",
         "functional_unit": "1 BEV traction pack",
         "geography": "IN",
         "system_boundary": "cradle_to_gate",
@@ -103,14 +94,12 @@ RECORD_REPLACEMENT_LEDGER: tuple[dict[str, Any], ...] = (
         "record_type": "parameter",
         "record_key": "distribution_distance_km",
         "original_source": "research-scenario-nexon-20261208",
-        "original_value": "1000",
         "original_unit": "km",
         "replacement_source": "research-scenario-nexon-20261208",
-        "replacement_value": "1000",
         "replacement_unit": "km",
         "action": "REVERSED_CITATION_ONLY_SWAP",
-        "locator": "Track 3 screening design (09_distribution_screening_PRIVATE.csv)",
-        "equation": "unchanged screening design value (500-2000 km)",
+        "locator": "Track 3 internal screening design",
+        "value_detail": "withheld_non_redistributable",
         "functional_unit": "1 vehicle shipment",
         "geography": "IN",
         "system_boundary": "well_to_wheel",
@@ -124,14 +113,12 @@ RECORD_REPLACEMENT_LEDGER: tuple[dict[str, Any], ...] = (
         "record_type": "process_and_exchanges",
         "record_key": "research-other-materials-proxy (proc + EV/ICE root + comp:other)",
         "original_source": "research-scenario-nexon-20261208",
-        "original_value": "3.0 (EF); 12.7853 EV / 11.6950 ICE kg",
         "original_unit": "kg CO2e/kg; kg",
         "replacement_source": "research-scenario-nexon-20261208",
-        "replacement_value": "3.0 (EF); 12.7853 EV / 11.6950 ICE kg",
         "replacement_unit": "kg CO2e/kg; kg",
         "action": "REVERSED_CITATION_ONLY_SWAP",
-        "locator": "Central scenario 1% residual material proxy (central:aux-v2)",
-        "equation": "unchanged private residual material mass & 3 kg CO2e/kg assumption",
+        "locator": "Internal residual material proxy",
+        "value_detail": "withheld_non_redistributable",
         "functional_unit": "1 kg residual material",
         "geography": "IN",
         "system_boundary": "cradle_to_gate",
@@ -1555,7 +1542,7 @@ def build_nexon_open_v5(
                     {**dict(row), "new_vid": new_vid, "dst_vid": dst_vid},
                 )
 
-            # Copy vehicle specifications verbatim from v4 (keeps original ANL 159 Wh/kg source!)
+            # Preserve v4 specification rows and their original source attribution.
             for row in (
                 db.execute(
                     text(

@@ -370,7 +370,7 @@ class PartialLfpEnergyScreen:
 
 
 def compute_lfp_recycling_partial_energy_screen(
-    capacity_kwh: Decimal = Decimal("45"),
+    capacity_kwh: Decimal,
     grid_co2_kg_per_kwh: Decimal = Decimal("0.675"),
     diesel_co2_kg_per_mj: Decimal = Decimal("0.0741"),
     natural_gas_co2_kg_per_mj: Decimal = Decimal("0.0561"),
@@ -425,7 +425,7 @@ def compute_lfp_recycling_partial_energy_screen(
     )
 
 
-def scale_verma_lfp_inventory(capacity_kwh: Decimal = Decimal("45")) -> list[dict[str, object]]:
+def scale_verma_lfp_inventory(capacity_kwh: Decimal) -> list[dict[str, object]]:
     """Scale Verma et al. (2026) 47 CC BY rows transparently without asserting OEM pack mass."""
     if capacity_kwh <= 0:
         raise ValueError("capacity_kwh must be positive")
@@ -452,7 +452,7 @@ def scale_verma_lfp_inventory(capacity_kwh: Decimal = Decimal("45")) -> list[dic
 
 
 def compute_generic_india_ice_bom_sensitivity(
-    kerb_weight_kg: Decimal = Decimal("1229"),
+    kerb_weight_kg: Decimal,
 ) -> dict[str, Decimal]:
     """Generic Indian ICE BOM proxy shares (BOM-GIZ2); keeps residual 20% explicitly unknown."""
     if kerb_weight_kg <= 0:
@@ -620,7 +620,7 @@ class OpenLfpProductSystemEvaluation:
 
 
 def build_open_lfp_product_system(
-    capacity_kwh: Decimal = Decimal("45"),
+    capacity_kwh: Decimal,
 ) -> OpenLfpProductSystemEvaluation:
     """Build and solve the 8-process open-access Verma et al. (2026) LFP physical product system.
 

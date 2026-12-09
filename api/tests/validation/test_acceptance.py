@@ -357,52 +357,22 @@ def test_v17_no_double_credit() -> None:
         assert rep.net_credit_adjusted_kg_co2e == pytest.approx(exp_net, abs=1e-9)
         assert rep.total_recovered_mass_kg + rep.total_unrecovered_mass_kg == pytest.approx(m)
 
-    # 2) Multi-material Nexon-scale integrated system (steel/Al/Cu/Pb-acid/LFP)
-    nexon_materials = [
+    # 2) Multi-material synthetic integrated system. These fixtures are not vehicle data.
+    synthetic_materials = [
+        MaterialRecyclingInput("steel", 100.0, 3.0, 1.0, 1.5, 0.1, 0.02, 0.03, 0.2, 0.8, 0.75),
         MaterialRecyclingInput(
-            "steel", 792.6893018865, 3.25, 0.80, 2.05, 0.044092, 0.02, 0.022, 0.0, 0.85, 0.90
+            "wrought_aluminium", 20.0, 10.0, 4.0, 6.0, 0.1, 0.02, 0.03, 0.0, 0.8, 0.75
         ),
         MaterialRecyclingInput(
-            "wrought_aluminium",
-            38.35593396225,
-            20.5,
-            0.50,
-            12.5,
-            0.044092,
-            0.02,
-            0.022,
-            0.0,
-            0.85,
-            0.90,
+            "secondary_cast_aluminium", 10.0, 10.0, 4.0, 4.0, 0.1, 0.02, 0.03, 1.0, 0.8, 0.75
         ),
-        MaterialRecyclingInput(
-            "secondary_cast_aluminium",
-            76.7118679245,
-            20.5,
-            0.50,
-            0.50,
-            0.044092,
-            0.02,
-            0.022,
-            1.0,
-            0.85,
-            0.90,
-        ),
-        MaterialRecyclingInput(
-            "copper", 51.141245283, 3.965, 0.80, 1.465, 0.044092, 0.02, 0.022, 0.0, 0.85, 0.90
-        ),
-        MaterialRecyclingInput(
-            "lead_acid_aux", 11.45, 1.1667, 0.70, 0.70, 0.05, 0.01, 0.02, 0.75, 0.70, 0.90
-        ),
-        MaterialRecyclingInput(
-            "lfp_traction_pack", 283.018867925, 17.39, 10.0, 10.0, 0.40, 0.05, 0.02, 0.0, 0.0, 0.90
-        ),
+        MaterialRecyclingInput("copper", 5.0, 2.0, 0.8, 1.0, 0.1, 0.02, 0.03, 0.0, 0.8, 0.75),
     ]
     bev_rep = evaluate_integrated_vehicle_recycling(
-        nexon_materials,
-        assembly_kg_co2e=247.256725,
-        distribution_kg_co2e=100.428953,
-        maintenance_kg_co2e=316.222564,
+        synthetic_materials,
+        assembly_kg_co2e=25.0,
+        distribution_kg_co2e=5.0,
+        maintenance_kg_co2e=10.0,
     )
     by_code = dict(bev_rep.material_results)
     assert by_code["secondary_cast_aluminium"].net_scrap_fraction == 0.0
@@ -411,58 +381,50 @@ def test_v17_no_double_credit() -> None:
     assert bev_rep.avoided_product_credit_kg_co2e <= 0.0
     assert bev_rep.gross_vehicle_model_kg_co2e > bev_rep.net_credit_adjusted_kg_co2e
 
-    # 3) Product-system graph check: valid v4 passes; historical v3 secondary-Al fails
+    # 3) Product-system graph check with synthetic composition and credits.
     comp_rows = [
-        {
-            "component": "steel",
-            "material_process_code": "steel-crca-tata",
-            "mass_kg": 792.6893018865,
-        },
+        {"component": "steel", "material_process_code": "steel-primary-test", "mass_kg": 100.0},
         {
             "component": "wrought_aluminium",
-            "material_process_code": "aluminium-primary-india",
-            "mass_kg": 38.35593396225,
+            "material_process_code": "aluminium-primary-test",
+            "mass_kg": 20.0,
         },
         {
             "component": "cast_aluminium",
-            "material_process_code": "aluminium-secondary-india",
-            "mass_kg": 76.7118679245,
+            "material_process_code": "aluminium-secondary-test",
+            "mass_kg": 10.0,
         },
-        {
-            "component": "copper",
-            "material_process_code": "copper-cathode-global",
-            "mass_kg": 51.141245283,
-        },
+        {"component": "copper", "material_process_code": "copper-primary-test", "mass_kg": 5.0},
     ]
     valid_ps = {
         "processes": [
             {
-                "code": "nexon-ev-eol-recycling-credit",
+                "code": "synthetic-eol-recycling-credit",
                 "stage": "end_of_life",
-                "elementary": [{"amount": -1060.2347265845146, "credit_kind": "avoided_product"}],
+                "elementary": [{"amount": -100.0, "credit_kind": "avoided_product"}],
             }
         ]
     }
     ok = assert_product_system_no_double_credit(valid_ps, comp_rows)
-    assert ok["eol_credit_kg_co2e"] == pytest.approx(-1060.2347265845146)
+    assert ok["eol_credit_kg_co2e"] == pytest.approx(-100.0)
 
-    # Invalid Case A: historical v3 secondary cast Al double credit (-1529.711 > 1060.235)
-    invalid_v3_ps = {
+    # Invalid Case A: credit exceeds the synthetic primary-metal upper bound.
+    invalid_ps = {
         "processes": [
             {
-                "code": "nexon-ev-eol-recycling-credit",
+                "code": "synthetic-eol-recycling-credit",
                 "stage": "end_of_life",
-                "elementary": [{"amount": -1529.7113582824547, "credit_kind": "avoided_product"}],
+                "elementary": [{"amount": -250.0, "credit_kind": "avoided_product"}],
             }
         ]
     }
     with pytest.raises(DoubleCreditError, match="secondary-input double credit"):
-        assert_product_system_no_double_credit(invalid_v3_ps, comp_rows)
+        assert_product_system_no_double_credit(invalid_ps, comp_rows)
 
     # Deliberately invalid Case B: naive 0/100 credit alongside R1 > 0
     with pytest.raises(DoubleCreditError, match="AVOIDED_BURDEN_NAIVE"):
         evaluate_integrated_vehicle_recycling(
-            nexon_materials, method=RecyclingMethod.AVOIDED_BURDEN_NAIVE
+            synthetic_materials, method=RecyclingMethod.AVOIDED_BURDEN_NAIVE
         )
 
     # Deliberately invalid Case C: negative credit smuggled inside materials stage
