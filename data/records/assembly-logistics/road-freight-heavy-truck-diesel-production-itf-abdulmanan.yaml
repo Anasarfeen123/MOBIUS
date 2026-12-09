@@ -1,0 +1,71 @@
+# Track 1 record, 9 Dec 2026. Derived from two sources; see transformation_note.
+code: road-freight-heavy-truck-diesel-production-itf-abdulmanan
+name: Road freight by heavy diesel truck, diesel production (well-to-tank) GHG per tonne-km (ITF energy intensity x India diesel WTT)
+group: assembly-logistics
+stage: distribution
+value: 0.0146041
+unit: kg CO2e/tonne-km
+boundary: well_to_tank                 # crude extraction and refining for the diesel burned; combustion is the separate record road-freight-heavy-truck-diesel-combustion-itf-ghgpi
+gas_basis: co2e
+gwp_set: study-reported-GWP100-set-not-stated   # paper counts CO2, CH4, N2O but does not name the GWP set: NOT confirmed AR6
+geography: IN
+reference_year: null
+reference_period: FY2018-19
+import_basis: not_applicable
+
+source:
+  citation_key: abdul-manan-2022-natcomms
+  locator: >-
+    Methods, "Fuel productions (CIe)", PDF p. 10: India-specific crude mix (Masnadi et al.) and
+    refinery emissions (Jing et al.) give a well-to-tank carbon intensity of 16.4 gCO2eq/MJ for
+    diesel (17.3 for gasoline). Methods p. 9: the model counts CO2, CH4 and N2O; no GWP set named.
+  document_sha256: 83d7f69a72e0354c03a71822fc47d14db009197981bc6a091f6c941a38672aa4
+  licence: NATCOMMS-CC-BY-4.0
+
+supporting_sources:
+  - citation_key: itf-lca-tool-india-v1-xlsx
+    locator: >-
+      Sheet "Transport", cell C58, Heavy truck, Combustion: 0.8904936569555196 MJ/tkm
+      (same intensity as the combustion record).
+    value: 0.8904936569555196
+    unit: MJ/tonne-km
+
+quality:
+  source_type: peer_reviewed
+  verification: verified               # both inputs read at the locators by the curator on 9 Dec 2026
+  origin: foreign_or_generic           # diesel WTT is India-specific; the truck energy intensity is IEA-informed
+  origin_geography: GLO
+  origin_year: 2022
+  transformation: derived
+  transformation_note: >-
+    0.8904936569555196 MJ/tkm (ITF v1.0 Transport!C58) x 16.4 g CO2e/MJ (Abdul-Manan 2022, p. 10)
+    = 14.6041 g CO2e/tkm = 0.0146041 kg CO2e/tonne-km.
+  estimation_basis: estimated
+  estimation_method: >-
+    Same truck energy intensity as the combustion record, multiplied by the India diesel
+    well-to-tank intensity. GWP basis not stated by the source: flag and keep out of any
+    strict-AR6 total (product-system rule unconfirmed_gwp_basis_records).
+  publication_status: draft
+
+range: { low: 0.0081301, high: 0.0231557, distribution: null }   # same ITF v2.0 BETA survey range as the combustion record
+alternatives:
+  - citation_key: itf-lca-tool-india-v1-xlsx
+    value: 0.0206399
+    unit: kg CO2e/tonne-km
+    reason: "Medium truck instead of heavy truck: 1.2585306485543672 MJ/tkm x 16.4 g/MJ. Not the base."
+  - citation_key: itf-lca-tool-india-v2beta-manual
+    value: 0.0081301
+    unit: kg CO2e/tonne-km
+    reason: "SENSITIVITY LOW: survey Dhanbad 0.4957 MJ/tkm x 16.4 (derivation in the combustion record)."
+  - citation_key: itf-lca-tool-india-v2beta-manual
+    value: 0.0231557
+    unit: kg CO2e/tonne-km
+    reason: "SENSITIVITY HIGH: survey Delhi 1.4119 MJ/tkm x 16.4 (derivation in the combustion record)."
+
+curated_by: "Track 1 · Susnata Mandal"
+reviewed_by: null
+reviewed_at: null
+notes: >-
+  Cross-check: the ITF tool's own diesel well-to-wheel factor is 89.09 g CO2e/MJ (WTW_Fuel_properties!K96, Diesel (Oil));
+  74.10 (combustion CO2) + 16.4 (production) = 90.5, which agrees within 2 %. The base uses the
+  India-specific values. Per tonne-km of vehicle carried, as in the combustion record.

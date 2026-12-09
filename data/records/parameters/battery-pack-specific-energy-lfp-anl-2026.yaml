@@ -1,0 +1,46 @@
+# Track 1 parameter, 9 Dec 2026. Read from the primary source by the curator.
+code: battery-pack-specific-energy-lfp-anl-2026
+name: Modeled LFP-graphite automotive pack rated specific energy, midpoint of ANL 2025 and 2026 benchmarks
+group: parameters
+stage: components
+value: 159
+unit: Wh/kg
+boundary: gate_to_gate
+geography: US
+reference_year: null
+reference_period: "2026"   # midpoint of the 2025 and 2026 model years
+source:
+  citation_key: anl-gpra-2026-ev-battery-cost
+  locator: >-
+    p. 19, "2025-2026 LFP Battery Specific Energy & Energy Density" (LFP-Graphite, 75 kWhRated,
+    200 kW battery): Specific Energy (Pack) 157 WhRated/kg in 2025 and 161 WhRated/kg in 2026.
+  document_sha256: c16438ae5777212d873e93d98341db5e1d9e8ff2061157146abe9877bea7358e
+  licence: ANL-PUBLICATION
+quality:
+  source_type: government
+  verification: verified
+  origin: foreign_or_generic
+  origin_geography: US
+  origin_year: 2026
+  transformation: derived
+  transformation_note: "(157 + 161) / 2 = 159 Wh/kg (arithmetic midpoint of the 2025 and 2026 values, p. 19)"
+  estimation_basis: estimated
+  estimation_method: "BatPaC 6.0 model of a 75 kWh, 200 kW LFP-graphite pack for the US fleet; not a Nexon.ev pack"
+  publication_status: draft
+range: { low: 157, high: 161, distribution: null }
+alternatives:
+  - citation_key: anl-gpra-2026-ev-battery-cost
+    value: 161
+    unit: Wh/kg
+    reason: "2026 value only (p. 19); gives 279.5 kg for 45 kWh. Not the base (team decision 9 Dec 2026: midpoint)."
+  - citation_key: hao-lfp-pack-china-2017
+    value: 122
+    unit: Wh/kg
+    reason: "Record battery-pack-specific-energy-lfp-hao-2017 (28 kWh Chinese model, 2017). SENSITIVITY (team decision 9 Dec 2026)."
+curated_by: "Track 1 · Susnata Mandal"
+reviewed_by: null
+reviewed_at: null
+notes: >-
+  Rated energy basis (WhRated/kg). If the Nexon.ev 45 kWh is usable rather than rated capacity, the
+  pack mass from this value is a lower bound. Replaces the earlier citation "ANL-22/27 Rev.1" in
+  scripts/build_nexon_research_scenario.py, which Track 3 confirmed was wrong (9 Dec 2026).

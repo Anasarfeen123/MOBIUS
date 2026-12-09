@@ -171,3 +171,46 @@
   attribution: "Tata Motors, Nexon / Nexon.ev owner's manual or brochure, page as cited"
   reviewed_on: 2026-12-07
   notes: "Same policy as the team decisions of 5 and 7 Dec 2026: isolated factual specifications with source and page citation; the PDFs are not redistributed."
+
+# Track 1 additions, 9 Dec 2026 (distribution, maintenance fluids, end-of-life, battery pack mass).
+# Same policy as the team decisions of 5 and 7 Dec 2026: isolated values with source and page
+# citation; PDFs and workbooks stay in the gitignored data/sources/ and are not redistributed.
+- code: NATCOMMS-CC-BY-4.0
+  original_licence: "Creative Commons Attribution 4.0 International, stated on Abdul-Manan et al. (2022), Nature Communications 13:2095, PDF p. 13 (Open Access note)."
+  may_store_values: true
+  may_transform_values: true
+  may_redistribute_values: true
+  may_redistribute_documents: true
+  attribution: "Abdul-Manan, Gordillo Zavaleta, Agarwal, Kalghatgi and Amer (2022), Nature Communications 13:2095, doi:10.1038/s41467-022-29620-x, CC BY 4.0"
+  reviewed_on: 2026-12-09
+  notes: "CC BY 4.0 allows sharing the article; the team still keeps source files in data/sources/ only."
+
+- code: ITF-OECD-PUBLICATION
+  original_licence: "International Transport Forum (OECD) user manuals and Excel tool for the ITF Transport Life-cycle Assessment Tool for India. The manuals carry an OECD/ITF copyright and disclaimer; no explicit reuse licence was found in the files."
+  may_store_values: true
+  may_transform_values: true
+  may_redistribute_values: true      # isolated values with source and sheet/cell or page
+  may_redistribute_documents: false
+  attribution: "ITF (2023/2024), ITF Transport Life-cycle Assessment Tool for India, v1.0 / v2.0 BETA, sheet and cell or page as cited"
+  reviewed_on: 2026-12-09
+  notes: "Same policy as the 5 and 7 Dec 2026 team decisions. Several workbook values are GREET 2018 defaults (foreign proxy); cite them as such."
+
+- code: GHGPI-USAGE-POLICY
+  original_licence: "GHG Platform India usage policy, Phase III Energy methodology note, PDF p. 2: re-production or re-distribution must carry citation and acknowledgment to CSTEP and GHG Platform India."
+  may_store_values: true
+  may_transform_values: true
+  may_redistribute_values: true      # with the citation and acknowledgment the policy asks for
+  may_redistribute_documents: false   # team policy keeps PDFs private even where reuse is allowed
+  attribution: "Mohan, Dharmala, Ananthakumar, Kumar and Bose (2019), GHG Platform India Report - CSTEP; acknowledgment to CSTEP and GHG Platform India"
+  reviewed_on: 2026-12-09
+  notes: "The usage policy names the website material; the PDF is kept private by team policy."
+
+- code: ANL-PUBLICATION
+  original_licence: "Argonne National Laboratory presentation 'Estimated Cost of EV Batteries: 2019-2026' (19 Aug 2026). No reuse terms stated in the file."
+  may_store_values: true
+  may_transform_values: true
+  may_redistribute_values: true      # isolated values with source and page
+  may_redistribute_documents: false
+  attribution: "Knehr, Kubal, Effat and Ahmed (2026), Estimated Cost of EV Batteries: 2019-2026, Argonne National Laboratory, p. 19"
+  reviewed_on: 2026-12-09
+  notes: "Same policy as the 5 and 7 Dec 2026 team decisions."

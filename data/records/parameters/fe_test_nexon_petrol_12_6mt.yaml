@@ -1,0 +1,40 @@
+# Track 1 parameter, 9 Dec 2026. Base value is a secondary-reported type-approval figure (no preserved source file yet).
+code: fe_test_nexon_petrol_12_6mt
+name: Type-approval (ARAI, MIDC) fuel economy, Nexon 1.2 turbo petrol 6MT, Pure+ (secondary-reported)
+group: parameters
+value: 17.44
+unit: km/L
+reference_period: "2026"
+source:
+  citation_key: null
+  locator: null
+  licence: null
+  candidates:
+    - "ARAI type-approval certificate or Form 22 / Tata Motors declared fuel economy for the 2026 Pure+ 6MT (primary; not found yet)"
+    - "https://www.autocarindia.com/cars/tata/nexon/mileage (secondary, Track 3)"
+    - "https://www.cardekho.com/overview/Tata_Nexon/Tata_Nexon_Pure_Plus.htm (secondary, Track 3)"
+quality:
+  source_type: industry
+  verification: unverified             # not read from a primary ARAI or Tata document
+  origin: india
+  transformation: none
+  estimation_basis: measured           # a reported type-approval test result, not a model
+  publication_status: draft
+range: { low: 17.44, high: 17.857, distribution: null }
+alternatives:
+  - citation_key: abdul-manan-2022-natcomms
+    value: 17.857
+    unit: km/L
+    reason: >-
+      SENSITIVITY (team decision 9 Dec 2026). Table 1, p. 3: Tata Nexon, Gasoline 1.2 L, ARAI-certified
+      (MIDC) 5.6 L/100 km; 100 / 5.6 = 17.857 km/L. Vehicles sold in FY2018-19 (data from manufacturers'
+      websites, 2020), i.e. the pre-2023-facelift Nexon.
+curated_by: "Track 1 · Susnata Mandal"
+reviewed_by: null
+reviewed_at: null
+notes: >-
+  ASSUMPTION for the base until a primary document is found: 17.44 km/L is reported by Autocar
+  India, CarDekho (Pure Plus) and V3Cars for the 1.2 turbo petrol manual (Track 3, 9 Dec 2026);
+  team decision 9 Dec 2026 (Track 4 agreed): 17.44 base, 17.857 sensitivity. Neither the May 2026
+  brochure nor the owner's manual states ARAI mileage. Test-cycle value: the real-world factor
+  (k_rw) is applied separately in the use phase.
