@@ -7,8 +7,8 @@ Track 2 investigated using the Nexon research scenario as the foreground invento
 ## What Track 2 found
 
 - The study found 256 foreground product-flow definitions without verified equivalents in the existing Commons product flows. Track 2 generated separate foreground definitions for those products. Each input still needs a verified provider and reference product.
-- Track 2 recorded candidate mappings for fossil and biogenic CO₂. Verification must cover flow type, reference property, unit, and environmental compartment and subcompartment for elementary flows.
-- The study identified 128 exchanges already expressed in kg CO₂e whose original GWP100 basis was unconfirmed. Keep those values separate from physical emissions and resolve their source methods before using them in a strict production total.
+- The first review shortlisted six elementary-flow candidates. Track 2 later checked the fossil and biogenic CO₂ mappings against the local Commons database. Repeat those checks in the shared installation and record the flow and reference unit IDs, flow type, reference property, and environmental compartment and subcompartment.
+- A dataset-wide review identified 128 exchanges already expressed in kg CO₂e with unconfirmed GWP100 bases. A separate audit followed provider links from both vehicle roots and found 23 unique reachable kg CO₂e exchanges. Use the reachable audit to prioritize checking each source's method. Keep aggregate values separate from physical emissions and resolve their source methods before using them in a strict production total.
 
 These counts describe the research snapshot examined in PR #69. The Nexon blueprints in this repository describe the required system structure and mark both systems as blocked pending verified inventory.
 
