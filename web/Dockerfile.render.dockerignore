@@ -22,3 +22,4 @@
 **/dist
 **/*.tsbuildinfo
 data/records/proposed
+!web/nginx.render.conf.template
