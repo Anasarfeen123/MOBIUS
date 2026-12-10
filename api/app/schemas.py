@@ -90,7 +90,10 @@ class Scenario(BaseModel):
                 and value <= 0
             ):
                 raise ValueError(f"{code} must be positive")
-            if code in {"grid_coal_share", "e20_ethanol_share"} and not 0 <= value <= 1:
+            if (
+                code in {"grid_coal_share", "e20_ethanol_share", "cast_al_recycled_share"}
+                and not 0 <= value <= 1
+            ):
                 raise ValueError(f"{code} must be within [0, 1]")
             if code == "e20_fe_penalty_e20_tuned" and not 0 <= value < 1:
                 raise ValueError(f"{code} must be within [0, 1)")

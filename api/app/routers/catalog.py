@@ -1,10 +1,12 @@
 """Read-only, database-backed Track 3 catalogue and coverage API."""
 
+import base64
 import hmac
+import json
 from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import Annotated, Any
-from uuid import UUID
+from uuid import NAMESPACE_URL, UUID, uuid5
 
 from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel
@@ -80,6 +82,76 @@ def _require_internal_auth_if_draft(
 
 class InternalSessionRequest(BaseModel):
     token: str = ""
+
+
+def _vehicle_identity_id(make: str | None, model: str, variant: str, powertrain_code: str) -> str:
+    key = ":".join(
+        [
+            (make or "").strip().lower(),
+            model.strip().lower(),
+            variant.strip().lower(),
+            powertrain_code.strip().upper(),
+        ]
+    )
+    return str(uuid5(NAMESPACE_URL, f"mobius:vehicle:{key}"))
+
+
+def _encode_cursor(offset: int) -> str:
+    raw = json.dumps({"offset": offset}, separators=(",", ":")).encode("utf-8")
+    return base64.urlsafe_b64encode(raw).decode("ascii")
+
+
+def _decode_cursor(cursor: str | None) -> int:
+    if cursor is None:
+        return 0
+    try:
+        payload = json.loads(base64.urlsafe_b64decode(cursor.encode("ascii")).decode("utf-8"))
+        offset = int(payload["offset"])
+        if offset < 0:
+            raise ValueError("negative offset")
+        return offset
+    except (ValueError, KeyError, TypeError) as exc:
+        raise MobiusError("VALIDATION_ERROR", "Invalid pagination cursor", 422) from exc
+
+
+def _resolve_target_dataset(
+    db: Connection,
+    dataset_version: str | None,
+    *,
+    synthetic: bool,
+    allowed_internal: bool,
+    auth_denied: bool,
+    has_rows_table: str,
+) -> str | None:
+    _require_internal_auth_if_draft(db, dataset_version, allowed_internal)
+    if dataset_version is not None:
+        return dataset_version
+    if auth_denied and not synthetic:
+        published_exists = db.execute(
+            text(f"""
+                SELECT 1 FROM mobius.dataset_version d
+                WHERE d.is_synthetic = :synthetic
+                  AND NOT d.research_reference_only
+                  AND d.status = 'published'
+                  AND EXISTS (SELECT 1 FROM {has_rows_table} t WHERE t.dataset_version_id = d.id)
+                LIMIT 1
+            """),
+            {"synthetic": synthetic},
+        ).scalar_one_or_none()
+        if published_exists is None:
+            raise MobiusError("INTERNAL_ACCESS_DENIED", _INTERNAL_ACCESS_MSG, 403)
+    return db.execute(
+        text(f"""
+            SELECT d.label FROM mobius.dataset_version d
+            WHERE d.is_synthetic = :synthetic
+              AND (:allowed_internal OR NOT d.research_reference_only)
+              AND (:allowed_internal OR d.status = 'published' OR d.is_synthetic)
+              AND EXISTS (SELECT 1 FROM {has_rows_table} t WHERE t.dataset_version_id = d.id)
+            ORDER BY d.created_at DESC, d.id DESC
+            LIMIT 1
+        """),
+        {"synthetic": synthetic, "allowed_internal": allowed_internal},
+    ).scalar_one_or_none()
 
 
 def _set_no_store(response: Response) -> None:
@@ -243,16 +315,31 @@ def variants(
     subcategory: str | None = None,
     powertrain: str | None = None,
     dataset_version: str | None = None,
+    all_versions: bool = False,
+    q: str | None = None,
+    sort: str = "model",
+    limit: int | None = None,
+    offset: int = 0,
 ) -> list[dict[str, Any]]:
     allowed_internal, _ = enforce_internal_auth_state(request, execution)
     if getattr(execution, "allow_internal_educational_use", False):
         _set_no_store(response)
+    if sort not in {"model", "variant", "powertrain", "model_year"}:
+        raise MobiusError("VALIDATION_ERROR", "Unsupported sort field", 422)
+    order_sql = {
+        "model": "v.model, v.variant, d.created_at DESC",
+        "variant": "v.variant, v.model, d.created_at DESC",
+        "powertrain": "v.powertrain_code, v.model, v.variant",
+        "model_year": "v.model_year DESC NULLS LAST, v.model, v.variant",
+    }[sort]
+    limit_val = max(1, min(limit, 500)) if limit is not None else None
+    offset_val = max(0, offset)
     with database() as db:
         _require_internal_auth_if_draft(db, dataset_version, allowed_internal)
         rows = db.execute(
-            text("""
-                SELECT v.id, v.subcategory_code, v.powertrain_code, v.sub_type,
-                       v.make, v.model, v.variant, v.model_year,
+            text(f"""
+                SELECT v.id, v.dataset_version_id, v.subcategory_code, v.powertrain_code,
+                       v.sub_type, v.make, v.model, v.variant, v.model_year,
                        CASE WHEN d.is_synthetic
                             OR (v.source_id IS NOT NULL AND l.may_redistribute_values IS TRUE)
                             OR (:allowed_internal AND v.source_id IS NOT NULL
@@ -267,7 +354,22 @@ def variants(
                        EXISTS (
                            SELECT 1 FROM mobius.vehicle_product_system ps
                            WHERE ps.variant_id = v.id
-                       ) AS has_product_system
+                       ) AS has_product_system,
+                       EXISTS (
+                           SELECT 1 FROM mobius.vehicle_product_system ps
+                           WHERE ps.variant_id = v.id
+                             AND ps.engine::text = :engine_kind
+                             AND ps.engine_version = :engine_version
+                             AND ps.synthetic = :synthetic
+                       ) AS has_compatible_product_system,
+                       (
+                           SELECT count(*) FROM mobius.vehicle_composition vc
+                           WHERE vc.variant_id = v.id
+                       ) AS comp_count,
+                       (
+                           SELECT coalesce(sum(vc.mass_kg), 0.0) FROM mobius.vehicle_composition vc
+                           WHERE vc.variant_id = v.id
+                       ) AS comp_mass
                 FROM mobius.vehicle_variant v
                 JOIN mobius.subcategory s ON s.code = v.subcategory_code
                 JOIN mobius.dataset_version d ON d.id = v.dataset_version_id
@@ -275,27 +377,79 @@ def variants(
                 LEFT JOIN mobius.licence l ON l.id = vs.licence_id
                 WHERE (CAST(:subcategory AS text) IS NULL OR v.subcategory_code = :subcategory)
                   AND (CAST(:powertrain AS text) IS NULL OR v.powertrain_code = :powertrain)
+                  AND (CAST(:q AS text) IS NULL
+                       OR v.model ILIKE '%' || :q || '%'
+                       OR v.variant ILIKE '%' || :q || '%'
+                       OR coalesce(v.make, '') ILIKE '%' || :q || '%')
                   AND d.is_synthetic = :synthetic
                   AND (:allowed_internal OR NOT d.research_reference_only)
                   AND (:allowed_internal OR d.status = 'published' OR d.is_synthetic)
-                  AND (d.label = CAST(:dataset_version AS text)
+                  AND (:all_versions
+                       OR d.label = CAST(:dataset_version AS text)
                        OR (CAST(:dataset_version AS text) IS NULL
                            AND ((d.status = 'published' AND NOT d.research_reference_only)
                                 OR d.is_synthetic)))
-                ORDER BY v.model, v.variant
+                ORDER BY {order_sql}, v.id
+                LIMIT :limit_val OFFSET :offset_val
             """),
             {
                 "subcategory": subcategory,
                 "powertrain": powertrain,
+                "q": q.strip() if q else None,
                 "synthetic": execution.adapter.synthetic,
+                "engine_kind": execution.adapter.kind,
+                "engine_version": execution.adapter.version,
                 "dataset_version": dataset_version,
                 "allowed_internal": allowed_internal,
+                "all_versions": all_versions,
+                "limit_val": limit_val,
+                "offset_val": offset_val,
             },
         ).mappings()
         result = []
         for row in rows:
             item = dict(row)
+            has_specs = bool(item["has_specifications"])
+            has_ps = bool(item["has_product_system"])
+            has_compat_ps = bool(item.pop("has_compatible_product_system"))
+            comp_cnt = int(item.pop("comp_count"))
+            comp_mass = float(item.pop("comp_mass"))
+            item.pop("dataset_version_id", None)
+            reasons: list[str] = []
+            if not has_specs:
+                reasons.append("Vehicle specifications missing")
+            if not has_ps:
+                reasons.append("No linked product system (catalog metadata only)")
+            elif not has_compat_ps:
+                reasons.append("Product system engine mode/version mismatch")
+            if has_ps and comp_cnt == 0:
+                reasons.append("Material composition missing")
+            elif (
+                has_ps
+                and item["kerb_weight_kg"] is not None
+                and abs(comp_mass - float(item["kerb_weight_kg"]))
+                > 0.03 * float(item["kerb_weight_kg"])
+            ):
+                reasons.append("Material composition fails 3% kerb mass balance")
+
+            if not has_ps and not has_specs:
+                cov_status = "unknown"
+            elif not has_ps:
+                cov_status = "metadata_only"
+            elif not reasons:
+                cov_status = "complete"
+            else:
+                cov_status = "incomplete"
+
             item["make"] = item["make"] or ""
+            item["vehicle_identity_id"] = _vehicle_identity_id(
+                item["make"],
+                str(item["model"]),
+                str(item["variant"]),
+                str(item["powertrain_code"]),
+            )
+            item["coverage_status"] = cov_status
+            item["coverage_reasons"] = reasons
             result.append(item)
         return result
 
@@ -574,6 +728,469 @@ def parameters(
                     }
                 )
         return result
+
+
+@router.get("/processes")
+def processes(
+    request: Request,
+    response: Response,
+    execution: Annotated[ExecutionService, Depends(get_execution)],
+    dataset_version: str | None = None,
+    q: str | None = None,
+    category: str | None = None,
+    verification: str | None = None,
+    sort: str = "code",
+    cursor: str | None = None,
+    limit: int = 50,
+) -> dict[str, Any]:
+    allowed_internal, auth_denied = enforce_internal_auth_state(request, execution)
+    if getattr(execution, "allow_internal_educational_use", False):
+        _set_no_store(response)
+    if sort not in {"code", "name", "stage", "verification"}:
+        raise MobiusError("VALIDATION_ERROR", "Unsupported sort field", 422)
+    order_sql = {
+        "code": "p.code ASC, p.id ASC",
+        "name": "p.name ASC, p.id ASC",
+        "stage": "p.stage::text ASC, p.code ASC, p.id ASC",
+        "verification": "p.verification::text ASC, p.code ASC, p.id ASC",
+    }[sort]
+    limit_val = max(1, min(limit, 200))
+    offset_val = _decode_cursor(cursor)
+
+    with database() as db:
+        resolved_label = _resolve_target_dataset(
+            db,
+            dataset_version,
+            synthetic=execution.adapter.synthetic,
+            allowed_internal=allowed_internal,
+            auth_denied=auth_denied,
+            has_rows_table="mobius.process",
+        )
+        if resolved_label is None:
+            return {"items": [], "next_cursor": None, "total": 0, "category_counts": {}}
+
+        base_params: dict[str, Any] = {
+            "dataset_version": resolved_label,
+            "synthetic": execution.adapter.synthetic,
+            "allowed_internal": allowed_internal,
+            "q": q.strip() if q else None,
+            "category": category.strip() if category else None,
+            "verification": verification.strip() if verification else None,
+        }
+        cat_rows = (
+            db.execute(
+                text("""
+                    SELECT p.stage::text AS category, count(*)::int AS cnt
+                    FROM mobius.process p
+                    JOIN mobius.dataset_version d ON d.id = p.dataset_version_id
+                    WHERE d.label = :dataset_version
+                      AND d.is_synthetic = :synthetic
+                      AND (:allowed_internal OR NOT d.research_reference_only)
+                      AND (:allowed_internal OR d.status = 'published' OR d.is_synthetic)
+                      AND (CAST(:q AS text) IS NULL
+                           OR p.code ILIKE '%' || :q || '%'
+                           OR p.name ILIKE '%' || :q || '%')
+                      AND (CAST(:verification AS text) IS NULL
+                           OR p.verification::text = :verification)
+                    GROUP BY p.stage
+                    ORDER BY p.stage::text
+                """),
+                base_params,
+            )
+            .mappings()
+            .all()
+        )
+        category_counts = {str(r["category"]): int(r["cnt"]) for r in cat_rows}
+        total = int(
+            db.execute(
+                text("""
+                    SELECT count(*) FROM mobius.process p
+                    JOIN mobius.dataset_version d ON d.id = p.dataset_version_id
+                    WHERE d.label = :dataset_version
+                      AND d.is_synthetic = :synthetic
+                      AND (:allowed_internal OR NOT d.research_reference_only)
+                      AND (:allowed_internal OR d.status = 'published' OR d.is_synthetic)
+                      AND (CAST(:q AS text) IS NULL
+                           OR p.code ILIKE '%' || :q || '%'
+                           OR p.name ILIKE '%' || :q || '%')
+                      AND (CAST(:category AS text) IS NULL OR p.stage::text = :category)
+                      AND (CAST(:verification AS text) IS NULL
+                           OR p.verification::text = :verification)
+                """),
+                base_params,
+            ).scalar_one()
+        )
+        rows = (
+            db.execute(
+                text(f"""
+                    SELECT p.id, p.code, p.name, p.stage::text AS stage,
+                           p.stage::text AS category, d.label AS dataset_version,
+                           p.verification::text AS verification, p.gwp_set,
+                           p.boundary::text AS boundary,
+                           d.status::text AS dataset_status,
+                           d.is_synthetic,
+                           (
+                               SELECT count(DISTINCT es.source_id)::int
+                               FROM mobius.exchange e
+                               JOIN mobius.exchange_source es ON es.exchange_id = e.id
+                               JOIN mobius.source s ON s.id = es.source_id
+                               JOIN mobius.licence l ON l.id = s.licence_id
+                               WHERE e.process_id = p.id
+                                 AND (d.is_synthetic
+                                      OR l.may_redistribute_values IS TRUE
+                                      OR (:allowed_internal AND l.may_store_values IS TRUE
+                                          AND l.may_transform_values IS TRUE))
+                           ) AS source_count,
+                           (
+                               SELECT count(*)::int
+                               FROM mobius.exchange e
+                               WHERE e.process_id = p.id
+                                 AND p.verification = 'verified'
+                                 AND NOT EXISTS (
+                                     SELECT 1 FROM mobius.exchange_source es
+                                     JOIN mobius.source s ON s.id = es.source_id
+                                     JOIN mobius.licence l ON l.id = s.licence_id
+                                     WHERE es.exchange_id = e.id
+                                       AND NOT (d.is_synthetic
+                                                OR l.may_redistribute_values IS TRUE
+                                                OR (:allowed_internal AND l.may_store_values IS TRUE
+                                                    AND l.may_transform_values IS TRUE))
+                                 )
+                           ) AS verified_observation_count,
+                           (
+                               SELECT count(*)::int
+                               FROM mobius.exchange e
+                               WHERE e.process_id = p.id
+                                 AND p.verification <> 'verified'
+                                 AND NOT EXISTS (
+                                     SELECT 1 FROM mobius.exchange_source es
+                                     JOIN mobius.source s ON s.id = es.source_id
+                                     JOIN mobius.licence l ON l.id = s.licence_id
+                                     WHERE es.exchange_id = e.id
+                                       AND NOT (d.is_synthetic
+                                                OR l.may_redistribute_values IS TRUE
+                                                OR (:allowed_internal AND l.may_store_values IS TRUE
+                                                    AND l.may_transform_values IS TRUE))
+                                 )
+                           ) AS unverified_observation_count,
+                           EXISTS (
+                               SELECT 1 FROM mobius.exchange e
+                               JOIN mobius.exchange_source es ON es.exchange_id = e.id
+                               JOIN mobius.source s ON s.id = es.source_id
+                               JOIN mobius.licence l ON l.id = s.licence_id
+                               WHERE e.process_id = p.id
+                                 AND l.may_redistribute_values IS DISTINCT FROM TRUE
+                           ) AS has_nonredistributable_source
+                    FROM mobius.process p
+                    JOIN mobius.dataset_version d ON d.id = p.dataset_version_id
+                    WHERE d.label = :dataset_version
+                      AND d.is_synthetic = :synthetic
+                      AND (:allowed_internal OR NOT d.research_reference_only)
+                      AND (:allowed_internal OR d.status = 'published' OR d.is_synthetic)
+                      AND (CAST(:q AS text) IS NULL
+                           OR p.code ILIKE '%' || :q || '%'
+                           OR p.name ILIKE '%' || :q || '%')
+                      AND (CAST(:category AS text) IS NULL OR p.stage::text = :category)
+                      AND (CAST(:verification AS text) IS NULL
+                           OR p.verification::text = :verification)
+                    ORDER BY {order_sql}
+                    LIMIT :limit_val OFFSET :offset_val
+                """),
+                {**base_params, "limit_val": limit_val + 1, "offset_val": offset_val},
+            )
+            .mappings()
+            .all()
+        )
+        has_more = len(rows) > limit_val
+        page_rows = rows[:limit_val]
+        items: list[dict[str, Any]] = []
+        for r in page_rows:
+            has_restricted = bool(r["has_nonredistributable_source"])
+            if r["is_synthetic"] or (r["dataset_status"] == "published" and not has_restricted):
+                dstatus = "public"
+            elif allowed_internal:
+                dstatus = "internal_educational"
+            else:
+                dstatus = "withheld"
+            items.append(
+                {
+                    "id": str(r["id"]),
+                    "code": r["code"],
+                    "name": r["name"],
+                    "category": r["category"],
+                    "stage": r["stage"],
+                    "dataset_version": r["dataset_version"],
+                    "verified_observation_count": int(r["verified_observation_count"]),
+                    "unverified_observation_count": int(r["unverified_observation_count"]),
+                    "source_count": int(r["source_count"]),
+                    "disclosure_status": dstatus,
+                    "verification": r["verification"],
+                    "gwp_set": r["gwp_set"],
+                    "boundary": r["boundary"],
+                }
+            )
+        next_cursor = _encode_cursor(offset_val + limit_val) if has_more else None
+        return {
+            "items": items,
+            "next_cursor": next_cursor,
+            "total": total,
+            "category_counts": category_counts,
+        }
+
+
+@router.get("/observations")
+def observations(
+    request: Request,
+    response: Response,
+    execution: Annotated[ExecutionService, Depends(get_execution)],
+    dataset_version: str | None = None,
+    process_id: UUID | None = None,
+    verification: str | None = None,
+    q: str | None = None,
+    cursor: str | None = None,
+    limit: int = 50,
+) -> dict[str, Any]:
+    allowed_internal, auth_denied = enforce_internal_auth_state(request, execution)
+    if getattr(execution, "allow_internal_educational_use", False):
+        _set_no_store(response)
+    limit_val = max(1, min(limit, 200))
+    offset_val = _decode_cursor(cursor)
+
+    with database() as db:
+        resolved_label = _resolve_target_dataset(
+            db,
+            dataset_version,
+            synthetic=execution.adapter.synthetic,
+            allowed_internal=allowed_internal,
+            auth_denied=auth_denied,
+            has_rows_table="mobius.process",
+        )
+        if resolved_label is None:
+            return {"items": [], "next_cursor": None, "total": 0}
+
+        q_clean = q.strip() if q else None
+        base_params: dict[str, Any] = {
+            "dataset_version": resolved_label,
+            "synthetic": execution.adapter.synthetic,
+            "allowed_internal": allowed_internal,
+            "process_id": process_id,
+            "verification": verification.strip() if verification else None,
+            "q": q_clean,
+        }
+        # Note: `q` searches non-restricted code/flow labels, never restricted locators or values.
+        where_sql = """
+            d.label = :dataset_version
+            AND d.is_synthetic = :synthetic
+            AND (:allowed_internal OR NOT d.research_reference_only)
+            AND (:allowed_internal OR d.status = 'published' OR d.is_synthetic)
+            AND (CAST(:process_id AS uuid) IS NULL OR p.id = :process_id)
+            AND (CAST(:verification AS text) IS NULL OR p.verification::text = :verification)
+            AND (CAST(:q AS text) IS NULL
+                 OR p.code ILIKE '%' || :q || '%'
+                 OR e.flow_code ILIKE '%' || :q || '%')
+        """
+        total = int(
+            db.execute(
+                text(f"""
+                    SELECT count(*) FROM mobius.exchange e
+                    JOIN mobius.process p ON p.id = e.process_id
+                    JOIN mobius.dataset_version d ON d.id = p.dataset_version_id
+                    WHERE {where_sql}
+                """),
+                base_params,
+            ).scalar_one()
+        )
+        rows = (
+            db.execute(
+                text(f"""
+                    SELECT e.id, e.process_id, p.code AS process_code,
+                           e.flow_code AS code, e.direction::text AS direction,
+                           u.symbol AS unit, e.amount, e.is_cutoff,
+                           p.source_type::text AS source_type,
+                           p.verification::text AS verification,
+                           p.origin::text AS origin,
+                           p.transformation::text AS transformation,
+                           p.estimation_basis::text AS estimation_basis,
+                           p.publication_status::text AS publication_status,
+                           d.label AS dataset_version, d.is_synthetic,
+                           es.source_id, es.locator,
+                           s.citation_key, s.title, s.publisher, s.edition, s.url,
+                           l.code AS licence_code,
+                           l.may_store_values, l.may_transform_values, l.may_redistribute_values
+                    FROM mobius.exchange e
+                    JOIN mobius.process p ON p.id = e.process_id
+                    JOIN mobius.unit u ON u.id = e.unit_id
+                    JOIN mobius.dataset_version d ON d.id = p.dataset_version_id
+                    LEFT JOIN LATERAL (
+                        SELECT exs.source_id, exs.locator
+                        FROM mobius.exchange_source exs
+                        WHERE exs.exchange_id = e.id
+                        ORDER BY CASE exs.role WHEN 'primary' THEN 0 ELSE 1 END, exs.source_id
+                        LIMIT 1
+                    ) es ON TRUE
+                    LEFT JOIN mobius.source s ON s.id = es.source_id
+                    LEFT JOIN mobius.licence l ON l.id = s.licence_id
+                    WHERE {where_sql}
+                    ORDER BY p.code ASC, e.id ASC
+                    LIMIT :limit_val OFFSET :offset_val
+                """),
+                {**base_params, "limit_val": limit_val + 1, "offset_val": offset_val},
+            )
+            .mappings()
+            .all()
+        )
+        has_more = len(rows) > limit_val
+        items: list[dict[str, Any]] = []
+        for r in rows[:limit_val]:
+            has_src = r["source_id"] is not None
+            is_permitted = (
+                bool(r["is_synthetic"])
+                or not has_src
+                or bool(r["may_redistribute_values"])
+                or (
+                    allowed_internal
+                    and bool(r["may_store_values"])
+                    and bool(r["may_transform_values"])
+                )
+            )
+            withheld_reason = (
+                None if is_permitted else "Source licence restricts disclosure for this session"
+            )
+            source_obj = None
+            if has_src:
+                source_obj = (
+                    {
+                        "id": str(r["source_id"]),
+                        "citation_key": r["citation_key"],
+                        "title": "",
+                        "publisher": "",
+                        "edition": "",
+                        "locator": "",
+                        "licence_code": r["licence_code"],
+                        "url": "",
+                    }
+                    if withheld_reason is not None
+                    else {
+                        "id": str(r["source_id"]),
+                        "citation_key": r["citation_key"],
+                        "title": r["title"],
+                        "publisher": r["publisher"],
+                        "edition": r["edition"],
+                        "locator": r["locator"] or "",
+                        "licence_code": r["licence_code"],
+                        "url": r["url"],
+                    }
+                )
+            items.append(
+                {
+                    "id": str(r["id"]),
+                    "process_id": str(r["process_id"]),
+                    "process_code": r["process_code"],
+                    "code": r["code"],
+                    "label": f"{r['process_code']} · {r['code']} ({r['direction']})",
+                    "unit": r["unit"],
+                    "value": float(r["amount"]) if withheld_reason is None else None,
+                    "withheld": withheld_reason,
+                    "quality": {
+                        "source_type": r["source_type"],
+                        "verification": r["verification"],
+                        "origin": r["origin"],
+                        "transformation": r["transformation"],
+                        "estimation_basis": r["estimation_basis"],
+                        "publication_status": r["publication_status"],
+                    },
+                    "source": source_obj,
+                    "derivation_status": "cutoff" if r["is_cutoff"] else r["transformation"],
+                    "dataset_version": r["dataset_version"],
+                }
+            )
+        next_cursor = _encode_cursor(offset_val + limit_val) if has_more else None
+        return {
+            "items": items,
+            "next_cursor": next_cursor,
+            "total": total,
+        }
+
+
+@router.get("/sources/{source_id}")
+def source_detail(
+    source_id: UUID,
+    request: Request,
+    response: Response,
+    execution: Annotated[ExecutionService, Depends(get_execution)],
+) -> dict[str, Any]:
+    allowed_internal, _ = enforce_internal_auth_state(request, execution)
+    if getattr(execution, "allow_internal_educational_use", False):
+        _set_no_store(response)
+    with database() as db:
+        row = (
+            db.execute(
+                text("""
+                    SELECT s.id, s.citation_key, s.title, s.publisher, s.edition, s.url,
+                           s.published_on, l.code AS licence_code,
+                           l.may_store_values, l.may_transform_values, l.may_redistribute_values
+                    FROM mobius.source s
+                    JOIN mobius.licence l ON l.id = s.licence_id
+                    WHERE s.id = :id
+                """),
+                {"id": source_id},
+            )
+            .mappings()
+            .first()
+        )
+        if row is None:
+            raise MobiusError("NOT_AVAILABLE", "Source does not exist", 404)
+
+        docs = (
+            db.execute(
+                text("""
+                    SELECT sd.sha256, sd.preserved_on, 'primary' AS kind, NULL AS note
+                    FROM mobius.source_document sd
+                    WHERE sd.source_id = :id
+                    UNION ALL
+                    SELECT sd.sha256, l.created_at AS preserved_on,
+                           l.association_kind AS kind, l.note
+                    FROM mobius.source_document_link l
+                    JOIN mobius.source_document sd ON sd.id = l.source_document_id
+                    WHERE l.source_id = :id
+                    ORDER BY preserved_on DESC NULLS LAST, sha256
+                """),
+                {"id": source_id},
+            )
+            .mappings()
+            .all()
+        )
+        can_disclose_full = bool(row["may_redistribute_values"]) or (
+            allowed_internal and bool(row["may_store_values"]) and bool(row["may_transform_values"])
+        )
+        doc_sha = str(docs[0]["sha256"]) if (docs and can_disclose_full) else None
+        history = (
+            [
+                {
+                    "version": r["kind"],
+                    "date": r["preserved_on"].isoformat() if r["preserved_on"] else None,
+                    "note": r["note"] or f"SHA-256 {r['sha256'][:12]}...",
+                }
+                for r in docs
+            ]
+            if can_disclose_full
+            else []
+        )
+        return {
+            "id": str(row["id"]),
+            "citation_key": row["citation_key"],
+            "title": row["title"] if can_disclose_full else "",
+            "publisher": row["publisher"] if can_disclose_full else "",
+            "edition": row["edition"] if can_disclose_full else None,
+            "url": row["url"] if can_disclose_full else None,
+            "document_available": bool(doc_sha),
+            "document_sha256": doc_sha,
+            "licence_code": row["licence_code"],
+            "may_store_values": bool(row["may_store_values"]),
+            "may_transform_values": bool(row["may_transform_values"]),
+            "may_redistribute_values": bool(row["may_redistribute_values"]),
+            "history": history,
+        }
 
 
 def coverage_for(
@@ -1054,7 +1671,8 @@ def _run_status(
         db.execute(
             text("""
                 SELECT r.id, r.variant_id, r.dataset_version_id, r.status, r.snapshot_hash,
-                       d.label AS dataset_version, r.engine, r.created_at, r.finished_at, r.error
+                       d.label AS dataset_version, r.engine, r.created_at, r.finished_at, r.error,
+                       r.snapshot->>'disclosure_scope' AS run_disclosure_scope
                 FROM mobius.calc_run r
                 JOIN mobius.dataset_version d ON d.id = r.dataset_version_id
                 WHERE r.id = :id
@@ -1072,9 +1690,11 @@ def _run_status(
         row["variant_id"],
         allow_internal_educational_use=allow_internal_educational_use,
         internal_auth_denied=internal_auth_denied,
+        run_disclosure_scope=row["run_disclosure_scope"],
     )
     payload = dict(row)
     payload.pop("dataset_version_id", None)
+    payload.pop("run_disclosure_scope", None)
     return {**payload, "mode": "live"}
 
 
@@ -1105,6 +1725,11 @@ def run_snapshot(
             row["variant_id"],
             allow_internal_educational_use=allowed_internal,
             internal_auth_denied=auth_denied,
+            run_disclosure_scope=(
+                row["snapshot"].get("disclosure_scope")
+                if isinstance(row["snapshot"], dict)
+                else None
+            ),
         )
         return {
             "run_id": run_id,

@@ -33,6 +33,7 @@ from app.parameter_resolution import canonical_parameter
 from app.production_model import (
     BOUND_PARAMETERS,
     FULL_CHAIN_BOUND_PARAMETERS,
+    OPTIONAL_SENSITIVITY_PARAMETERS,
     check_characterisation,
     load_product_system,
     model_content_hash,
@@ -152,6 +153,7 @@ def require_run_disclosure(
     *,
     allow_internal_educational_use: bool = False,
     internal_auth_denied: bool = False,
+    run_disclosure_scope: str | None = None,
 ) -> None:
     """Fail closed before exposing a stored production snapshot or derived result."""
     row = (
@@ -254,8 +256,9 @@ def require_run_disclosure(
         raise MobiusError(
             "SOURCE_REQUIRED", "Run sources do not permit storage and transformation", 409
         )
+    allowed_retired = row["status"] == "retired" and run_disclosure_scope == "public"
     if not allow_internal_educational_use and (
-        row["status"] != "published"
+        (row["status"] != "published" and not allowed_retired)
         or row["vehicle_nonredistributable"]
         or row["param_nonredistributable"]
         or row["spec_nonredistributable"]
@@ -977,6 +980,10 @@ def resolve_snapshot(
     if fb_mode != "legacy_ttw":
         pt_full_codes = set(active_bound_map.get(row["powertrain_code"], ()))
         applicable_parameters |= fb_consumed_codes & pt_full_codes
+    opt_sens_codes = (
+        set(dataset_indexed) & set(OPTIONAL_SENSITIVITY_PARAMETERS) if not synthetic else set()
+    )
+    applicable_parameters |= opt_sens_codes
 
     # Keep unrelated dataset factors out of the snapshot and permission check.
     # Record any dataset parameter known for this powertrain's synthetic/legacy profile that
@@ -1006,7 +1013,9 @@ def resolve_snapshot(
             "VALIDATION_ERROR", "Unknown parameter overrides", 422, {"codes": sorted(unknown)}
         )
     if not synthetic:
-        bound_for_powertrain = set(active_bound_map.get(row["powertrain_code"], ()))
+        bound_for_powertrain = (
+            set(active_bound_map.get(row["powertrain_code"], ())) | opt_sens_codes
+        )
         other_powertrain_bound = {
             code
             for pt, codes in active_bound_map.items()
@@ -1055,6 +1064,7 @@ def resolve_snapshot(
             not isfinite(value)
             or (code in {"eta_batt", "fe_test", "ncv", "density"} and value <= 0)
             or (code in {"eta_chg", "k_rw"} and not 0 < value <= 1)
+            or (code == "cast_al_recycled_share" and not 0 <= value <= 1)
             or (code == "lambda_td" and not 0 <= value < 1)
             or (code in {"grid_ef", "battery_ef"} and value < 0)
         ):
@@ -1372,7 +1382,10 @@ def resolve_snapshot(
         "applicable_parameter_codes": sorted(
             applicable_parameters
             if synthetic
-            else applicable_parameters & set(active_bound_map.get(row["powertrain_code"], ()))
+            else (
+                applicable_parameters
+                & (set(active_bound_map.get(row["powertrain_code"], ())) | opt_sens_codes)
+            )
         ),
         "excluded_parameter_codes": unapplied_model_codes,
         "specifications": specifications,
@@ -1406,6 +1419,21 @@ def resolve_snapshot(
         },
     }
     if product_system is not None:
+        if "cast_al_recycled_share" in parameters:
+            wrought_al_kg = sum(
+                float(item["mass_kg"])
+                for item in composition_rows
+                if item["component"] == "wrought_aluminium"
+            )
+            cast_al_kg = sum(
+                float(item["mass_kg"])
+                for item in composition_rows
+                if item["component"] == "cast_aluminium"
+            )
+            snapshot["material_composition_summary"] = {
+                "wrought_aluminium_kg": wrought_al_kg,
+                "cast_aluminium_kg": cast_al_kg,
+            }
         snapshot["product_system"] = {
             **product_system,
             "model_content_sha256": row["model_content_sha256"],
@@ -1621,6 +1649,15 @@ def scenario_limitations_with_codes(
             "FOREIGN_MATERIAL_PROVIDERS",
             f"Uses foreign or generic screening/material providers ({len(unique_foreign)} "
             f"processes, e.g. {', '.join(unique_foreign[:4])}).",
+        )
+
+    if "cast_al_recycled_share" in params:
+        add_lim(
+            "METHOD_LIMITED_CAST_AL_SENSITIVITY",
+            f"Cast-aluminium recycled content is set to "
+            f"{float(params['cast_al_recycled_share']) * 100:.0f}% (unverified range 0%-100%); "
+            "NITI aluminium GWP set is unspecified, so this sensitivity is method-limited outside "
+            "strict AR6.",
         )
 
     fb_contract = snapshot.get("fuel_boundary_contract") or {}
