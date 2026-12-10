@@ -84,9 +84,9 @@
   "desktop_run_metadata": {
     "run_date": "2026-12-10",
     "approximate_local_time_IST": "22:46-22:50",
-    "database_as_spelled_in_operator_notes": "FLACAC_COMMONS_MERGED",
-    "expected_database_per_operator_context": "FLCAC_COMMONS_MERGED",
-    "database_spelling_discrepancy": "The notes spell FLACAC; the supplied receipt JSON does not carry a database field. Confirm this is a typo for FLCAC.",
+    "database": "FLCAC_MERGED_COMMONS",
+    "database_confirmed_by_operator": true,
+    "exact_run_timestamp_available": false,
     "product_system": "V6 Independent AR6 Elementary Reference System",
     "functional_unit": "1 Item(s), MOBIUS V6 Reference Vehicle",
     "impact_method": "IPCC AR6 GWP100 (MOBIUS V6 Reference)",
@@ -97,5 +97,13 @@
     "calculation_type": "Lazy/On-demand",
     "result_id": null
   },
-  "validation_note": "Desktop receipt was validated offline against the pinned package hashes and the existing live IPC/NumPy run log. A fresh IPC rerun was attempted on localhost:8080 during this turn but the endpoint refused the connection; no new live IPC execution is claimed."
+  "ipc_availability_check": {
+    "checked_at_utc_start": "2026-12-10T17:45:43Z",
+    "checked_at_utc_end": "2026-12-10T17:45:45Z",
+    "url": "http://localhost:8080",
+    "result": "read-only ping succeeded",
+    "database": "FLCAC_MERGED_COMMONS",
+    "calculation_executed": false
+  },
+  "validation_note": "Desktop receipt was validated offline against the pinned package hashes and the existing recorded live IPC/NumPy run. The operator confirmed the Desktop run used FLCAC_MERGED_COMMONS. The exact Desktop calculation timestamp is not available. A subsequent read-only IPC availability ping succeeded; it did not execute a calculation."
 }
