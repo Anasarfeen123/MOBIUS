@@ -238,9 +238,7 @@ def build_export(
         if scope == "research" and (
             not allow_research_mappings or mapping.get("status") != "verified"
         ):
-            raise ExportError(
-                f"Research flow mapping {code} requires an explicit research export."
-            )
+            raise ExportError(f"Research flow mapping {code} requires an explicit research export.")
         if scope == "test_only" and not allow_test_mappings:
             raise ExportError(
                 f"Test-only flow mapping {code} cannot be used for a production export."
