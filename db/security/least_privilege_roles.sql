@@ -20,7 +20,8 @@ BEGIN
         'mobius_app',
         'mobius_auditor',
         'mobius_private_reader',
-        'mobius_exporter'
+        'mobius_exporter',
+        'mobius_team_researcher'
     ] LOOP
         IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = r) THEN
             EXECUTE format(
@@ -98,7 +99,7 @@ GRANT ALL ON ALL SEQUENCES IN SCHEMA mobius, mobius_private TO mobius_migrator;
 GRANT ALL ON ALL FUNCTIONS IN SCHEMA mobius, mobius_private TO mobius_migrator;
 
 -- ---------------------------------------------------------------------------
--- 2. mobius_private_reader: isolated read-only access to mobius_private
+-- 2. mobius_private_reader & mobius_team_researcher: read-only internal research team access
 -- ---------------------------------------------------------------------------
 REVOKE ALL ON SCHEMA mobius FROM mobius_private_reader;
 REVOKE ALL ON ALL TABLES IN SCHEMA mobius FROM mobius_private_reader;
@@ -106,6 +107,8 @@ GRANT USAGE ON SCHEMA mobius_private TO mobius_private_reader;
 REVOKE CREATE ON SCHEMA mobius_private FROM mobius_private_reader;
 GRANT SELECT ON ALL TABLES IN SCHEMA mobius_private TO mobius_private_reader;
 GRANT SELECT ON ALL SEQUENCES IN SCHEMA mobius_private TO mobius_private_reader;
+REVOKE ALL ON SCHEMA mobius_private FROM mobius_team_researcher;
+REVOKE ALL ON ALL TABLES IN SCHEMA mobius_private FROM mobius_team_researcher;
 
 -- ---------------------------------------------------------------------------
 -- 3. mobius_curator: draft scientific curation + reference lookup (no DDL, no calc_run/result mutation)

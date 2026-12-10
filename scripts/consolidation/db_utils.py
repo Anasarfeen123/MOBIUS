@@ -8,6 +8,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -168,18 +169,59 @@ def local_conn(
         yield conn
 
 
+def _is_definitive_auth_error(exc: BaseException) -> bool:
+    """Return True if an authentication error must fail fast without retrying."""
+    msg = str(exc).lower()
+    if "eauthquery" in msg or "secret check timed out" in msg:
+        return False
+    return isinstance(exc, psycopg.errors.InvalidPassword) or (
+        "password authentication failed" in msg
+    )
+
+
+def _connect_remote_with_retry(
+    cfg: RemotePgConfig,
+    *,
+    autocommit: bool,
+    max_attempts: int = 3,
+    base_delay: float = 1.0,
+) -> psycopg.Connection[dict[str, Any]]:
+    last_exc: Exception | None = None
+    attempts = max(1, max_attempts)
+    for attempt in range(1, attempts + 1):
+        try:
+            return psycopg.connect(
+                cfg.conninfo(),
+                passfile=str(cfg.pgpass_file),
+                autocommit=autocommit,
+                row_factory=dict_row,
+            )
+        except psycopg.OperationalError as exc:
+            if _is_definitive_auth_error(exc) or attempt >= attempts:
+                raise
+            last_exc = exc
+            time.sleep(base_delay * (2 ** (attempt - 1)))
+    assert last_exc is not None
+    raise last_exc
+
+
 @contextmanager
 def remote_conn(
-    cfg: RemotePgConfig, *, autocommit: bool = False, readonly: bool = True
+    cfg: RemotePgConfig,
+    *,
+    autocommit: bool = False,
+    readonly: bool = True,
+    max_attempts: int = 4,
+    base_delay: float = 2.0,
 ) -> Iterator[psycopg.Connection[dict[str, Any]]]:
     """Open a psycopg connection to Supabase using PGPASSFILE (never reads the secret)."""
     if not cfg.pgpass_file.is_file():
         raise FileNotFoundError(f"PGPASSFILE not found: {cfg.pgpass_file}")
-    with psycopg.connect(
-        cfg.conninfo(),
-        passfile=str(cfg.pgpass_file),
+    with _connect_remote_with_retry(
+        cfg,
         autocommit=autocommit,
-        row_factory=dict_row,
+        max_attempts=max_attempts,
+        base_delay=base_delay,
     ) as conn:
         if readonly and not autocommit:
             conn.execute("SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY")

@@ -31,6 +31,14 @@ from scripts.consolidation.phase_h_j import (
     run_deploy,
 )
 from scripts.consolidation.phase_i_validate import run_validate
+from scripts.consolidation.sync_engine import (
+    backup_pair_before_sync,
+    compute_sync_diff,
+    execute_sync_pull,
+    execute_sync_push,
+    rehearse_sync_pg17,
+    verify_sync_parity_and_security,
+)
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -124,6 +132,43 @@ def _build_parser() -> argparse.ArgumentParser:
     p_cln.add_argument("--authorize-cleanup", action="store_true")
     p_cln.add_argument("--dry-run", action="store_true")
     p_cln.add_argument("--allowlist-db", action="append", default=[])
+    sub.add_parser(
+        "sync-diff",
+        help="Sync: compare local canonical `mobius` vs Supabase across all tables and licences",
+    )
+    sub.add_parser(
+        "sync-plan",
+        help="Sync: preview eligible incremental sync diff (read-only dry run)",
+    )
+    p_spush = sub.add_parser(
+        "sync-push",
+        help="Sync: authorization-gated incremental push from local canonical `mobius` to Supabase",
+    )
+    p_spush.add_argument("--authorize-sync", action="store_true")
+    p_spush.add_argument("--dry-run", action="store_true")
+    p_spush.add_argument("--confirm-remote-schema-sha", default=None)
+    p_spush.add_argument("--confirm-remote-record-sha", default=None)
+    p_spull = sub.add_parser(
+        "sync-pull",
+        help="Sync: pull shared scientific updates from Supabase to an authorized local database",
+    )
+    p_spull.add_argument("--target-db", required=True)
+    p_spull.add_argument("--authorize-pull", action="store_true")
+    p_spull.add_argument("--dry-run", action="store_true")
+    sub.add_parser(
+        "sync-verify",
+        help="Sync: verify exact local/Supabase parity and two-tier runtime vs team isolation",
+    )
+    p_sreh = sub.add_parser(
+        "sync-rehearse",
+        help="Sync: backup local & Supabase, restore into isolated PG17 clone, and rehearse sync",
+    )
+    p_sreh.add_argument(
+        "--supa-dump",
+        type=Path,
+        default=None,
+        help="Optional existing Supabase custom-format backup dump (takes fresh backups if omitted)",
+    )
     sub.add_parser("status", help="Show checkpoint status")
     return parser
 
@@ -239,6 +284,75 @@ def main() -> int:
             allowlist_dbs=args.allowlist_db,
             dry_run=args.dry_run,
         )
+        print(json.dumps(out, indent=2, sort_keys=True))
+        return 0
+    if args.stage == "sync-diff":
+        out = compute_sync_diff(
+            local_cfg=local_cfg,
+            remote_cfg=remote_cfg,
+            work_dir=args.work_dir,
+        )
+        print(json.dumps(out, indent=2, sort_keys=True))
+        return 0
+    if args.stage == "sync-plan":
+        out = execute_sync_push(
+            local_cfg=local_cfg,
+            remote_cfg=remote_cfg,
+            work_dir=args.work_dir,
+            checkpoint=checkpoint,
+            authorize_sync=False,
+            dry_run=True,
+        )
+        print(json.dumps(out, indent=2, sort_keys=True))
+        return 0
+    if args.stage == "sync-push":
+        out = execute_sync_push(
+            local_cfg=local_cfg,
+            remote_cfg=remote_cfg,
+            work_dir=args.work_dir,
+            checkpoint=checkpoint,
+            authorize_sync=args.authorize_sync,
+            dry_run=args.dry_run,
+            confirm_remote_schema_sha=args.confirm_remote_schema_sha,
+            confirm_remote_record_sha=args.confirm_remote_record_sha,
+        )
+        print(json.dumps(out, indent=2, sort_keys=True))
+        return 0
+    if args.stage == "sync-pull":
+        out = execute_sync_pull(
+            local_cfg=local_cfg,
+            remote_cfg=remote_cfg,
+            target_db=args.target_db,
+            authorize_pull=args.authorize_pull,
+            dry_run=args.dry_run,
+        )
+        print(json.dumps(out, indent=2, sort_keys=True))
+        return 0
+    if args.stage == "sync-verify":
+        out = verify_sync_parity_and_security(
+            local_cfg=local_cfg,
+            remote_cfg=remote_cfg,
+            work_dir=args.work_dir,
+        )
+        print(json.dumps(out, indent=2, sort_keys=True))
+        return 0
+    if args.stage == "sync-rehearse":
+        binfo = None
+        supa_dump = args.supa_dump
+        if supa_dump is None:
+            binfo = backup_pair_before_sync(
+                local_cfg=local_cfg,
+                remote_cfg=remote_cfg,
+                backup_root=args.backup_root,
+            )
+            supa_dump = Path(binfo["supabase_dump"]["path"])
+        out = rehearse_sync_pg17(
+            local_cfg=local_cfg,
+            supa_backup_dump=supa_dump,
+            work_dir=args.work_dir,
+        )
+        if binfo is not None:
+            out["backups"] = binfo
         print(json.dumps(out, indent=2, sort_keys=True))
         return 0
     parser.error(f"Unknown stage: {args.stage}")

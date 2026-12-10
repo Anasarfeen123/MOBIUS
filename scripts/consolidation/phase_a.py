@@ -561,12 +561,25 @@ def run_backup(
 
 
 def _wait_pg_ready(container: str, user: str = "mobius") -> None:
-    for _ in range(40):
+    for _ in range(60):
         res = run_cmd(
-            ["docker", "exec", container, "pg_isready", "-U", user, "-d", "postgres"],
+            [
+                "docker",
+                "exec",
+                container,
+                "psql",
+                "-h",
+                "127.0.0.1",
+                "-U",
+                user,
+                "-d",
+                "postgres",
+                "-tAc",
+                "SELECT 1",
+            ],
             check=False,
         )
-        if res.returncode == 0:
+        if res.returncode == 0 and res.stdout.strip() == b"1":
             return
         time.sleep(0.5)
     raise RuntimeError(f"Container {container} did not become ready in time")

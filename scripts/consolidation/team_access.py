@@ -30,6 +30,8 @@ EQUAL_TEAM_GRANTED_ROLES: tuple[str, ...] = (
     "mobius_curator",
     "mobius_auditor",
     "mobius_exporter",
+    "mobius_private_reader",
+    "mobius_team_researcher",
 )
 
 ALL_MANAGED_MOBIUS_GROUP_ROLES: tuple[str, ...] = (
@@ -39,6 +41,7 @@ ALL_MANAGED_MOBIUS_GROUP_ROLES: tuple[str, ...] = (
     "mobius_exporter",
     "mobius_migrator",
     "mobius_private_reader",
+    "mobius_team_researcher",
 )
 
 
@@ -83,11 +86,15 @@ def provision_team_and_runtime_roles(
         pgpass_lines = []
 
     def _ensure_login(rolname: str, password: str, grants: tuple[str, ...]) -> None:
-        exists = conn.execute(
-            "SELECT 1 FROM pg_roles WHERE rolname = %s",
+        existing = conn.execute(
+            """
+            SELECT rolsuper, rolcreatedb, rolcreaterole, rolbypassrls
+            FROM pg_roles
+            WHERE rolname = %s
+            """,
             (rolname,),
         ).fetchone()
-        if exists is None:
+        if existing is None:
             conn.execute(
                 sql.SQL(
                     "CREATE ROLE {} WITH LOGIN INHERIT NOSUPERUSER NOCREATEDB "
@@ -95,10 +102,14 @@ def provision_team_and_runtime_roles(
                 ).format(sql.Identifier(rolname), sql.Literal(password))
             )
         else:
+            if existing["rolsuper"]:
+                raise RuntimeError(f"Refusing to reuse superuser role: {rolname}")
+            if existing["rolbypassrls"]:
+                raise RuntimeError(f"Refusing to reuse BYPASSRLS role: {rolname}")
             conn.execute(
                 sql.SQL(
-                    "ALTER ROLE {} WITH LOGIN INHERIT NOSUPERUSER NOCREATEDB "
-                    "NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD {}"
+                    "ALTER ROLE {} WITH LOGIN INHERIT NOCREATEDB "
+                    "NOCREATEROLE PASSWORD {}"
                 ).format(sql.Identifier(rolname), sql.Literal(password))
             )
         # Ensure clean exact grants
