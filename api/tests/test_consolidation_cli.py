@@ -350,6 +350,175 @@ def test_security_helpers_reject_unsafe_inputs() -> None:
     assert "\nBEGIN\n" in stripped
 
 
+def test_sync_engine_gates_rights_and_drift_detection(tmp_path: Path) -> None:
+    """Verify sync authorization gates, 4-axis rights classification, and drift rejection."""
+    from scripts.consolidation.sync_engine import (
+        classify_licence_rights,
+        execute_sync_pull,
+        execute_sync_push,
+    )
+
+    ckpt = CheckpointStore(tmp_path / "sync_ckpt.json")
+    # 1. Push refuses without --authorize-sync (unless dry_run=True)
+    with pytest.raises(RuntimeError, match="Refusing sync push without --authorize-sync"):
+        execute_sync_push(
+            local_cfg=LocalPgConfig(),
+            remote_cfg=RemotePgConfig(),
+            work_dir=tmp_path,
+            checkpoint=ckpt,
+            authorize_sync=False,
+            dry_run=False,
+        )
+
+    # 2. Pull refuses protected system/test DBs and canonical `mobius` without --authorize-pull
+    for bad_db in ("mobius_test", "postgres", "template0", "template1"):
+        with pytest.raises(RuntimeError, match="Refusing sync pull into protected/test DB"):
+            execute_sync_pull(
+                local_cfg=LocalPgConfig(),
+                remote_cfg=RemotePgConfig(),
+                target_db=bad_db,
+                authorize_pull=True,
+                dry_run=False,
+            )
+    with pytest.raises(RuntimeError, match="requires explicit --authorize-pull"):
+        execute_sync_pull(
+            local_cfg=LocalPgConfig(),
+            remote_cfg=RemotePgConfig(),
+            target_db="mobius",
+            authorize_pull=False,
+            dry_run=False,
+        )
+
+    # 3. 4-axis Indian Copyright Act s.52 + EBC v. Modak licence classifier
+    open_lic = classify_licence_rights(
+        {
+            "code": "CC-BY-4.0",
+            "may_store_values": True,
+            "may_transform_values": True,
+            "may_redistribute_values": True,
+            "may_redistribute_documents": True,
+        }
+    )
+    assert open_lic["classification_tier"] == "PUBLIC_AND_INTERNAL_OPEN"
+    assert open_lic["may_redistribute_public_values"] is True
+
+    ref_only = classify_licence_rights(
+        {
+            "code": "LOCAL-REFERENCE-FACTS-NO-REDISTRIBUTION",
+            "may_store_values": True,
+            "may_transform_values": False,
+            "may_redistribute_values": False,
+            "may_redistribute_documents": False,
+        }
+    )
+    assert ref_only["classification_tier"] == "INTERNAL_REFERENCE_RETENTION_NO_TRANSFORM"
+    assert ref_only["may_store_cloud_internal"] is True
+    assert ref_only["may_team_research_equal"] is True
+    assert ref_only["may_transform_calculations"] is False
+    assert ref_only["may_redistribute_public_values"] is False
+
+    oem_lic = classify_licence_rights(
+        {
+            "code": "OEM-BROCHURE-SPEC",
+            "may_store_values": True,
+            "may_transform_values": True,
+            "may_redistribute_values": False,
+            "may_redistribute_documents": False,
+        }
+    )
+    assert oem_lic["classification_tier"] == "INTERNAL_TEAM_RESEARCH_OEM_FACTS"
+    assert oem_lic["may_store_cloud_internal"] is True
+    assert oem_lic["may_redistribute_public_values"] is False
+
+    forbidden = classify_licence_rights(
+        {
+            "code": "RESTRICTED-NO-STORE",
+            "may_store_values": False,
+            "may_transform_values": False,
+            "may_redistribute_values": False,
+            "may_redistribute_documents": False,
+        }
+    )
+    assert forbidden["classification_tier"] == "EXCLUDED_STORAGE_FORBIDDEN"
+    assert forbidden["may_store_cloud_internal"] is False
+
+    # 4. Dry-run and schema drift rejection via mocked local/remote connections
+    @contextmanager
+    def _fake_conn(*args, **kwargs):
+        class _Dummy:
+            def execute(self, *a, **kw):
+                return self
+
+            def cursor(self):
+                return self
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return None
+
+            def fetchall(self):
+                return []
+
+            def fetchone(self):
+                return {}
+
+            def commit(self):
+                pass
+
+        yield _Dummy()
+
+    with (
+        patch(
+            "scripts.consolidation.sync_engine.compute_sync_diff",
+            return_value={"table_summary": [{"table": "mobius.process", "local_count": 1}]},
+        ),
+        patch("scripts.consolidation.sync_engine.local_conn", side_effect=_fake_conn),
+        patch("scripts.consolidation.sync_engine.remote_conn", side_effect=_fake_conn),
+        patch(
+            "scripts.consolidation.sync_engine.compute_schema_fingerprint",
+            return_value={"schema_fingerprint_sha256": "live_schema_sha"},
+        ),
+        patch(
+            "scripts.consolidation.sync_engine.compute_record_fingerprint",
+            return_value={"record_fingerprint_sha256": "live_rec_sha"},
+        ),
+    ):
+        dry_out = execute_sync_push(
+            local_cfg=LocalPgConfig(),
+            remote_cfg=RemotePgConfig(),
+            work_dir=tmp_path,
+            checkpoint=ckpt,
+            authorize_sync=False,
+            dry_run=True,
+        )
+        assert dry_out["dry_run"] is True
+
+        with pytest.raises(RuntimeError, match="Remote schema drift detected"):
+            execute_sync_push(
+                local_cfg=LocalPgConfig(),
+                remote_cfg=RemotePgConfig(),
+                work_dir=tmp_path,
+                checkpoint=ckpt,
+                authorize_sync=True,
+                dry_run=False,
+                confirm_remote_schema_sha="stale_sha",
+            )
+
+        with pytest.raises(RuntimeError, match="Remote record drift detected"):
+            execute_sync_push(
+                local_cfg=LocalPgConfig(),
+                remote_cfg=RemotePgConfig(),
+                work_dir=tmp_path,
+                checkpoint=ckpt,
+                authorize_sync=True,
+                dry_run=False,
+                confirm_remote_schema_sha="live_schema_sha",
+                confirm_remote_record_sha="stale_rec",
+            )
+
+
 def test_quarantine_rls_and_equal_team_roles_on_disposable_db() -> None:
     """Verify RLS quarantine, security_invoker views, and future-migration replay."""
     from scripts.consolidation.phase_d_e_f import UNIFIED_ID, _strip_tx, verify_quarantine_rls
@@ -500,44 +669,145 @@ def test_quarantine_rls_and_equal_team_roles_on_disposable_db() -> None:
             ).fetchone()["p"]
             assert not has_pub_future
 
-            # Verify runtime & human roles cannot see restricted drafts, views, or future tables
-            for role in ("mobius_runtime", "susnata_mobius", "anas_mobius"):
-                q_res = verify_quarantine_rls(conn, role_to_test=role)
-                assert q_res["quarantine_isolated"] is True
-                assert q_res["quarantined_calc_runs_visible"] == 0
+            # Verify runtime stays public-tier while equal human roles access
+            # internal research & private tables read-only
+            q_res = verify_quarantine_rls(conn, role_to_test="mobius_runtime")
+            assert q_res["quarantine_isolated"] is True
+            assert q_res["quarantined_calc_runs_visible"] == 0
 
+            conn.execute("SET LOCAL ROLE mobius_runtime")
+            rt_labels = {
+                r["label"] for r in conn.execute("SELECT label FROM mobius.dataset_version")
+            }
+            assert "2026-04-india-v0.1" not in rt_labels
+            assert "research-reference-253-20261207" not in rt_labels
+            assert "mobius-unified-20261210-v1" in rt_labels
+            assert (
+                conn.execute("SELECT count(*) AS c FROM mobius.v_composition_balance").fetchone()[
+                    "c"
+                ]
+                == 1
+            )
+            rt_future_view_labels = {
+                r["label"] for r in conn.execute("SELECT label FROM mobius.v_future_test_view")
+            }
+            assert rt_future_view_labels == {"mobius-unified-20261210-v1"}
+            assert (
+                conn.execute("SELECT count(*) AS c FROM mobius.future_dataset_metric").fetchone()[
+                    "c"
+                ]
+                == 1
+            )
+            with pytest.raises(psycopg.errors.InsufficientPrivilege):
+                conn.execute("SAVEPOINT sp_priv")
+                try:
+                    conn.execute("SELECT count(*) FROM mobius_private.vehicle_fact").fetchone()
+                finally:
+                    conn.execute("ROLLBACK TO SAVEPOINT sp_priv")
+            conn.execute("RESET ROLE")
+
+            for role in ("susnata_mobius", "anas_mobius"):
                 conn.execute(f"SET LOCAL ROLE {role}")
                 labels = {
                     r["label"] for r in conn.execute("SELECT label FROM mobius.dataset_version")
                 }
-                assert "2026-04-india-v0.1" not in labels
-                assert "research-reference-253-20261207" not in labels
-                assert "mobius-unified-20261210-v1" in labels
+                assert {
+                    "2026-04-india-v0.1",
+                    "research-reference-253-20261207",
+                    "mobius-unified-20261210-v1",
+                }.issubset(labels)
                 assert (
                     conn.execute(
                         "SELECT count(*) AS c FROM mobius.v_composition_balance"
                     ).fetchone()["c"]
-                    == 1
+                    == 2
                 )
                 future_view_labels = {
                     r["label"] for r in conn.execute("SELECT label FROM mobius.v_future_test_view")
                 }
-                assert future_view_labels == {"mobius-unified-20261210-v1"}
+                assert future_view_labels == {
+                    "2026-04-india-v0.1",
+                    "mobius-unified-20261210-v1",
+                }
                 assert (
                     conn.execute(
                         "SELECT count(*) AS c FROM mobius.future_dataset_metric"
                     ).fetchone()["c"]
-                    == 1
+                    == 2
+                )
+                # Read access to mobius_private allowed, but write/mutation remains denied
+                assert (
+                    conn.execute(
+                        "SELECT count(*) AS c FROM mobius_private.vehicle_fact"
+                    ).fetchone()["c"]
+                    >= 0
                 )
                 with pytest.raises(psycopg.errors.InsufficientPrivilege):
-                    conn.execute("SAVEPOINT sp_priv")
+                    conn.execute("SAVEPOINT sp_priv_ins")
                     try:
-                        conn.execute("SELECT count(*) FROM mobius_private.vehicle_fact").fetchone()
+                        conn.execute("INSERT INTO mobius_private.vehicle_fact DEFAULT VALUES")
                     finally:
-                        conn.execute("ROLLBACK TO SAVEPOINT sp_priv")
+                        conn.execute("ROLLBACK TO SAVEPOINT sp_priv_ins")
                 conn.execute("RESET ROLE")
     finally:
         with psycopg.connect(cfg.dsn("postgres"), autocommit=True) as admin:
             admin.execute(f'DROP DATABASE IF EXISTS "{test_db}"')
             for r in created_test_roles:
                 admin.execute(f"DROP ROLE IF EXISTS {r}")
+
+
+def test_remote_conn_retry_backoff_and_auth_fail_fast(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Transient pooler errors retry with backoff; bad passwords fail immediately."""
+    from scripts.consolidation import db_utils
+
+    pgpass = tmp_path / "dummy.pgpass"
+    pgpass.write_text("localhost:5432:postgres:u:p\n", encoding="utf-8")
+    cfg = db_utils.RemotePgConfig(pgpass_file=pgpass)
+    sleeps: list[float] = []
+    monkeypatch.setattr(db_utils.time, "sleep", lambda s: sleeps.append(s))
+
+    # 1) Transient EAUTHQUERY / ECONNREFUSED succeeds on 3rd attempt with 1.0s, 2.0s backoff
+    attempts = {"n": 0}
+
+    class _FakeConn:
+        def __enter__(self) -> _FakeConn:
+            return self
+
+        def __exit__(self, *_a: object) -> None:
+            return None
+
+        def execute(self, *_a: object, **_k: object) -> None:
+            return None
+
+    def _transient_connect(*_args: object, **_kwargs: object) -> _FakeConn:
+        attempts["n"] += 1
+        if attempts["n"] == 1:
+            raise psycopg.OperationalError("FATAL: (EAUTHQUERY) auth_query secret check timed out")
+        if attempts["n"] == 2:
+            raise psycopg.OperationalError("Failed to connect to database: {:error, :econnrefused}")
+        return _FakeConn()
+
+    monkeypatch.setattr(db_utils.psycopg, "connect", _transient_connect)
+    with db_utils.remote_conn(cfg, max_attempts=3, base_delay=1.0):
+        pass
+    assert attempts["n"] == 3
+    assert sleeps == [1.0, 2.0]
+
+    # 2) Definitive password rejection stops on attempt 1 with zero retries
+    sleeps.clear()
+    attempts["n"] = 0
+
+    def _bad_auth(*_args: object, **_kwargs: object) -> _FakeConn:
+        attempts["n"] += 1
+        raise psycopg.OperationalError("FATAL: password authentication failed for user")
+
+    monkeypatch.setattr(db_utils.psycopg, "connect", _bad_auth)
+    with (
+        pytest.raises(psycopg.OperationalError, match="password authentication failed"),
+        db_utils.remote_conn(cfg, max_attempts=3, base_delay=1.0),
+    ):
+        pass
+    assert attempts["n"] == 1
+    assert sleeps == []
