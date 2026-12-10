@@ -28,6 +28,7 @@ export default function HeroCar3D({
       reduce,
       onAnchors: (a) => { if (!disposed) cb.current.onAnchors(a); },
       onFirstFrame: () => { if (!disposed) cb.current.onReady(); },
+      onFailure: () => { if (!disposed) cb.current.onFail(); },
     })
       .then((s) => {
         if (disposed) s.dispose();

@@ -289,7 +289,7 @@ test("network outage falls back to public historical snapshots without synthetic
   await expect(page.locator(".hsheet-drawing")).toHaveAttribute("data-3d", /ready|failed/, { timeout: 15_000 });
   const drawing = page.locator(".hsheet-drawing");
   if (await drawing.getAttribute("data-3d") === "ready") await expect(drawing.locator("canvas")).toBeVisible();
-  else await expect(drawing.getByRole("img", { name: "Tata Nexon.ev reference image" })).toBeVisible();
+  else await expect(drawing.getByRole("img", { name: "Tata Nexon pencil sketch" })).toBeVisible();
   await page.getByRole("link", { name: /Open the simulation/ }).first().click();
   await expect(page.locator(".hsheet-3d canvas")).toHaveCount(0);
   await page.getByRole("link", { name: "Reports", exact: true }).click();

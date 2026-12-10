@@ -246,3 +246,23 @@ test("light theme is the default and the toggle switches both themes", async ({ 
   await theme.getByRole("button", { name: "Light theme" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
 });
+
+test("homepage shows the matching pencil sketch when WebGL 2 is disabled", async ({ page }) => {
+  await page.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type: string, options?: unknown) {
+      return type === "webgl2" ? null : Reflect.apply(getContext, this, [type, options]);
+    } as typeof getContext;
+  });
+  const modelRequests: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().endsWith("/hero/car.glb")) modelRequests.push(request.url());
+  });
+  const poster = page.waitForResponse((response) => response.url().endsWith("/hero/car-sketch.webp"));
+  await page.goto("/");
+  await expect(page.getByRole("img", { name: "Tata Nexon pencil sketch" })).toBeVisible();
+  expect((await poster).ok()).toBe(true);
+  await expect(page.locator(".hsheet-balloons")).toBeVisible();
+  await expect(page.locator(".hsheet-3d-canvas")).toHaveCount(0);
+  expect(modelRequests).toEqual([]);
+});
