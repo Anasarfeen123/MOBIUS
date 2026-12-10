@@ -56,7 +56,8 @@
   "reviewer_signoff": {
     "scientific_approval": "pending coordination with Susnata",
     "track1": "pending",
-    "track2": "pending"
+    "track2": "pending",
+    "flow_mapping_status": "Fossil-specific candidate verified live; full exchange-level fossil-origin review pending."
   },
   "schema_version": 1,
   "status": "blocked_pending_factor_alignment_and_scientific_signoff",
@@ -84,5 +85,31 @@
       "disposition": "source-labeled research only; not strict errata-aligned AR6 and not method-equivalence evidence"
     },
     "edition_decision": "pending method-owner decision; no attestation authorized"
+  },
+  "live_flow_identity_review": {
+    "database": "FLCAC_COMMONS_MERGED",
+    "desktop_version": "2.7.1",
+    "checked_over_ipc_read_only": true,
+    "current_mapped_flow": {
+      "flow_id": "b6f010fb-a764-3063-af2d-bcb8309a97b7",
+      "name": "Carbon dioxide",
+      "cas": "124-38-9",
+      "formula": "CO2",
+      "category": "Elementary flows/emission/air",
+      "flow_property": "Mass",
+      "unit": "kg",
+      "descriptor": "Not a preferred flow."
+    },
+    "fossil_specific_candidate": {
+      "flow_id": "349b29d1-3e58-4c66-98b9-9d1a076efd2e",
+      "name": "Carbon dioxide, fossil",
+      "cas": "124-38-9",
+      "formula": "CO2",
+      "category": "Elementary flows/Emission to air/unspecified",
+      "flow_property": "Mass",
+      "unit": "kg",
+      "review": "Live candidate; IPC Flow schema does not expose formal preferred-flow boolean."
+    },
+    "exchange_origin_verification": "Pending row-level evidence for all 119 reported outputs. No MOBIUS PostgreSQL access was made; do not replace the generic mapping until every exchange source/origin is checked."
   }
 }

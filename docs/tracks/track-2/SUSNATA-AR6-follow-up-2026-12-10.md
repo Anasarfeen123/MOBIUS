@@ -11,6 +11,15 @@ method owners. The 2025 errata candidate remains proposed, and the other
 edition should be run as a clearly labeled sensitivity once the owners select
 the base case.
 
+`characterisation.toml` currently has `status = "proposed"`, so this is not
+an approved production method. However, its proposed version pins the 2025
+errata and its accepted-basis list no longer includes `EF 3.1 (IPCC 2021 /
+AR6)`. That is a proposed candidate configuration, but it already encodes the
+edition choice for research classification. No owner decision has been
+provided, so this report does not treat the edition question as resolved; the
+config should remain visibly proposed and must not be approved or presented
+as the selected MOBIUS base case before that decision.
+
 ## 2. SFC India freight basis
 
 The hosted SFC India V1.0 (May 2025) report confirms AR6 GWP100 treatment for
@@ -23,6 +32,12 @@ described as wholly method-unconfirmed: its TTW GWP basis is confirmed as
 2021 AR6 Table 7.SM.7, while its WTT basis remains unknown. Keep the factor
 edition-labeled and outside a strict 2025-errata-aligned total until WTT is
 resolved and the method owners decide the edition.
+
+The manifest now records SFC in a separate source-specific group, rather than
+inside the general method-unconfirmed group. The private run record identifies
+one shared SFC exchange ID (`18c425f0-122b-5d90-9f24-5fa7c9e5eb76`) used once
+in each vehicle closure. The source metadata uses the current `latest` hosted
+PDF URL; source values remain redacted from committed private-run evidence.
 
 Source: [SFC India Default GHG Emission Values, V1.0 May 2025](https://smart-freight-centre-media.s3.amazonaws.com/documents/India_Default_GHG_Emission_Values_V1_SFC_INDIA_latest.pdf).
 
@@ -63,20 +78,42 @@ and [Abdul-Manan et al. (2022)](https://www.nature.com/articles/s41467-022-29620
 
 ## 5. Generic CO2 flow and preferred fossil-flow evidence
 
-The committed flow/provider report says the live Nexon elementary mapping
-currently targets generic `Carbon dioxide`, UUID
-`b6f010fb-a764-3063-af2d-bcb8309a97b7`, mass in kg, emitted to air, and that
-the live descriptor calls it “Not a preferred flow.” This UUID does not by
-itself prove fossil origin.
+The live read-only IPC check to the operator-attested `FLCAC_COMMONS_MERGED`
+database (Desktop 2.7.1, port 8080) resolves the current generic mapping to
+UUID `b6f010fb-a764-3063-af2d-bcb8309a97b7`, name `Carbon dioxide`, CAS
+124-38-9, formula CO2, Mass/kg, category `Elementary flows/emission/air`.
+Its descriptor explicitly says “Not a preferred flow”; the generic identity
+does not prove fossil origin.
 
-A separate local Commons v2 inspection record names a candidate preferred
-flow `Carbon dioxide, fossil`, UUID `349b29d1-3e58-4c66-98b9-9d1a076efd2e`,
-mass/kg, emission to air/unspecified. Its note reports an audit of 119
-`co2_fossil_air` output exchanges and mentions India GHG Platform IPPU CO2
-factors and CEA grid CO2. However, the same inspection summary marks the
-elementary candidates unverified and says they must not be promoted from that
-file alone. The saved evidence does not contain the 119 row-level exchange
-identifiers, processes, and source assignments.
+FLCAC also has fossil-specific elementary flows in Mass/kg. The closest
+compartment match for the mapped emissions is `Carbon dioxide, fossil`, UUID
+`349b29d1-3e58-4c66-98b9-9d1a076efd2e`, CAS 124-38-9, formula CO2, category
+`Elementary flows/Emission to air/unspecified`. Other live fossil CO2 flows
+exist for low population density, low population density long-term, high
+population density, and lower stratosphere + upper troposphere. A custom
+`Carbon dioxide, fossil (air)` flow also exists at UUID
+`bcbd6500-a00e-55b4-90b6-081f8dd35452`, same unspecified-air compartment and
+Mass/kg, but its descriptor has no formula. The IPC Flow model does not expose
+a dedicated preferred-flow boolean. Therefore the live evidence confirms
+fossil-specific candidates exist and the current generic flow is explicitly
+not preferred; it does not establish that one fossil candidate is formally
+designated preferred. The 349b flow is the best-supported matching candidate
+by name, formula, CAS, compartment, and unit, pending reviewer confirmation.
+
+The live readback also found same-name fossil flows in these other air
+compartments: lower stratosphere + upper troposphere
+(`16eeda8a-1ea2-408e-ab37-2648495058dd`), high population density
+(`f9749677-9c9f-4678-ab55-c607dfdc2cb9`), low population density
+(`aa7cac3a-3625-41d4-bc54-33e2cf11ec46`), and low population density,
+long-term (`e259263c-d1f1-449f-bb9b-73c6d0a32a00`). Each is Mass/kg with
+CAS 124-38-9 and formula CO2. These are alternatives for other emission
+compartments, not interchangeable mapping targets.
+
+The saved local Commons v2 exchange audit reports 119
+`co2_fossil_air` outputs and mentions India GHG Platform IPPU CO2 factors and
+CEA grid CO2. The report does not preserve row-level exchange identifiers,
+processes, stages, and source assignments. The four source templates listed
+below are not a substitute for those 119 resolved rows.
 
 The local scenario-builder source also exposes four CO2 exchange templates:
 factory-fill lubricant emissions (BPCL), assembly electricity (CEA), assembly
@@ -84,13 +121,14 @@ thermal combustion (GHGPI natural-gas factor), and maintenance lubricants
 (BPCL). This is a source-code inventory, not a complete listing of the 119
 resolved dataset exchanges.
 
-I attempted a read-only IPC lookup on localhost:8080 during this review, but
-the connection was refused. Therefore the preferred-flow candidate and its
-UUID have not been live-verified in this run. Do not change the active mapping
-or assert fossil identity for every exchange until IPC is available and the
-row-level exchange/source inventory is checked. The cached candidate audit is
+No mapping change is made here. Do not assert fossil identity for every
+exchange or promote the candidate mapping until the row-level exchange/source
+inventory is checked. The cached audit remains at
 `data/exports/foreground/commons_merged_inspection/review_v2/flow_mappings.reviewed.toml`;
-its caveats are in `data/exports/foreground/commons_merged_inspection/review_v2/mapping_summary.json`.
+its original caveat that candidate mappings were unverified is retained in
+`data/exports/foreground/commons_merged_inspection/review_v2/mapping_summary.json`.
+The machine-readable live readback and its limits are recorded in
+`data/exports/hybrid/flow-provider-mapping-report-20261210.json`.
 
 ## Remaining evidence needed
 

@@ -281,8 +281,8 @@
         "disposition": "EXCLUDE_FROM_AR6_UNTIL_SOURCE_RECONCILIATION",
         "gwp_set": "mixed source bases; SFC TTW is 2021 AR6 Table 7.SM.7, while WTT basis is unverified",
         "occurrences_by_powertrain": {
-          "BEV": 8,
-          "ICE_PETROL": 8
+          "BEV": 7,
+          "ICE_PETROL": 7
         },
         "source_references": [
           {
@@ -294,23 +294,6 @@
             "source_publisher": "Green NCAP",
             "source_title": "Green NCAP Life Cycle Assessment Methodology and Data (4th Edition, Table 6 vehicle material screening factors)",
             "source_url": "https://www.greenncap.com/wp-content/uploads/Green-NCAP-Life-Cycle-Assessment-Methodology-and-Data_4th-edition.pdf"
-          },
-          {
-            "citation_key": "sfc-india-freight-2025",
-            "licence_code": "SFC-INDIA-DEFAULT-GHG",
-            "locator": "PDF pp. 3 and 6; p. 3 states AR6 GWP100; p. 6 HCV 12-20 t WTT/TTW/WTW factors",
-            "may_redistribute_values": false,
-            "source_edition": "V1.0, May 2025; TTW uses 2021 Table 7.SM.7 CH4=27.9/N2O=273",
-            "source_publisher": "Smart Freight Centre India",
-            "source_title": "Smart Freight Centre India / TCI-IIMB India Default GHG Emission Values (May 2025)",
-            "source_url": "https://smart-freight-centre-media.s3.amazonaws.com/documents/India_Default_GHG_Emission_Values_SFC_INDIA_V1_3.pdf",
-            "basis_status": "TTW AR6 edition confirmed; WTT GWP basis unverified because European GLEC v3.1 uplift ratios are used.",
-            "reported_factors_kg_CO2e_per_tkm": {
-              "WTT": 0.0209,
-              "TTW": 0.0692,
-              "WTW": 0.0902
-            },
-            "errata_recalculated_TTW_change_percent": -0.04
           },
           {
             "citation_key": "sphera-lead-battery-2022",
@@ -383,7 +366,40 @@
             "source_url": "https://www.ila-lead.org/"
           }
         ],
-        "unique_exchange_count": 11
+        "unique_exchange_count": 10
+      },
+      {
+        "disposition": "EXCLUDE_FROM_STRICT_ERRATA_AR6_UNTIL_WTT_BASIS_REVIEW",
+        "gwp_set": "IPCC-AR6-GWP100-2021-Table-7.SM.7-TTW; WTT GWP basis unverified",
+        "occurrences_by_powertrain": {
+          "BEV": 1,
+          "ICE_PETROL": 1
+        },
+        "source_references": [
+          {
+            "citation_key": "sfc-india-freight-2025",
+            "licence_code": "SFC-INDIA-DEFAULT-GHG",
+            "locator": "PDF pp. 3 and 6; p. 3 states AR6 GWP100; p. 6 HCV 12-20 t WTT/TTW/WTW factors",
+            "may_redistribute_values": false,
+            "source_edition": "V1.0, May 2025; TTW uses 2021 Table 7.SM.7 CH4=27.9/N2O=273",
+            "source_publisher": "Smart Freight Centre India",
+            "source_title": "Smart Freight Centre India / TCI-IIMB India Default GHG Emission Values (May 2025)",
+            "source_url": "https://smart-freight-centre-media.s3.amazonaws.com/documents/India_Default_GHG_Emission_Values_V1_SFC_INDIA_latest.pdf",
+            "basis_status": "TTW AR6 edition confirmed; WTT GWP basis unverified because European GLEC v3.1 uplift ratios are used.",
+            "reported_factors_kg_CO2e_per_tkm": {
+              "WTT": 0.0209,
+              "TTW": 0.0692,
+              "WTW": 0.0902
+            },
+            "errata_recalculated_TTW_change_percent": -0.04
+          }
+        ],
+        "unique_exchange_count": 1,
+        "exchange_ids": [
+          "18c425f0-122b-5d90-9f24-5fa7c9e5eb76"
+        ],
+        "process_code": "logistics-road-freight-factor",
+        "note": "SFC is moved out of the general method-unconfirmed source group. Its TTW GWP basis and edition are identified, but WTT remains unverified; it is not included in the strict 2025-errata AR6 partition."
       }
     ],
     "occurrences_across_vehicle_runs": 39,
@@ -434,6 +450,6 @@
     "niti_aluminium": "Use tCO2e/t Al from Figure 10 and PDF pp. 40-41; nearby prose uses tCO2/t inconsistently. GWP method remains unspecified.",
     "abdul_manan": "Mark AR5 basis inferred, not explicit.",
     "green_ncap": "Table 6 locator corrected to PDF p. 36 (zero-based page index 35).",
-    "sfc_india": "TTW basis is confirmed as 2021 AR6 Table 7.SM.7; WTT GWP basis remains unverified. Keep out of strict errata-aligned AR6 pending reconciliation."
+    "sfc_india": "Moved to a source-specific group: V1.0 May 2025, latest hosted URL, TTW uses 2021 Table 7.SM.7; WTT GWP basis remains unverified."
   }
 }

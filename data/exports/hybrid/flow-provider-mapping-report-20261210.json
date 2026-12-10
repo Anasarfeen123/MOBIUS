@@ -100,7 +100,7 @@
       "reference_property": "Mass",
       "reference_unit": "kg",
       "reported_by": "data/exports/foreground/commons_merged_inspection/review_v2/flow_mappings.reviewed.toml",
-      "verification_status": "Candidate only; associated mapping_summary.json marks elementary candidates unverified. Not live-checked during this review because IPC localhost:8080 refused the connection."
+      "verification_status": "Verified live by read-only IPC as an elementary Carbon dioxide, fossil flow, CAS 124-38-9, formula CO2, Emission to air/unspecified, Mass/kg. A dedicated preferred-flow flag is not exposed by the IPC Flow schema."
     },
     "exchange_inventory": {
       "reported_total_co2_fossil_air_outputs": 119,
@@ -131,7 +131,65 @@
           "stage": "maintenance"
         }
       ],
-      "completeness": "The four source-code templates are not a complete resolved listing of the 119 exchanges. Obtain a row-level read-only exchange export and verify fossil origin for every row before adopting the fossil-flow candidate."
+      "completeness": "The four source-code templates are not a complete resolved listing of the 119 exchanges. No MOBIUS PostgreSQL connection was made. Obtain a row-level read-only exchange export and verify fossil origin for every row before adopting the fossil-flow candidate."
+    },
+    "ipc_readback": {
+      "database": "FLCAC_COMMONS_MERGED (operator-attested)",
+      "desktop_version": "2.7.1",
+      "endpoint": "localhost:8080",
+      "checked_read_only": true,
+      "checked_at_utc": "2026-12-10",
+      "current_generic_flow_readback": {
+        "flow_id": "b6f010fb-a764-3063-af2d-bcb8309a97b7",
+        "name": "Carbon dioxide",
+        "cas": "124-38-9",
+        "formula": "CO2",
+        "flow_type": "ELEMENTARY_FLOW",
+        "category": "Elementary flows/emission/air",
+        "flow_property": "Mass",
+        "reference_unit": "kg",
+        "description_note": "Not a preferred flow."
+      },
+      "preferred_fossil_candidate": {
+        "flow_id": "349b29d1-3e58-4c66-98b9-9d1a076efd2e",
+        "name": "Carbon dioxide, fossil",
+        "cas": "124-38-9",
+        "formula": "CO2",
+        "flow_type": "ELEMENTARY_FLOW",
+        "category": "Elementary flows/Emission to air/unspecified",
+        "flow_property": "Mass",
+        "reference_unit": "kg",
+        "preference_status": "Fossil-specific candidate verified live. IPC Flow schema exposes no dedicated preferred-flow boolean; formal preferred status is not established."
+      },
+      "other_live_fossil_co2_candidates": [
+        {
+          "flow_id": "16eeda8a-1ea2-408e-ab37-2648495058dd",
+          "category": "Emission to air/lower stratosphere + upper troposphere",
+          "reference_unit": "kg"
+        },
+        {
+          "flow_id": "f9749677-9c9f-4678-ab55-c607dfdc2cb9",
+          "category": "Emission to air/high population density",
+          "reference_unit": "kg"
+        },
+        {
+          "flow_id": "aa7cac3a-3625-41d4-bc54-33e2cf11ec46",
+          "category": "Emission to air/low population density",
+          "reference_unit": "kg"
+        },
+        {
+          "flow_id": "e259263c-d1f1-449f-bb9b-73c6d0a32a00",
+          "category": "Emission to air/low population density, long-term",
+          "reference_unit": "kg"
+        },
+        {
+          "flow_id": "bcbd6500-a00e-55b4-90b6-081f8dd35452",
+          "name": "Carbon dioxide, fossil (air)",
+          "category": "Emission to air/unspecified",
+          "reference_unit": "kg",
+          "note": "Custom flow descriptor has no formula."
+        }
+      ]
     }
   }
 }
