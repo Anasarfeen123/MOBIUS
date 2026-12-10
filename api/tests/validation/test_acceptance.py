@@ -95,8 +95,8 @@ def test_v06_desktop_vs_ipc() -> None:
     """Owner: Adnan (2). openLCA Desktop and IPC totals and stages agree within 0.1%.
 
     Always validates the self-contained openLCA 2.7.0 JSON-LD AR6 reference archive
-    (AR6 WGI Chapter 7 errata values) and `NumpyEngine` oracle locally, then gates
-    live IPC + Desktop
+    (AR6 WGI Chapter 7 errata: `545.9845 kg CO2e`, alongside legacy 2021 `546.8424 kg CO2e`)
+    and `NumpyEngine` oracle locally, then gates live IPC + Desktop
     execution on `MOBIUS_OPENLCA_INTEGRATION=1` and `MOBIUS_OPENLCA_SERVER_VERSION`.
     """
     pkg = build_v6_reference_jsonld_package()

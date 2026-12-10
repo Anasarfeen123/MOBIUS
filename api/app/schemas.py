@@ -42,6 +42,11 @@ class Scenario(BaseModel):
     ) = None
     ethanol_pathway: str | None = None
     iluc_kg_co2e_per_l_ethanol: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+    ar6_edition: Literal["2021", "errata_2025"] | None = None
+    grid_ch4_boundary_mode: (
+        Literal["full_overlap_disclosed", "exclude_unverified_grid_ch4"] | None
+    ) = None
+    e20_fe_penalty_basis: Literal["e20_calibrated", "e10_uncalibrated"] | None = None
     overrides: dict[str, float] = Field(default_factory=dict)
     user_assumptions: list[str] = Field(default_factory=list)
 
@@ -90,9 +95,15 @@ class Scenario(BaseModel):
                 and value <= 0
             ):
                 raise ValueError(f"{code} must be positive")
-            if code in {"grid_coal_share", "e20_ethanol_share"} and not 0 <= value <= 1:
+            if (
+                code in {"grid_coal_share", "e20_ethanol_share", "cast_al_recycled_share"}
+                and not 0 <= value <= 1
+            ):
                 raise ValueError(f"{code} must be within [0, 1]")
-            if code == "e20_fe_penalty_e20_tuned" and not 0 <= value < 1:
+            if (
+                code in {"e20_fe_penalty_e20_tuned", "e20_fe_penalty_e10_tuned"}
+                and not 0 <= value < 1
+            ):
                 raise ValueError(f"{code} must be within [0, 1)")
         return self
 

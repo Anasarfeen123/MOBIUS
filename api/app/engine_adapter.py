@@ -15,7 +15,11 @@ from app.engine.numpy_solver import (
     NumpyEngine,
     characterize_inventory,
 )
-from app.production_model import factor_sets_match, model_content_hash
+from app.production_model import (
+    apply_cast_al_recycled_share,
+    factor_sets_match,
+    model_content_hash,
+)
 from app.provenance.snapshot import snapshot_hash
 
 SYNTHETIC_MODEL_SHA256 = snapshot_hash(
@@ -321,7 +325,28 @@ class ProductionNumpyAdapter:
                 "VERSION_MISMATCH", "Characterisation method is no longer approved"
             )
         distance = float(snapshot["scenario"]["lifetime_km"])
-        model, demand = _inventory_model(product_system, distance)
+        solved_product_system = product_system
+        params = snapshot.get("parameters") or {}
+        if "cast_al_recycled_share" in params:
+            comp_sum = snapshot.get("material_composition_summary") or {}
+            wrought_kg = float(comp_sum.get("wrought_aluminium_kg", 0.0))
+            cast_kg = float(comp_sum.get("cast_aluminium_kg", 0.0))
+            if cast_kg <= 0:
+                for comp_row in snapshot.get("composition") or ():
+                    if comp_row.get("component") == "wrought_aluminium":
+                        wrought_kg += float(comp_row.get("mass_kg") or 0.0)
+                    elif comp_row.get("component") == "cast_aluminium":
+                        cast_kg += float(comp_row.get("mass_kg") or 0.0)
+            try:
+                solved_product_system = apply_cast_al_recycled_share(
+                    product_system,
+                    float(params["cast_al_recycled_share"]),
+                    wrought_al_tonnes=wrought_kg / 1000.0,
+                    cast_al_tonnes=cast_kg / 1000.0,
+                )
+            except ValueError as exc:
+                raise CalculationError("ENGINE_ERROR", str(exc)) from exc
+        model, demand = _inventory_model(solved_product_system, distance)
         try:
             inventory = NumpyEngine().calculate_inventory(model, demand)
             factors = {
@@ -345,7 +370,7 @@ class ProductionNumpyAdapter:
         except (MatrixModelError, KeyError) as exc:
             raise CalculationError("ENGINE_ERROR", f"Product system did not solve: {exc}") from exc
 
-        by_code = {process["code"]: process for process in product_system["processes"]}
+        by_code = {process["code"]: process for process in solved_product_system["processes"]}
         stages = {stage: 0.0 for stage in STAGES}
         credit = 0.0
         model_inputs: list[dict[str, Any]] = []
