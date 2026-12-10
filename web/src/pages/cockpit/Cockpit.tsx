@@ -221,7 +221,7 @@ function Summary({ sim, go, onRun, mobile }: { sim: Simulation; go: (t: TabId) =
           <span className="dot" style={{ ["--c" as string]: sim.status.c }} />
           {sim.status.text}
         </span>
-        {sim.blockReason && <p className="small ink-3">{sim.blockReason}.</p>}
+        {sim.blockReason && <p className="small ink-3">{sim.blockReason}</p>}
         <button className="btn btn-primary" onClick={onRun} disabled={!sim.canRun} aria-busy={sim.running}>
           {sim.running ? <span className="spinner" /> : <Icon name="play" />} {sim.runLabel}
         </button>
@@ -325,6 +325,13 @@ export function Cockpit() {
                 {sim.error.message}
               </Banner>
             )}
+            {sim.runBlockers.length > 0 && (
+              <Banner tone="info" title="New run unavailable">
+                <ul>
+                  {sim.runBlockers.map((blocker) => <li key={blocker}>{blocker}</li>)}
+                </ul>
+              </Banner>
+            )}
             {active === "results" ? (
               <SwapPanel id="results" dir={1}>
                 <ResultsCanvas onRun={onRun} onRerun={onRerun} canRun={sim.canRun} canRerun={sim.canRerun} running={sim.running} hasVehicles={sim.variants.length > 0} onEdit={go} />
@@ -365,7 +372,7 @@ export function Cockpit() {
                         {sim.gaps.length
                           ? `Resolve ${sim.gaps.length} open input${sim.gaps.length === 1 ? "" : "s"} in Missing data before running.`
                           : sim.blockReason
-                            ? `${sim.blockReason}.`
+                            ? sim.blockReason
                             : "Run the scenario to unlock Results."}
                       </span>
                     )}

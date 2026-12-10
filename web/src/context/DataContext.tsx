@@ -18,6 +18,7 @@ interface DataState {
   /** Strict production readiness and authorized internal research readiness stay separate. */
   productionCalculations: boolean;
   researchCalculations: boolean;
+  syntheticCalculations: boolean;
   internalConfigured: boolean;
   internalAuthorized: boolean;
   /** What a real run still needs, from the API's health check; empty when runs can go ahead. */
@@ -45,6 +46,7 @@ const Ctx = createContext<DataContextValue>({
   calculations: false,
   productionCalculations: false,
   researchCalculations: false,
+  syntheticCalculations: false,
   internalConfigured: false,
   internalAuthorized: false,
   blockers: [],
@@ -67,10 +69,11 @@ function summarizeHealth(h: Health) {
   const blockers = h.production_blockers ?? [];
   const researchBlockers = h.internal_blockers ?? [];
   const productionCalculations =
-    (h.production_executable === true || (h.status === "ok" && h.engine_reachable && h.method_approved === true)) &&
+    (h.production_executable ?? (h.status === "ok" && h.engine_reachable && h.method_approved === true)) &&
     blockers.length === 0;
   const researchCalculations = h.internal_calculation_executable === true && researchBlockers.length === 0;
-  const calculations = h.synthetic_executable === true || productionCalculations || researchCalculations;
+  const syntheticCalculations = h.synthetic_executable === true;
+  const calculations = syntheticCalculations || productionCalculations || researchCalculations;
   const internalConfigured = h.internal_calculation_configured === true;
   const internalAuthorized = h.internal_access_authorized === true;
   const reason = productionCalculations
@@ -87,6 +90,7 @@ function summarizeHealth(h: Health) {
     calculations,
     productionCalculations,
     researchCalculations,
+    syntheticCalculations,
     internalConfigured,
     internalAuthorized,
     blockers,
@@ -129,6 +133,7 @@ export async function resolveSource(req: Requested, base?: string): Promise<Data
   const emptyFlags = {
     productionCalculations: false,
     researchCalculations: false,
+    syntheticCalculations: false,
     internalConfigured: false,
     internalAuthorized: false,
     blockers: [] as string[],
@@ -159,6 +164,7 @@ export function DataProvider({ children, source }: { children: ReactNode; source
           calculations: source.mode !== "cached",
           productionCalculations: false,
           researchCalculations: false,
+          syntheticCalculations: false,
           internalConfigured: false,
           internalAuthorized: false,
           blockers: [],
@@ -171,6 +177,7 @@ export function DataProvider({ children, source }: { children: ReactNode; source
           calculations: false,
           productionCalculations: false,
           researchCalculations: false,
+          syntheticCalculations: false,
           internalConfigured: false,
           internalAuthorized: false,
           blockers: [],
@@ -209,6 +216,7 @@ export function DataProvider({ children, source }: { children: ReactNode; source
       calculations: false,
       productionCalculations: false,
       researchCalculations: false,
+      syntheticCalculations: false,
       internalConfigured: false,
       internalAuthorized: false,
       blockers: [],
@@ -225,15 +233,16 @@ export function DataProvider({ children, source }: { children: ReactNode; source
     try {
       const h = await state.source.health();
       const summary = summarizeHealth(h);
-      setState((current) => ({ ...current, ...summary }));
+      setState((current) => current.source === state.source ? { ...current, ...summary } : current);
       return summary.internalAuthorized;
     } catch {
-      setState((current) => ({
+      setState((current) => current.source === state.source ? {
         ...current,
+        calculations: current.productionCalculations || current.syntheticCalculations,
         researchCalculations: false,
         internalAuthorized: false,
         internalResearchReady: false,
-      }));
+      } : current);
       return false;
     }
   }, [state.source]);
