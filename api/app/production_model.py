@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import json
 import tomllib
+from copy import deepcopy
 from pathlib import Path
 from typing import Any, Literal
 from uuid import UUID
@@ -58,6 +59,8 @@ FULL_CHAIN_BOUND_PARAMETERS = {
         "ethanol_iluc_kg_co2e_per_l",
     ),
 }
+
+OPTIONAL_SENSITIVITY_PARAMETERS = frozenset({"cast_al_recycled_share"})
 
 _QUALITY_FIELDS = (
     "source_type",
@@ -375,6 +378,45 @@ def model_content_hash(product_system: dict[str, Any]) -> str:
             ],
         }
     )
+
+
+def apply_cast_al_recycled_share(
+    product_system: dict[str, Any],
+    share: float,
+    *,
+    wrought_al_tonnes: float,
+    cast_al_tonnes: float,
+) -> dict[str, Any]:
+    """Return an ephemeral product-system copy mixing primary & secondary cast Al."""
+    if not 0.0 <= share <= 1.0:
+        raise ValueError("cast_al_recycled_share must be within [0, 1]")
+    adjusted = deepcopy(product_system)
+    root_code = adjusted.get("root")
+    primary_target = wrought_al_tonnes + (1.0 - share) * cast_al_tonnes
+    secondary_target = share * cast_al_tonnes
+    for proc in adjusted.get("processes", ()):
+        if proc.get("code") != root_code:
+            continue
+        has_prim = False
+        has_sec = False
+        for item in proc.get("inputs", ()):
+            prov = item.get("provider")
+            if prov == "aluminium-primary-india" and not item.get("cutoff"):
+                item["amount"] = (
+                    primary_target if item.get("unit") == "t" else primary_target * 1000.0
+                )
+                has_prim = True
+            elif prov == "aluminium-secondary-india" and not item.get("cutoff"):
+                item["amount"] = (
+                    secondary_target if item.get("unit") == "t" else secondary_target * 1000.0
+                )
+                has_sec = True
+        if not (has_prim and has_sec):
+            raise ValueError(
+                "Root product system requires both aluminium-primary-india and "
+                "aluminium-secondary-india providers to apply cast_al_recycled_share"
+            )
+    return adjusted
 
 
 RESEARCH_METHOD_NAME = "RESEARCH-SCENARIO-MIXED-GWP100"

@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "evidence_set": "V6 openLCA Desktop calculation evidence",
+  "desktop_version": "2.7.1",
+  "database_as_shown_in_desktop_screenshots": "FLCAC_COMMONS_MERGED",
+  "product_system": "V6 Independent AR6 Elementary Reference System",
+  "product_system_uuid": "3ba5469d-0010-5d89-a097-32d7424fe9b7",
+  "result_uuid": "1d14b4ce-568d-47db-9a11-26ec91c344ed",
+  "result_last_change_local": "2026-12-10T23:30:34",
+  "calculation_setup_export_date_local": "2026-12-10T23:32:19.313",
+  "timezone": "Asia/Kolkata (IST, UTC+05:30)",
+  "total_kg_co2e": 545.9845,
+  "evidence_files": [
+    {
+      "path": "V6-Desktop-Calculation_Setup-1.png",
+      "bytes": 35304,
+      "sha256": "4f3f7fffaac6b7b01ec67b298b798d6b4df361e3bca8ce778f9c579d61879616"
+    },
+    {
+      "path": "V6-Desktop-Calculation_Setup-2.png",
+      "bytes": 290368,
+      "sha256": "96b88f53ee455377651fe0534d71675f92a6ef1f58a8e13267ebf333951c6d7f"
+    },
+    {
+      "path": "V6-Desktop-Contribution_Tree.png",
+      "bytes": 300211,
+      "sha256": "52efd160ded3074709082857affa7a975e9f627cb80920d4f7a250d85eb66bde"
+    },
+    {
+      "path": "V6-Desktop-Impact_Analysis-1.png",
+      "bytes": 373245,
+      "sha256": "225c7beaba493b5d11c195b918bccf870035510de0aab9f6bb17b2a756c95215"
+    },
+    {
+      "path": "V6-Desktop-Impact_Analysis-2.png",
+      "bytes": 368646,
+      "sha256": "dd22855d5fa905ce6c62fd681592ccfdde54bb541dcebd4c7dad2f14daff8a19"
+    },
+    {
+      "path": "V6-Desktop-Inventory_Results.png",
+      "bytes": 324659,
+      "sha256": "99b64ff941bba3e867604ecda4a2331de15345cc3448982a55d65c846800b828"
+    },
+    {
+      "path": "V6-Desktop-Process_Results.png",
+      "bytes": 290876,
+      "sha256": "8889ef19dc4061ba3b1282d3aaf3c31c0896e070802332b563d887f4a9d53dd4"
+    },
+    {
+      "path": "V6-Desktop-Results.png",
+      "bytes": 152874,
+      "sha256": "795db0f02ed393f8fc33cd259cb9b21a2e4e08924ecb281e2d20165e7e9752fd"
+    },
+    {
+      "path": "V6-Desktop-Sankey_Diagram-1.png",
+      "bytes": 181519,
+      "sha256": "02051c814856e1f6cd8777e6146ac7f7b8f81ca34432c6ff4bc413dc30595bb2"
+    },
+    {
+      "path": "V6-Desktop-Sankey_Diagram-2.png",
+      "bytes": 178178,
+      "sha256": "d1787f15c5746c6d10d27801afba91c95c3f73f60a00da61745b6b027e4e796b"
+    },
+    {
+      "path": "V6_Independent_AR6_Elementary_Reference_System.xlsx",
+      "bytes": 11263,
+      "sha256": "a31f004bcd4315a0d82fffcae4f15624abafbca3e12dd5545980f6aa6fa667f5"
+    }
+  ],
+  "notes": [
+    "The workbook is an XLSX result export, not a CSV.",
+    "The XLSX Calculation setup sheet records its Date field separately from the Results screenshot Last change field; both timestamps are preserved as shown.",
+    "The Desktop screenshots show FLCAC_COMMONS_MERGED. This resolves the earlier FLACAC spelling in operator notes; a later chat message transposed COMMONS and MERGED.",
+    "Method and category versions are pinned by the committed V6 package; the screenshots show their names but do not make version fields legible."
+  ]
+}

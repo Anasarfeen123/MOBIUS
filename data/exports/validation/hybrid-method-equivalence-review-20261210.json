@@ -1,0 +1,115 @@
+{
+  "attestation_created": false,
+  "blockers": [
+    "The live openLCA category does not match the 7 October 2025 IPCC Table 7.15 errata for methane and N2O.",
+    "The mapped CO2 flow is described by the live database as not a preferred flow; fossil specificity remains an explicit modeling assumption.",
+    "No Track 1/Track 2 reviewer attestation or Susnata scientific approval is recorded.",
+    "The method owners have not selected the 2021 published edition or 7 October 2025 errata as the MOBIUS base case; the errata candidate remains proposed."
+  ],
+  "desktop_version": "2.7.1",
+  "do_not_configure_as_MOBIUS_HYBRID_METHOD_EQUIVALENCE_PATH": true,
+  "document_type": "hybrid_method_equivalence_review_not_attestation",
+  "evidence_reference": "docs/tracks/track-2/AR6-method-review-2026-12-10.md",
+  "live_factor_comparison": {
+    "CO2": {
+      "current_ipcc_errata": 1.0,
+      "numpy": 1.0,
+      "openlca": 1.0
+    },
+    "N2O": {
+      "current_ipcc_errata": 267.0,
+      "numpy": "not in vehicle inventory",
+      "openlca": 273.0
+    },
+    "fossil_CH4": {
+      "current_ipcc_errata": 28.1,
+      "numpy": "not in vehicle inventory",
+      "openlca": 29.8
+    },
+    "nonfossil_CH4": {
+      "current_ipcc_errata": 25.3,
+      "numpy": "not in vehicle inventory",
+      "openlca": 27.0
+    }
+  },
+  "numpy_factor_set_sha256": "5944fb37fa49a197e674533b7e913f023a373e012d46c75b7ec7557821546d11",
+  "numpy_factors": {
+    "b6f010fb-a764-3063-af2d-bcb8309a97b7": {
+      "impact_unit": "kg CO2e",
+      "method": "IPCC-AR6-GWP100-ERRATA-2025",
+      "method_version": "AR6 WG1 (2021), Chapter 7, Table 7.15, 7 October 2025 errata",
+      "unit_id": "20aadc24-a391-41cf-b340-3e4529f44bde",
+      "value": 1.0
+    }
+  },
+  "numpy_method": "IPCC-AR6-GWP100-ERRATA-2025",
+  "numpy_method_version": "AR6 WG1 (2021), Chapter 7, Table 7.15, 7 October 2025 errata",
+  "openlca_category_id": "a6206006-65bc-395c-8dc9-f12262f45a04",
+  "openlca_category_name": "AR6-100",
+  "openlca_category_unit": "kg CO2 eq",
+  "openlca_category_version": "01.04.002",
+  "openlca_database": "FLCAC_COMMONS_MERGED",
+  "openlca_factor_set_sha256": "eb51202ccb46876dd27ee7a352183e8b7cb586308e4908dc7ae0caa50d26e38c",
+  "openlca_method_id": "00feb6d9-9282-3bcf-9d18-7b040f516935",
+  "openlca_method_name": "IPCC",
+  "openlca_method_version": "01.04.000",
+  "reviewer_signoff": {
+    "scientific_approval": "pending coordination with Susnata",
+    "track1": "pending",
+    "track2": "pending",
+    "flow_mapping_status": "Fossil-specific candidate verified live; full exchange-level fossil-origin review pending."
+  },
+  "schema_version": 1,
+  "status": "blocked_pending_factor_alignment_and_scientific_signoff",
+  "track1_source_compatibility_report": "Track 1 AR6 source compatibility report v6 (received 2026-12-10; supplied as a local reference and not committed)",
+  "source_compatibility_findings": {
+    "ipcc_errata_2025": {
+      "table_7_SM_7": {
+        "CH4_without_fossil_carbon_term": 26.2,
+        "N2O": 267.0
+      },
+      "table_7_15": {
+        "CH4_fossil": 28.1,
+        "CH4_nonfossil": 25.3,
+        "N2O": 267.0
+      },
+      "note": "Do not substitute Table 7.SM.7 CH4=26.2 for either Table 7.15 methane factor."
+    },
+    "sfc_india_may_2025_hcv_12_20t_diesel": {
+      "WTT_kg_CO2e_per_tkm": 0.0209,
+      "TTW_kg_CO2e_per_tkm": 0.0692,
+      "WTW_kg_CO2e_per_tkm": 0.0902,
+      "reported_TTW_basis": "2021 Table 7.SM.7 CH4=27.9 and N2O=273",
+      "errata_recalculated_TTW_change_percent": -0.04,
+      "WTT_GWP_basis": "unverified; uses European GLEC v3.1 ratios",
+      "disposition": "source-labeled research only; not strict errata-aligned AR6 and not method-equivalence evidence"
+    },
+    "edition_decision": "pending method-owner decision; no attestation authorized"
+  },
+  "live_flow_identity_review": {
+    "database": "FLCAC_COMMONS_MERGED",
+    "desktop_version": "2.7.1",
+    "checked_over_ipc_read_only": true,
+    "current_mapped_flow": {
+      "flow_id": "b6f010fb-a764-3063-af2d-bcb8309a97b7",
+      "name": "Carbon dioxide",
+      "cas": "124-38-9",
+      "formula": "CO2",
+      "category": "Elementary flows/emission/air",
+      "flow_property": "Mass",
+      "unit": "kg",
+      "descriptor": "Not a preferred flow."
+    },
+    "fossil_specific_candidate": {
+      "flow_id": "349b29d1-3e58-4c66-98b9-9d1a076efd2e",
+      "name": "Carbon dioxide, fossil",
+      "cas": "124-38-9",
+      "formula": "CO2",
+      "category": "Elementary flows/Emission to air/unspecified",
+      "flow_property": "Mass",
+      "unit": "kg",
+      "review": "Live candidate; IPC Flow schema does not expose formal preferred-flow boolean."
+    },
+    "exchange_origin_verification": "Pending row-level evidence for all 119 reported outputs. No MOBIUS PostgreSQL access was made; do not replace the generic mapping until every exchange source/origin is checked."
+  }
+}

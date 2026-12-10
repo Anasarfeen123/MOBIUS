@@ -33,6 +33,7 @@ from app.parameter_resolution import canonical_parameter
 from app.production_model import (
     BOUND_PARAMETERS,
     FULL_CHAIN_BOUND_PARAMETERS,
+    OPTIONAL_SENSITIVITY_PARAMETERS,
     check_characterisation,
     load_product_system,
     model_content_hash,
@@ -152,6 +153,7 @@ def require_run_disclosure(
     *,
     allow_internal_educational_use: bool = False,
     internal_auth_denied: bool = False,
+    run_disclosure_scope: str | None = None,
 ) -> None:
     """Fail closed before exposing a stored production snapshot or derived result."""
     row = (
@@ -254,8 +256,9 @@ def require_run_disclosure(
         raise MobiusError(
             "SOURCE_REQUIRED", "Run sources do not permit storage and transformation", 409
         )
+    allowed_retired = row["status"] == "retired" and run_disclosure_scope == "public"
     if not allow_internal_educational_use and (
-        row["status"] != "published"
+        (row["status"] != "published" and not allowed_retired)
         or row["vehicle_nonredistributable"]
         or row["param_nonredistributable"]
         or row["spec_nonredistributable"]
@@ -977,6 +980,10 @@ def resolve_snapshot(
     if fb_mode != "legacy_ttw":
         pt_full_codes = set(active_bound_map.get(row["powertrain_code"], ()))
         applicable_parameters |= fb_consumed_codes & pt_full_codes
+    opt_sens_codes = (
+        set(dataset_indexed) & set(OPTIONAL_SENSITIVITY_PARAMETERS) if not synthetic else set()
+    )
+    applicable_parameters |= opt_sens_codes
 
     # Keep unrelated dataset factors out of the snapshot and permission check.
     # Record any dataset parameter known for this powertrain's synthetic/legacy profile that
@@ -1006,7 +1013,9 @@ def resolve_snapshot(
             "VALIDATION_ERROR", "Unknown parameter overrides", 422, {"codes": sorted(unknown)}
         )
     if not synthetic:
-        bound_for_powertrain = set(active_bound_map.get(row["powertrain_code"], ()))
+        bound_for_powertrain = (
+            set(active_bound_map.get(row["powertrain_code"], ())) | opt_sens_codes
+        )
         other_powertrain_bound = {
             code
             for pt, codes in active_bound_map.items()
@@ -1055,6 +1064,7 @@ def resolve_snapshot(
             not isfinite(value)
             or (code in {"eta_batt", "fe_test", "ncv", "density"} and value <= 0)
             or (code in {"eta_chg", "k_rw"} and not 0 < value <= 1)
+            or (code == "cast_al_recycled_share" and not 0 <= value <= 1)
             or (code == "lambda_td" and not 0 <= value < 1)
             or (code in {"grid_ef", "battery_ef"} and value < 0)
         ):
@@ -1372,7 +1382,10 @@ def resolve_snapshot(
         "applicable_parameter_codes": sorted(
             applicable_parameters
             if synthetic
-            else applicable_parameters & set(active_bound_map.get(row["powertrain_code"], ()))
+            else (
+                applicable_parameters
+                & (set(active_bound_map.get(row["powertrain_code"], ())) | opt_sens_codes)
+            )
         ),
         "excluded_parameter_codes": unapplied_model_codes,
         "specifications": specifications,
@@ -1406,6 +1419,21 @@ def resolve_snapshot(
         },
     }
     if product_system is not None:
+        if "cast_al_recycled_share" in parameters:
+            wrought_al_kg = sum(
+                float(item["mass_kg"])
+                for item in composition_rows
+                if item["component"] == "wrought_aluminium"
+            )
+            cast_al_kg = sum(
+                float(item["mass_kg"])
+                for item in composition_rows
+                if item["component"] == "cast_aluminium"
+            )
+            snapshot["material_composition_summary"] = {
+                "wrought_aluminium_kg": wrought_al_kg,
+                "cast_aluminium_kg": cast_al_kg,
+            }
         snapshot["product_system"] = {
             **product_system,
             "model_content_sha256": row["model_content_sha256"],
@@ -1424,6 +1452,7 @@ def resolve_snapshot(
         effective_parameters=full_eff_params,
         product_system=snapshot.get("product_system"),
         process_inputs=process_inputs,
+        characterisation_set=factor_set,
         synthetic=synthetic,
         allow_internal_research=allow_internal_educational_use,
     )
@@ -1623,6 +1652,17 @@ def scenario_limitations_with_codes(
             f"processes, e.g. {', '.join(unique_foreign[:4])}).",
         )
 
+    if "cast_al_recycled_share" in params:
+        rec_pct = float(params["cast_al_recycled_share"]) * 100.0
+        prim_pct = 100.0 - rec_pct
+        add_lim(
+            "METHOD_LIMITED_CAST_AL_SENSITIVITY",
+            f"Cast-aluminium secondary (recycled) share is set to {rec_pct:.0f}% "
+            f"({prim_pct:.0f}% primary; unverified range 0%-100% secondary; wrought Al remains "
+            "separately accounted); NITI aluminium GWP set is unspecified, so this sensitivity "
+            "is method-limited outside strict AR6.",
+        )
+
     fb_contract = snapshot.get("fuel_boundary_contract") or {}
     fb_mode = fb_contract.get("mode", "legacy_ttw")
     if fb_mode == "e0_full_chain_research":
@@ -1636,11 +1676,18 @@ def scenario_limitations_with_codes(
             "Full-chain scenario combines CO2-only, AR5 (Abdul-Manan 2022, Mallapragada 2018), and "
             "AR6 (TERI 2026) factors; not formally AR6-harmonized.",
         )
+        if powertrain == "BEV" and fb_contract.get("grid_ch4_coal_mining_overlap_unresolved"):
+            add_lim(
+                "GRID_CH4_COAL_MINING_OVERLAP_UNRESOLVED",
+                "TERI 2026 grid CH4 (1.15 g/kWh, from Shet & Moholkar 2025 GREET WTT+TTW) likely "
+                "overlaps Mallapragada 2018 coal-mining CH4; overlap uncertainty is explicitly "
+                "disclosed pending a stack-only Indian grid CH4 source.",
+            )
         if powertrain == "ICE_PETROL":
             add_lim(
                 "E0_BASELINE_BENCHMARK",
-                "Petrol use phase is evaluated at E0 fossil gasoline benchmark pending verified "
-                "Indian sugarcane/grain ethanol WTT and ILUC lifecycle factors for E20.",
+                "Petrol use phase is evaluated at E0 reference benchmark; India's 2026 retail fuel "
+                "is E20 (up to 20% ethanol under S.O. 860(E)).",
             )
     elif fb_mode == "e20_full_chain_research":
         add_lim(
@@ -1653,10 +1700,19 @@ def scenario_limitations_with_codes(
             "E20 full-chain scenario combines AR5, AR6, and CO2-only factors; not formally "
             "AR6-harmonized.",
         )
+        if powertrain == "BEV" and fb_contract.get("grid_ch4_coal_mining_overlap_unresolved"):
+            add_lim(
+                "GRID_CH4_COAL_MINING_OVERLAP_UNRESOLVED",
+                "TERI 2026 grid CH4 (1.15 g/kWh, from Shet & Moholkar 2025 GREET WTT+TTW) likely "
+                "overlaps Mallapragada 2018 coal-mining CH4; overlap uncertainty is explicitly "
+                "disclosed pending a stack-only Indian grid CH4 source.",
+            )
         add_lim(
             "E20_RESEARCH_PATHWAY",
-            "Volumetric 20% ethanol share (~13.7% energy share) with E20-calibrated fuel-economy "
-            "adjustment; research scenario only.",
+            "Volumetric ethanol blend with "
+            f"{fb_contract.get('e20_fe_penalty_basis', 'e20_calibrated')} FE penalty "
+            f"({float(fb_contract.get('e20_fe_penalty_e20_tuned', 0.0)) * 100:.1f}% km/L); "
+            "molasses proxy only (India grain ethanol WTT unsourced; calibration unverified).",
         )
         add_lim(
             "BIOGENIC_CO2_SEPARATELY_DISCLOSED",

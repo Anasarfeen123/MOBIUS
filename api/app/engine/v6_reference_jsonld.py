@@ -1,7 +1,8 @@
 """Self-contained openLCA 2.7.x JSON-LD reference model builder for V6 parity validation.
 
 Constructs a complete, deterministic openLCA Schema 2.7.0 JSON-LD archive representing
-the independent seven-process AR6 GWP100 elementary-flow benchmark (`546.8424 kg CO2e`)
+the independent seven-process AR6 GWP100 elementary-flow benchmark (`545.9845 kg CO2e`
+under 7 October 2025 AR6 errata, or `546.8424 kg CO2e` under 2021 published Table 7.15)
 without depending on the 256 unresolved Federal LCA Commons Nexon flow mappings.
 
 Supports:
@@ -41,6 +42,13 @@ V6_STAGE_ROWS: Final[tuple[tuple[str, float, float, float, float], ...]] = (
 )
 
 AR6_ELEMENTARY_FACTORS: Final[tuple[tuple[str, str, float, str], ...]] = (
+    ("co2_fossil_air", "Carbon dioxide, fossil (air)", 1.0, "124-38-9"),
+    ("ch4_fossil_air", "Methane, fossil (air)", 28.1, "74-82-8"),
+    ("ch4_nonfossil_air", "Methane, non-fossil (air)", 25.3, "74-82-8"),
+    ("n2o_air", "Dinitrogen monoxide (air)", 267.0, "10024-97-2"),
+)
+
+AR6_2021_ELEMENTARY_FACTORS: Final[tuple[tuple[str, str, float, str], ...]] = (
     ("co2_fossil_air", "Carbon dioxide, fossil (air)", 1.0, "124-38-9"),
     ("ch4_fossil_air", "Methane, fossil (air)", 29.8, "74-82-8"),
     ("ch4_nonfossil_air", "Methane, non-fossil (air)", 27.0, "74-82-8"),
@@ -86,8 +94,17 @@ class V6ReferencePackage:
 def build_v6_reference_jsonld_package(
     *,
     write_zip_path: Path | None = None,
+    edition: str = "errata_2025",
 ) -> V6ReferencePackage:
     """Build a complete self-contained openLCA 2.7.0 JSON-LD package for V6 parity."""
+    if edition == "errata_2025":
+        selected_factors = AR6_ELEMENTARY_FACTORS
+        method_ver: str | None = "01.00.001"
+    elif edition == "ar6_2021":
+        selected_factors = AR6_2021_ELEMENTARY_FACTORS
+        method_ver = None
+    else:
+        raise ValueError(f"Unsupported V6 reference edition: {edition!r}")
     ug_mass_id = _uid("unit_group:mass")
     ug_item_id = _uid("unit_group:items")
     unit_kg_id = _uid("unit:kg")
@@ -162,7 +179,7 @@ def build_v6_reference_jsonld_package(
     elem_flows: list[schema.Flow] = []
     elem_refs: dict[str, schema.Ref] = {}
     impact_factors: list[schema.ImpactFactor] = []
-    for code, name, factor, cas in AR6_ELEMENTARY_FACTORS:
+    for code, name, factor, cas in selected_factors:
         fid = _uid(f"flow:elem:{code}")
         fref = schema.Ref(
             id=fid,
@@ -199,23 +216,29 @@ def build_v6_reference_jsonld_package(
 
     ic_id = _uid("impact_category:ipcc_ar6_gwp100")
     ic_name = "Climate change - IPCC AR6 GWP100 (V6 core subset)"
-    impact_category = schema.ImpactCategory(
-        id=ic_id,
-        name=ic_name,
-        code="IPCC-AR6-GWP100-CORE",
-        ref_unit="kg CO2e",
-        impact_factors=impact_factors,
-    )
+    ic_kwargs: dict[str, Any] = {
+        "id": ic_id,
+        "name": ic_name,
+        "code": "IPCC-AR6-GWP100-CORE",
+        "ref_unit": "kg CO2e",
+        "impact_factors": impact_factors,
+    }
+    if method_ver is not None:
+        ic_kwargs["version"] = method_ver
+    impact_category = schema.ImpactCategory(**ic_kwargs)
     im_id = _uid("impact_method:ipcc_ar6_gwp100")
     im_name = "IPCC AR6 GWP100 (MOBIUS V6 Reference)"
-    impact_method = schema.ImpactMethod(
-        id=im_id,
-        name=im_name,
-        code="IPCC-AR6-GWP100",
-        impact_categories=[
+    im_kwargs: dict[str, Any] = {
+        "id": im_id,
+        "name": im_name,
+        "code": "IPCC-AR6-GWP100",
+        "impact_categories": [
             schema.Ref(id=ic_id, name=ic_name, ref_type=schema.RefType.ImpactCategory)
         ],
-    )
+    }
+    if method_ver is not None:
+        im_kwargs["version"] = method_ver
+    impact_method = schema.ImpactMethod(**im_kwargs)
 
     product_flows: list[schema.Flow] = []
     stage_processes: list[schema.Process] = []
@@ -571,7 +594,7 @@ def build_v6_reference_jsonld_package(
         process_ids_by_stage=process_ids_by_stage,
         canonical_stage_by_process_id=canonical_stage_by_pid,
         bundle=bundle,
-        numpy_reference=evaluate_v6_elementary_oracle(),
+        numpy_reference=evaluate_v6_elementary_oracle(edition=edition),
         seed_entities=(
             ug_mass,
             ug_item,
@@ -613,6 +636,11 @@ def _seed_v6_metadata_over_ipc(client: Any, pkg: V6ReferencePackage) -> None:
             continue
         existing = client.get(ent_cls, str(entity.id))
         if existing is None:
+            client.put(entity)
+        elif ent_cls in {schema.ImpactCategory, schema.ImpactMethod} and (
+            _canonical_entity_bytes(existing) != _canonical_entity_bytes(entity)
+        ):
+            # Keep deterministic V6 fixture category/method synchronized with selected edition.
             client.put(entity)
 
 

@@ -14,7 +14,7 @@ export const OUTCOME_TEXT: Record<Comparison["breakeven"]["outcome"], string> = 
   ev_lower_from_first_km: "EV is lower from the first kilometre",
   ev_lower_only_up_to_d: "EV is lower only up to the breakeven distance",
   ev_never_lower: "EV is never lower within these assumptions",
-  no_crossover: "No crossover: the vehicle with lower fixed emissions stays lower",
+  no_crossover: "No crossover in the reported curves",
   multiple_crossovers: "Multiple crossovers; neither vehicle remains lower throughout",
   endpoint_equality: "The cumulative totals are equal at the last observed distance",
 };
@@ -45,11 +45,11 @@ export function Breakeven({
   const yr = (v: number) => (Math.abs(v - Math.round(v)) < 0.05 ? num(Math.round(v), 0) : num(v, 1));
   const yearLabel = (dist: number) => (kmPerYear ? `year ${yr(dist / kmPerYear)}` : "");
   const all = data.cumulative.flatMap((c) => c.points);
-  const xMax = Math.max(...all.map((p) => p[0]));
-  const yTicks = niceTicks(0, Math.max(...all.map((p) => p[1])), 5);
+  const xMax = Math.max(1, lifetimeKm, ...all.map((p) => p[0]));
+  const yTicks = niceTicks(Math.min(0, ...all.map((p) => p[1])), Math.max(0, ...all.map((p) => p[1])), 5);
   const xTicks = niceTicks(0, xMax, W < 480 ? 3 : 6);
   const x = linear(0, xTicks.at(-1)!, m.l, W - m.r);
-  const y = linear(0, yTicks.at(-1)!, H - m.b, m.t);
+  const y = linear(yTicks[0], yTicks.at(-1)!, H - m.b, m.t);
   const d = data.breakeven.d_star_km;
   const crossY =
     d !== null && d > 0
@@ -63,6 +63,10 @@ export function Breakeven({
         })()
       : null;
   const n = data.cumulative[0].points.length;
+  const seriesAt = data.cumulative.map((series) => new Map(series.points));
+  const distances = [...new Set(all.map(([distance]) => distance))].sort((a, b) => a - b);
+  const crossoverLabel = data.breakeven.crossovers_km?.length
+    ? ` · ${data.breakeven.crossovers_km.map((distance) => km(distance)).join(", ")}` : "";
 
   const table = (
     <div className="table-wrap">
@@ -83,19 +87,16 @@ export function Breakeven({
           </tr>
         </thead>
         <tbody>
-          {data.cumulative[0].points
-            .filter((_, i) => i % 4 === 0 || i === n - 1)
-            .map((p) => (
-              <tr key={p[0]}>
-                <td className="r">{Math.round(p[0]).toLocaleString("en-GB")}</td>
-                {kmPerYear > 0 && <td className="r">{yr(p[0] / kmPerYear)}</td>}
-                {data.cumulative.map((c) => (
-                  <td key={c.variant_id} className="r">
-                    {tonnes(c.points.find((q) => q[0] === p[0])![1])}
-                  </td>
-                ))}
-              </tr>
-            ))}
+          {distances.map((distance) => (
+            <tr key={distance}>
+              <th scope="row" className="r">{num(distance, 1)}</th>
+              {kmPerYear > 0 && <td className="r">{yr(distance / kmPerYear)}</td>}
+              {data.cumulative.map((c, i) => {
+                const value = seriesAt[i].get(distance);
+                return <td key={c.variant_id} className="r">{value == null ? "Unavailable" : tonnes(value)}</td>;
+              })}
+            </tr>
+          ))}
         </tbody>
       </table>
     </div>
@@ -108,7 +109,7 @@ export function Breakeven({
       subtitle={
         partialInventory
           ? `${outcomeText(data.breakeven)} · Conditional on incomplete inventory (excludes unresolved background inputs)`
-          : outcomeText(data.breakeven)
+          : outcomeText(data.breakeven) + crossoverLabel
       }
       legend={data.cumulative.map((c) => ({ label: names[c.variant_id], color: colors[c.variant_id], line: true }))}
       illustrative={data.illustrative}
@@ -137,10 +138,11 @@ export function Breakeven({
             const dist = ((px - m.l) / (W - m.r - m.l)) * xTicks.at(-1)!;
             const idx = Math.max(0, Math.min(n - 1, Math.round((dist / xMax) * (n - 1))));
             setHoverIdx(idx);
-            const rows = data.cumulative.map(
-              (c) => [names[c.variant_id], mass(c.points[idx][1])] as [string, string],
-            );
             const at = data.cumulative[0].points[idx][0];
+            const rows = data.cumulative.map((c, i): [string, string] => {
+              const value = seriesAt[i].get(at);
+              return [names[c.variant_id], value == null ? "Unavailable" : mass(value)];
+            });
             tt.show(e, `${km(Math.round(at))}${kmPerYear ? ` · ${yearLabel(at)}` : ""}`, rows);
           }}
         >

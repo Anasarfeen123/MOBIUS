@@ -149,7 +149,7 @@ def build_readiness_report(
     # The factor set is read via the explicitly enabled internal research path.
     # Factor approval alone does not establish the identity/compartment of a flow.
     methods = load_characterisation(include_research=True)
-    ar6 = methods.get("IPCC-AR6-GWP100")
+    ar6 = methods.get("IPCC-AR6-GWP100-ERRATA-2025")
     factor = (ar6 or {}).get("factors", {}).get("co2_fossil_air")
     physical_co2_codes = sorted(
         {
@@ -242,7 +242,7 @@ def build_readiness_report(
             "numpy_ar6_factor_available": factor is not None,
             "numpy_ar6_factor": factor,
             "physical_flow_identity_verified": False,
-            "method": "IPCC-AR6-GWP100" if ar6 else None,
+            "method": "IPCC-AR6-GWP100-ERRATA-2025" if ar6 else None,
             "method_version": ar6.get("version") if ar6 else None,
         },
         "openlca_request": requested_method,

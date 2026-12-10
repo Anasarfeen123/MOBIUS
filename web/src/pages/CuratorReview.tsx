@@ -1,8 +1,10 @@
 import { Link } from "react-router-dom";
 import { Page } from "../components/AppShell";
 import { Icon } from "../components/Icon";
-import { Panel } from "../components/ui";
+import { Panel, ErrorState } from "../components/ui";
 import { CountingNumber, Reveal } from "../components/animate/primitives";
+import { useCatalog } from "../context/CatalogContext";
+import { useData } from "../context/DataContext";
 import seed from "../data/seedRecords.generated.json";
 
 type SeedRecord = (typeof seed.records)[number];
@@ -28,6 +30,9 @@ const verified = (r: SeedRecord) => r.quality?.verification === "verified";
 
 /** Review status read straight from data/records (via seedRecords.generated.json); nothing here is typed by hand. */
 export function CuratorReview() {
+  const catalog = useCatalog();
+  const { mode, internalAuthorized } = useData();
+  const parameters = catalog.data?.parameters ?? [];
   const records = seed.records as SeedRecord[];
   const done = records.filter(verified).length;
   // A licence-withheld record has a value on record; this public page just may not show it.
@@ -39,10 +44,19 @@ export function CuratorReview() {
 
   return (
     <Page title="Data review" crumbs={[{ to: "/", label: "MOBIUS" }, { label: "Data review" }]}>
+      {mode === "live" && <Panel title="Live parameter review" sub="Read-only evidence status for the selected catalog version.">
+        {catalog.loading ? <p role="status">Loading review status…</p> : catalog.error
+          ? <ErrorState error={catalog.error} onRetry={catalog.reload} />
+          : catalog.data?.catalogueError ? <p>{catalog.data.catalogueError}</p>
+          : parameters.length === 0 ? <p>No parameter observations are available for review.</p>
+          : <p>{parameters.filter((p) => p.quality?.verification === "verified").length} verified · {parameters.filter((p) => p.quality?.verification === "unverified").length} unverified · {parameters.filter((p) => !p.quality).length} without disclosed verification</p>}
+        <p>{internalAuthorized ? "Authorized research session." : "Public catalog view."} Open a parameter in the catalog to inspect its evidence.</p>
+        <Link to="/app/database">Open scientific catalog</Link>
+      </Panel>}
       <section className="review-intro glass dither-dots">
         <div className="review-copy">
           <span className="eyebrow">
-            <span className="review-dot" /> CURATOR REVIEW · {seed.dataset_version}
+            <span className="review-dot" /> BUNDLED SEED REVIEW · {seed.dataset_version}
           </span>
           <h2>Evidence is checked before it is trusted.</h2>
           <p>

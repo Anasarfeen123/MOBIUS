@@ -87,7 +87,7 @@ async function pollRuns(source: DataSource, created: Run[]) {
     }
   }
   const failed = done.find((r) => r.status === "failed");
-  if (failed) throw new ApiError(500, failed.error?.code ?? "RUN_FAILED", failed.error?.message ?? "The run failed.");
+  if (failed) throw new ApiError(500, "RUN_FAILED", "The calculation failed. Retry when the engine is available.");
   return done;
 }
 

@@ -3,6 +3,29 @@ import type { DataMode, Health } from "../api/types";
 import { MockSource } from "../data/mockSource";
 import { CachedSource, DEMO_BASE, LiveSource, type DataSource } from "../data/source";
 
+import { ASSESSMENT_STORAGE_KEY } from "./AssessmentContext";
+
+const LOCK_KEY = "mobius.research-locked";
+
+function researchLocked() {
+  try {
+    return localStorage.getItem(LOCK_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function setResearchLock(locked: boolean) {
+  try {
+    if (locked) localStorage.setItem(LOCK_KEY, "1");
+    else localStorage.removeItem(LOCK_KEY);
+    localStorage.removeItem(ASSESSMENT_STORAGE_KEY);
+    sessionStorage.removeItem("mobius.catalog-version");
+  } catch {
+    // Storage can be disabled by the browser.
+  }
+}
+
 type Requested = DataMode | "auto";
 
 /** Which database the app reads: the real one, or the labelled synthetic demo dataset. */
@@ -37,6 +60,8 @@ interface DataContextValue extends DataState {
   demoAvailable: boolean;
   setDataset(choice: DatasetChoice): void;
   refreshReadiness(): Promise<boolean>;
+  lockResearch(): Promise<void>;
+  logoutError: string | null;
 }
 
 const Ctx = createContext<DataContextValue>({
@@ -55,6 +80,8 @@ const Ctx = createContext<DataContextValue>({
   demoAvailable: false,
   setDataset: () => undefined,
   refreshReadiness: async () => false,
+  lockResearch: async () => undefined,
+  logoutError: null,
 });
 
 function readDataset(): DatasetChoice {
@@ -81,7 +108,7 @@ function summarizeHealth(h: Health) {
     : h.synthetic_executable === true
       ? null
       : researchCalculations
-        ? "Internal research execution active (non-production, mixed-GWP draft)."
+        ? "Authorized research calculation is available."
         : blockers.length
           ? `Real runs need: ${blockers.join("; ")}.`
           : "No calculation engine is installed yet: the database is live, runs are unavailable.";
@@ -106,7 +133,7 @@ function summarizeHealth(h: Health) {
  */
 export async function probeDemo(base = DEMO_BASE): Promise<boolean> {
   try {
-    const h = await new LiveSource(base).health();
+    const h = await new LiveSource(base, true).health();
     return h.status === "ok" && h.synthetic_executable === true && h.production_executable !== true;
   } catch {
     return false;
@@ -117,7 +144,7 @@ export function requestedMode(): Requested {
   const env = (import.meta.env.VITE_DATA_MODE as string | undefined) ?? "auto";
   if (import.meta.env.DEV && typeof window !== "undefined") {
     const q = new URLSearchParams(window.location.search).get("data");
-    if (q === "illustrative" || q === "live" || q === "cached") return q;
+    if (q === "illustrative" || q === "live" || q === "cached" || q === "auto") return q;
   }
   if (env === "mock" || env === "illustrative") return "illustrative";
   if (env === "live" || env === "cached") return env;
@@ -141,7 +168,7 @@ export async function resolveSource(req: Requested, base?: string): Promise<Data
   };
   if (req === "illustrative") return { source: new MockSource(), mode: "illustrative", reason: "Requested", calculations: true, ...emptyFlags };
   if (req === "cached") return { source: new CachedSource(), mode: "cached", reason: "Requested", calculations: false, ...emptyFlags };
-  const live = new LiveSource(base);
+  const live = new LiveSource(base, Boolean(base) || researchLocked());
   try {
     const h = await live.health();
     if (h.status === "ok" || h.database || req === "live") {
@@ -155,6 +182,7 @@ export async function resolveSource(req: Requested, base?: string): Promise<Data
 }
 
 export function DataProvider({ children, source }: { children: ReactNode; source?: DataSource }) {
+  const [logoutError, setLogoutError] = useState<string | null>(null);
   const [state, setState] = useState<DataState>(
     source
       ? {
@@ -185,9 +213,11 @@ export function DataProvider({ children, source }: { children: ReactNode; source
         },
   );
   // The switch is offered only for an automatic or LIVE source; an injected source (tests) has none.
-  const switchable = !source && (requestedMode() === "auto" || requestedMode() === "live");
+  const [requested] = useState(requestedMode);
+  const switchable = !source && (requested === "auto" || requested === "live");
   const [choice, setChoice] = useState<DatasetChoice>(() => (switchable ? readDataset() : "real"));
   const [demoAvailable, setDemoAvailable] = useState(false);
+  const [resolvedDataset, setResolvedDataset] = useState<DatasetChoice>("real");
   const [probed, setProbed] = useState(!switchable);
 
   useEffect(() => {
@@ -222,18 +252,29 @@ export function DataProvider({ children, source }: { children: ReactNode; source
       blockers: [],
       researchBlockers: [],
     });
-    void resolveSource(requestedMode(), dataset === "demo" ? DEMO_BASE : undefined).then((s) => alive && setState(s));
+    void resolveSource(requested, dataset === "demo" ? DEMO_BASE : undefined).then((s) => {
+      if (!alive) return;
+      setState(s);
+      setResolvedDataset(dataset);
+    });
     return () => {
       alive = false;
     };
-  }, [source, probed, dataset]);
+  }, [source, probed, dataset, requested]);
 
   const refreshReadiness = useCallback(async () => {
     if (!state.source || state.source.mode !== "live") return false;
     try {
-      const h = await state.source.health();
+      const active = state.source instanceof LiveSource && dataset === "real"
+        ? new LiveSource(state.source.base)
+        : state.source;
+      const h = await active.health();
       const summary = summarizeHealth(h);
-      setState((current) => current.source === state.source ? { ...current, ...summary } : current);
+      setState((current) => current.source === state.source ? { ...current, ...summary, source: active } : current);
+      if (summary.internalAuthorized) {
+        setResearchLock(false);
+        setLogoutError(null);
+      }
       return summary.internalAuthorized;
     } catch {
       setState((current) => current.source === state.source ? {
@@ -245,14 +286,58 @@ export function DataProvider({ children, source }: { children: ReactNode; source
       } : current);
       return false;
     }
-  }, [state.source]);
+  }, [state.source, dataset]);
+
+  const clearResearch = useCallback(() => {
+    setResearchLock(true);
+    setState((current) => ({
+      ...current,
+      source: current.source instanceof LiveSource ? new LiveSource(current.source.base, true) : current.source,
+      internalAuthorized: false,
+      researchCalculations: false,
+      internalResearchReady: false,
+      calculations: current.productionCalculations || current.syntheticCalculations,
+    }));
+  }, []);
+
+  const lockResearch = useCallback(async () => {
+    clearResearch();
+    try {
+      const response = await state.source?.internalLogout?.();
+      if (response?.authorized) throw new Error();
+      setLogoutError(null);
+    } catch {
+      setLogoutError("Research is locked locally. The server did not confirm logout.");
+    }
+  }, [clearResearch, state.source]);
+
+  useEffect(() => {
+    const onRestore = () => {
+      if (state.internalAuthorized && researchLocked()) clearResearch();
+    };
+    const onLock = (event: StorageEvent) => {
+      if (event.key === LOCK_KEY && event.newValue === "1") clearResearch();
+    };
+    window.addEventListener("storage", onLock);
+    window.addEventListener("pageshow", onRestore);
+    return () => {
+      window.removeEventListener("storage", onLock);
+      window.removeEventListener("pageshow", onRestore);
+    };
+  }, [clearResearch, state.internalAuthorized]);
 
   const value = useMemo<DataContextValue>(
     () => ({
       ...state,
+      ...(resolvedDataset !== dataset ? {
+        source: null, mode: null, reason: null, calculations: false,
+        internalAuthorized: false, researchCalculations: false,
+      } : {}),
       dataset,
       demoAvailable,
       refreshReadiness,
+      lockResearch,
+      logoutError,
       setDataset: (next: DatasetChoice) => {
         setChoice(next);
         try {
@@ -262,7 +347,7 @@ export function DataProvider({ children, source }: { children: ReactNode; source
         }
       },
     }),
-    [state, dataset, demoAvailable, refreshReadiness],
+    [state, dataset, resolvedDataset, demoAvailable, refreshReadiness, lockResearch, logoutError],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

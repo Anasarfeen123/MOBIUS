@@ -1,6 +1,7 @@
 const nf0 = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 0 });
 const nf1 = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 1, minimumFractionDigits: 1 });
 const nf2 = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 3 });
+const twoDecimals = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 });
 const nf3 = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 3 });
 
 /** kg CO2e → "12,345 kg" or "12.3 t" when large. */
@@ -20,6 +21,7 @@ const nf4 = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 4 });
 export function num(v: number, digits?: number): string {
   if (digits === 0) return nf0.format(v);
   if (digits === 1) return nf1.format(v);
+  if (digits === 2) return twoDecimals.format(v);
   if (digits === 3) return nf3.format(v);
   const a = Math.abs(v);
   if (a >= 1000) return nf0.format(v);

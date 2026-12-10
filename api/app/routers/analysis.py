@@ -131,7 +131,10 @@ def perturb_snapshots(
         raise MobiusError("VALIDATION_ERROR", f"{code} must be within (0, 1]", 422)
     if code in {"lambda_td", "e20_fe_penalty_e20_tuned"} and not 0 <= value < 1:
         raise MobiusError("VALIDATION_ERROR", f"{code} must be within [0, 1)", 422)
-    if code in {"grid_coal_share", "e20_ethanol_share"} and not 0 <= value <= 1:
+    if (
+        code in {"grid_coal_share", "e20_ethanol_share", "cast_al_recycled_share"}
+        and not 0 <= value <= 1
+    ):
         raise MobiusError("VALIDATION_ERROR", f"{code} must be within [0, 1]", 422)
     if (
         code
@@ -234,6 +237,7 @@ def stored_result(
         run["variant_id"],
         allow_internal_educational_use=allow_internal_educational_use,
         internal_auth_denied=internal_auth_denied,
+        run_disclosure_scope=run["snapshot"].get("disclosure_scope"),
     )
     if (
         run["engine"] != execution.adapter.kind
@@ -387,6 +391,7 @@ def rerun(run_id: UUID, request: Request, execution: Execution) -> dict[str, Any
             run["variant_id"],
             allow_internal_educational_use=allowed_internal,
             internal_auth_denied=auth_denied,
+            run_disclosure_scope=run["snapshot"].get("disclosure_scope"),
         )
         snapshot = run["snapshot"]
         if snapshot_hash(snapshot) != run["snapshot_hash"]:

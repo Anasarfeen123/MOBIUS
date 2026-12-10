@@ -137,26 +137,15 @@
   transition: opacity 240ms var(--ease);
 }
 
-/* The balloons appear with the car. Without WebGL or the model, the drawing closes up. */
-.hsheet-drawing:not([data-3d="ready"]) .hsheet-balloons {
+/* The still uses the same frame and ink as the interactive drawing. */
+.hsheet-drawing[data-3d="loading"] .hsheet-balloons {
   visibility: hidden;
 }
-.hsheet-drawing[data-3d="failed"] {
-  grid-template-rows: none;
-  align-content: center;
-}
-.hsheet-drawing[data-3d="failed"] .hsheet-art {
-  display: block;
-  width: min(100%, calc(48svh * 1118 / 736));
-  margin: 14px auto 30px;
-}
 .hsheet-fallback {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border: 1px solid var(--rule-soft);
-  filter: saturate(0.72);
+  position: absolute;
+  inset: 0;
+  background: var(--sheet-ink);
+  mask: url("/hero/car-sketch.webp") center / contain no-repeat;
 }
 .hsheet-3d {
   position: absolute;

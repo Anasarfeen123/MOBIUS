@@ -28,6 +28,7 @@ interface Options {
   reduce: boolean;
   onAnchors?: (anchors: AnchorOnScreen[]) => void;
   onFirstFrame?: () => void;
+  onFailure?: () => void;
 }
 
 const GEO_VERT = /* glsl */ `
@@ -88,7 +89,7 @@ float layer(vec2 p, vec2 dir, float sp, float tone, float thr, float seed) {
   float d = min(f, 1.0 - f) * sp;
   float line = 1.0 - smoothstep(0.25, 0.95, d);
   float broken = smoothstep(0.18, 0.42, noise(vec2(along * 0.06, floor(x / sp) * 3.1 + seed))); // lifts of the pencil
-  float amount = smoothstep(thr, thr - 0.16, tone);
+  float amount = 1.0 - smoothstep(thr - 0.16, thr, tone);
   return line * broken * amount;
 }
 
@@ -150,10 +151,15 @@ function cssColor(value: string, fallback: string): THREE.Color {
 export async function createSketchScene(host: HTMLElement, opts: Options): Promise<SketchScene> {
   const { car } = opts;
   let dirty = true;
-  const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true, premultipliedAlpha: true, powerPreference: "low-power" });
+  const canvas = document.createElement("canvas");
+  const context = canvas.getContext("webgl2", { antialias: false, alpha: true, premultipliedAlpha: true });
+  if (!context) throw new Error("WebGL 2 is unavailable.");
+
+  const renderer = new THREE.WebGLRenderer({ canvas, context });
+  let shaderFailed = false;
+  renderer.debug.onShaderError = () => { shaderFailed = true; };
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace; // the ink colour is written as given
-  const canvas = renderer.domElement;
   canvas.className = "hsheet-3d-canvas";
   host.appendChild(canvas);
 
@@ -361,6 +367,10 @@ export async function createSketchScene(host: HTMLElement, opts: Options): Promi
       renderer.setClearColor(0x000000, 0);
       renderer.clear();
       renderer.render(postScene, postCam);
+      if (shaderFailed || context.isContextLost()) {
+        opts.onFailure?.();
+        return;
+      }
       opts.onAnchors?.(anchorsOnScreen());
       dirty = false;
       if (!firstFrame) {
@@ -387,6 +397,8 @@ export async function createSketchScene(host: HTMLElement, opts: Options): Promi
     if (visible) kick();
   });
   io.observe(host);
+  const onContextLoss = () => opts.onFailure?.();
+  canvas.addEventListener("webglcontextlost", onContextLoss);
   const onVisibility = () => !document.hidden && kick();
   document.addEventListener("visibilitychange", onVisibility);
   const mo = new MutationObserver(() => {
@@ -402,6 +414,7 @@ export async function createSketchScene(host: HTMLElement, opts: Options): Promi
   return {
     dispose() {
       cancelAnimationFrame(raf);
+      canvas.removeEventListener("webglcontextlost", onContextLoss);
       ro.disconnect();
       io.disconnect();
       mo.disconnect();

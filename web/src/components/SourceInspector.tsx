@@ -1,9 +1,11 @@
 // Source Inspector drawer. Owner: Track 5 (Siddharth). Track 4 provides the trigger contract
 // (context/InspectorContext.tsx) and this first rendering from real fixture/API metadata.
-// TODO(T5): GET /api/v1/sources/{id} for licence permissions, document SHA-256 and history.
 // The source link is built from the registry URL (data/records/sources.yaml) and the record's locator.
 import { useEffect, useRef } from "react";
 import type { QualityFields, SourceRef } from "../api/types";
+import { useData } from "../context/DataContext";
+import { publicSourceUrl } from "../lib/disclosure";
+import { useAsync } from "../lib/useAsync";
 import { useInspector, type InspectTarget } from "../context/InspectorContext";
 import { mass, num, pct } from "../lib/format";
 import { STAGE_LABEL } from "../lib/labels";
@@ -16,10 +18,10 @@ import { Banner, QualityBadges } from "./ui";
  * ("PDF page 59" → #page=59, the fragment every browser PDF viewer understands).
  */
 export function sourceHref(source: Pick<SourceRef, "url" | "locator">): string | null {
-  if (!source.url) return null;
-  const isPdf = /pdf/i.test(source.url);
-  const page = /PDF page\s+(\d+)/i.exec(source.locator) ?? /\bpage\s+(\d+)/i.exec(source.locator);
-  return isPdf && page && !source.url.includes("#") ? `${source.url}#page=${page[1]}` : source.url;
+  const href = publicSourceUrl(source);
+  if (!href) return null;
+  const page = /PDF page\s+(\d+)/i.exec(source.locator ?? "") ?? /\bpage\s+(\d+)/i.exec(source.locator ?? "");
+  return /pdf/i.test(href) && page && !href.includes("#") ? `${href}#page=${page[1]}` : href;
 }
 
 /** "Value withheld: the X licence …" → "The X licence …", for use under a "Value withheld." title. */
@@ -38,7 +40,11 @@ function SourceLink({ source }: { source: SourceRef }) {
   );
 }
 
-function SourceBlock({ source, withheld }: { source: SourceRef | null; withheld?: boolean }) {
+function SourceBlock({ source: embedded, withheld }: { source: SourceRef | null; withheld?: boolean }) {
+  const { source: api } = useData();
+  const details = useAsync(async () => !withheld && embedded?.id && api?.sourceDetail
+    ? api.sourceDetail(embedded.id).catch(() => null) : null, [api, embedded?.id, withheld]);
+  const source = !withheld && details.data?.id === embedded?.id ? { ...embedded!, ...details.data, locator: embedded!.locator || details.data?.locator || "" } : embedded;
   if (!source)
     return (
       <Banner tone="warning" title="No source on record.">
@@ -67,9 +73,21 @@ function SourceBlock({ source, withheld }: { source: SourceRef | null; withheld?
       <dd className="mono">{source.citation_key}</dd>
       <dt>Licence</dt>
       <dd className="mono">{source.licence_code ?? "—"}</dd>
+      {!withheld && <>
+        <dt>Document SHA-256</dt><dd className="mono">{source.document_sha256 ?? "Unavailable"}</dd>
+        <dt>Licence permissions</dt>
+        <dd>{[
+          ["Store", source.may_store_values],
+          ["Transform", source.may_transform_values],
+          ["Redistribute", source.may_redistribute_values],
+        ].map(([label, allowed]) => `${label}: ${allowed === true ? "allowed" : allowed === false ? "restricted" : "unknown"}`).join(" · ")}</dd>
+        <dt>Correction history</dt><dd>{source.history?.length
+          ? <ul>{source.history.map((entry, index) => <li key={index}>{entry.version} {entry.date} {entry.note}</li>)}</ul>
+          : "No history supplied"}</dd>
+      </>}
       <dt>Document</dt>
       <dd>
-        <SourceLink source={source} />
+        {source.document_available === false ? "Unavailable" : <SourceLink source={source} />}
       </dd>
     </dl>
   );

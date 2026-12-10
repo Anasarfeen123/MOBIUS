@@ -42,3 +42,11 @@ export const CAR: CarConfig = {
     { n: 3, at: [-1, 0.6, 0], face: [-1, 0, 0], ball: [-190, -110] }, // badge on the tailgate
   ],
 };
+
+
+// Projected from the resting pose at the poster's aspect ratio.
+export const CAR_POSTER_ANCHORS = [
+  { n: 1, ball: CAR.anchors[0].ball, x: 0.36468, y: 0.45745, visible: 1 },
+  { n: 2, ball: CAR.anchors[1].ball, x: 0.41628, y: 0.69398, visible: 1 },
+  { n: 3, ball: CAR.anchors[2].ball, x: 0.16762, y: 0.46422, visible: 1 },
+];

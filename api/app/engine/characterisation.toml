@@ -65,3 +65,88 @@ note = "CO2 reference factor for exploratory research calculation."
 factor = 1.0
 unit = "kg"
 note = "Accepts already-characterised values under the explicitly listed mixed research bases."
+
+# Explicit IPCC AR6 edition versioning (Section 8 coordination with Track 2 PR #83).
+# Keeps the historical IPCC-AR6-GWP100 and RESEARCH-SCENARIO-MIXED-GWP100 entries immutable
+# for past run reproducibility while enabling physical-gas research comparisons between
+# AR6 WG1 Table 7.15 (2021 published) and Table 7.15 (7 October 2025 errata).
+# Both remain unapproved for production until method owners resolve equivalence and V6 passes.
+[methods."IPCC-AR6-GWP100-2021"]
+status = "proposed"
+version = "AR6 WG1 (2021), Chapter 7, Table 7.15 (original published)"
+approved_by = ""
+approved_on = ""
+accepts_co2e_gwp_sets = ["IPCC-AR6-GWP100", "EF 3.1 (IPCC 2021 / AR6)"]
+note = """Published AR6 WG1 (2021) Ch.7 Table 7.15 physical-gas GWP100 factors (CH4 fossil 29.8, \
+CH4 non-fossil 27.0, N2O 273) and Supplementary Table 7.SM.7 generic CH4 (27.9). Retained \
+explicitly for legacy-compatible comparisons alongside the October 2025 errata edition."""
+
+[methods."IPCC-AR6-GWP100-2021".factors.co2_fossil_air]
+factor = 1.0
+unit = "kg"
+note = "CO2 reference gas (GWP100 = 1.0)."
+
+[methods."IPCC-AR6-GWP100-2021".factors.ch4_fossil_air]
+factor = 29.8
+unit = "kg"
+note = "AR6 WG1 (2021) Ch.7 Table 7.15 fossil CH4 GWP100 = 29.8 (before 7 Oct 2025 errata)."
+
+[methods."IPCC-AR6-GWP100-2021".factors.ch4_nonfossil_air]
+factor = 27.0
+unit = "kg"
+note = "AR6 WG1 (2021) Ch.7 Table 7.15 non-fossil CH4 GWP100 = 27.0 (before 7 Oct 2025 errata)."
+
+[methods."IPCC-AR6-GWP100-2021".factors.ch4_generic_air]
+factor = 27.9
+unit = "kg"
+note = "AR6 WG1 (2021) Ch.7 Table 7.SM.7 unspecified/generic CH4 GWP100 = 27.9 (used in SFC v1.0 combustion)."
+
+[methods."IPCC-AR6-GWP100-2021".factors.n2o_air]
+factor = 273.0
+unit = "kg"
+note = "AR6 WG1 (2021) Ch.7 Table 7.15 N2O GWP100 = 273 (before 7 Oct 2025 errata)."
+
+[methods."IPCC-AR6-GWP100-2021".factors.ghg_co2e_air]
+factor = 1.0
+unit = "kg"
+note = "Accepts pre-characterised CO2e only under 2021 AR6 / EF 3.1 declarations."
+
+[methods."IPCC-AR6-GWP100-ERRATA-2025"]
+status = "proposed"
+version = "AR6 WG1 (2021), Chapter 7, Table 7.15, 7 October 2025 errata"
+approved_by = ""
+approved_on = ""
+accepts_co2e_gwp_sets = ["IPCC-AR6-GWP100-ERRATA-2025"]
+note = """IPCC AR6 WG1 Ch.7 Table 7.15 (7 October 2025 errata) physical-gas GWP100 factors \
+(CH4 fossil 28.1, CH4 non-fossil 25.3, N2O 267) and Table 7.SM.7 generic CH4 (26.2). Does NOT \
+accept unadjusted EF 3.1 / 2021 pre-characterised aggregate CO2e EPDs without physical gas inventories."""
+
+[methods."IPCC-AR6-GWP100-ERRATA-2025".factors.co2_fossil_air]
+factor = 1.0
+unit = "kg"
+note = "CO2 reference gas (GWP100 = 1.0)."
+
+[methods."IPCC-AR6-GWP100-ERRATA-2025".factors.ch4_fossil_air]
+factor = 28.1
+unit = "kg"
+note = "AR6 WG1 Ch.7 Table 7.15 (7 Oct 2025 errata) fossil CH4 GWP100 = 28.1."
+
+[methods."IPCC-AR6-GWP100-ERRATA-2025".factors.ch4_nonfossil_air]
+factor = 25.3
+unit = "kg"
+note = "AR6 WG1 Ch.7 Table 7.15 (7 Oct 2025 errata) non-fossil CH4 GWP100 = 25.3."
+
+[methods."IPCC-AR6-GWP100-ERRATA-2025".factors.ch4_generic_air]
+factor = 26.2
+unit = "kg"
+note = "AR6 WG1 Ch.7 Table 7.SM.7 (7 Oct 2025 errata) unspecified/generic CH4 GWP100 = 26.2."
+
+[methods."IPCC-AR6-GWP100-ERRATA-2025".factors.n2o_air]
+factor = 267.0
+unit = "kg"
+note = "AR6 WG1 Ch.7 Table 7.15 (7 Oct 2025 errata) N2O GWP100 = 267."
+
+[methods."IPCC-AR6-GWP100-ERRATA-2025".factors.ghg_co2e_air]
+factor = 1.0
+unit = "kg"
+note = "Accepts already-characterised CO2e strictly under IPCC-AR6-GWP100-ERRATA-2025."

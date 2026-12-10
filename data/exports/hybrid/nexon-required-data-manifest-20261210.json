@@ -1,0 +1,456 @@
+{
+  "cutoffs": [
+    {
+      "cutoff_reason": "Scheduled battery/traction coolant, brake fluid, and cabin filter replacements cut off pending fluid EFs",
+      "flow_code": "ev-coolant-and-filters-cutoff",
+      "powertrains": [
+        "BEV"
+      ]
+    },
+    {
+      "cutoff_reason": "LFP traction battery hydrometallurgical/pyrometallurgical EOL burden cut off per BWM Rules 2022 data gap",
+      "flow_code": "lfp-pack-eol-cutoff",
+      "powertrains": [
+        "BEV"
+      ]
+    },
+    {
+      "cutoff_reason": "Scheduled filters, spark plugs, and coolant replacements excluded pending Tier-1 component EFs (avoid zero-fill masking)",
+      "flow_code": "petrol-filters-and-coolant-cutoff",
+      "powertrains": [
+        "ICE_PETROL"
+      ]
+    }
+  ],
+  "dataset_version": "nexon-research-scenario-20261208-v3",
+  "eol_allocation_decision": {
+    "avoided_product_credits": "Exclude from baseline. Consider only as a separately labelled sensitivity after supported factors and source evidence are available.",
+    "basis": "Track 3 and Track 5 agreement shared with Track 2 on 2026-12-10",
+    "default_method": "cutoff",
+    "source_data_changes": "None; the successor dataset remains Track 3-owned and is not yet available.",
+    "statutory_targets": "Preserve separately as regulatory target metadata; do not interpret as recycling yields, recovery assumptions, or substitution credits.",
+    "treatment_burdens": "Retain supported EOL treatment activities within the agreed boundary. Current v3 aggregate EOL outputs tagged AR4 remain unharmonized and excluded from the proposed AR6 partitions."
+  },
+  "note": "This file omits restricted quantities and does not authorize data edits. Full local execution detail remains in the untracked research report.",
+  "resolved_product_system_provider_gaps": {
+    "BEV_unprovided_technosphere_exchanges": 0,
+    "ICE_PETROL_unprovided_technosphere_exchanges": 0,
+    "disposition": "No unresolved provider links in the selected v3 closures."
+  },
+  "restricted_source_quantities_redacted": true,
+  "schema_version": 1,
+  "separate_lfp_chemistry_gaps": [
+    {
+      "action": "Keep explicit cutoff; request an open upstream fluoropolymer inventory and verify boundary/LCIA basis.",
+      "candidate_source": "Zenodo record 12724732 (BAT4EVER), CC BY 4.0",
+      "input": "PVDF binder",
+      "note": "The standalone Verma LFP inventory and closure notes leave PVDF unconnected; BAT4EVER provides foreground stoichiometry but upstream fluorochemicals depend on restricted ecoinvent cutoff data. No authorized Commons provider or supported conversion found.",
+      "status": "MISSING_PROVIDER"
+    },
+    {
+      "action": "Track 3 to assess source compatibility and perform integration after your consolidation.",
+      "candidate_source": "NREL USLCI open records 1b6afe73-a064-33a3-87b0-265ae10851e9 and dfa7acbc (as referenced by scripts/build_nexon_closure_v1.py)",
+      "input": "Sulfuric acid leach reagent",
+      "note": "The v3 Nexon closure does not expose a sulfuric-acid provider exchange. A separate unintegrated closure script proposes NREL USLCI sulfuric-acid/sulfur foreground providers adapted to Indian electricity/freight; this has not been promoted or validated in the current dataset.",
+      "status": "CANDIDATE_NOT_IN_V3"
+    }
+  ],
+  "status": "research_gaps_manifest_no_database_changes",
+  "unharmonized_aggregate_co2e": {
+    "gwp_basis_groups": [
+      {
+        "disposition": "EXCLUDE_FROM_AR6_UNTIL_SOURCE_RECONCILIATION",
+        "gwp_set": "EF 3.0 (IPCC 2013 / AR5)",
+        "occurrences_by_powertrain": {
+          "BEV": 1,
+          "ICE_PETROL": 1
+        },
+        "source_references": [
+          {
+            "citation_key": "ica-copper-2023",
+            "licence_code": "ICA-PUBLICATION",
+            "locator": "Table 4, results per tonne of copper cathode, Climate Change; PDF page 9",
+            "may_redistribute_values": true,
+            "source_edition": "May 2023; EF 3.0",
+            "source_publisher": "International Copper Association",
+            "source_title": "Copper Environmental Profile, global summary (ICA LCI 2023)",
+            "source_url": null
+          }
+        ],
+        "unique_exchange_count": 1
+      },
+      {
+        "disposition": "EXCLUDE_FROM_AR6_UNTIL_SOURCE_RECONCILIATION",
+        "gwp_set": "EF 3.1 (IPCC 2021 / AR6)",
+        "occurrences_by_powertrain": {
+          "BEV": 1,
+          "ICE_PETROL": 1
+        },
+        "source_references": [
+          {
+            "citation_key": "epd-jsw-crca",
+            "licence_code": "EPD-INTERNATIONAL",
+            "locator": "GWP-total A1-A3, PDF p11",
+            "may_redistribute_values": true,
+            "source_edition": "EF 3.1; data Apr 2021-Mar 2022; valid to 2031-03-12",
+            "source_publisher": "JSW Steel Limited; The International EPD System (EPD India)",
+            "source_title": "EPD: Cold Rolled Closed Annealed Coils from JSW Steel Limited (EPD-IES-0025435)",
+            "source_url": null
+          },
+          {
+            "citation_key": "epd-tata-steel-crca",
+            "licence_code": "EPD-INTERNATIONAL",
+            "locator": "Results table, GWP-total, A1-A3; PDF pages 10-11",
+            "may_redistribute_values": true,
+            "source_edition": "EN 15804+A2, EF 3.1; valid to 2030-05-25",
+            "source_publisher": "Tata Steel Limited; The International EPD System (EPD India)",
+            "source_title": "EPD: Average CRCA from Tata Steel Limited (EPD-IES-0021267, v2)",
+            "source_url": null
+          },
+          {
+            "citation_key": "epd-amns-crca",
+            "licence_code": "EPD-INTERNATIONAL",
+            "locator": "GWP-total A1-A3, PDF p11",
+            "may_redistribute_values": true,
+            "source_edition": "EN 15804+A2, EF 3.1; data 2022",
+            "source_publisher": "AM/NS India; The International EPD System",
+            "source_title": "EPD: Average CRCA / CR Full Hard Steel from ArcelorMittal Nippon Steel India (EPD-IES-0012009 / S-P-12009)",
+            "source_url": null
+          }
+        ],
+        "unique_exchange_count": 1
+      },
+      {
+        "disposition": "EXCLUDE_FROM_AR6_UNTIL_SOURCE_RECONCILIATION",
+        "gwp_set": "EN 15804+A2, reference package not stated",
+        "occurrences_by_powertrain": {
+          "BEV": 1,
+          "ICE_PETROL": 1
+        },
+        "source_references": [
+          {
+            "citation_key": "epd-sg-parsol-4mm",
+            "licence_code": "EPD-INTERNATIONAL",
+            "locator": "PDF p. 12, Environmental Impacts, Climate Change A1/A2/A3 = 13.6 kg CO2e/m2; PDF p. 4, 10 kg glass/m2 and 4 mm thickness; PDF p. 5, product and system boundaries",
+            "may_redistribute_values": true,
+            "source_edition": "Version 1, 15 June 2023",
+            "source_publisher": "Saint-Gobain India Private Limited / The International EPD System",
+            "source_title": "Environmental Product Declaration: SGG PARSOL 4 mm, S-P-09222",
+            "source_url": null
+          }
+        ],
+        "unique_exchange_count": 1
+      },
+      {
+        "disposition": "EXCLUDE_FROM_AR6_UNTIL_SOURCE_RECONCILIATION",
+        "gwp_set": "IPCC-AR4-GWP100",
+        "occurrences_by_powertrain": {
+          "BEV": 6,
+          "ICE_PETROL": 6
+        },
+        "source_references": [
+          {
+            "citation_key": "epa-ghg-hub-2025",
+            "licence_code": "US-EPA-PUBLIC-DOMAIN-CC0",
+            "locator": "Table 9 (WARM Scope 3 Cat 5/12), Material='Copper Wire', Pathway='recycled', 0.18 mtCO2e/short ton",
+            "may_redistribute_values": true,
+            "source_edition": "2025",
+            "source_publisher": "U.S. Environmental Protection Agency",
+            "source_title": "US EPA GHG Emission Factors Hub (January 2025 Release)",
+            "source_url": "https://www.epa.gov/climateleadership/ghg-emission-factors-hub"
+          },
+          {
+            "citation_key": "epa-ghg-hub-2025",
+            "licence_code": "US-EPA-PUBLIC-DOMAIN-CC0",
+            "locator": "Table 9 (WARM Scope 3 Cat 5/12), Material='Aluminum Ingot', Pathway='recycled', 0.04 mtCO2e/short ton",
+            "may_redistribute_values": true,
+            "source_edition": "2025",
+            "source_publisher": "U.S. Environmental Protection Agency",
+            "source_title": "US EPA GHG Emission Factors Hub (January 2025 Release)",
+            "source_url": "https://www.epa.gov/climateleadership/ghg-emission-factors-hub"
+          },
+          {
+            "citation_key": "epa-ghg-hub-2025",
+            "licence_code": "US-EPA-PUBLIC-DOMAIN-CC0",
+            "locator": "Table 9 (WARM Scope 3 Cat 5/12), Material='Structural Steel', Pathway='recycled', 0.04 mtCO2e/short ton",
+            "may_redistribute_values": true,
+            "source_edition": "2025",
+            "source_publisher": "U.S. Environmental Protection Agency",
+            "source_title": "US EPA GHG Emission Factors Hub (January 2025 Release)",
+            "source_url": "https://www.epa.gov/climateleadership/ghg-emission-factors-hub"
+          },
+          {
+            "citation_key": "epa-ghg-hub-2025",
+            "licence_code": "US-EPA-PUBLIC-DOMAIN-CC0",
+            "locator": "Table 9 (WARM Scope 3 Cat 5/12), Material='Glass', Pathway='landfilled', 0.02 mtCO2e/short ton",
+            "may_redistribute_values": true,
+            "source_edition": "2025",
+            "source_publisher": "U.S. Environmental Protection Agency",
+            "source_title": "US EPA GHG Emission Factors Hub (January 2025 Release)",
+            "source_url": "https://www.epa.gov/climateleadership/ghg-emission-factors-hub"
+          },
+          {
+            "citation_key": "epa-ghg-hub-2025",
+            "licence_code": "US-EPA-PUBLIC-DOMAIN-CC0",
+            "locator": "Table 9 (WARM Scope 3 Cat 5/12), Material='Mixed Plastics', Pathway='landfilled', 0.02 mtCO2e/short ton",
+            "may_redistribute_values": true,
+            "source_edition": "2025",
+            "source_publisher": "U.S. Environmental Protection Agency",
+            "source_title": "US EPA GHG Emission Factors Hub (January 2025 Release)",
+            "source_url": "https://www.epa.gov/climateleadership/ghg-emission-factors-hub"
+          },
+          {
+            "citation_key": "epa-ghg-hub-2025",
+            "licence_code": "US-EPA-PUBLIC-DOMAIN-CC0",
+            "locator": "Table 9 (WARM Scope 3 Cat 5/12), Material='Tires', Pathway='recycled', 0.1 mtCO2e/short ton",
+            "may_redistribute_values": true,
+            "source_edition": "2025",
+            "source_publisher": "U.S. Environmental Protection Agency",
+            "source_title": "US EPA GHG Emission Factors Hub (January 2025 Release)",
+            "source_url": "https://www.epa.gov/climateleadership/ghg-emission-factors-hub"
+          }
+        ],
+        "unique_exchange_count": 6
+      },
+      {
+        "disposition": "EXCLUDE_FROM_AR6_UNTIL_SOURCE_RECONCILIATION",
+        "gwp_set": "IPCC-AR5-GWP100-inferred",
+        "occurrences_by_powertrain": {
+          "ICE_PETROL": 1
+        },
+        "source_references": [
+          {
+            "citation_key": "abdul-manan-natcomm-2022",
+            "licence_code": "NATURE-CC-BY-4.0",
+            "locator": "PDF p. 10 (Fuel productions CIe): India crude oil mix + refinery WTT = gasoline (17.3 g CO2eq/MJ)",
+            "may_redistribute_values": true,
+            "source_edition": "2022",
+            "source_publisher": "Abdul-Manan, Gordillo Zavaleta, Agarwal, Kalghatgi & Amer (Nature Communications 13:2095)",
+            "source_title": "Electrifying passenger road transport in India requires near-term electricity grid decarbonisation",
+            "source_url": "https://doi.org/10.1038/s41467-022-29620-x",
+            "basis_status": "AR5 inferred from study-era context; not explicitly identified alongside the cited gasoline WTT value."
+          }
+        ],
+        "unique_exchange_count": 1
+      },
+      {
+        "disposition": "EXCLUDE_FROM_AR6_UNTIL_SOURCE_RECONCILIATION",
+        "gwp_set": "NITI reported CO2e intensity, secondary aluminium (GWP method unspecified)",
+        "occurrences_by_powertrain": {
+          "BEV": 1,
+          "ICE_PETROL": 1
+        },
+        "source_references": [
+          {
+            "citation_key": "niti-aluminium-roadmap",
+            "licence_code": "GOI-PUBLICATION",
+            "locator": "PDF pp. 40-41, Figure 10 and accompanying text: secondary aluminium 0.4-0.6 tCO2e/t Al. Nearby prose inconsistently uses tCO2/t; Figure 10 explicitly labels CO2e.",
+            "may_redistribute_values": true,
+            "source_edition": "January 2026; PDF pp. 40-41",
+            "source_publisher": "NITI Aayog, Government of India",
+            "source_title": "Roadmap for Aluminium Sector Decarbonisation",
+            "source_url": null,
+            "basis_note": "Figure 10 reports CO2e; characterization method is unspecified."
+          }
+        ],
+        "unique_exchange_count": 1
+      },
+      {
+        "disposition": "EXCLUDE_FROM_AR6_UNTIL_SOURCE_RECONCILIATION",
+        "gwp_set": "NITI reported CO2e intensity, primary aluminium (GWP method unspecified)",
+        "occurrences_by_powertrain": {
+          "BEV": 1,
+          "ICE_PETROL": 1
+        },
+        "source_references": [
+          {
+            "citation_key": "niti-aluminium-roadmap",
+            "licence_code": "GOI-PUBLICATION",
+            "locator": "PDF pp. 40-41, Figure 10 and accompanying text: primary aluminium 20-21 tCO2e/t Al.",
+            "may_redistribute_values": true,
+            "source_edition": "January 2026; PDF pp. 40-41",
+            "source_publisher": "NITI Aayog, Government of India",
+            "source_title": "Roadmap for Aluminium Sector Decarbonisation",
+            "source_url": null,
+            "basis_note": "Figure 10 reports CO2e; characterization method is unspecified."
+          }
+        ],
+        "unique_exchange_count": 1
+      },
+      {
+        "disposition": "EXCLUDE_FROM_AR6_UNTIL_SOURCE_RECONCILIATION",
+        "gwp_set": "mixed-source records requiring source-specific GWP review",
+        "occurrences_by_powertrain": {
+          "BEV": 7,
+          "ICE_PETROL": 7
+        },
+        "source_references": [
+          {
+            "citation_key": "gncap-lca-methodology-4ed-2025",
+            "licence_code": "GREEN-NCAP-METHODOLOGY-PRIVATE",
+            "locator": "PDF p. 36, Annex I Table 6 (zero-based PDF page index 35)",
+            "may_redistribute_values": false,
+            "source_edition": "4th edition, September 2025",
+            "source_publisher": "Green NCAP",
+            "source_title": "Green NCAP Life Cycle Assessment Methodology and Data (4th Edition, Table 6 vehicle material screening factors)",
+            "source_url": "https://www.greenncap.com/wp-content/uploads/Green-NCAP-Life-Cycle-Assessment-Methodology-and-Data_4th-edition.pdf"
+          },
+          {
+            "citation_key": "sphera-lead-battery-2022",
+            "licence_code": "SPHERA-ILA-LEAD-BATTERY-PRIVATE",
+            "locator": "PDF pp.13,30 Table 4-1",
+            "may_redistribute_values": false,
+            "source_edition": null,
+            "source_publisher": "International Lead Association / Sphera",
+            "source_title": "Life Cycle Assessment of Automotive Lead Batteries - Europe (Sphera, V6.0, 2022)",
+            "source_url": "https://www.ila-lead.org/"
+          },
+          {
+            "citation_key": "sharma-pandey-2020-elv-india",
+            "licence_code": "SHARMA-PANDEY-2020-ELSEVIER-PRIVATE",
+            "locator": "Sharma & Pandey 2020 + MOEFCC ELV Rules 2025 glider metal substitution scenario credit",
+            "may_redistribute_values": false,
+            "source_edition": null,
+            "source_publisher": "Sustainable Production and Consumption / Elsevier",
+            "source_title": "Recovery of resources from end-of-life passenger cars in the informal sector in India (Sharma & Pandey, 2020)",
+            "source_url": "https://doi.org/10.1016/j.spc.2020.06.005"
+          },
+          {
+            "citation_key": "hao-lfp-pack-china-2017",
+            "licence_code": "HAO-MDPI-CC-BY-4.0",
+            "locator": "PDF p. 9 Table 6, This Study/LFP total 109.3 kg CO2e per kWh; p. 4 Table 1, 28 kWh rated capacity and 230 kg battery mass; p. 3 scope",
+            "may_redistribute_values": true,
+            "source_edition": "2017, Sustainability 9(4), 504; doi:10.3390/su9040504",
+            "source_publisher": "Han Hao, Zhexuan Mu, Shuhua Jiang, Zongwei Liu and Fuquan Zhao; Sustainability (MDPI)",
+            "source_title": "GHG Emissions from the Production of Lithium-Ion Batteries for Electric Vehicles in China",
+            "source_url": "https://doi.org/10.3390/su9040504"
+          },
+          {
+            "citation_key": "research-scenario-nexon-20261208",
+            "licence_code": "RESEARCH-SCENARIO-INTERNAL",
+            "locator": "Central scenario 1% residual material proxy",
+            "may_redistribute_values": false,
+            "source_edition": null,
+            "source_publisher": "MOBIUS Track 3 Engineering Scenario",
+            "source_title": "MOBIUS Track 3 Explicitly Labeled Nexon Petrol vs Nexon.ev 45 kWh Research Scenario",
+            "source_url": "https://github.com/udarshcodes/MOBIUS"
+          },
+          {
+            "citation_key": "jk-ux-royale-epd-2026",
+            "licence_code": "EPD-INTERNATIONAL",
+            "locator": "JK UX Royale EPD pp.4,5,8 scaled to 9.6 kg",
+            "may_redistribute_values": true,
+            "source_edition": null,
+            "source_publisher": "JK Tyre & Industries Ltd / EPD International",
+            "source_title": "JK Tyre EPD-IES-0025021:003 (215/55R18 UX Royale PCR Tyre)",
+            "source_url": "https://api.prod.environdec.com/api/v1/EPDLibrary/Files/EPDs/0327df02-f8c3-4bb2-cc48-08ddc294eaef/Documents"
+          },
+          {
+            "citation_key": "sharma-pandey-2020-elv-india",
+            "licence_code": "SHARMA-PANDEY-2020-ELSEVIER-PRIVATE",
+            "locator": "Sharma & Pandey 2020 + MOEFCC ELV Rules 2025 metal substitution scenario credit",
+            "may_redistribute_values": false,
+            "source_edition": null,
+            "source_publisher": "Sustainable Production and Consumption / Elsevier",
+            "source_title": "Recovery of resources from end-of-life passenger cars in the informal sector in India (Sharma & Pandey, 2020)",
+            "source_url": "https://doi.org/10.1016/j.spc.2020.06.005"
+          },
+          {
+            "citation_key": "sphera-lead-battery-2022",
+            "licence_code": "SPHERA-ILA-LEAD-BATTERY-PRIVATE",
+            "locator": "PDF pp.13,32 Table 4-2",
+            "may_redistribute_values": false,
+            "source_edition": null,
+            "source_publisher": "International Lead Association / Sphera",
+            "source_title": "Life Cycle Assessment of Automotive Lead Batteries - Europe (Sphera, V6.0, 2022)",
+            "source_url": "https://www.ila-lead.org/"
+          }
+        ],
+        "unique_exchange_count": 10,
+        "note": "This group contains records whose GWP basis or characterization method remains unresolved; source-specific confirmed bases are split into their own groups."
+      },
+      {
+        "disposition": "EXCLUDE_FROM_STRICT_ERRATA_AR6_UNTIL_WTT_BASIS_REVIEW",
+        "gwp_set": "IPCC-AR6-GWP100-2021-Table-7.SM.7-TTW; WTT GWP basis unverified",
+        "occurrences_by_powertrain": {
+          "BEV": 1,
+          "ICE_PETROL": 1
+        },
+        "source_references": [
+          {
+            "citation_key": "sfc-india-freight-2025",
+            "licence_code": "SFC-INDIA-DEFAULT-GHG",
+            "locator": "PDF pp. 3 and 6; p. 3 states AR6 GWP100; p. 6 HCV 12-20 t WTT/TTW/WTW factors",
+            "may_redistribute_values": false,
+            "source_edition": "V1.0, May 2025; TTW uses 2021 Table 7.SM.7 CH4=27.9/N2O=273",
+            "source_publisher": "Smart Freight Centre India",
+            "source_title": "Smart Freight Centre India / TCI-IIMB India Default GHG Emission Values (May 2025)",
+            "source_url": "https://smart-freight-centre-media.s3.amazonaws.com/documents/India_Default_GHG_Emission_Values_V1_SFC_INDIA_latest.pdf",
+            "basis_status": "TTW AR6 edition confirmed; WTT GWP basis unverified because European GLEC v3.1 uplift ratios are used.",
+            "reported_factors_kg_CO2e_per_tkm": {
+              "WTT": 0.0209,
+              "TTW": 0.0692,
+              "WTW": 0.0902
+            },
+            "errata_recalculated_TTW_change_percent": -0.04
+          }
+        ],
+        "unique_exchange_count": 1,
+        "exchange_ids": [
+          "18c425f0-122b-5d90-9f24-5fa7c9e5eb76"
+        ],
+        "process_code": "logistics-road-freight-factor",
+        "note": "SFC is moved out of the general method-unconfirmed source group. Its TTW GWP basis and edition are identified, but WTT remains unverified; it is not included in the strict 2025-errata AR6 partition."
+      }
+    ],
+    "occurrences_across_vehicle_runs": 39,
+    "rule": "Do not convert aggregate AR4/AR5/unknown CO2e to AR6. Obtain original per-gas inventories or compatible, documented factors and review boundaries/licences.",
+    "unique_exchange_count_across_both_vehicles": 23
+  },
+  "ar6_source_compatibility_follow_up": {
+    "track1_report": "AR6_SOURCE_COMPATIBILITY_REPORT v6 (local ForCodex reference; not committed)",
+    "edition_decision": "Pending method-owner decision between 2021 published values and 7 October 2025 errata; retain proposed status.",
+    "table_7_SM_7_errata": {
+      "CH4_without_fossil_carbon_term": 26.2,
+      "N2O": 267.0
+    },
+    "table_7_15_errata": {
+      "CH4_fossil": 28.1,
+      "CH4_nonfossil": 25.3,
+      "N2O": 267.0
+    },
+    "do_not_conflate": "Table 7.SM.7 CH4=26.2 is not a substitute for Table 7.15 fossil/non-fossil CH4 factors.",
+    "sfc_india_freight": {
+      "source_edition": "V1.0, May 2025",
+      "vehicle_class": "HCV 12-20 t diesel",
+      "reported_factors_kg_CO2e_per_tkm": {
+        "WTT": 0.0209,
+        "TTW": 0.0692,
+        "WTW": 0.0902
+      },
+      "TTW_basis": "2021 Table 7.SM.7 CH4=27.9 and N2O=273; errata recalculation changes TTW about -0.04%.",
+      "WTT_basis": "European GLEC v3.1 uplift ratios; GWP basis unverified.",
+      "disposition": "Research source only; do not claim full WTW is errata-aligned AR6 or method-equivalent.",
+      "source": "https://smart-freight-centre-media.s3.amazonaws.com/documents/India_Default_GHG_Emission_Values_V1_SFC_INDIA_latest.pdf"
+    },
+    "track3_action": "Qualify historical 27.9 source metadata in the successor dataset builder; Track 2 did not edit Track 3 dataset builders or source data."
+  },
+  "eol_ar6_disposition": {
+    "baseline_allocation": "cutoff",
+    "live_validation_unharmonized_eol_occurrences": {
+      "BEV": 7,
+      "ICE_PETROL": 7
+    },
+    "distinct_EPA_Hub_2025_factors": 6,
+    "basis": "IPCC-AR4-GWP100 as tagged in current research records",
+    "ar6_partition": "No harmonized EOL treatment burden is currently included in the proposed AR6 partition.",
+    "reporting": "Keep gross EOL burdens separately labeled on their source-reported AR4 basis, or omit characterization until a compatible source is available. Do not convert or relabel aggregate factors.",
+    "credits": "Excluded from cut-off baseline."
+  },
+  "source_metadata_corrections": {
+    "niti_aluminium": "Use tCO2e/t Al from Figure 10 and PDF pp. 40-41; nearby prose uses tCO2/t inconsistently. GWP method remains unspecified.",
+    "abdul_manan": "Mark AR5 basis inferred, not explicit.",
+    "green_ncap": "Table 6 locator corrected to PDF p. 36 (zero-based page index 35).",
+    "sfc_india": "Moved to a source-specific group: V1.0 May 2025, latest hosted URL, TTW uses 2021 Table 7.SM.7; WTT GWP basis remains unverified."
+  }
+}

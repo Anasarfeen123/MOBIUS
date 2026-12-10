@@ -20,8 +20,10 @@ marked ``is_ar6_harmonized = False`` and ``gwp_basis = "MIXED_GWP_RESEARCH_DRAFT
 
 from __future__ import annotations
 
+import tomllib
 from collections.abc import Mapping, Sequence
 from math import isfinite
+from pathlib import Path
 from typing import Any, Literal
 
 from app.calc.research_scenarios import exploratory_e20_use_phase
@@ -35,6 +37,16 @@ FuelBoundaryMode = Literal[
     "e0_full_chain_research",
     "e20_full_chain_research",
 ]
+Ar6Edition = Literal["2021", "errata_2025"]
+GridCh4BoundaryMode = Literal["full_overlap_disclosed", "exclude_unverified_grid_ch4"]
+
+CHARACTERISATION_TOML_PATH = (
+    Path(__file__).resolve().parents[1] / "engine" / "characterisation.toml"
+)
+AR6_EDITION_METHOD_NAMES: dict[Ar6Edition, str] = {
+    "2021": "IPCC-AR6-GWP100-2021",
+    "errata_2025": "IPCC-AR6-GWP100-ERRATA-2025",
+}
 
 E0_FULL_CHAIN_EV_PARAMS: tuple[str, ...] = (
     "coal_mining_ch4_per_mwh",
@@ -68,6 +80,11 @@ ETHANOL_PATHWAYS: dict[str, dict[str, Any]] = {
         "lhv_mj_per_l": 21.1,
         "biogenic_accounting": "Biogenic tailpipe CO2 disclosed separately; net-zero convention",
         "iluc_included_in_wtt": False,
+        "is_representative_2026_india_mix": False,
+        "feedstock_coverage_note": (
+            "Molasses-only pathway; ESY 2025-26 India ethanol supply is ~2/3 grain "
+            "(~45% maize), for which no sourced India grain ethanol LCA is registered."
+        ),
     },
     "desnz_bioethanol_benchmark_2025": {
         "label": "UK DESNZ 2025 generic bioethanol WTT benchmark (sensitivity proxy)",
@@ -76,14 +93,61 @@ ETHANOL_PATHWAYS: dict[str, dict[str, Any]] = {
         "lhv_mj_per_l": 21.279,
         "biogenic_accounting": "Biogenic tailpipe CO2 disclosed separately; net-zero convention",
         "iluc_included_in_wtt": False,
+        "is_representative_2026_india_mix": False,
+        "feedstock_coverage_note": (
+            "UK DESNZ 2025 bioethanol sensitivity benchmark; not Indian grain/molasses blend."
+        ),
     },
 }
 
 DEFAULT_ETHANOL_PATHWAY = "sugarcane_molasses_agarwal_2025"
 
-# TERI 2026 Section 5.2 (p. 59) IPCC AR6 GWP100 values applied for grid CH4 & N2O
-GRID_CH4_GWP100_TERI = 29.8
-GRID_N2O_GWP100_TERI = 273.0
+
+def load_ar6_gwp_factors(
+    ar6_edition: Ar6Edition = "2021",
+    characterisation_set: Mapping[str, Any] | None = None,
+    *,
+    path: Path = CHARACTERISATION_TOML_PATH,
+) -> tuple[float, float, Ar6Edition]:
+    """Read CH4 (fossil) and N2O GWP100 factors from a pinned factor set or characterisation.toml.
+
+    Preserves exact historical 2021 Table 7.15 behaviour (29.8 / 273) when pinned snapshots only
+    contain co2_fossil_air/ghg_co2e_air, while supporting the 7 October 2025 errata edition
+    (28.1 / 267) without hardcoding GWP multipliers in this module.
+    """
+    if characterisation_set is not None:
+        factors = characterisation_set.get("factors")
+        if isinstance(factors, Mapping):
+            ch4_entry = factors.get("ch4_fossil_air")
+            n2o_entry = factors.get("n2o_air")
+            if isinstance(ch4_entry, Mapping) and isinstance(n2o_entry, Mapping):
+                ch4_val = float(ch4_entry.get("value", ch4_entry.get("factor")))
+                n2o_val = float(n2o_entry.get("value", n2o_entry.get("factor")))
+                ver_str = str(characterisation_set.get("version") or "")
+                inferred_ed: Ar6Edition = (
+                    "errata_2025"
+                    if "2025" in ver_str.lower() or "errata" in ver_str.lower()
+                    else ar6_edition
+                )
+                return ch4_val, n2o_val, inferred_ed
+        ver_str = str(characterisation_set.get("version") or "")
+        if (
+            "7 october 2025 errata" in ver_str.lower()
+            or "errata-2025" in str(characterisation_set.get("method") or "").lower()
+        ):
+            ar6_edition = "errata_2025"
+
+    if ar6_edition not in AR6_EDITION_METHOD_NAMES:
+        raise ValueError(f"Unsupported ar6_edition: {ar6_edition!r}")
+    method_name = AR6_EDITION_METHOD_NAMES[ar6_edition]
+    cfg = tomllib.loads(path.read_text(encoding="utf-8"))
+    method_cfg = cfg["methods"][method_name]
+    toml_factors = method_cfg["factors"]
+    return (
+        float(toml_factors["ch4_fossil_air"]["factor"]),
+        float(toml_factors["n2o_air"]["factor"]),
+        ar6_edition,
+    )
 
 
 def _finite_nonneg(value: float, label: str) -> float:
@@ -142,8 +206,28 @@ def extract_factory_fill_tj(
     return 0.0
 
 
-def ev_full_chain_gen_breakdown(params: Mapping[str, float]) -> dict[str, float]:
-    """Compute busbar (pre-T&D) EV electricity intensity components in kg CO2e/kWh_gen."""
+def ev_full_chain_gen_breakdown(
+    params: Mapping[str, float],
+    *,
+    ar6_edition: Ar6Edition = "2021",
+    characterisation_set: Mapping[str, Any] | None = None,
+    ch4_gwp100: float | None = None,
+    n2o_gwp100: float | None = None,
+    grid_ch4_boundary_mode: GridCh4BoundaryMode = "full_overlap_disclosed",
+) -> dict[str, Any]:
+    """Compute busbar (pre-T&D) EV electricity intensity components in kg CO2e/kWh_gen.
+
+    Note on grid CH4 boundary: TERI (2026, PDF p.59) adapts 1.15 g CH4/kWh and 16.72 mg
+    N2O/kWh from Shet & Moholkar (2025, GREET coal-supply + generation model). Combining
+    this 1.15 g CH4/kWh directly with Mallapragada et al. (2018) ``coal_mining_ch4_per_mwh``
+    introduces an unresolved coal-mining methane overlap of up to
+    ``grid_ch4_per_kwh * ch4_gwp100 / 1000`` kg CO2e/kWh_gen. The default mode preserves and
+    discloses that overlap explicitly without fabricating a stack-only CH4 factor; callers
+    may also select ``grid_ch4_boundary_mode='exclude_unverified_grid_ch4'`` for sensitivity.
+    """
+    if grid_ch4_boundary_mode not in {"full_overlap_disclosed", "exclude_unverified_grid_ch4"}:
+        raise ValueError(f"Unsupported grid_ch4_boundary_mode: {grid_ch4_boundary_mode!r}")
+
     grid_ef = _finite_nonneg(params["grid_ef"], "grid_ef")
     coal_share = float(params.get("grid_coal_share", 0.0))
     if not isfinite(coal_share) or not (0.0 <= coal_share <= 1.0):
@@ -157,9 +241,17 @@ def ev_full_chain_gen_breakdown(params: Mapping[str, float]) -> dict[str, float]
         params.get("coal_transport_per_mwh", 0.0), "coal_transport_per_mwh"
     )
 
-    stack_non_co2 = (ch4_g * GRID_CH4_GWP100_TERI / 1000.0) + (
-        n2o_mg * GRID_N2O_GWP100_TERI / 1_000_000.0
+    toml_ch4_gwp, toml_n2o_gwp, resolved_edition = load_ar6_gwp_factors(
+        ar6_edition=ar6_edition, characterisation_set=characterisation_set
     )
+    ch4_gwp = _finite_nonneg(ch4_gwp100, "ch4_gwp100") if ch4_gwp100 is not None else toml_ch4_gwp
+    n2o_gwp = _finite_nonneg(n2o_gwp100, "n2o_gwp100") if n2o_gwp100 is not None else toml_n2o_gwp
+
+    overlap_detected = ch4_g > 0.0 and coal_ch4_mwh > 0.0 and coal_share > 0.0
+    provisional_overlap_kg_per_kwh = (ch4_g * ch4_gwp / 1000.0) if overlap_detected else 0.0
+    effective_ch4_g = 0.0 if grid_ch4_boundary_mode == "exclude_unverified_grid_ch4" else ch4_g
+
+    stack_non_co2 = (effective_ch4_g * ch4_gwp / 1000.0) + (n2o_mg * n2o_gwp / 1_000_000.0)
     upstream_coal = ((coal_ch4_mwh + coal_tx_mwh) / 1000.0) * coal_share
     total_gen = grid_ef + stack_non_co2 + upstream_coal
     return {
@@ -168,6 +260,13 @@ def ev_full_chain_gen_breakdown(params: Mapping[str, float]) -> dict[str, float]
         "upstream_coal_supply_kg_per_kwh_gen": upstream_coal,
         "grid_coal_share": coal_share,
         "total_gen_kg_co2e_per_kwh_gen": total_gen,
+        "ar6_edition": resolved_edition,
+        "ch4_gwp100_used": ch4_gwp,
+        "n2o_gwp100_used": n2o_gwp,
+        "grid_ch4_boundary_mode": grid_ch4_boundary_mode,
+        "grid_ch4_excluded_due_to_overlap": grid_ch4_boundary_mode == "exclude_unverified_grid_ch4",
+        "grid_ch4_coal_mining_overlap_unresolved": overlap_detected,
+        "provisional_grid_ch4_overlap_kg_per_kwh_gen": provisional_overlap_kg_per_kwh,
     }
 
 
@@ -199,6 +298,7 @@ def resolve_fuel_boundary_contract(
     effective_parameters: Mapping[str, float],
     product_system: Mapping[str, Any] | None = None,
     process_inputs: Sequence[Mapping[str, Any]] | None = None,
+    characterisation_set: Mapping[str, Any] | None = None,
     synthetic: bool = False,
     allow_internal_research: bool = False,
 ) -> tuple[FuelBoundaryMode, set[str], dict[str, Any]]:
@@ -208,6 +308,28 @@ def resolve_fuel_boundary_contract(
     requested_mode = scenario.get("fuel_boundary_mode")
     requested_pathway = scenario.get("ethanol_pathway")
     requested_iluc = scenario.get("iluc_kg_co2e_per_l_ethanol")
+    requested_ar6_edition: Ar6Edition = scenario.get("ar6_edition") or "2021"
+    requested_grid_ch4_mode: GridCh4BoundaryMode = (
+        scenario.get("grid_ch4_boundary_mode") or "full_overlap_disclosed"
+    )
+    requested_fe_penalty_basis = scenario.get("e20_fe_penalty_basis") or "e20_calibrated"
+
+    if requested_ar6_edition not in AR6_EDITION_METHOD_NAMES:
+        raise MobiusError(
+            "VALIDATION_ERROR", f"Unsupported ar6_edition: {requested_ar6_edition!r}", 422
+        )
+    if requested_grid_ch4_mode not in {"full_overlap_disclosed", "exclude_unverified_grid_ch4"}:
+        raise MobiusError(
+            "VALIDATION_ERROR",
+            f"Unsupported grid_ch4_boundary_mode: {requested_grid_ch4_mode!r}",
+            422,
+        )
+    if requested_fe_penalty_basis not in {"e20_calibrated", "e10_uncalibrated"}:
+        raise MobiusError(
+            "VALIDATION_ERROR",
+            f"Unsupported e20_fe_penalty_basis: {requested_fe_penalty_basis!r}",
+            422,
+        )
 
     if requested_mode is not None:
         if requested_mode == "legacy_ttw" and (full_chain or blend != "E0"):
@@ -296,6 +418,14 @@ def resolve_fuel_boundary_contract(
                 409,
             )
         consumed_codes |= set(E20_EXTRA_ICE_PARAMS)
+        if requested_fe_penalty_basis == "e10_uncalibrated":
+            if "e20_fe_penalty_e10_tuned" not in indexed_parameters:
+                raise MobiusError(
+                    "SOURCE_REQUIRED",
+                    "E10-calibrated E20 fuel-economy penalty parameter is missing",
+                    409,
+                )
+            consumed_codes.add("e20_fe_penalty_e10_tuned")
         for opt in E20_OPTIONAL_ICE_PARAMS:
             if opt in indexed_parameters:
                 consumed_codes.add(opt)
@@ -326,13 +456,23 @@ def resolve_fuel_boundary_contract(
     gas_wtt_l = gasoline_wtt_kg_per_l(gasoline_wtt_mj, ncv, density)
     factory_fill_l = (factory_tj * 1_000_000.0) / (ncv * density) if factory_tj > 0 else 0.0
 
-    ev_breakdown = ev_full_chain_gen_breakdown(effective_parameters)
+    ev_breakdown = ev_full_chain_gen_breakdown(
+        effective_parameters,
+        ar6_edition=requested_ar6_edition,
+        characterisation_set=characterisation_set,
+        grid_ch4_boundary_mode=requested_grid_ch4_mode,
+    )
 
     contract = {
         "contract_version": FUEL_BOUNDARY_CONTRACT_VERSION,
         "mode": mode,
         "full_chain": True,
         "blend": blend,
+        "ar6_edition": ev_breakdown["ar6_edition"],
+        "grid_ch4_boundary_mode": requested_grid_ch4_mode,
+        "grid_ch4_coal_mining_overlap_unresolved": ev_breakdown[
+            "grid_ch4_coal_mining_overlap_unresolved"
+        ],
         "gasoline_wtt_g_co2e_per_mj": gasoline_wtt_mj,
         "gasoline_wtt_kg_co2e_per_l": gas_wtt_l,
         "petrol_wtt_basis": (
@@ -376,7 +516,14 @@ def resolve_fuel_boundary_contract(
         etoh_wtt_l = (etoh_wtt_mj / 1000.0) * etoh_lhv
         etoh_vol_share = float(effective_parameters["e20_ethanol_share"])
         etoh_density = float(effective_parameters["ethanol_density_kg_per_l"])
-        fe_penalty = float(effective_parameters["e20_fe_penalty_e20_tuned"])
+        overrides_map = scenario.get("overrides") or {}
+        if (
+            requested_fe_penalty_basis == "e10_uncalibrated"
+            and "e20_fe_penalty_e20_tuned" not in overrides_map
+        ):
+            fe_penalty = float(effective_parameters["e20_fe_penalty_e10_tuned"])
+        else:
+            fe_penalty = float(effective_parameters["e20_fe_penalty_e20_tuned"])
         iluc_l = (
             float(requested_iluc)
             if requested_iluc is not None
@@ -387,13 +534,19 @@ def resolve_fuel_boundary_contract(
         gas_energy_mj_per_l_blend = (1.0 - etoh_vol_share) * ncv * density
         etoh_energy_mj_per_l_blend = etoh_vol_share * etoh_lhv
         total_mj_per_l_blend = gas_energy_mj_per_l_blend + etoh_energy_mj_per_l_blend
+        pathway_meta = ETHANOL_PATHWAYS.get(pathway_key) or {}
         contract.update(
             {
                 "ethanol_pathway": pathway_key,
+                "is_representative_2026_india_mix": bool(
+                    pathway_meta.get("is_representative_2026_india_mix", False)
+                ),
                 "ethanol_vol_share": etoh_vol_share,
                 "ethanol_energy_share": etoh_energy_mj_per_l_blend / total_mj_per_l_blend,
                 "gasoline_energy_share": gas_energy_mj_per_l_blend / total_mj_per_l_blend,
                 "e20_fe_penalty_e20_tuned": fe_penalty,
+                "e20_fe_penalty_basis": requested_fe_penalty_basis,
+                "e20_fe_penalty_applied": fe_penalty,
                 "e20_penalty_basis": "economy_reduction_km_per_l",
                 "ethanol_wtt_g_co2e_per_mj": etoh_wtt_mj,
                 "ethanol_lhv_mj_per_l": etoh_lhv,
@@ -461,7 +614,16 @@ def compute_annual_use_phase_with_contract(
         if scenario["grid_scenario"] == "user_defined":
             # Recompute stack CO2 from overridden grid_ef while preserving upstream factors
             pass
-        ev_break = ev_full_chain_gen_breakdown(merged_params)
+        ev_break = ev_full_chain_gen_breakdown(
+            merged_params,
+            ar6_edition=contract.get("ar6_edition") or scenario.get("ar6_edition") or "2021",
+            characterisation_set=snapshot.get("characterisation_set"),
+            grid_ch4_boundary_mode=(
+                contract.get("grid_ch4_boundary_mode")
+                or scenario.get("grid_ch4_boundary_mode")
+                or "full_overlap_disclosed"
+            ),
+        )
         ef_gen = ev_break["total_gen_kg_co2e_per_kwh_gen"]
         annual = [
             use_phase_ev(
@@ -546,7 +708,18 @@ def compute_annual_use_phase_with_contract(
                 )
             )
             etoh_dens = float(params["ethanol_density_kg_per_l"])
-            fe_penalty = float(params["e20_fe_penalty_e20_tuned"])
+            overrides_map = scenario.get("overrides") or {}
+            if "e20_fe_penalty_e20_tuned" in overrides_map:
+                fe_penalty = float(params["e20_fe_penalty_e20_tuned"])
+            elif contract.get("e20_fe_penalty_applied") is not None:
+                fe_penalty = float(contract["e20_fe_penalty_applied"])
+            elif (
+                contract.get("e20_fe_penalty_basis") == "e10_uncalibrated"
+                and "e20_fe_penalty_e10_tuned" in params
+            ):
+                fe_penalty = float(params["e20_fe_penalty_e10_tuned"])
+            else:
+                fe_penalty = float(params["e20_fe_penalty_e20_tuned"])
             base_e0_onroad_fe = float(params["fe_test"]) * float(params["k_rw"])
 
             e20_life = exploratory_e20_use_phase(

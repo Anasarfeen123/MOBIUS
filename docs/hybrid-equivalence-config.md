@@ -38,3 +38,10 @@ At runtime, both `/health` readiness and `LiveOpenLcaHybridBackend.calculate()` 
 live openLCA IPC `ImpactCategory` metadata (`olca-ipc` `data/get`) and verify that the live
 canonical characterization factor-set SHA-256 still matches `openlca_factor_set_sha256`.
 Arbitrary per-request equivalence overrides from HTTP callers are never accepted.
+
+The supported pinned NumPy method/version pairs are `IPCC-AR6-GWP100` (the historical 2021
+identifier), `IPCC-AR6-GWP100-2021` (explicit original published edition), and
+`IPCC-AR6-GWP100-ERRATA-2025` (the 7 October 2025 errata). An attestation must use the exact
+identifier and version for its factor set; the two editions cannot be mixed. All remain
+proposed until the method owners approve an edition and the live openLCA factors are shown to
+be equivalent.

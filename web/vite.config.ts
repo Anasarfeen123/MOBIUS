@@ -1,7 +1,8 @@
 /// <reference types="vitest" />
 import react from "@vitejs/plugin-react";
-import { cpSync, existsSync, readFileSync, statSync } from "node:fs";
-import { join, normalize, resolve } from "node:path";
+import { copyFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { publicCacheFiles } from "./scripts/public-cache.ts";
 import { defineConfig, loadEnv, type Plugin, type ProxyOptions } from "vite";
 
 /**
@@ -10,24 +11,28 @@ import { defineConfig, loadEnv, type Plugin, type ProxyOptions } from "vite";
  */
 function runCache(): Plugin {
   const dir = resolve(process.env.MOBIUS_CACHE_DIR ?? resolve(import.meta.dirname, "../data/cache"));
+  const files = new Set(existsSync(join(dir, "index.json")) ? publicCacheFiles(dir) : []);
   return {
     name: "mobius-run-cache",
     configureServer(server) {
-      server.middlewares.use("/cache", (req, res, next) => {
-        const rel = normalize(decodeURIComponent((req.url ?? "/").split("?")[0])).replace(/^([/\\])+/, "");
-        const file = join(dir, rel);
-        if (!file.startsWith(dir) || !file.endsWith(".json") || !existsSync(file) || !statSync(file).isFile()) {
+      server.middlewares.use("/cache", (req, res) => {
+        const rel = (req.url ?? "").split("?")[0].replace(/^\//, "");
+        if (!files.has(rel)) {
           res.statusCode = 404;
           res.end();
           return;
         }
         res.setHeader("content-type", "application/json");
-        res.end(readFileSync(file));
-        void next;
+        res.end(readFileSync(join(dir, rel)));
       });
     },
-    closeBundle() {
-      if (existsSync(join(dir, "index.json"))) cpSync(dir, resolve(import.meta.dirname, "dist/cache"), { recursive: true, filter: (p) => !p.endsWith(".gitkeep") });
+    writeBundle(output) {
+      if (!output.dir) return;
+      for (const file of files) {
+        const dest = resolve(output.dir, "cache", file);
+        mkdirSync(dirname(dest), { recursive: true });
+        copyFileSync(join(dir, file), dest);
+      }
     },
   };
 }

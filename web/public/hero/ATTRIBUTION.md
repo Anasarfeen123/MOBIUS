@@ -2,7 +2,8 @@
 
 `car.glb` is the landing hero's 3D car, drawn in the browser as a pencil sketch
 (`web/src/pages/site/hero3d/`). If it fails to load, or WebGL is unavailable, the hero
-shows its notes without a car.
+shows `car-sketch.webp`, a transparent still rendered from the same model and resting
+camera pose. The page applies the current theme’s ink color to the still.
 
 - Model: "Tata Nexon" by Nicky Reigns, BlenderKit (asset 266af5fb-dbd5-40e7-94c6-f780c6158231,
   https://www.blenderkit.com/asset-gallery-detail/9cb4ab76-c25c-44d1-be88-ad8f3cd56c20/).

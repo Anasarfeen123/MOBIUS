@@ -46,7 +46,7 @@ describe("dataset-aware catalogue loading", () => {
         order.push("versions");
         return [
           { id: "1", label: "history", status: "draft", created_at: "", published_at: null },
-          { id: "2", label: "nexon-research-scenario-20261208", status: "draft", created_at: "", published_at: null },
+          { id: "2", label: "authorized-research-fixture", research_eligible: true, status: "draft", created_at: "", published_at: null },
         ];
       }),
       segments: async () => [],
@@ -63,10 +63,10 @@ describe("dataset-aware catalogue loading", () => {
       coverage: async () => ({ variant_id: "", complete: true, gaps: [] }),
     } as unknown as DataSource;
     render(<DataProvider source={source}><CatalogProvider><Probe /></CatalogProvider></DataProvider>);
-    await waitFor(() => expect(screen.getByText("nexon-research-scenario-20261208")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("authorized-research-fixture")).toBeInTheDocument());
     expect(order[0]).toBe("versions");
-    expect(order).toContain("variants:nexon-research-scenario-20261208");
-    expect(order).toContain("parameters:nexon-research-scenario-20261208");
-    expect(source.variants).toHaveBeenCalledWith(undefined, "nexon-research-scenario-20261208");
+    expect(order).toContain("variants:authorized-research-fixture");
+    expect(order).toContain("parameters:authorized-research-fixture");
+    expect(source.variants).toHaveBeenCalledWith(undefined, "authorized-research-fixture");
   });
 });

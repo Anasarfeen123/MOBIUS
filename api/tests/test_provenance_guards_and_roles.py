@@ -262,7 +262,9 @@ def test_least_privilege_roles_enforce_boundaries() -> None:
         cur.execute("RESET ROLE")
 
 
-def test_integration_script_destination_and_fingerprint_guards(tmp_path: Path) -> None:
+def test_integration_script_destination_and_fingerprint_guards(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Verify integration script refuses wrong target, canonical DB, and hash drift."""
     url = _db_url()
     if not url:
@@ -271,15 +273,9 @@ def test_integration_script_destination_and_fingerprint_guards(tmp_path: Path) -
         )
 
     import json
-    import sys
 
-    if str(REPO_ROOT) not in sys.path:
-        sys.path.insert(0, str(REPO_ROOT))
-    from scripts.integrate_scientific_update import (
-        compute_record_fingerprint,
-        compute_schema_fingerprint,
-        integrate_scientific_update,
-    )
+    from psycopg.rows import dict_row
+    from scripts import integrate_scientific_update as integration
 
     eol_file = tmp_path / "eol.json"
     eol_file.write_text("{}", encoding="utf-8")
@@ -294,7 +290,7 @@ def test_integration_script_destination_and_fingerprint_guards(tmp_path: Path) -
 
     # 1. Refuses wrong --confirm-target
     with pytest.raises(RuntimeError, match="Destination identity mismatch"):
-        integrate_scientific_update(
+        integration.integrate_scientific_update(
             url,
             manifest_path=manifest_file,
             eol_credit_path=eol_file,
@@ -302,29 +298,32 @@ def test_integration_script_destination_and_fingerprint_guards(tmp_path: Path) -
             apply=False,
         )
 
-    # 2. Refuses protected canonical 'mobius' URL/target unless explicitly authorized
-    canon_url = url.rsplit("/", 1)[0] + "/mobius"
-    with pytest.raises(RuntimeError, match="Refusing protected canonical database"):
-        integrate_scientific_update(
-            canon_url,
-            manifest_path=manifest_file,
-            eol_credit_path=eol_file,
-            confirm_target="mobius",
-            apply=False,
-        )
-
-    # 3. Refuses pre-flight fingerprint mismatch
-    from psycopg.rows import dict_row
-
     with psycopg.connect(url) as conn:
         actual_db = conn.execute("SELECT current_database()").fetchone()[0]
         with conn.cursor(row_factory=dict_row) as dcur:
-            schema_sha = compute_schema_fingerprint(dcur)["schema_fingerprint_sha256"]
-            record_sha = compute_record_fingerprint(dcur)["record_fingerprint_sha256"]
+            schema_sha = integration.compute_schema_fingerprint(dcur)["schema_fingerprint_sha256"]
+            record_sha = integration.compute_record_fingerprint(dcur)["record_fingerprint_sha256"]
     assert len(schema_sha) == 64 and len(record_sha) == 64
 
+    # 2. Exercise the canonical-target guard on the disposable test database.
+    with monkeypatch.context() as patch:
+        patch.setattr(
+            integration,
+            "CANONICAL_PROTECTED_DBS",
+            integration.CANONICAL_PROTECTED_DBS | {actual_db},
+        )
+        with pytest.raises(RuntimeError, match="Refusing protected canonical database"):
+            integration.integrate_scientific_update(
+                url,
+                manifest_path=manifest_file,
+                eol_credit_path=eol_file,
+                confirm_target=actual_db,
+                apply=False,
+            )
+
+    # 3. Refuses pre-flight fingerprint mismatch
     with pytest.raises(RuntimeError, match="Pre-flight record fingerprint mismatch"):
-        integrate_scientific_update(
+        integration.integrate_scientific_update(
             url,
             manifest_path=manifest_file,
             eol_credit_path=eol_file,

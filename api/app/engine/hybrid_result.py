@@ -9,7 +9,10 @@ from math import isfinite
 
 from app.engine.base import STAGES
 from app.engine.hybrid_hash import canonical_hash
-from app.engine.hybrid_numpy import AR6_METHOD, AR6_VERSION, HybridNumpyRun
+from app.engine.hybrid_numpy import (
+    PINNED_AR6_METHOD_VERSIONS,
+    HybridNumpyRun,
+)
 from app.engine.hybrid_orchestrator import HybridExecutionPlan
 from app.engine.openlca_runner import OpenLcaRun
 
@@ -73,9 +76,12 @@ def combine_hybrid_impacts(
     if getattr(plan.partition, "research_only", False):
         raise HybridResultError("Research-scoped mappings cannot produce a combined result.")
 
-    if method_equivalence.numpy_method != AR6_METHOD:
+    if method_equivalence.numpy_method not in PINNED_AR6_METHOD_VERSIONS:
         raise HybridResultError("Equivalence evidence does not identify the NumPy method.")
-    if method_equivalence.numpy_method_version != AR6_VERSION:
+    if (
+        method_equivalence.numpy_method_version
+        != PINNED_AR6_METHOD_VERSIONS[method_equivalence.numpy_method]
+    ):
         raise HybridResultError("Equivalence evidence does not identify the NumPy method version.")
     if method_equivalence.openlca_method_id != openlca_run.impact_method_id:
         raise HybridResultError("Equivalence evidence does not identify the openLCA method.")
@@ -106,7 +112,11 @@ def combine_hybrid_impacts(
         raise HybridResultError("Equivalence evidence does not match the applied NumPy factors.")
     if olca_impact is None:
         raise HybridResultError("openLCA has no explicitly selected impact result.")
-    if numpy_impact.method != AR6_METHOD or numpy_impact.method_version != AR6_VERSION:
+    if (
+        PINNED_AR6_METHOD_VERSIONS.get(numpy_impact.method) != numpy_impact.method_version
+        or numpy_impact.method != method_equivalence.numpy_method
+        or numpy_impact.method_version != method_equivalence.numpy_method_version
+    ):
         raise HybridResultError("NumPy impact does not use the pinned AR6 GWP100 method.")
 
     olca_method_upper = openlca_run.impact_method_name.strip().upper()
@@ -118,7 +128,7 @@ def combine_hybrid_impacts(
                 f"non-AR6 basis ({legacy_tag}); cannot combine with NumPy AR6."
             )
     if (
-        openlca_run.impact_method_name != AR6_METHOD
+        openlca_run.impact_method_name not in PINNED_AR6_METHOD_VERSIONS
         and "AR6" not in olca_method_upper
         and "IPCC 2021" not in olca_method_upper
     ):
@@ -157,7 +167,12 @@ def combine_hybrid_impacts(
 
     char_factors = getattr(numpy_impact, "characterization_factors", None) or {}
     for flow_id, meta in char_factors.items():
-        if meta.get("method") != AR6_METHOD or meta.get("method_version") != AR6_VERSION:
+        if (
+            meta.get("method") != numpy_impact.method
+            or meta.get("method_version") != numpy_impact.method_version
+            or PINNED_AR6_METHOD_VERSIONS.get(str(meta.get("method", "")))
+            != meta.get("method_version")
+        ):
             raise HybridResultError(
                 f"NumPy characterization factor for {flow_id} diverges from pinned AR6 method."
             )
@@ -242,8 +257,8 @@ def combine_hybrid_impacts(
         total_kg_co2e=numpy_value + openlca_value,
         numpy_kg_co2e=numpy_value,
         openlca_kg_co2e=openlca_value,
-        method=AR6_METHOD,
-        method_version=AR6_VERSION,
+        method=numpy_impact.method,
+        method_version=numpy_impact.method_version,
         impact_category_id=olca_impact.impact_category_id,
         demand_flow_id=inventory.demand_flow_id,
         demand_amount=float(inventory.demand_amount),

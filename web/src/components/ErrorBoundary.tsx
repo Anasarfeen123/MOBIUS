@@ -1,4 +1,4 @@
-import { Component, type ErrorInfo, type ReactNode } from "react";
+import { Component, type ReactNode } from "react";
 
 /** Catches render errors in one route so the shell and navigation keep working. */
 export class ErrorBoundary extends Component<{ children: ReactNode; resetKey?: string }, { error: Error | null }> {
@@ -6,10 +6,6 @@ export class ErrorBoundary extends Component<{ children: ReactNode; resetKey?: s
 
   static getDerivedStateFromError(error: Error) {
     return { error };
-  }
-
-  componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error("MOBIUS view crashed", error, info.componentStack);
   }
 
   componentDidUpdate(prev: { resetKey?: string }) {
@@ -23,7 +19,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode; resetKey?: s
         <div className="state">
           <h3>This view failed to render</h3>
           <p style={{ maxWidth: "60ch" }}>
-            {this.state.error.message}. Your assessment inputs are kept. Go back, or reload the page.
+            Go back, reload the page, or try again.
           </p>
           <button className="btn btn-secondary btn-sm" onClick={() => this.setState({ error: null })}>
             Try again
