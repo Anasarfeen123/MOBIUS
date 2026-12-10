@@ -317,6 +317,11 @@ class Track3HybridQueueAdapter:
             if stage_name != "use":
                 stage_totals[str(stage_name)] += val_f
 
+        # Contribution reconciliation keeps negative EoL credits separate from
+        # positive process contributions. Apply the credit once to the EoL stage
+        # before checking closure and reporting the hybrid stage totals.
+        stage_totals["end_of_life"] += eol_credit
+
         non_use_sum = sum(stage_totals[s] for s in STAGES if s != "use")
         expected_non_use = numpy_impact_val + float(impact.openlca_kg_co2e)
         residual = expected_non_use - non_use_sum

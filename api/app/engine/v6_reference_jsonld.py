@@ -1,7 +1,7 @@
 """Self-contained openLCA 2.7.x JSON-LD reference model builder for V6 parity validation.
 
 Constructs a complete, deterministic openLCA Schema 2.7.0 JSON-LD archive representing
-the independent seven-process AR6 GWP100 elementary-flow benchmark (`546.8424 kg CO2e`)
+the independent seven-process AR6 GWP100 elementary-flow benchmark
 without depending on the 256 unresolved Federal LCA Commons Nexon flow mappings.
 
 Supports:
@@ -42,9 +42,9 @@ V6_STAGE_ROWS: Final[tuple[tuple[str, float, float, float, float], ...]] = (
 
 AR6_ELEMENTARY_FACTORS: Final[tuple[tuple[str, str, float, str], ...]] = (
     ("co2_fossil_air", "Carbon dioxide, fossil (air)", 1.0, "124-38-9"),
-    ("ch4_fossil_air", "Methane, fossil (air)", 29.8, "74-82-8"),
-    ("ch4_nonfossil_air", "Methane, non-fossil (air)", 27.0, "74-82-8"),
-    ("n2o_air", "Dinitrogen monoxide (air)", 273.0, "10024-97-2"),
+    ("ch4_fossil_air", "Methane, fossil (air)", 28.1, "74-82-8"),
+    ("ch4_nonfossil_air", "Methane, non-fossil (air)", 25.3, "74-82-8"),
+    ("n2o_air", "Dinitrogen monoxide (air)", 267.0, "10024-97-2"),
 )
 
 
@@ -205,6 +205,7 @@ def build_v6_reference_jsonld_package(
         code="IPCC-AR6-GWP100-CORE",
         ref_unit="kg CO2e",
         impact_factors=impact_factors,
+        version="01.00.001",
     )
     im_id = _uid("impact_method:ipcc_ar6_gwp100")
     im_name = "IPCC AR6 GWP100 (MOBIUS V6 Reference)"
@@ -215,6 +216,7 @@ def build_v6_reference_jsonld_package(
         impact_categories=[
             schema.Ref(id=ic_id, name=ic_name, ref_type=schema.RefType.ImpactCategory)
         ],
+        version="01.00.001",
     )
 
     product_flows: list[schema.Flow] = []
@@ -613,6 +615,12 @@ def _seed_v6_metadata_over_ipc(client: Any, pkg: V6ReferencePackage) -> None:
             continue
         existing = client.get(ent_cls, str(entity.id))
         if existing is None:
+            client.put(entity)
+        elif ent_cls in {schema.ImpactCategory, schema.ImpactMethod} and (
+            _canonical_entity_bytes(existing) != _canonical_entity_bytes(entity)
+        ):
+            # These deterministic IDs are owned by the V6 fixture. Keep its
+            # pinned method/category synchronized with the fixture's AR6 errata.
             client.put(entity)
 
 

@@ -320,6 +320,12 @@ def build_hybrid_execution_plan(
         allow_research_ar6=allow_research_ar6,
     )
 
+    source_research_only = bool(source_bundle.manifest.get("research_only", False))
+    if source_research_only and not partition.research_only:
+        raise HybridOrchestrationError(
+            "Research-scoped source mappings cannot enter a production hybrid plan."
+        )
+
     process_ids = set(partition.process_ids)
 
     _validate_source_bundle(

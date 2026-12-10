@@ -12,11 +12,13 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import statistics
 import sys
 from dataclasses import asdict, is_dataclass
 from datetime import UTC, datetime
 from getpass import getpass
 from pathlib import Path
+from time import perf_counter
 from typing import Any
 
 from sqlalchemy import create_engine
@@ -27,6 +29,7 @@ API_ROOT = REPOSITORY_ROOT / "api"
 if str(API_ROOT) not in sys.path:
     sys.path.insert(0, str(API_ROOT))
 
+from app.engine.base import STAGES
 from app.engine.flow_mapping_config import load_verified_flow_mappings
 from app.engine.hybrid_export_repository import build_nexon_hybrid_source_bundle
 from app.engine.hybrid_numpy import (
@@ -40,7 +43,6 @@ from app.engine.nexon_repository import resolve_nexon_product_system
 from app.engine.numpy_solver import NumpyEngine
 from app.engine.openlca_ipc import OpenLcaEngine
 
-
 DATABASE = "mobius_recovery_20261208"
 DATASET = "nexon-research-scenario-20261208-v3"
 OPENLCA_DATABASE = "FLCAC_COMMONS_MERGED"
@@ -50,7 +52,7 @@ OPENLCA_URL = "http://localhost:8080"
 AR6_METHOD_ID = "00feb6d9-9282-3bcf-9d18-7b040f516935"
 AR6_CATEGORY_ID = "a6206006-65bc-395c-8dc9-f12262f45a04"
 AR6_METHOD = "IPCC-AR6-GWP100"
-AR6_METHOD_VERSION = "AR6 WG1 (2021), Chapter 7, Table 7.15"
+AR6_METHOD_VERSION = "AR6 WG1 (2021), Chapter 7, Table 7.15, 7 October 2025 errata"
 CO2_FLOW_CODE = "co2_fossil_air"
 POWERTRAINS = {
     "BEV": "nexon-ev-vehicle",
@@ -101,6 +103,34 @@ def _write_report(report: dict[str, Any], path: Path) -> None:
     temporary.replace(path)
 
 
+def _benchmark_summary(runs: list[dict[str, Any]]) -> dict[str, Any]:
+    first = {key: value for key, value in runs[0].items() if key != "timings_seconds"}
+    for run in runs[1:]:
+        current = {key: value for key, value in run.items() if key != "timings_seconds"}
+        if current != first:
+            raise RuntimeError(
+                f"Repeated {runs[0]['powertrain']} calculation changed results or hashes; "
+                "snapshot/results are not stable."
+            )
+
+    timing_fields = tuple(runs[0]["timings_seconds"])
+    timing_summary = {}
+    for field in timing_fields:
+        samples = [float(run["timings_seconds"][field]) for run in runs]
+        timing_summary[field] = {
+            "samples_seconds": samples,
+            "minimum_seconds": min(samples),
+            "median_seconds": statistics.median(samples),
+            "mean_seconds": statistics.fmean(samples),
+            "maximum_seconds": max(samples),
+        }
+    return {
+        "iterations": len(runs),
+        "exact_result_and_snapshot_stability": True,
+        "timings": timing_summary,
+    }
+
+
 def _selected_method_and_category(engine: OpenLcaEngine):
     if not engine.ping():
         raise RuntimeError("openLCA IPC is not responding or its version check failed.")
@@ -137,13 +167,16 @@ def _calculate_powertrain(
     impact_method_name: str,
     impact_category_name: str,
 ) -> dict[str, Any]:
+    powertrain_started = perf_counter()
     with db_engine.connect() as connection:
         connection.exec_driver_sql("SET TRANSACTION READ ONLY")
+        resolve_started = perf_counter()
         resolved = resolve_nexon_product_system(
             connection,
             dataset_version_label=DATASET,
             powertrain_code=powertrain,
         )
+        resolve_seconds = perf_counter() - resolve_started
 
     root_mapping = mappings.get(root_code)
     if root_mapping is None:
@@ -155,6 +188,7 @@ def _calculate_powertrain(
     source_bundle = build_nexon_hybrid_source_bundle(
         resolved,
         flow_mappings=mappings,
+        allow_research_mappings=True,
     )
     plan = build_hybrid_execution_plan(
         resolved=resolved,
@@ -165,6 +199,7 @@ def _calculate_powertrain(
         allow_research_ar6=True,
     )
 
+    numpy_started = perf_counter()
     numpy_run = calculate_numpy_inventory(
         plan,
         demand_flow_id=demand_flow_id,
@@ -172,6 +207,7 @@ def _calculate_powertrain(
         functional_unit=functional_unit,
         engine=NumpyEngine(),
     )
+    numpy_inventory_seconds = perf_counter() - numpy_started
     expected_co2_id = str(mappings[CO2_FLOW_CODE]["flow_id"])
     numpy_flow_ids = set(numpy_run.inventory.inventory)
     if numpy_flow_ids != {expected_co2_id}:
@@ -180,6 +216,7 @@ def _calculate_powertrain(
             f"CO2 flow {expected_co2_id}; received {sorted(numpy_flow_ids)}."
         )
 
+    numpy_characterization_started = perf_counter()
     factors = research_hybrid_characterisation_factors(
         numpy_run,
         flow_mappings=mappings,
@@ -192,7 +229,9 @@ def _calculate_powertrain(
         method=AR6_METHOD,
         method_version=AR6_METHOD_VERSION,
     )
+    numpy_characterization_seconds = perf_counter() - numpy_characterization_started
 
+    openlca_started = perf_counter()
     openlca_run = calculate_openlca_view(
         plan,
         openlca_engine,
@@ -204,6 +243,40 @@ def _calculate_powertrain(
         impact_category_id=AR6_CATEGORY_ID,
         timeout_s=120,
     )
+    openlca_seconds = perf_counter() - openlca_started
+    numpy_stages = dict(numpy_run.impact.stage_contributions_kg_co2e)
+    openlca_stages = (
+        dict(openlca_run.contributions.stage_contributions)
+        if openlca_run.contributions is not None
+        else None
+    )
+    process_stage_by_id = dict(openlca_run.plan.stage_by_process)
+    unharmonized_ids = set(plan.unharmonized_exchange_ids)
+    unharmonized_rows = [
+        record
+        for record in plan.partition.records
+        if record.exchange_id in unharmonized_ids
+    ]
+    unharmonized_by_stage = {
+        stage: sum(
+            process_stage_by_id.get(record.process_id) == stage
+            for record in unharmonized_rows
+        )
+        for stage in STAGES
+    }
+    stage_coverage = {
+        stage: {
+            "numpy_kg_co2e": float(numpy_stages.get(stage, 0.0)),
+            "openlca_kg_co2e": (
+                float(openlca_stages.get(stage, 0.0))
+                if openlca_stages is not None
+                else None
+            ),
+            "unharmonized_exchange_count": int(unharmonized_by_stage[stage]),
+            "use_phase_included": False,
+        }
+        for stage in STAGES
+    }
     return {
         "powertrain": powertrain,
         "demand": {
@@ -213,16 +286,36 @@ def _calculate_powertrain(
         },
         "source_export_sha256": source_bundle.manifest["sha256"],
         "hybrid_plan_sha256": plan.plan_sha256,
+        "timings_seconds": {
+            "database_resolve_read_only": resolve_seconds,
+            "numpy_inventory": numpy_inventory_seconds,
+            "numpy_characterization": numpy_characterization_seconds,
+            "openlca_import_and_calculation": openlca_seconds,
+            "combined_powertrain": perf_counter() - powertrain_started,
+        },
         "counts": {
             "resolved_processes": len(resolved.processes),
             "resolved_exchanges": len(resolved.exchanges),
             "numpy_elementary_flows": len(numpy_run.inventory.inventory),
             "openlca_elementary_flows": len(openlca_run.elementary_flows),
+            "provider_links": sum(
+                exchange.get("provider_id") is not None
+                for exchange in resolved.exchanges
+            ),
+            "cutoff_exchanges": sum(bool(exchange.get("is_cutoff")) for exchange in resolved.exchanges),
+            "unprovided_technosphere_exchanges": sum(
+                not exchange.get("is_reference")
+                and not exchange.get("is_elementary")
+                and not exchange.get("is_cutoff")
+                and exchange.get("provider_id") is None
+                for exchange in resolved.exchanges
+            ),
         },
         "numpy": {
             "research_only": True,
             "characterisation_status": "proposed",
             "total_kg_co2e": numpy_run.impact.total_kg_co2e,
+            "stage_contributions_kg_co2e": _jsonable(numpy_stages),
             "impact_by_flow_kg_co2e": dict(numpy_run.impact.impact_by_flow_kg_co2e),
             "factor_values": {
                 flow_id: factor.value for flow_id, factor in factors.items()
@@ -234,6 +327,12 @@ def _calculate_powertrain(
             "selected_impact": _jsonable(openlca_run.selected_impact),
             "all_impacts": _jsonable(openlca_run.impacts),
             "elementary_flows": _jsonable(openlca_run.elementary_flows),
+            "stage_contributions_kg_co2e": _jsonable(openlca_stages),
+            "end_of_life_credit_kg_co2e": (
+                openlca_run.contributions.eol_credit_kg_co2e
+                if openlca_run.contributions is not None
+                else None
+            ),
             "snapshot_sha256": openlca_run.snapshot_sha256,
         },
         "hybrid": {
@@ -248,9 +347,36 @@ def _calculate_powertrain(
             "method": AR6_METHOD,
             "method_version": AR6_METHOD_VERSION,
             "impact_category_id": openlca_run.selected_impact.impact_category_id,
-            "covered_stages": list(openlca_run.plan.covered_stages),
-            "missing_stages": list(openlca_run.plan.missing_stages),
+            "process_stages_present": list(openlca_run.plan.covered_stages),
+            "missing_stages": sorted(set(openlca_run.plan.missing_stages) | {"use"}),
             "unharmonized_exchange_ids": list(plan.unharmonized_exchange_ids),
+            "unharmonized_exchanges": [
+                {
+                    "exchange_id": record.exchange_id,
+                    "process_id": record.process_id,
+                    "process_code": record.process_code,
+                    "flow_code": record.flow_code,
+                    "amount": record.amount,
+                    "unit": record.unit,
+                    "direction": record.direction,
+                    "gas_basis": record.gas_basis,
+                    "gwp_set": record.gwp_set,
+                    "reason": record.reason,
+                    "source_records": _jsonable(record.source_records),
+                }
+                for record in plan.partition.records
+                if record.exchange_id in set(plan.unharmonized_exchange_ids)
+            ],
+            "stage_impacts_by_engine_kg_co2e": {
+                "numpy": _jsonable(numpy_stages),
+                "openlca": _jsonable(openlca_stages),
+            },
+            "stage_coverage": stage_coverage,
+            "cutoff_exchanges": [
+                _jsonable(exchange)
+                for exchange in resolved.exchanges
+                if exchange.get("is_cutoff")
+            ],
             "method_equivalence_verified": False,
             "numpy_snapshot_sha256": numpy_run.impact.snapshot_sha256,
             "openlca_snapshot_sha256": openlca_run.snapshot_sha256,
@@ -291,12 +417,20 @@ def main(argv: list[str] | None = None) -> int:
         help="Repeat to select multiple powertrains. Defaults to BEV and ICE_PETROL.",
     )
     parser.add_argument(
+        "--repeat",
+        type=int,
+        default=1,
+        help="Run each selected powertrain repeatedly and report timing/stability.",
+    )
+    parser.add_argument(
         "--output",
         type=Path,
         help="JSON output path; defaults to a timestamped report under data/exports/hybrid.",
     )
     args = parser.parse_args(argv)
 
+    if args.repeat < 1:
+        parser.error("--repeat must be at least 1.")
     if args.dataset_version != DATASET:
         parser.error(f"This runner is pinned to dataset {DATASET}.")
 
@@ -334,18 +468,23 @@ def main(argv: list[str] | None = None) -> int:
         if category_unit.strip().lower() not in {"kg co2e", "kg co2 eq"}:
             raise RuntimeError(f"AR6 category unit is not kg CO2e: {category_unit!r}")
 
-        results = [
-            _calculate_powertrain(
-                powertrain=powertrain,
-                root_code=POWERTRAINS[powertrain],
-                db_engine=db_engine,
-                mappings=mappings,
-                openlca_engine=openlca_engine,
-                impact_method_name=method_name,
-                impact_category_name=category_name,
-            )
-            for powertrain in selected_powertrains
-        ]
+        results = []
+        for powertrain in selected_powertrains:
+            runs = [
+                _calculate_powertrain(
+                    powertrain=powertrain,
+                    root_code=POWERTRAINS[powertrain],
+                    db_engine=db_engine,
+                    mappings=mappings,
+                    openlca_engine=openlca_engine,
+                    impact_method_name=method_name,
+                    impact_category_name=category_name,
+                )
+                for _ in range(args.repeat)
+            ]
+            result = dict(runs[-1])
+            result["benchmark"] = _benchmark_summary(runs)
+            results.append(result)
     finally:
         db_engine.dispose()
 
@@ -353,6 +492,7 @@ def main(argv: list[str] | None = None) -> int:
         "schema_version": 1,
         "status": "research_calculated",
         "research_only": True,
+        "benchmark_repeats": args.repeat,
         "calculation_executed": True,
         "database": args.database,
         "dataset_version": DATASET,

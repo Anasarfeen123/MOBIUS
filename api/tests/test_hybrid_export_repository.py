@@ -200,12 +200,34 @@ def test_unverified_structural_mapping_is_rejected(monkeypatch):
 
     with pytest.raises(
         HybridExportRepositoryError,
-        match="not production-verified",
+        match="not verified for this run",
     ):
         build_nexon_hybrid_source_bundle(
             make_resolved(),
             flow_mappings=invalid,
         )
+
+
+def test_research_structural_mapping_requires_and_marks_research_scope(monkeypatch):
+    monkeypatch.setattr(repository, "build_export", fake_export)
+    research = mappings()
+    research["steel"]["mapping_scope"] = "research"
+
+    with pytest.raises(
+        HybridExportRepositoryError,
+        match="not verified for this run",
+    ):
+        build_nexon_hybrid_source_bundle(
+            make_resolved(),
+            flow_mappings=research,
+        )
+
+    bundle = build_nexon_hybrid_source_bundle(
+        make_resolved(),
+        flow_mappings=research,
+        allow_research_mappings=True,
+    )
+    assert bundle.manifest["research_only"] is True
 
 
 def test_cutoff_is_not_exported_but_is_preserved(monkeypatch):

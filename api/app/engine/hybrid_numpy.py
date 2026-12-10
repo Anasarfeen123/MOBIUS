@@ -20,7 +20,7 @@ from app.engine.numpy_solver import (
 from app.engine.product_system import ProductSystemPlan
 
 AR6_METHOD = "IPCC-AR6-GWP100"
-AR6_VERSION = "AR6 WG1 (2021), Chapter 7, Table 7.15"
+AR6_VERSION = "AR6 WG1 (2021), Chapter 7, Table 7.15, 7 October 2025 errata"
 
 
 class HybridNumpyError(ValueError):

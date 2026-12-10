@@ -186,6 +186,7 @@ def build_export(
     exchange_sources: list[dict[str, Any]],
     *,
     allow_test_mappings: bool = False,
+    allow_research_mappings: bool = False,
 ) -> ExportBundle:
     """
     Build openLCA Process JSON-LD objects and a provenance manifest.
@@ -230,10 +231,16 @@ def build_export(
     flow_codes: dict[str, str] = {}
     for code, mapping in flow_mappings.items():
         scope = _required(mapping, "mapping_scope")
-        if scope not in {"production", "test_only"}:
+        if scope not in {"production", "research", "test_only"}:
             raise ExportError(f"Flow mapping {code} has an invalid mapping_scope.")
         if scope == "production" and mapping.get("status") != "verified":
             raise ExportError(f"Production flow mapping {code} must have verified status.")
+        if scope == "research" and (
+            not allow_research_mappings or mapping.get("status") != "verified"
+        ):
+            raise ExportError(
+                f"Research flow mapping {code} requires an explicit research export."
+            )
         if scope == "test_only" and not allow_test_mappings:
             raise ExportError(
                 f"Test-only flow mapping {code} cannot be used for a production export."

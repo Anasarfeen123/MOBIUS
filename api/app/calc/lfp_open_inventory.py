@@ -472,7 +472,7 @@ def compute_generic_india_ice_bom_sensitivity(
 def evaluate_v6_elementary_oracle() -> dict[str, object]:
     """Run synthetic V6 elementary AR6 GWP100 oracle via NumpyEngine.
 
-    Strictly an independent arithmetic/LCIA wiring sanity check (`546.8424 kg CO2e`),
+    Strictly an independent arithmetic/LCIA wiring sanity check using current AR6 errata,
     NOT proof of actual openLCA Desktop vs IPC production parity (`V6` remains external).
     """
     illustrative_rows = (
@@ -489,7 +489,7 @@ def evaluate_v6_elementary_oracle() -> dict[str, object]:
     model = MatrixModel(
         technology=np.eye(n, dtype=float),
         interventions=interventions,
-        characterisation=np.array([1.0, 29.8, 27.0, 273.0], dtype=float),
+        characterisation=np.array([1.0, 28.1, 25.3, 267.0], dtype=float),
         process_ids=[r[0] for r in illustrative_rows],
         elementary_flow_ids=("co2_fossil_air", "ch4_fossil_air", "ch4_nonfossil_air", "n2o_air"),
         process_stages=tuple(CANONICAL_STAGE_MAP_V6[r[0]] for r in illustrative_rows),

@@ -76,7 +76,7 @@ def _make_snapshot(
 
     factor_set = {
         "method": method_name,
-        "version": "AR6 WG1 (2021), Chapter 7, Table 7.15",
+        "version": "AR6 WG1 (2021), Chapter 7, Table 7.15, 7 October 2025 errata",
         "factors": {"ghg_co2e_air": {"value": 1.0, "unit": "kg CO2e"}},
     }
     snap = {
@@ -202,7 +202,7 @@ def test_hybrid_queue_refuses_missing_openlca_ipc_and_maps_payload_when_attested
             numpy_kg_co2e=1200.0,
             openlca_kg_co2e=3800.0,
             method="IPCC-AR6-GWP100",
-            method_version="AR6 WG1 (2021), Chapter 7, Table 7.15",
+            method_version="AR6 WG1 (2021), Chapter 7, Table 7.15, 7 October 2025 errata",
             impact_category_id="a6206006-65bc-395c-8dc9-f12262f45a04",
             demand_flow_id="nexon-ev-vehicle",
             demand_amount=1.0,
@@ -227,13 +227,15 @@ def test_hybrid_queue_refuses_missing_openlca_ipc_and_maps_payload_when_attested
             impact=SimpleNamespace(
                 total_kg_co2e=1200.0,
                 method="IPCC-AR6-GWP100",
-                method_version="AR6 WG1 (2021), Chapter 7, Table 7.15",
+                method_version="AR6 WG1 (2021), Chapter 7, Table 7.15, 7 October 2025 errata",
                 snapshot_sha256="b" * 64,
                 stage_contributions_kg_co2e={"materials": 1200.0},
                 characterization_factors={
                     "f-co2": {
                         "method": "IPCC-AR6-GWP100",
-                        "method_version": "AR6 WG1 (2021), Chapter 7, Table 7.15",
+                        "method_version": (
+                            "AR6 WG1 (2021), Chapter 7, Table 7.15, 7 October 2025 errata"
+                        ),
                     }
                 },
             ),
@@ -260,8 +262,9 @@ def test_hybrid_queue_refuses_missing_openlca_ipc_and_maps_payload_when_attested
                     "materials": 3000.0,
                     "components": 500.0,
                     "assembly": 300.0,
+                    "end_of_life": 50.0,
                 },
-                eol_credit_kg_co2e=0.0,
+                eol_credit_kg_co2e=-50.0,
                 total_kg_co2e=3800.0,
             ),
         ),  # type: ignore[arg-type]
@@ -280,6 +283,7 @@ def test_hybrid_queue_refuses_missing_openlca_ipc_and_maps_payload_when_attested
     assert calculated.engine_result.stages["materials"] == pytest.approx(4200.0)
     assert calculated.engine_result.stages["components"] == pytest.approx(500.0)
     assert calculated.engine_result.stages["assembly"] == pytest.approx(300.0)
+    assert calculated.engine_result.stages["end_of_life"] == pytest.approx(0.0)
     assert calculated.engine_result.stages["use"] > 0.0
     assert calculated.hybrid_detail is not None
     assert calculated.hybrid_detail["engine_kind"] == "hybrid"
@@ -316,7 +320,7 @@ def test_hybrid_queue_refuses_unexplained_residual_allocation_to_materials() -> 
             numpy_kg_co2e=1200.0,
             openlca_kg_co2e=3800.0,
             method="IPCC-AR6-GWP100",
-            method_version="AR6 WG1 (2021), Chapter 7, Table 7.15",
+            method_version="AR6 WG1 (2021), Chapter 7, Table 7.15, 7 October 2025 errata",
             impact_category_id="cat-1",
             demand_flow_id="nexon-ev-vehicle",
             demand_amount=1.0,
@@ -389,7 +393,7 @@ def test_combine_hybrid_impacts_enforces_ar6_and_stage_equivalence() -> None:
         impact=SimpleNamespace(
             total_kg_co2e=100.0,
             method="IPCC-AR6-GWP100",
-            method_version="AR6 WG1 (2021), Chapter 7, Table 7.15",
+            method_version="AR6 WG1 (2021), Chapter 7, Table 7.15, 7 October 2025 errata",
             snapshot_sha256="n" * 64,
             stage_contributions_kg_co2e={"materials": 100.0},
             characterization_factors=factors,
@@ -397,7 +401,7 @@ def test_combine_hybrid_impacts_enforces_ar6_and_stage_equivalence() -> None:
     )
     eq = HybridMethodEquivalenceEvidence(
         numpy_method="IPCC-AR6-GWP100",
-        numpy_method_version="AR6 WG1 (2021), Chapter 7, Table 7.15",
+        numpy_method_version="AR6 WG1 (2021), Chapter 7, Table 7.15, 7 October 2025 errata",
         openlca_method_id="m-ar5",
         openlca_category_id="cat",
         numpy_factor_set_sha256=canonical_hash(factors),
@@ -541,7 +545,7 @@ def test_create_app_wires_or_rejects_hybrid_equivalence_config(
         "openlca_database": "TEST_SYNTHETIC_DB",
         "desktop_version": "2.7.1",
         "numpy_method": "IPCC-AR6-GWP100",
-        "numpy_method_version": "AR6 WG1 (2021), Chapter 7, Table 7.15",
+        "numpy_method_version": "AR6 WG1 (2021), Chapter 7, Table 7.15, 7 October 2025 errata",
         "openlca_method_id": "m-1",
         "openlca_category_id": "c-1",
         "numpy_factor_set_sha256": "a" * 64,
@@ -682,7 +686,7 @@ def test_openlca_factor_set_ipc_binding_and_numerical_edge_guards() -> None:
     fake_engine.client.return_value = FakeIpcClient(ic)
     eq = HybridMethodEquivalenceEvidence(
         numpy_method="IPCC-AR6-GWP100",
-        numpy_method_version="AR6 WG1 (2021), Chapter 7, Table 7.15",
+        numpy_method_version="AR6 WG1 (2021), Chapter 7, Table 7.15, 7 October 2025 errata",
         openlca_method_id="m-1",
         openlca_category_id="cat-1",
         numpy_factor_set_sha256=canonical_hash({}),
@@ -733,7 +737,7 @@ def test_openlca_factor_set_ipc_binding_and_numerical_edge_guards() -> None:
         impact=SimpleNamespace(
             total_kg_co2e=100.0,
             method="IPCC-AR6-GWP100",
-            method_version="AR6 WG1 (2021), Chapter 7, Table 7.15",
+            method_version="AR6 WG1 (2021), Chapter 7, Table 7.15, 7 October 2025 errata",
             snapshot_sha256="n" * 64,
             stage_contributions_kg_co2e={"materials": 100.0},
             characterization_factors={},
