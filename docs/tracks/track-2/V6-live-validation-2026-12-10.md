@@ -4,7 +4,7 @@
 
 The self-contained V6 reference model was built and run through the live openLCA IPC at `http://localhost:8080`, using the operator-attested Desktop version 2.7.1. NumPy and IPC totals and all seven stage results agree well inside the 0.1% acceptance criterion. This is a real IPC calculation, not a mock.
 
-**V6 remains open:** there is no independent calculation receipt produced in the Desktop UI. The current pytest acceptance test therefore reports the IPC/NumPy comparison and skips the Desktop comparison. Do not report V6 as passed until that receipt is captured and validated.
+**Numerical validation passes:** the operator-supplied Desktop receipt matches the pinned model and impact-method hashes, and its total plus all seven stage contributions match the previously recorded live IPC and NumPy run within the existing 0.1% tolerance. Desktop-versus-IPC total relative difference is approximately `2.1e-16`; every stage difference is zero at receipt precision. A fresh IPC rerun was attempted during receipt validation, but localhost:8080 refused the connection, so this comparison uses the committed live IPC log rather than a new IPC execution.
 
 ## Pinned evidence
 
@@ -16,29 +16,13 @@ The self-contained V6 reference model was built and run through the live openLCA
 
 The package is the deterministic archive `data/exports/validation/v6-reference-20261210.zip`; the live run log is `data/exports/validation/v6-live-ipc-20261210.json`. The model total is 545.9845 kg CO₂e. Total IPC-vs-NumPy relative difference is approximately `2.1e-16`; all seven reported stage differences are zero at the recorded precision. The model uses the corrected 7 October 2025 IPCC factors.
 
-## Desktop receipt still needed
+## Desktop receipt and run details
 
-Import the pinned ZIP into openLCA Desktop 2.7.1, calculate one `MOBIUS V6 Reference Vehicle` with `IPCC AR6 GWP100 (MOBIUS V6 Reference)` and its `Climate change - IPCC AR6 GWP100 (V6 core subset)` category, then export or record the Desktop total and aggregate provider contributions into the receipt shape below. The seven canonical stage keys are `materials`, `components`, `assembly`, `distribution`, `use`, `maintenance`, and `end_of_life`.
+The committed structured Desktop receipt is `data/exports/validation/v6-desktop-receipt-20261210.json`; its validation and Desktop/IPC/NumPy comparisons are in `data/exports/validation/v6-live-ipc-20261210.json`. Operator notes record openLCA Desktop 2.7.1, run date 10 Dec 2026, approximate time 22:46–22:50 IST, product system `V6 Independent AR6 Elementary Reference System`, functional unit `1 Item(s), MOBIUS V6 Reference Vehicle`, allocation `As defined in processes`, and Lazy/On-demand calculation. The method is `IPCC AR6 GWP100 (MOBIUS V6 Reference)` v`01.00.001`; the category is `Climate change - IPCC AR6 GWP100 (V6 core subset)` v`01.00.001`. These versions also match the pinned package hashes.
 
-```json
-{
-  "desktop_version": "2.7.1",
-  "model_sha256": "66314094d1c4a4cf4c66a412d1483f964c8c4e26a188a803c100f400238bbf91",
-  "impact_method_sha256": "2f0c85a351c7a6c004aa9e525a2c251653b7ecbd6d0cb9679eaee55420b2f020",
-  "total_kg_co2e": 0.0,
-  "stages": {
-    "materials": 0.0,
-    "components": 0.0,
-    "assembly": 0.0,
-    "distribution": 0.0,
-    "use": 0.0,
-    "maintenance": 0.0,
-    "end_of_life": 0.0
-  }
-}
-```
+Desktop reported total: **545.98450 kg CO2e**. Contributions: materials 104.11700; components 88.02100 (battery 51.92500 + manufacturing 36.09600); assembly 20.46510; distribution 10.30770; use 307.71400; maintenance 0.00000; end of life 15.35970 kg CO2e. The seven stage totals close exactly to the receipt total.
 
-Replace the numeric placeholders with Desktop results; this example is **not** a receipt. The test validator checks hash identity, version, stage coverage, total closure, and each Desktop-vs-IPC difference against 0.1%.
+Evidence limitations: the receipt has no Desktop result UUID, and the exact calculation start time is unavailable. The operator notes spell the active database `FLACAC_COMMONS_MERGED`, while the known target is `FLCAC_COMMONS_MERGED`; the receipt JSON itself does not contain a database field. Confirm the spelling discrepancy is a typo. Screenshot/native result-export files were not included in the supplied folder; the committed evidence is the structured receipt and its operator notes. These traceability gaps do not change the numerical parity result, but should be resolved for a fully auditable Desktop record.
 
 ## Reproduction
 
@@ -53,4 +37,4 @@ $env:MOBIUS_OPENLCA_DESKTOP_RECEIPT_PATH = "C:\path\to\v6-desktop-receipt.json"
 uv run --project api --extra engine pytest api/tests/validation/test_acceptance.py::test_v06_desktop_vs_ipc -q -rs
 ```
 
-The V6 runner seeds its deterministic fixture entities in the selected openLCA database and creates/deletes a temporary product system for contribution extraction. It does not connect to PostgreSQL. The current execution did not change MOBIUS PostgreSQL, Supabase, migrations, seed files, or dataset loaders.
+The V6 runner seeds its deterministic fixture entities in the selected openLCA database and creates/deletes a temporary product system for contribution extraction. It does not connect to PostgreSQL. No MOBIUS PostgreSQL, Supabase, migration, seed, or dataset-loader changes are included.

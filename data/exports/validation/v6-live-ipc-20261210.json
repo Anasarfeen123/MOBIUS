@@ -1,14 +1,14 @@
 {
-  "desktop_receipt_blocker": "No independent Desktop calculation receipt supplied.",
-  "desktop_receipt_present": false,
-  "desktop_validation_passed": false,
+  "desktop_receipt_blocker": null,
+  "desktop_receipt_present": true,
+  "desktop_validation_passed": true,
   "impact_method_sha256": "2f0c85a351c7a6c004aa9e525a2c251653b7ecbd6d0cb9679eaee55420b2f020",
   "model_sha256": "66314094d1c4a4cf4c66a412d1483f964c8c4e26a188a803c100f400238bbf91",
   "official_factor_basis": "IPCC AR6 WGI Chapter 7 Table 7.15, corrected by 7 October 2025 errata",
   "openlca_url": "http://localhost:8080",
   "package_path": "v6-reference-20261210.zip",
   "results": {
-    "desktop_vs_ipc_passed": false,
+    "desktop_vs_ipc_passed": true,
     "impact_method_sha256": "2f0c85a351c7a6c004aa9e525a2c251653b7ecbd6d0cb9679eaee55420b2f020",
     "ipc_stages_kg_co2e": {
       "assembly": 20.4651,
@@ -41,10 +41,61 @@
       "use": 307.714
     },
     "numpy_total_kg_co2e": 545.9845,
-    "zip_sha256": "41215e459420fa27aa9b855d57f7ed55db030df1ff0f6bda896e4ede06154aed"
+    "zip_sha256": "41215e459420fa27aa9b855d57f7ed55db030df1ff0f6bda896e4ede06154aed",
+    "desktop_total_kg_co2e": 545.9845,
+    "desktop_stages_kg_co2e": {
+      "materials": 104.117,
+      "components": 88.021,
+      "assembly": 20.4651,
+      "distribution": 10.3077,
+      "use": 307.714,
+      "maintenance": 0.0,
+      "end_of_life": 15.3597
+    },
+    "desktop_vs_ipc_rel_diff": 2.082235626132537e-16,
+    "desktop_vs_ipc_stage_rel_diffs": {
+      "materials": 0.0,
+      "components": 0.0,
+      "assembly": 0.0,
+      "distribution": 0.0,
+      "use": 0.0,
+      "maintenance": 0.0,
+      "end_of_life": 0.0
+    },
+    "desktop_vs_numpy_rel_diff": 0.0,
+    "desktop_vs_numpy_stage_rel_diffs": {
+      "materials": 0.0,
+      "components": 0.0,
+      "assembly": 0.0,
+      "distribution": 0.0,
+      "use": 0.0,
+      "maintenance": 0.0,
+      "end_of_life": 0.0
+    },
+    "desktop_stage_sum_kg_co2e": 545.9845,
+    "desktop_result_id_visible": false
   },
   "schema_version": 1,
   "server_version_attested": "2.7.1",
-  "status": "ipc_numpy_pass_desktop_receipt_pending",
-  "zip_sha256": "41215e459420fa27aa9b855d57f7ed55db030df1ff0f6bda896e4ede06154aed"
+  "status": "desktop_receipt_matches_recorded_live_ipc_and_numpy_within_0_1_percent",
+  "zip_sha256": "41215e459420fa27aa9b855d57f7ed55db030df1ff0f6bda896e4ede06154aed",
+  "desktop_receipt_path": "v6-desktop-receipt-20261210.json",
+  "desktop_evidence_kind": "operator-supplied structured Desktop receipt, supported by operator notes; screenshots/native result export were not included in ForCodex payload",
+  "desktop_run_metadata": {
+    "run_date": "2026-12-10",
+    "approximate_local_time_IST": "22:46-22:50",
+    "database_as_spelled_in_operator_notes": "FLACAC_COMMONS_MERGED",
+    "expected_database_per_operator_context": "FLCAC_COMMONS_MERGED",
+    "database_spelling_discrepancy": "The notes spell FLACAC; the supplied receipt JSON does not carry a database field. Confirm this is a typo for FLCAC.",
+    "product_system": "V6 Independent AR6 Elementary Reference System",
+    "functional_unit": "1 Item(s), MOBIUS V6 Reference Vehicle",
+    "impact_method": "IPCC AR6 GWP100 (MOBIUS V6 Reference)",
+    "impact_method_version": "01.00.001",
+    "impact_category": "Climate change - IPCC AR6 GWP100 (V6 core subset)",
+    "impact_category_version": "01.00.001",
+    "allocation": "As defined in processes",
+    "calculation_type": "Lazy/On-demand",
+    "result_id": null
+  },
+  "validation_note": "Desktop receipt was validated offline against the pinned package hashes and the existing live IPC/NumPy run log. A fresh IPC rerun was attempted on localhost:8080 during this turn but the endpoint refused the connection; no new live IPC execution is claimed."
 }
