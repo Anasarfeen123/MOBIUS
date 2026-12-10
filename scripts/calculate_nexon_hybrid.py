@@ -96,7 +96,9 @@ def _write_report(report: dict[str, Any], path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(f".{path.name}.tmp")
     temporary.write_text(
-        json.dumps(report, indent=2, sort_keys=True, ensure_ascii=False, allow_nan=False)
+        json.dumps(
+            report, indent=2, sort_keys=True, ensure_ascii=False, allow_nan=False
+        )
         + "\n",
         encoding="utf-8",
     )
@@ -131,6 +133,48 @@ def _benchmark_summary(runs: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+def _cutoff_baseline_eol_credit_ids(resolved: Any, plan: Any) -> list[str]:
+    """Validate that avoided-product credits are disclosed but not calculated."""
+    process_by_id = {str(process["id"]): process for process in resolved.processes}
+    calculated_ids = {
+        str(exchange_id)
+        for exchange_id in (
+            *plan.partition.openlca_exchange_ids,
+            *plan.partition.numpy_ar6_exchange_ids,
+        )
+    }
+    excluded_ids: list[str] = []
+    for exchange in resolved.exchanges:
+        if exchange.get("credit_kind") != "avoided_product":
+            continue
+        exchange_id = str(exchange["id"])
+        process = process_by_id.get(str(exchange["process_id"]))
+        stage = (
+            getattr(process.get("stage"), "value", process.get("stage"))
+            if process
+            else None
+        )
+        direction = getattr(
+            exchange.get("direction"), "value", exchange.get("direction")
+        )
+        if (
+            process is None
+            or stage != "end_of_life"
+            or not exchange.get("is_elementary")
+            or direction != "output"
+            or float(exchange["amount"]) >= 0
+        ):
+            raise RuntimeError(
+                f"Avoided-product exchange {exchange_id} is not a valid negative EOL output."
+            )
+        if exchange_id in calculated_ids:
+            raise RuntimeError(
+                f"Avoided-product exchange {exchange_id} entered the cut-off baseline."
+            )
+        excluded_ids.append(exchange_id)
+    return sorted(excluded_ids)
+
+
 def _selected_method_and_category(engine: OpenLcaEngine):
     if not engine.ping():
         raise RuntimeError("openLCA IPC is not responding or its version check failed.")
@@ -151,7 +195,9 @@ def _selected_method_and_category(engine: OpenLcaEngine):
             if getattr(item, "id", None)
         }
         if category_ids and AR6_CATEGORY_ID not in category_ids:
-            raise RuntimeError("The selected impact category is not part of the selected method.")
+            raise RuntimeError(
+                "The selected impact category is not part of the selected method."
+            )
         return str(method.name), str(category.name), str(category.ref_unit or "")
     finally:
         engine.close(client)
@@ -198,6 +244,7 @@ def _calculate_powertrain(
         ar6_method_approved=False,
         allow_research_ar6=True,
     )
+    excluded_eol_credit_ids = _cutoff_baseline_eol_credit_ids(resolved, plan)
 
     numpy_started = perf_counter()
     numpy_run = calculate_numpy_inventory(
@@ -302,7 +349,9 @@ def _calculate_powertrain(
                 exchange.get("provider_id") is not None
                 for exchange in resolved.exchanges
             ),
-            "cutoff_exchanges": sum(bool(exchange.get("is_cutoff")) for exchange in resolved.exchanges),
+            "cutoff_exchanges": sum(
+                bool(exchange.get("is_cutoff")) for exchange in resolved.exchanges
+            ),
             "unprovided_technosphere_exchanges": sum(
                 not exchange.get("is_reference")
                 and not exchange.get("is_elementary")
@@ -337,6 +386,8 @@ def _calculate_powertrain(
         },
         "hybrid": {
             "research_only": True,
+            "eol_allocation_method": "cutoff",
+            "excluded_eol_credit_exchange_ids": excluded_eol_credit_ids,
             "research_only_reason": (
                 "Flow semantics are pending scientific review, and AR6 factor equivalence "
                 "between NumPy and the selected openLCA category has not been verified."
@@ -401,7 +452,9 @@ def main(argv: list[str] | None = None) -> int:
         help="Optional PostgreSQL URL; otherwise the script prompts for a password.",
     )
     parser.add_argument("--dataset-version", default=DATASET)
-    parser.add_argument("--openlca-url", default=os.getenv("MOBIUS_OPENLCA_URL", OPENLCA_URL))
+    parser.add_argument(
+        "--openlca-url", default=os.getenv("MOBIUS_OPENLCA_URL", OPENLCA_URL)
+    )
     parser.add_argument(
         "--openlca-database",
         default=os.getenv("MOBIUS_OPENLCA_DATABASE_NAME", OPENLCA_DATABASE),
@@ -452,9 +505,13 @@ def main(argv: list[str] | None = None) -> int:
         allow_research=True,
     )
     if CO2_FLOW_CODE not in mappings:
-        raise RuntimeError(f"Required verified NumPy flow mapping is missing: {CO2_FLOW_CODE}")
+        raise RuntimeError(
+            f"Required verified NumPy flow mapping is missing: {CO2_FLOW_CODE}"
+        )
     if "ghg_co2e_air" in mappings:
-        raise RuntimeError("ghg_co2e_air must remain unmapped for this hybrid workflow.")
+        raise RuntimeError(
+            "ghg_co2e_air must remain unmapped for this hybrid workflow."
+        )
 
     db_engine = _database_engine(args)
     openlca_engine = OpenLcaEngine(
@@ -464,7 +521,9 @@ def main(argv: list[str] | None = None) -> int:
         server_version=args.openlca_version,
     )
     try:
-        method_name, category_name, category_unit = _selected_method_and_category(openlca_engine)
+        method_name, category_name, category_unit = _selected_method_and_category(
+            openlca_engine
+        )
         if category_unit.strip().lower() not in {"kg co2e", "kg co2 eq"}:
             raise RuntimeError(f"AR6 category unit is not kg CO2e: {category_unit!r}")
 
@@ -492,6 +551,7 @@ def main(argv: list[str] | None = None) -> int:
         "schema_version": 1,
         "status": "research_calculated",
         "research_only": True,
+        "eol_allocation_method": "cutoff",
         "benchmark_repeats": args.repeat,
         "calculation_executed": True,
         "database": args.database,
@@ -525,6 +585,7 @@ def main(argv: list[str] | None = None) -> int:
         "powertrains": results,
         "warnings": [
             "A zero openLCA impact is reported as a partition result; inspect its elementary_flows.",
+            "EOL allocation is cut-off: avoided-product credits are excluded; current v3 AR4-tagged aggregate EOL burdens remain unharmonized.",
             "Mapping source semantics are pending scientific review; results are research-only.",
             "No combined total is reported because NumPy/openLCA AR6 factor equivalence is unverified.",
             "The engine-specific results may omit unharmonized exchanges or lifecycle stages.",
@@ -542,7 +603,9 @@ def main(argv: list[str] | None = None) -> int:
                         "numpy_kg_co2e": item["hybrid"]["numpy_kg_co2e"],
                         "openlca_kg_co2e": item["hybrid"]["openlca_kg_co2e"],
                         "hybrid_total_kg_co2e": None,
-                        "openlca_elementary_flow_count": item["counts"]["openlca_elementary_flows"],
+                        "openlca_elementary_flow_count": item["counts"][
+                            "openlca_elementary_flows"
+                        ],
                         "missing_stages": item["hybrid"]["missing_stages"],
                     }
                     for item in results

@@ -283,12 +283,19 @@ def test_hybrid_queue_refuses_missing_openlca_ipc_and_maps_payload_when_attested
     assert calculated.engine_result.stages["materials"] == pytest.approx(4200.0)
     assert calculated.engine_result.stages["components"] == pytest.approx(500.0)
     assert calculated.engine_result.stages["assembly"] == pytest.approx(300.0)
-    assert calculated.engine_result.stages["end_of_life"] == pytest.approx(0.0)
+    assert calculated.engine_result.stages["end_of_life"] == pytest.approx(50.0)
+    assert calculated.engine_result.eol_credit_kg_co2e == pytest.approx(0.0)
     assert calculated.engine_result.stages["use"] > 0.0
     assert calculated.hybrid_detail is not None
     assert calculated.hybrid_detail["engine_kind"] == "hybrid"
     assert calculated.hybrid_detail["numpy_kg_co2e"] == pytest.approx(1200.0)
     assert calculated.hybrid_detail["openlca_kg_co2e"] == pytest.approx(3800.0)
+    assert calculated.hybrid_detail["openlca_cutoff_baseline_kg_co2e"] == pytest.approx(3850.0)
+    assert calculated.hybrid_detail["eol_allocation_method"] == "cutoff"
+    assert calculated.hybrid_detail["eol_credits_included"] is False
+    assert calculated.engine_result.total_kg_co2e == pytest.approx(
+        sum(calculated.engine_result.stages.values())
+    )
 
     claim = Claim(
         id=uuid4(),

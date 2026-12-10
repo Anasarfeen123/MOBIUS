@@ -1,0 +1,57 @@
+{
+  "complete_vehicle_totals_reported": false,
+  "database": "mobius_recovery_20261208",
+  "dataset_version": "nexon-research-scenario-20261208-v3",
+  "eol_allocation_method": "cutoff",
+  "limitation": "The current v3 aggregate EOL treatment exchanges are AR4-tagged and remain unharmonized; their burdens are excluded from the proposed AR6 partitions. The live run is not a complete EOL impact result.",
+  "method_equivalence_verified": false,
+  "powertrains": [
+    {
+      "combined_total_kg_co2e": null,
+      "excluded_avoided_product_credit_count": 1,
+      "existing_cutoff_count": 2,
+      "hybrid_plan_sha256": "9e9422bd714941dcc50ddc3fffcf869634d260a9bf7d613cd4cf4cc5db77135b",
+      "missing_stages": [
+        "use"
+      ],
+      "numpy_elementary_flow_count": 1,
+      "numpy_partial_kg_co2e": 301.34404012500005,
+      "numpy_snapshot_sha256": "deb97e80509e38c03064af0933283222483c08e233919c2a34d4c14c43b016c2",
+      "openlca_elementary_flow_count": 0,
+      "openlca_partition_kg_co2e": 0.0,
+      "openlca_snapshot_sha256": "ad309d7600811e9c7dfb473ddbd333e9c339d479b30c3618e5ee5b71b31687a3",
+      "powertrain": "BEV",
+      "resolved_exchange_count": 78,
+      "resolved_process_count": 27,
+      "source_export_sha256": "e362fd0cf7b2d0ed68d76686d2242cd01d458b0a00f790a32a41f6946c229247",
+      "unharmonized_eol_exchange_count": 7,
+      "unharmonized_exchange_count": 19,
+      "unprovided_technosphere_exchange_count": 0
+    },
+    {
+      "combined_total_kg_co2e": null,
+      "excluded_avoided_product_credit_count": 1,
+      "existing_cutoff_count": 1,
+      "hybrid_plan_sha256": "35568a301560574236d9e9ef906eed93f336841ec5b12344c3e449366d2ff376",
+      "missing_stages": [
+        "use"
+      ],
+      "numpy_elementary_flow_count": 1,
+      "numpy_partial_kg_co2e": 305.36430187166667,
+      "numpy_snapshot_sha256": "7d74cfc5ca373e5d8367252a1286265d960ad4141be3c65858a87171361ddffa",
+      "openlca_elementary_flow_count": 0,
+      "openlca_partition_kg_co2e": 0.0,
+      "openlca_snapshot_sha256": "ad9ce517ea17894a9654b0016d692fbef64f5f9e60d037d3096c716c17abadaf",
+      "powertrain": "ICE_PETROL",
+      "resolved_exchange_count": 80,
+      "resolved_process_count": 28,
+      "source_export_sha256": "99f88fd051370c81d35a5f866266e985bdf8a030bc99c849286d19bc11db2563",
+      "unharmonized_eol_exchange_count": 7,
+      "unharmonized_exchange_count": 20,
+      "unprovided_technosphere_exchange_count": 0
+    }
+  ],
+  "research_only": true,
+  "run_timestamp_utc": "2026-12-10T15:31:16Z",
+  "schema": "mobius.track2.nexon_cutoff_validation.v1"
+}

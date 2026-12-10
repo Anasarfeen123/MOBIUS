@@ -4,6 +4,14 @@
 
 The read-only resolver and live research runner completed for `nexon-research-scenario-20261208-v3` in `mobius_recovery_20261208`. Each vehicle was calculated three times; NumPy/openLCA snapshots and outputs were exactly stable across repetitions. The detailed local run is `data/private/hybrid/nexon-hybrid-track2-20261210.json` and the redacted follow-up manifest is `data/exports/hybrid/nexon-required-data-manifest-20261210.json`.
 
+The live cut-off-policy rerun is summarized in `data/exports/hybrid/nexon-cutoff-baseline-live-20261210.json`. It detected and excluded one avoided-product credit exchange for each powertrain. Both vehicles still have seven EOL exchanges unharmonized, because current v3 aggregate treatment burdens use AR4 and cannot be included in the proposed AR6 partitions. The reported NumPy figures remain partial subsets; openLCA reports zero for its current partition, and no combined total is produced.
+
+## End-of-life allocation decision
+
+Track 5 and Track 3 agreed that cut-off is the default EOL allocation for the Nexon comparison. Statutory minimum collection and recycled-content targets are kept as regulatory targets; they are not recycling yields, recovery assumptions, or substitution credits. Avoided-product steel, aluminium, and copper credits are excluded from the baseline and may be evaluated only in a separately labelled sensitivity after supported factors are available. The hybrid queue now reports gross EOL treatment burdens under cut-off and keeps any negative openLCA contribution out of the baseline total.
+
+This engine change does not edit the current v3 dataset. Its aggregate EOL treatment burdens carry an AR4 GWP label and remain unharmonized under the proposed AR6 workflow, so they are excluded from the current AR6 partitions pending a compatible source basis. The next Track 3 dataset version is still needed to remove the unsupported credit and recovery assumptions at source. No statutory target is interpreted as a recovery yield by this runner.
+
 These are **partial research calculations, not complete seven-stage vehicle totals**:
 
 - The report separates NumPy and openLCA impacts by stage. The openLCA partition has zero elementary flows because the only mapped elementary CO₂ flow is assigned to NumPy; the excluded aggregate CO₂e exchanges are not included in either engine view.

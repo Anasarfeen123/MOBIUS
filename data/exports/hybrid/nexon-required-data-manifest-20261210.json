@@ -23,6 +23,14 @@
     }
   ],
   "dataset_version": "nexon-research-scenario-20261208-v3",
+  "eol_allocation_decision": {
+    "avoided_product_credits": "Exclude from baseline. Consider only as a separately labelled sensitivity after supported factors and source evidence are available.",
+    "basis": "Track 3 and Track 5 agreement shared with Track 2 on 2026-12-10",
+    "default_method": "cutoff",
+    "source_data_changes": "None; the successor dataset remains Track 3-owned and is not yet available.",
+    "statutory_targets": "Preserve separately as regulatory target metadata; do not interpret as recycling yields, recovery assumptions, or substitution credits.",
+    "treatment_burdens": "Retain supported EOL treatment activities within the agreed boundary. Current v3 aggregate EOL outputs tagged AR4 remain unharmonized and excluded from the proposed AR6 partitions."
+  },
   "note": "This file omits restricted quantities and does not authorize data edits. Full local execution detail remains in the untracked research report.",
   "resolved_product_system_provider_gaps": {
     "BEV_unprovided_technosphere_exchanges": 0,
