@@ -243,11 +243,11 @@ def health(
             msg = "No characterisation method is approved in api/app/engine/characterisation.toml"
             blockers.append(msg)
 
-        if internal_configured and not internal_auth_ok:
-            internal_blockers = [
-                "Internal educational mode requires local loopback or valid X-Mobius-Internal-Token"
-            ]
-        elif internal_configured:
+        if not internal_configured:
+            internal_blockers.append("Internal research is disabled on this deployment")
+        elif not internal_auth_ok:
+            internal_blockers = ["Restricted datasets require an authorized internal session"]
+        else:
             if not readiness.adapter_available or not readiness.version_compatible:
                 internal_blockers.extend(readiness.blockers)
             if not method_approved and not research_sets:
