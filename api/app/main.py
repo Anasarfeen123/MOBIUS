@@ -40,6 +40,15 @@ def create_app(execution: ExecutionService | None = None) -> FastAPI:
         allow_internal_educational_use=settings.allow_internal_educational_use,
         allow_research_characterisation=settings.allow_research_characterisation,
         internal_access_token=settings.internal_access_token,
+        openlca_url=settings.openlca_url,
+        openlca_database=settings.openlca_database,
+        openlca_server_version=settings.openlca_server_version,
+        openlca_impact_method_id=settings.openlca_impact_method_id,
+        openlca_impact_method_name=settings.openlca_impact_method_name,
+        openlca_impact_category_id=settings.openlca_impact_category_id,
+        hybrid_method_equivalence_path=settings.hybrid_method_equivalence_path,
+        hybrid_desktop_parity_verified=settings.hybrid_desktop_parity_verified,
+        engine_retries=settings.engine_retries,
     )
     if execution is None:
         app.state.execution.max_attempts = settings.engine_retries + 1

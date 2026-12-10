@@ -9,6 +9,7 @@ from typing import Any
 import olca_schema as schema
 
 from app.engine.exporter import ExportBundle
+from app.engine.hybrid_hash import canonical_hash
 from app.engine.ipc_importer import import_processes
 from app.engine.openlca_contributions import (
     ContributionError,
@@ -63,6 +64,188 @@ class OpenLcaRun:
     selected_impact: OpenLcaImpact | None = None
     contributions: ContributionSummary | None = None
     elementary_flows: tuple[OpenLcaElementaryFlow, ...] = ()
+    factor_set_sha256: str | None = None
+
+
+def _ref_summary(obj: Any) -> dict[str, Any] | None:
+    if obj is None:
+        return None
+    if isinstance(obj, dict):
+        return {
+            "id": str(obj.get("@id") or obj.get("id") or ""),
+            "name": str(obj.get("name") or ""),
+        }
+    return {
+        "id": str(getattr(obj, "id", None) or getattr(obj, "@id", None) or ""),
+        "name": str(getattr(obj, "name", None) or ""),
+    }
+
+
+def _finite_number(raw: Any, label: str) -> float:
+    if isinstance(raw, bool) or raw is None:
+        raise OpenLcaRunError(f"Non-numeric {label} in openLCA impact category metadata.")
+    val = float(raw)
+    if not isfinite(val):
+        raise OpenLcaRunError(f"Non-finite {label} in openLCA impact category metadata.")
+    return val
+
+
+def canonical_openlca_factor_set(category: Any, method: Any = None) -> dict[str, Any]:
+    """Build a deterministic canonical representation of live openLCA characterization factors."""
+    if category is None:
+        raise OpenLcaRunError("openLCA ImpactCategory metadata could not be retrieved.")
+    cat_id = (
+        str(category.get("@id") or category.get("id") or "")
+        if isinstance(category, dict)
+        else str(getattr(category, "id", None) or "")
+    )
+    if not cat_id.strip():
+        raise OpenLcaRunError("openLCA ImpactCategory has no identifier.")
+
+    get_attr = (lambda obj, k, d=None: obj.get(k, d)) if isinstance(category, dict) else getattr
+    raw_factors = get_attr(category, "impact_factors", None)
+    if raw_factors is None and isinstance(category, dict):
+        raw_factors = category.get("impactFactors")
+    if not raw_factors:
+        raise OpenLcaRunError(f"openLCA ImpactCategory {cat_id} exposes no impact factors.")
+
+    factors_canon: list[dict[str, Any]] = []
+    for factor in raw_factors:
+        fg = (lambda o, k, d=None: o.get(k, d)) if isinstance(factor, dict) else getattr
+        flow = fg(factor, "flow", None)
+        flow_prop = fg(factor, "flow_property", None) or (
+            factor.get("flowProperty") if isinstance(factor, dict) else None
+        )
+        unit = fg(factor, "unit", None)
+        location = fg(factor, "location", None)
+        flow_id = (
+            str(flow.get("@id") or flow.get("id") or "")
+            if isinstance(flow, dict)
+            else str(getattr(flow, "id", None) or "")
+        )
+        if not flow_id.strip():
+            raise OpenLcaRunError("openLCA ImpactFactor is missing its elementary flow identity.")
+        val = _finite_number(fg(factor, "value", None), f"factor value for flow {flow_id}")
+        loc_code = (
+            location.get("code") if isinstance(location, dict) else getattr(location, "code", None)
+        )
+        flow_cat = (
+            flow.get("category") if isinstance(flow, dict) else getattr(flow, "category", None)
+        )
+        flow_type = (
+            flow.get("flowType") or flow.get("flow_type")
+            if isinstance(flow, dict)
+            else getattr(flow, "flow_type", None)
+        )
+        loc_summary = _ref_summary(location)
+        factors_canon.append(
+            {
+                "flow_id": flow_id,
+                "flow_name": (
+                    str(flow.get("name") or "")
+                    if isinstance(flow, dict)
+                    else str(getattr(flow, "name", None) or "")
+                ),
+                "flow_category": str(flow_cat or ""),
+                "flow_type": str(getattr(flow_type, "value", flow_type) or ""),
+                "flow_property": _ref_summary(flow_prop),
+                "unit": _ref_summary(unit),
+                "location": (
+                    {**loc_summary, "code": str(loc_code or "")}
+                    if loc_summary is not None
+                    else None
+                ),
+                "value": val,
+                "formula": str(fg(factor, "formula", None) or ""),
+                "uncertainty": str(fg(factor, "uncertainty", None) or ""),
+            }
+        )
+    factors_canon.sort(
+        key=lambda item: (
+            item["flow_id"],
+            (item["location"] or {}).get("id", ""),
+            (item["unit"] or {}).get("id", ""),
+        )
+    )
+
+    raw_params = get_attr(category, "parameters", None) or ()
+    params_canon: list[dict[str, Any]] = []
+    for param in raw_params:
+        pg = (lambda o, k, d=None: o.get(k, d)) if isinstance(param, dict) else getattr
+        pname = str(pg(param, "name", None) or "")
+        pval_raw = pg(param, "value", None)
+        pval = _finite_number(pval_raw, f"parameter {pname}") if pval_raw is not None else None
+        params_canon.append(
+            {
+                "id": str(pg(param, "id", None) or pg(param, "@id", None) or ""),
+                "name": pname,
+                "value": pval,
+                "formula": str(pg(param, "formula", None) or ""),
+                "is_input_parameter": bool(
+                    pg(param, "is_input_parameter", None)
+                    or (param.get("isInputParameter") if isinstance(param, dict) else False)
+                ),
+            }
+        )
+    params_canon.sort(key=lambda item: (item["name"], item["id"]))
+
+    method_meta: dict[str, Any] | None = None
+    if method is not None:
+        mg = (lambda o, k, d=None: o.get(k, d)) if isinstance(method, dict) else getattr
+        m_cats = mg(method, "impact_categories", None)
+        if m_cats is None and isinstance(method, dict):
+            m_cats = method.get("impactCategories")
+        if m_cats is not None:
+            m_cat_ids = {
+                str(c.get("@id") or c.get("id") or "")
+                if isinstance(c, dict)
+                else str(getattr(c, "id", None) or getattr(c, "@id", None) or "")
+                for c in m_cats
+            }
+            if cat_id not in m_cat_ids:
+                raise OpenLcaRunError(
+                    f"ImpactCategory {cat_id} is not linked to openLCA ImpactMethod."
+                )
+        method_meta = {
+            "id": str(mg(method, "id", None) or mg(method, "@id", None) or ""),
+            "name": str(mg(method, "name", None) or ""),
+            "version": str(mg(method, "version", None) or ""),
+        }
+
+    ref_unit = get_attr(category, "ref_unit", None)
+    if ref_unit is None and isinstance(category, dict):
+        ref_unit = category.get("refUnit")
+    direction = get_attr(category, "direction", None)
+    return {
+        "schema": "mobius.openlca_factor_set.v1",
+        "impact_category_id": cat_id,
+        "impact_category_name": str(get_attr(category, "name", None) or ""),
+        "code": str(get_attr(category, "code", None) or ""),
+        "direction": str(getattr(direction, "value", direction) or ""),
+        "ref_unit": str(ref_unit or ""),
+        "version": str(get_attr(category, "version", None) or ""),
+        "source": _ref_summary(get_attr(category, "source", None)),
+        "method": method_meta,
+        "impact_factors": factors_canon,
+        "parameters": params_canon,
+    }
+
+
+def openlca_factor_set_sha256(category: Any, method: Any = None) -> str:
+    """Compute the canonical SHA-256 digest of a live openLCA characterization category."""
+    return canonical_hash(canonical_openlca_factor_set(category, method=method))
+
+
+def _fetch_openlca_entity(client: Any, model_type: Any, type_name: str, uid: str) -> Any:
+    getter = getattr(client, "get", None)
+    obj = getter(model_type, uid) if callable(getter) else None
+    if obj is None:
+        rpc = getattr(client, "rpc_call", None)
+        if callable(rpc):
+            raw_obj, err = rpc("data/get", {"@type": type_name, "id": uid})
+            if err is None and isinstance(raw_obj, dict):
+                return raw_obj
+    return obj
 
 
 def calculate_bundle(
@@ -79,6 +262,7 @@ def calculate_bundle(
     impact_category_id: str | None = None,
     timeout_s: float | None = None,
     require_all_stages: bool = True,
+    verify_factor_set: bool = False,
 ) -> OpenLcaRun:
     """Calculate an export with explicit providers.
 
@@ -165,11 +349,14 @@ def calculate_bundle(
                 category = getattr(item, "indicator", None)
             if category is None or not category.id or item.amount is None:
                 raise OpenLcaRunError("openLCA returned an incomplete impact result.")
+            amount_val = float(item.amount)
+            if not isfinite(amount_val):
+                raise OpenLcaRunError("openLCA returned a non-finite impact result.")
             impacts.append(
                 OpenLcaImpact(
                     impact_category_id=str(category.id),
                     impact_category_name=str(category.name or category.id),
-                    amount=float(item.amount),
+                    amount=amount_val,
                     unit=str(getattr(category, "ref_unit", None) or ""),
                 )
             )
@@ -244,6 +431,20 @@ def calculate_bundle(
             except ContributionError as exc:
                 raise OpenLcaRunError(f"Process contribution validation failed: {exc}") from exc
 
+        factor_set_sha256: str | None = None
+        if verify_factor_set:
+            if selected is None:
+                raise OpenLcaRunError(
+                    "openLCA factor-set verification requires an explicitly selected category."
+                )
+            cat_obj = _fetch_openlca_entity(
+                client, schema.ImpactCategory, "ImpactCategory", selected.impact_category_id
+            )
+            meth_obj = _fetch_openlca_entity(
+                client, schema.ImpactMethod, "ImpactMethod", impact_method_id
+            )
+            factor_set_sha256 = openlca_factor_set_sha256(cat_obj, method=meth_obj)
+
         ipc_version = _locked_ipc_version()
         engine_configuration: dict[str, Any] = {
             "timeout_s": timeout_s if timeout_s is not None else engine.timeout_s,
@@ -274,6 +475,8 @@ def calculate_bundle(
                 contribution_reconciliation_tolerance=1e-6,
             )
             snapshot["impact_category_id"] = selected.impact_category_id
+        if factor_set_sha256 is not None:
+            snapshot["openlca_factor_set_sha256"] = factor_set_sha256
 
         return OpenLcaRun(
             engine=engine.kind,
@@ -295,6 +498,7 @@ def calculate_bundle(
             selected_impact=selected,
             contributions=contribution_summary,
             elementary_flows=tuple(elementary_flows),
+            factor_set_sha256=factor_set_sha256,
         )
     finally:
         try:

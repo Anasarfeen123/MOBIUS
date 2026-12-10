@@ -10,8 +10,13 @@ from sqlalchemy import Engine, create_engine, text
 from app import __version__
 from app import execution as execution_module
 from app.config import get_settings
-from app.execution import ExecutionService, get_execution, internal_access_authorized
-from app.production_model import load_research_characterisation
+from app.execution import (
+    ExecutionService,
+    active_characterisation_sets,
+    get_execution,
+    internal_access_authorized,
+)
+from app.production_model import load_research_characterisation as load_research_characterisation
 
 router = APIRouter(tags=["health"])
 
@@ -124,10 +129,6 @@ def health(
     db = _db_ok(execution.engine, settings.database_url)
     readiness = execution.adapter.readiness()
     engine_installed = readiness.adapter_available and readiness.version_compatible
-    approved_sets = (
-        execution_module.load_characterisation() if not execution.adapter.synthetic else {}
-    )
-    method_approved = bool(approved_sets) if not execution.adapter.synthetic else False
     internal_configured = bool(getattr(execution, "allow_internal_educational_use", False))
     if internal_configured:
         response.headers["Cache-Control"] = "no-store, private"
@@ -138,19 +139,13 @@ def health(
         getattr(execution, "allow_research_characterisation", False)
         or getattr(execution.adapter, "research_factor_sets", None)
     )
-    research_sets = (
-        (
-            getattr(execution.adapter, "research_factor_sets", None)
-            or load_research_characterisation()
-        )
-        if (
-            not execution.adapter.synthetic
-            and internal_configured
-            and internal_auth_ok
-            and research_char_configured
-        )
-        else {}
+    approved_sets, research_sets = active_characterisation_sets(
+        allow_internal_educational_use=bool(internal_configured and internal_auth_ok),
+        allow_research_characterisation=research_char_configured,
+        adapter=execution.adapter,
+        research_loader=load_research_characterisation,
     )
+    method_approved = bool(approved_sets) if not execution.adapter.synthetic else False
     published_ok = False
     pinned_ok = False
     pinned_internal_ok = False

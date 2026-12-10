@@ -159,8 +159,11 @@ def test_fuel_based_freight_and_scenario_domain_bounds() -> None:
     fr = compute_fuel_based_road_freight()
     assert float(fr.fuel_l_per_tkm) == pytest.approx(1.0 / 51.0, rel=1e-9)
     assert float(fr.ttw_kg_co2_per_tkm) == pytest.approx(2.6444 / 51.0, rel=1e-9)
-    assert float(fr.wtw_kg_co2e_per_tkm) == pytest.approx(3.231479 / 51.0, rel=1e-9)
+    assert float(fr.wtw_kg_co2e_per_tkm) == pytest.approx(3.227953 / 51.0, rel=1e-9)
     assert fr.is_production_eligible is False
+    # Historical open-v3/v4 reproduction preserves explicit 0.8325 kg/L density
+    fr_hist = compute_fuel_based_road_freight(diesel_density_kg_per_litre=Decimal("0.8325"))
+    assert float(fr_hist.wtw_kg_co2e_per_tkm) == pytest.approx(3.231479 / 51.0, rel=1e-9)
 
     # Verify distinction between +5% consumption (L/km) vs -5% fuel economy (km/L)
     cons_5 = synthetic_e20(penalty_basis="consumption_increase_l_per_km")

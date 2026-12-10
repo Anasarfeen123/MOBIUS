@@ -1168,7 +1168,7 @@ def compute_fuel_based_road_freight(
     mileage_km_per_litre: Decimal = Decimal("5.10"),
     diesel_ttw_kg_co2_per_litre: Decimal = Decimal("2.6444"),
     diesel_wtt_kg_co2e_per_mj: Decimal = Decimal("0.0164"),
-    diesel_density_kg_per_litre: Decimal = Decimal("0.8325"),
+    diesel_density_kg_per_litre: Decimal = Decimal("0.8275"),
     diesel_ncv_mj_per_kg: Decimal = Decimal("43.0"),
 ) -> FuelBasedFreightResult:
     """Independent fuel-based Indian 12-16 t HDV freight calculation replacing restricted SFC.

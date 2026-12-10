@@ -1561,8 +1561,10 @@ def build_nexon_open_v5(
                         locator=f"Verma et al. (2026) {item.locator}: {item.flow}",
                     )
 
-            # 3) Fuel-based road freight replacing SFC India freight on vehicle roots
-            freight_res = compute_fuel_based_road_freight()
+            # 3) Fuel-based road freight replacing SFC India freight on vehicle roots (0.8325 kg/L)
+            freight_res = compute_fuel_based_road_freight(
+                diesel_density_kg_per_litre=Decimal("0.8325")
+            )
             p_freight_comb = _insert_process(
                 db,
                 dst_vid=dst_vid,
@@ -2073,7 +2075,8 @@ def build_nexon_open_v5(
                     },
                 )
 
-            # Copy composition verbatim from v4 (rewiring plastic/rubber/fluids material_process_id in open-v4)
+            # Copy composition verbatim from v4, rewiring plastic/rubber/fluids
+            # material_process_id in open-v4.
             desnz_comp_map = {
                 "average_plastic": "gncap-2025-plastic-screening",
                 "rubber": "gncap-2025-rubber-screening",

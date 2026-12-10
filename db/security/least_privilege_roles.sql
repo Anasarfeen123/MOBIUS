@@ -1,0 +1,190 @@
+-- MOBIUS Least-Privilege PostgreSQL Role & Schema Isolation Architecture
+-- Idempotent configuration separating:
+--   1. mobius_migrator       : schema DDL & migrations administrator (NOLOGIN by default)
+--   2. mobius_curator        : scientific curation on draft rows + private evidence reader
+--   3. mobius_app            : runtime API queue & calculation worker (zero DDL, zero private schema)
+--   4. mobius_auditor        : read-only auditor on mobius schema
+--   5. mobius_private_reader : dedicated read-only private research evidence role
+--   6. mobius_exporter       : read-only calculation/JSON-LD export reader (zero writes, zero private)
+--
+-- Keeps all roles NOLOGIN by default; operator binds credentials separately in deployment.
+-- Safe to run repeatedly inside a transaction against PostgreSQL 16/17 or Supabase.
+
+DO $$
+DECLARE
+    r text;
+BEGIN
+    FOREACH r IN ARRAY ARRAY[
+        'mobius_migrator',
+        'mobius_curator',
+        'mobius_app',
+        'mobius_auditor',
+        'mobius_private_reader',
+        'mobius_exporter'
+    ] LOOP
+        IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = r) THEN
+            EXECUTE format(
+                'CREATE ROLE %I NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT',
+                r
+            );
+        END IF;
+    END LOOP;
+END $$;
+
+-- ---------------------------------------------------------------------------
+-- 0. Strip all privileges from PUBLIC and Supabase Data API roles (anon/authenticated/authenticator)
+-- ---------------------------------------------------------------------------
+REVOKE ALL ON SCHEMA mobius FROM PUBLIC;
+REVOKE ALL ON SCHEMA mobius_private FROM PUBLIC;
+REVOKE ALL ON ALL TABLES IN SCHEMA mobius FROM PUBLIC;
+REVOKE ALL ON ALL SEQUENCES IN SCHEMA mobius FROM PUBLIC;
+REVOKE ALL ON ALL FUNCTIONS IN SCHEMA mobius FROM PUBLIC;
+REVOKE ALL ON ALL TABLES IN SCHEMA mobius_private FROM PUBLIC;
+REVOKE ALL ON ALL SEQUENCES IN SCHEMA mobius_private FROM PUBLIC;
+REVOKE ALL ON ALL FUNCTIONS IN SCHEMA mobius_private FROM PUBLIC;
+
+ALTER DEFAULT PRIVILEGES IN SCHEMA mobius REVOKE ALL ON TABLES FROM PUBLIC;
+ALTER DEFAULT PRIVILEGES IN SCHEMA mobius REVOKE ALL ON SEQUENCES FROM PUBLIC;
+ALTER DEFAULT PRIVILEGES IN SCHEMA mobius REVOKE ALL ON FUNCTIONS FROM PUBLIC;
+ALTER DEFAULT PRIVILEGES IN SCHEMA mobius_private REVOKE ALL ON TABLES FROM PUBLIC;
+ALTER DEFAULT PRIVILEGES IN SCHEMA mobius_private REVOKE ALL ON SEQUENCES FROM PUBLIC;
+ALTER DEFAULT PRIVILEGES IN SCHEMA mobius_private REVOKE ALL ON FUNCTIONS FROM PUBLIC;
+
+DO $$
+DECLARE
+    r text;
+BEGIN
+    FOREACH r IN ARRAY ARRAY['anon', 'authenticated', 'authenticator'] LOOP
+        IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = r) THEN
+            EXECUTE format('REVOKE ALL ON SCHEMA mobius FROM %I', r);
+            EXECUTE format('REVOKE ALL ON SCHEMA mobius_private FROM %I', r);
+            EXECUTE format('REVOKE ALL ON ALL TABLES IN SCHEMA mobius FROM %I', r);
+            EXECUTE format('REVOKE ALL ON ALL SEQUENCES IN SCHEMA mobius FROM %I', r);
+            EXECUTE format('REVOKE ALL ON ALL FUNCTIONS IN SCHEMA mobius FROM %I', r);
+            EXECUTE format('REVOKE ALL ON ALL TABLES IN SCHEMA mobius_private FROM %I', r);
+            EXECUTE format('REVOKE ALL ON ALL SEQUENCES IN SCHEMA mobius_private FROM %I', r);
+            EXECUTE format('REVOKE ALL ON ALL FUNCTIONS IN SCHEMA mobius_private FROM %I', r);
+            EXECUTE format('ALTER DEFAULT PRIVILEGES IN SCHEMA mobius REVOKE ALL ON TABLES FROM %I', r);
+            EXECUTE format('ALTER DEFAULT PRIVILEGES IN SCHEMA mobius REVOKE ALL ON SEQUENCES FROM %I', r);
+            EXECUTE format('ALTER DEFAULT PRIVILEGES IN SCHEMA mobius REVOKE ALL ON FUNCTIONS FROM %I', r);
+            EXECUTE format('ALTER DEFAULT PRIVILEGES IN SCHEMA mobius_private REVOKE ALL ON TABLES FROM %I', r);
+            EXECUTE format('ALTER DEFAULT PRIVILEGES IN SCHEMA mobius_private REVOKE ALL ON SEQUENCES FROM %I', r);
+            EXECUTE format('ALTER DEFAULT PRIVILEGES IN SCHEMA mobius_private REVOKE ALL ON FUNCTIONS FROM %I', r);
+        END IF;
+    END LOOP;
+END $$;
+
+-- ---------------------------------------------------------------------------
+-- 1. mobius_migrator: DDL & schema upgrades across both schemas
+-- ---------------------------------------------------------------------------
+GRANT ALL ON SCHEMA mobius, mobius_private TO mobius_migrator;
+GRANT ALL ON ALL TABLES IN SCHEMA mobius, mobius_private TO mobius_migrator;
+GRANT ALL ON ALL SEQUENCES IN SCHEMA mobius, mobius_private TO mobius_migrator;
+GRANT ALL ON ALL FUNCTIONS IN SCHEMA mobius, mobius_private TO mobius_migrator;
+
+-- ---------------------------------------------------------------------------
+-- 2. mobius_private_reader: isolated read-only access to mobius_private
+-- ---------------------------------------------------------------------------
+REVOKE ALL ON SCHEMA mobius FROM mobius_private_reader;
+REVOKE ALL ON ALL TABLES IN SCHEMA mobius FROM mobius_private_reader;
+GRANT USAGE ON SCHEMA mobius_private TO mobius_private_reader;
+REVOKE CREATE ON SCHEMA mobius_private FROM mobius_private_reader;
+GRANT SELECT ON ALL TABLES IN SCHEMA mobius_private TO mobius_private_reader;
+GRANT SELECT ON ALL SEQUENCES IN SCHEMA mobius_private TO mobius_private_reader;
+
+-- ---------------------------------------------------------------------------
+-- 3. mobius_curator: draft scientific curation + reference lookup (no DDL, no calc_run/result mutation)
+-- ---------------------------------------------------------------------------
+REVOKE ALL ON SCHEMA mobius, mobius_private FROM mobius_curator;
+REVOKE ALL ON ALL TABLES IN SCHEMA mobius, mobius_private FROM mobius_curator;
+GRANT USAGE ON SCHEMA mobius, mobius_private TO mobius_curator;
+REVOKE CREATE ON SCHEMA mobius, mobius_private FROM mobius_curator;
+GRANT SELECT ON ALL TABLES IN SCHEMA mobius, mobius_private TO mobius_curator;
+GRANT SELECT, INSERT, UPDATE, DELETE ON
+    mobius.dataset_version,
+    mobius.licence,
+    mobius.source,
+    mobius.source_document,
+    mobius.unit_family,
+    mobius.unit,
+    mobius.process,
+    mobius.exchange,
+    mobius.exchange_source,
+    mobius.parameter,
+    mobius.correction,
+    mobius.vehicle_variant,
+    mobius.vehicle_specification,
+    mobius.vehicle_composition,
+    mobius.vehicle_product_system,
+    mobius.segment,
+    mobius.subcategory,
+    mobius.powertrain,
+    mobius.category_powertrain,
+    mobius.category_profile,
+    mobius.category_profile_production
+TO mobius_curator;
+GRANT INSERT ON mobius.audit_log TO mobius_curator;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA mobius TO mobius_curator;
+GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA mobius TO mobius_curator;
+
+-- ---------------------------------------------------------------------------
+-- 4. mobius_app: runtime backend API & calculation queue (no DDL, no private schema, no curation writes)
+-- ---------------------------------------------------------------------------
+REVOKE ALL ON SCHEMA mobius_private FROM mobius_app;
+REVOKE ALL ON ALL TABLES IN SCHEMA mobius_private FROM mobius_app;
+REVOKE ALL ON ALL SEQUENCES IN SCHEMA mobius_private FROM mobius_app;
+REVOKE ALL ON ALL FUNCTIONS IN SCHEMA mobius_private FROM mobius_app;
+REVOKE ALL ON SCHEMA mobius FROM mobius_app;
+REVOKE ALL ON ALL TABLES IN SCHEMA mobius FROM mobius_app;
+GRANT USAGE ON SCHEMA mobius TO mobius_app;
+GRANT SELECT ON ALL TABLES IN SCHEMA mobius TO mobius_app;
+GRANT INSERT, UPDATE ON mobius.calc_run TO mobius_app;
+GRANT INSERT ON mobius.result, mobius.result_stage, mobius.audit_log TO mobius_app;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA mobius TO mobius_app;
+GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA mobius TO mobius_app;
+
+-- Restore migration 0024 table permissions cleanly whether this script runs before or after 0024.
+DO $$
+DECLARE
+    sup_role text;
+BEGIN
+    IF to_regclass('mobius.hybrid_result_detail') IS NOT NULL THEN
+        REVOKE ALL ON mobius.hybrid_result_detail FROM PUBLIC;
+        GRANT SELECT, INSERT ON mobius.hybrid_result_detail TO mobius_app, mobius_migrator;
+        GRANT SELECT ON mobius.hybrid_result_detail TO mobius_auditor, mobius_exporter, mobius_curator;
+        FOREACH sup_role IN ARRAY ARRAY['anon', 'authenticated', 'authenticator'] LOOP
+            IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = sup_role) THEN
+                EXECUTE format('REVOKE ALL ON mobius.hybrid_result_detail FROM %I', sup_role);
+            END IF;
+        END LOOP;
+    END IF;
+    IF to_regclass('mobius.source_document_link') IS NOT NULL THEN
+        REVOKE ALL ON mobius.source_document_link FROM PUBLIC;
+        GRANT SELECT, INSERT ON mobius.source_document_link TO mobius_curator, mobius_migrator;
+        GRANT SELECT ON mobius.source_document_link TO mobius_app, mobius_auditor, mobius_exporter;
+        FOREACH sup_role IN ARRAY ARRAY['anon', 'authenticated', 'authenticator'] LOOP
+            IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = sup_role) THEN
+                EXECUTE format('REVOKE ALL ON mobius.source_document_link FROM %I', sup_role);
+            END IF;
+        END LOOP;
+    END IF;
+END $$;
+
+-- ---------------------------------------------------------------------------
+-- 5. mobius_auditor & mobius_exporter: pure read-only on mobius schema
+-- ---------------------------------------------------------------------------
+DO $$
+DECLARE
+    r text;
+BEGIN
+    FOREACH r IN ARRAY ARRAY['mobius_auditor', 'mobius_exporter'] LOOP
+        EXECUTE format('REVOKE ALL ON SCHEMA mobius_private FROM %I', r);
+        EXECUTE format('REVOKE ALL ON ALL TABLES IN SCHEMA mobius_private FROM %I', r);
+        EXECUTE format('REVOKE ALL ON SCHEMA mobius FROM %I', r);
+        EXECUTE format('REVOKE ALL ON ALL TABLES IN SCHEMA mobius FROM %I', r);
+        EXECUTE format('GRANT USAGE ON SCHEMA mobius TO %I', r);
+        EXECUTE format('GRANT SELECT ON ALL TABLES IN SCHEMA mobius TO %I', r);
+        EXECUTE format('GRANT SELECT ON ALL SEQUENCES IN SCHEMA mobius TO %I', r);
+        EXECUTE format('GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA mobius TO %I', r);
+    END LOOP;
+END $$;

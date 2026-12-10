@@ -5,12 +5,7 @@ from typing import Any, Protocol
 
 import numpy as np
 
-from app.calc.use_phase import (
-    even_distance,
-    tailpipe_factor_kg_per_l,
-    use_phase_ev,
-    use_phase_ice,
-)
+from app.calc.fuel_boundary import compute_annual_use_phase_with_contract
 from app.engine.base import STAGES, EngineResult
 from app.engine.numpy_solver import (
     CharacterisationFactor,
@@ -20,7 +15,7 @@ from app.engine.numpy_solver import (
     NumpyEngine,
     characterize_inventory,
 )
-from app.production_model import model_content_hash
+from app.production_model import factor_sets_match, model_content_hash
 from app.provenance.snapshot import snapshot_hash
 
 SYNTHETIC_MODEL_SHA256 = snapshot_hash(
@@ -47,31 +42,24 @@ class Calculated:
     inputs: list[dict[str, Any]]
     annual_use_kg_co2e: list[float]
 
+    fuel_boundary: dict[str, Any] | None = None
+    hybrid_detail: dict[str, Any] | None = None
+
 
 def annual_use_phase(snapshot: dict[str, Any]) -> list[float]:
-    """Use-phase emissions per year, equations (2)-(3) of docs/methodology.md."""
+    """Use-phase emissions per year, honoring pinned fuel-boundary contracts or legacy TTW."""
     scenario = snapshot["scenario"]
-    params: dict[str, float] = snapshot["parameters"]
     powertrain = snapshot["variant"]["powertrain_code"]
-    years = int(scenario["years"])
-    annual_km = even_distance(float(scenario["lifetime_km"]), years)
-    if powertrain == "BEV":
-        grid = params["grid_ef"]
-        if scenario["grid_scenario"] not in {"constant", "user_defined"}:
-            raise CalculationError("SOURCE_REQUIRED", "Annual grid trajectory is unavailable")
-        return [
-            use_phase_ev([km], [grid], params["eta_batt"], params["eta_chg"], params["lambda_td"])
-            for km in annual_km
-        ]
-    if powertrain == "ICE_PETROL":
-        petrol_share = {"E0": 1.0, "E10": 0.9, "E20": 0.8}[scenario["blend"]]
-        factor = tailpipe_factor_kg_per_l(
-            params["ef_fuel"], params["ncv"], params["density"], petrol_share
-        )
-        return [
-            use_phase_ice(km, params["fe_test"], factor, k_rw=params["k_rw"]) for km in annual_km
-        ]
-    raise CalculationError("UNSUPPORTED_POWERTRAIN", "The use phase covers BEV and petrol")
+    if powertrain == "BEV" and scenario["grid_scenario"] not in {"constant", "user_defined"}:
+        raise CalculationError("SOURCE_REQUIRED", "Annual grid trajectory is unavailable")
+    try:
+        annual, _detail = compute_annual_use_phase_with_contract(snapshot)
+        return annual
+    except ValueError as exc:
+        msg = str(exc)
+        if "BEV and petrol" in msg:
+            raise CalculationError("UNSUPPORTED_POWERTRAIN", msg) from exc
+        raise CalculationError("VALIDATION_ERROR", msg) from exc
 
 
 @dataclass(frozen=True)
@@ -308,10 +296,11 @@ class ProductionNumpyAdapter:
 
         approved = set(self.approved_methods) | set(self.approved_factor_sets or {})
         research_sets = self.research_factor_sets or {}
+
         if method_name in approved:
             if self.approved_factor_sets is not None:
                 current = self.approved_factor_sets.get(method_name)
-                if current is None or snapshot_hash(current) != snapshot_hash(factor_set):
+                if not factor_sets_match(current, factor_set):
                     raise CalculationError(
                         "VERSION_MISMATCH", "Characterisation method version or factors changed"
                     )
@@ -322,9 +311,7 @@ class ProductionNumpyAdapter:
                     "Research characterisation requires internal educational disclosure scope",
                 )
             current_research = research_sets.get(method_name)
-            if current_research is None or snapshot_hash(current_research) != snapshot_hash(
-                factor_set
-            ):
+            if not factor_sets_match(current_research, factor_set):
                 raise CalculationError(
                     "VERSION_MISMATCH",
                     "Research characterisation method version or factors changed",
@@ -452,16 +439,28 @@ class ProductionNumpyAdapter:
             raise CalculationError("ENGINE_ERROR", "Stage contributions do not reconcile to total")
 
         scenario = snapshot["scenario"]
-        annual_use = annual_use_phase(snapshot)
+        try:
+            annual_use, boundary_detail = compute_annual_use_phase_with_contract(snapshot)
+        except ValueError as exc:
+            raise CalculationError("VALIDATION_ERROR", str(exc)) from exc
         stages["use"] = sum(annual_use)
         powertrain = snapshot["variant"]["powertrain_code"]
-        use_codes = {
-            "BEV": {"grid_ef", "eta_batt", "eta_chg", "lambda_td"},
-            "ICE_PETROL": {"fe_test", "k_rw", "ef_fuel", "ncv", "density"},
-        }[powertrain]
+        use_codes = (
+            set(snapshot.get("applicable_parameter_codes") or ())
+            or {
+                "BEV": {"grid_ef", "eta_batt", "eta_chg", "lambda_td"},
+                "ICE_PETROL": {"fe_test", "k_rw", "ef_fuel", "ncv", "density"},
+            }[powertrain]
+        )
+        contract_mode = (snapshot.get("fuel_boundary_contract") or {}).get("mode", "legacy_ttw")
+        use_label = (
+            "Use phase, equations (2)-(3)"
+            if contract_mode == "legacy_ttw"
+            else f"Use phase ({contract_mode})"
+        )
         use_input = {
             "code": "use_phase",
-            "label": "Use phase, equations (2)-(3)",
+            "label": use_label,
             "stage": "use",
             "value": stages["use"],
             "unit": "kg CO2e",
@@ -486,6 +485,7 @@ class ProductionNumpyAdapter:
             per_km_kg_co2e=running / distance,
             inputs=[*model_inputs, use_input],
             annual_use_kg_co2e=annual_use,
+            fuel_boundary=boundary_detail,
         )
 
 

@@ -38,6 +38,27 @@ BOUND_PARAMETERS = {
     "ICE_PETROL": ("fe_test", "k_rw", "ef_fuel", "ncv", "density", "lifetime_km"),
 }
 
+FULL_CHAIN_BOUND_PARAMETERS = {
+    "BEV": (
+        *BOUND_PARAMETERS["BEV"],
+        "coal_mining_ch4_per_mwh",
+        "coal_transport_per_mwh",
+        "grid_coal_share",
+        "grid_ch4_per_kwh",
+        "grid_n2o_per_kwh",
+    ),
+    "ICE_PETROL": (
+        *BOUND_PARAMETERS["ICE_PETROL"],
+        "gasoline_wtt_g_co2e_per_mj",
+        "e20_ethanol_share",
+        "e20_fe_penalty_e20_tuned",
+        "ethanol_wtt_g_co2e_per_mj",
+        "ethanol_lhv_mj_per_l",
+        "ethanol_density_kg_per_l",
+        "ethanol_iluc_kg_co2e_per_l",
+    ),
+}
+
 _QUALITY_FIELDS = (
     "source_type",
     "verification",
@@ -407,6 +428,47 @@ def load_characterisation(
 def load_research_characterisation(path: Path = CHARACTERISATION_FILE) -> dict[str, dict[str, Any]]:
     """Return explicit opt-in research factor sets (never treated as production-approved)."""
     return _load_characterisation_by_status(path, target_status="research")
+
+
+def select_characterisation_sets(
+    *,
+    allow_internal_educational_use: bool,
+    allow_research_characterisation: bool,
+    path: Path = CHARACTERISATION_FILE,
+) -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]]]:
+    """Unified policy returning (approved_production_sets, opt_in_internal_research_sets).
+
+    Production approved methods contain only `status = "approved"`.
+    Both `proposed` and `research` methods are permitted strictly when internal
+    educational disclosure and explicit research characterisation opt-in are both active.
+    """
+    approved_sets = load_characterisation(path, include_research=False)
+    if not (allow_internal_educational_use and allow_research_characterisation):
+        return approved_sets, {}
+    all_internal = load_characterisation(path, include_research=True)
+    research_allowed = {
+        name: cfg for name, cfg in all_internal.items() if name not in approved_sets
+    }
+    return approved_sets, research_allowed
+
+
+def factor_sets_match(current: dict[str, Any] | None, pinned: dict[str, Any]) -> bool:
+    """Verify whether a pinned factor set matches the active method without factor drift.
+
+    Preserves reproducibility for pre-`status` immutable historical snapshots whose
+    method, version, factors, units, `accepts_co2e_gwp_sets`, and `research_only`
+    flags are otherwise byte-for-byte equivalent.
+    """
+    if current is None:
+        return False
+    if snapshot_hash(current) == snapshot_hash(pinned):
+        return True
+    if "status" in current and "status" not in pinned:
+        if bool(current.get("research_only", False)) != bool(pinned.get("research_only", False)):
+            return False
+        without_status = {k: v for k, v in current.items() if k != "status"}
+        return snapshot_hash(without_status) == snapshot_hash(pinned)
+    return False
 
 
 def check_characterisation(
