@@ -1,0 +1,50 @@
+{
+  "desktop_receipt_blocker": "No independent Desktop calculation receipt supplied.",
+  "desktop_receipt_present": false,
+  "desktop_validation_passed": false,
+  "impact_method_sha256": "2f0c85a351c7a6c004aa9e525a2c251653b7ecbd6d0cb9679eaee55420b2f020",
+  "model_sha256": "66314094d1c4a4cf4c66a412d1483f964c8c4e26a188a803c100f400238bbf91",
+  "official_factor_basis": "IPCC AR6 WGI Chapter 7 Table 7.15, corrected by 7 October 2025 errata",
+  "openlca_url": "http://localhost:8080",
+  "package_path": "v6-reference-20261210.zip",
+  "results": {
+    "desktop_vs_ipc_passed": false,
+    "impact_method_sha256": "2f0c85a351c7a6c004aa9e525a2c251653b7ecbd6d0cb9679eaee55420b2f020",
+    "ipc_stages_kg_co2e": {
+      "assembly": 20.4651,
+      "components": 88.021,
+      "distribution": 10.3077,
+      "end_of_life": 15.3597,
+      "maintenance": 0.0,
+      "materials": 104.117,
+      "use": 307.714
+    },
+    "ipc_total_kg_co2e": 545.9844999999999,
+    "ipc_vs_numpy_rel_diff": 2.082235626132537e-16,
+    "ipc_vs_numpy_stage_rel_diffs": {
+      "assembly": 0.0,
+      "components": 0.0,
+      "distribution": 0.0,
+      "end_of_life": 0.0,
+      "maintenance": 0.0,
+      "materials": 0.0,
+      "use": 0.0
+    },
+    "model_sha256": "66314094d1c4a4cf4c66a412d1483f964c8c4e26a188a803c100f400238bbf91",
+    "numpy_stages_kg_co2e": {
+      "assembly": 20.4651,
+      "components": 88.021,
+      "distribution": 10.3077,
+      "end_of_life": 15.3597,
+      "maintenance": 0.0,
+      "materials": 104.117,
+      "use": 307.714
+    },
+    "numpy_total_kg_co2e": 545.9845,
+    "zip_sha256": "41215e459420fa27aa9b855d57f7ed55db030df1ff0f6bda896e4ede06154aed"
+  },
+  "schema_version": 1,
+  "server_version_attested": "2.7.1",
+  "status": "ipc_numpy_pass_desktop_receipt_pending",
+  "zip_sha256": "41215e459420fa27aa9b855d57f7ed55db030df1ff0f6bda896e4ede06154aed"
+}

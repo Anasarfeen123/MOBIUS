@@ -1,0 +1,83 @@
+{
+  "desktop_version_attested": "2.7.1",
+  "elementary_flow_mapping": {
+    "CAS": "124-38-9",
+    "category": "Elementary flows/emission/air",
+    "code": "co2_fossil_air",
+    "flow_id": "b6f010fb-a764-3063-af2d-bcb8309a97b7",
+    "flow_property": "Mass",
+    "formula": "CO2",
+    "live_name": "Carbon dioxide",
+    "mapping_scope": "research",
+    "reference_unit": "kg",
+    "semantics_caveat": "openLCA descriptor says Not a preferred flow; generic name/category is a modeling proxy, and fossil specificity is an explicit assumption.",
+    "status": "verified",
+    "synonyms": "Carbon dioxide, fossil"
+  },
+  "flow_mapping_config_sha256": "b5372be62a95eb5e5753e9bcfe815406bddc4060df3575acf84ae42a1d633869",
+  "mapping_summary": {
+    "duplicate_flow_uuid_count": 0,
+    "flow_properties_checked": 6,
+    "live_flow_uuid_readback_count": 257,
+    "live_missing_flow_count": 0,
+    "live_type_property_unit_name_mismatch_count": 0,
+    "mapping_count": 257,
+    "mapping_scope_counts": {
+      "production": 0,
+      "research": 257
+    },
+    "openlca_category_caveat": "256 foreground product Flow descriptors have no openLCA category value; mapping config stores MOBIUS/Foreground as its category label. This is a metadata discrepancy, not a flow UUID/property/unit mismatch.",
+    "unique_flow_uuid_count": 257,
+    "unit_groups_checked": 6,
+    "verified_entry_count": 257
+  },
+  "openlca_database": "FLCAC_COMMONS_MERGED",
+  "provider_closure": {
+    "BEV": {
+      "cutoff_count": 2,
+      "exchange_count": 78,
+      "explicit_provider_links": 26,
+      "missing_calculation_stages": [
+        "use"
+      ],
+      "process_count": 27,
+      "unprovided_technosphere_exchanges": 0
+    },
+    "ICE_PETROL": {
+      "cutoff_count": 1,
+      "exchange_count": 80,
+      "explicit_provider_links": 27,
+      "missing_calculation_stages": [
+        "use"
+      ],
+      "process_count": 28,
+      "unprovided_technosphere_exchanges": 0
+    }
+  },
+  "schema_version": 1,
+  "scope_note": "Flow identifiers and units were checked live. All 257 mappings are research-scope; none is currently production-scope. No MOBIUS PostgreSQL changes were made.",
+  "selected_impact_category": {
+    "category_id": "a6206006-65bc-395c-8dc9-f12262f45a04",
+    "category_name": "AR6-100",
+    "category_version": "01.04.002",
+    "current_IPCC_errata_values": {
+      "CH4_fossil": 28.1,
+      "CH4_nonfossil": 25.3,
+      "CO2": 1.0,
+      "N2O": 267.0
+    },
+    "equivalence": "FAIL: live openLCA methane and nitrous-oxide factors do not match IPCC 7 October 2025 Table 7.15 errata.",
+    "factor_set_sha256": "eb51202ccb46876dd27ee7a352183e8b7cb586308e4908dc7ae0caa50d26e38c",
+    "method_id": "00feb6d9-9282-3bcf-9d18-7b040f516935",
+    "method_name": "IPCC",
+    "method_version": "01.04.000",
+    "reference_unit": "kg CO2 eq",
+    "sample_live_factors_kg_co2e_per_kg": {
+      "CH4_biogenic": 27.0,
+      "CH4_fossil": 29.8,
+      "CO2": 1.0,
+      "N2O": 273.0
+    }
+  },
+  "status": "live_identity_check_complete_research_scope_only"
+}

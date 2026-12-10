@@ -1,0 +1,62 @@
+{
+  "attestation_created": false,
+  "blockers": [
+    "The live openLCA category does not match the 7 October 2025 IPCC Table 7.15 errata for methane and N2O.",
+    "The mapped CO2 flow is described by the live database as not a preferred flow; fossil specificity remains an explicit modeling assumption.",
+    "No Track 1/Track 2 reviewer attestation or Susnata scientific approval is recorded."
+  ],
+  "desktop_version": "2.7.1",
+  "do_not_configure_as_MOBIUS_HYBRID_METHOD_EQUIVALENCE_PATH": true,
+  "document_type": "hybrid_method_equivalence_review_not_attestation",
+  "evidence_reference": "docs/tracks/track-2/AR6-method-review-2026-12-10.md",
+  "live_factor_comparison": {
+    "CO2": {
+      "current_ipcc_errata": 1.0,
+      "numpy": 1.0,
+      "openlca": 1.0
+    },
+    "N2O": {
+      "current_ipcc_errata": 267.0,
+      "numpy": "not in vehicle inventory",
+      "openlca": 273.0
+    },
+    "fossil_CH4": {
+      "current_ipcc_errata": 28.1,
+      "numpy": "not in vehicle inventory",
+      "openlca": 29.8
+    },
+    "nonfossil_CH4": {
+      "current_ipcc_errata": 25.3,
+      "numpy": "not in vehicle inventory",
+      "openlca": 27.0
+    }
+  },
+  "numpy_factor_set_sha256": "cb0d5e5c2ebeb7a9e4f1facff1946d0300ffc5c3759a24ac99bd1471bde9a9de",
+  "numpy_factors": {
+    "b6f010fb-a764-3063-af2d-bcb8309a97b7": {
+      "impact_unit": "kg CO2e",
+      "method": "IPCC-AR6-GWP100",
+      "method_version": "AR6 WG1 (2021), Chapter 7, Table 7.15, 7 October 2025 errata",
+      "unit_id": "20aadc24-a391-41cf-b340-3e4529f44bde",
+      "value": 1.0
+    }
+  },
+  "numpy_method": "IPCC-AR6-GWP100",
+  "numpy_method_version": "AR6 WG1 (2021), Chapter 7, Table 7.15, 7 October 2025 errata",
+  "openlca_category_id": "a6206006-65bc-395c-8dc9-f12262f45a04",
+  "openlca_category_name": "AR6-100",
+  "openlca_category_unit": "kg CO2 eq",
+  "openlca_category_version": "01.04.002",
+  "openlca_database": "FLCAC_COMMONS_MERGED",
+  "openlca_factor_set_sha256": "eb51202ccb46876dd27ee7a352183e8b7cb586308e4908dc7ae0caa50d26e38c",
+  "openlca_method_id": "00feb6d9-9282-3bcf-9d18-7b040f516935",
+  "openlca_method_name": "IPCC",
+  "openlca_method_version": "01.04.000",
+  "reviewer_signoff": {
+    "scientific_approval": "pending coordination with Susnata",
+    "track1": "pending",
+    "track2": "pending"
+  },
+  "schema_version": 1,
+  "status": "blocked_pending_factor_alignment_and_scientific_signoff"
+}
