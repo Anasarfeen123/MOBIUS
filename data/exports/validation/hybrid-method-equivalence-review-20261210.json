@@ -32,17 +32,17 @@
       "openlca": 27.0
     }
   },
-  "numpy_factor_set_sha256": "cb0d5e5c2ebeb7a9e4f1facff1946d0300ffc5c3759a24ac99bd1471bde9a9de",
+  "numpy_factor_set_sha256": "5944fb37fa49a197e674533b7e913f023a373e012d46c75b7ec7557821546d11",
   "numpy_factors": {
     "b6f010fb-a764-3063-af2d-bcb8309a97b7": {
       "impact_unit": "kg CO2e",
-      "method": "IPCC-AR6-GWP100",
+      "method": "IPCC-AR6-GWP100-ERRATA-2025",
       "method_version": "AR6 WG1 (2021), Chapter 7, Table 7.15, 7 October 2025 errata",
       "unit_id": "20aadc24-a391-41cf-b340-3e4529f44bde",
       "value": 1.0
     }
   },
-  "numpy_method": "IPCC-AR6-GWP100",
+  "numpy_method": "IPCC-AR6-GWP100-ERRATA-2025",
   "numpy_method_version": "AR6 WG1 (2021), Chapter 7, Table 7.15, 7 October 2025 errata",
   "openlca_category_id": "a6206006-65bc-395c-8dc9-f12262f45a04",
   "openlca_category_name": "AR6-100",

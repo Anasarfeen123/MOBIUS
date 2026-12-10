@@ -469,12 +469,28 @@ def compute_generic_india_ice_bom_sensitivity(
     return masses
 
 
-def evaluate_v6_elementary_oracle() -> dict[str, object]:
+def evaluate_v6_elementary_oracle(edition: str = "errata_2025") -> dict[str, object]:
     """Run synthetic V6 elementary AR6 GWP100 oracle via NumpyEngine.
 
-    Strictly an independent arithmetic/LCIA wiring sanity check using current AR6 errata,
-    NOT proof of actual openLCA Desktop vs IPC production parity (`V6` remains external).
+    Supports both the 7 October 2025 IPCC AR6 Table 7.15 errata (`errata_2025`,
+    `545.9845 kg CO2e`, matching Adnan's Desktop/IPC V6 reference fixture) and the
+    original 2021 published Table 7.15 values (`ar6_2021`, `546.8424 kg CO2e`).
+    NOT proof of general openLCA vehicle commons parity (`V6` live check remains separate).
     """
+    edition_factors = {
+        "errata_2025": (
+            np.array([1.0, 28.1, 25.3, 267.0], dtype=float),
+            "AR6-Table-7.15-fixture-errata-2025",
+        ),
+        "ar6_2021": (
+            np.array([1.0, 29.8, 27.0, 273.0], dtype=float),
+            "AR6-Table-7.15-fixture",
+        ),
+    }
+    if edition not in edition_factors:
+        raise ValueError(f"Unsupported V6 AR6 edition: {edition!r}")
+    char_vec, method_ver = edition_factors[edition]
+
     illustrative_rows = (
         ("raw_materials", 100.0, 0.1, 0.02, 0.003),
         ("battery", 50.0, 0.05, 0.01, 0.001),
@@ -489,15 +505,16 @@ def evaluate_v6_elementary_oracle() -> dict[str, object]:
     model = MatrixModel(
         technology=np.eye(n, dtype=float),
         interventions=interventions,
-        characterisation=np.array([1.0, 28.1, 25.3, 267.0], dtype=float),
+        characterisation=char_vec,
         process_ids=[r[0] for r in illustrative_rows],
         elementary_flow_ids=("co2_fossil_air", "ch4_fossil_air", "ch4_nonfossil_air", "n2o_air"),
         process_stages=tuple(CANONICAL_STAGE_MAP_V6[r[0]] for r in illustrative_rows),
         impact_method="IPCC-AR6-GWP100-core-subset",
-        impact_method_version="AR6-Table-7.15-fixture",
+        impact_method_version=method_ver,
     )
     res = NumpyEngine().calculate(model, np.ones(n, dtype=float))
     return {
+        "edition": edition,
         "total_kg_co2e": res.total_kg_co2e,
         "canonical_stages": dict(res.stage_contributions_kg_co2e),
         "process_contributions": {
@@ -505,8 +522,8 @@ def evaluate_v6_elementary_oracle() -> dict[str, object]:
         },
         "formal_v6_parity_satisfied": False,
         "scope_note": (
-            "Synthetic 7-process elementary AR6 oracle only; openLCA Desktop/IPC runtime and "
-            "256 verified Commons mappings remain unapproved externally."
+            "Synthetic 7-process elementary AR6 oracle only; Nexon Commons mappings remain "
+            "external (0/256) even when the standalone V6 fixture Desktop/IPC check passes."
         ),
     }
 

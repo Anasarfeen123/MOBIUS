@@ -20,7 +20,12 @@ from app.engine.numpy_solver import (
 from app.engine.product_system import ProductSystemPlan
 
 AR6_METHOD = "IPCC-AR6-GWP100"
-AR6_VERSION = "AR6 WG1 (2021), Chapter 7, Table 7.15, 7 October 2025 errata"
+AR6_VERSION = "AR6 WG1 (2021), Chapter 7, Table 7.15"
+PINNED_AR6_METHOD_VERSIONS: dict[str, str] = {
+    "IPCC-AR6-GWP100": "AR6 WG1 (2021), Chapter 7, Table 7.15",
+    "IPCC-AR6-GWP100-2021": "AR6 WG1 (2021), Chapter 7, Table 7.15 (original published)",
+    "IPCC-AR6-GWP100-ERRATA-2025": "AR6 WG1 (2021), Chapter 7, Table 7.15, 7 October 2025 errata",
+}
 
 
 class HybridNumpyError(ValueError):
@@ -113,7 +118,7 @@ def characterize_numpy_inventory(
 ) -> HybridNumpyRun:
     """Characterize only the elementary flows present in the NumPy inventory."""
 
-    if method != AR6_METHOD or method_version != AR6_VERSION:
+    if PINNED_AR6_METHOD_VERSIONS.get(method) != method_version:
         raise HybridNumpyError(
             "NumPy hybrid characterization requires the pinned IPCC AR6 GWP100 method."
         )
@@ -208,7 +213,7 @@ def _hybrid_characterisation_factors(
     every mapping scope are checked here.
     """
 
-    if method != AR6_METHOD or method_version != AR6_VERSION:
+    if PINNED_AR6_METHOD_VERSIONS.get(method) != method_version:
         raise HybridNumpyError("Hybrid NumPy factors must use the pinned AR6 GWP100 method.")
 
     characterisation_path = Path(__file__).with_name("characterisation.toml")

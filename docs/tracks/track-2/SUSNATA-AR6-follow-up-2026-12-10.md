@@ -11,14 +11,13 @@ method owners. The 2025 errata candidate remains proposed, and the other
 edition should be run as a clearly labeled sensitivity once the owners select
 the base case.
 
-`characterisation.toml` currently has `status = "proposed"`, so this is not
-an approved production method. However, its proposed version pins the 2025
-errata and its accepted-basis list no longer includes `EF 3.1 (IPCC 2021 /
-AR6)`. That is a proposed candidate configuration, but it already encodes the
-edition choice for research classification. No owner decision has been
-provided, so this report does not treat the edition question as resolved; the
-config should remain visibly proposed and must not be approved or presented
-as the selected MOBIUS base case before that decision.
+`characterisation.toml` now preserves `IPCC-AR6-GWP100` as the historical
+2021 identifier and defines separate `IPCC-AR6-GWP100-2021` and
+`IPCC-AR6-GWP100-ERRATA-2025` methods. All remain `proposed`, not approved
+production methods. The errata method accepts only its explicitly labeled
+aggregate basis and does not accept unadjusted EF 3.1 / 2021 aggregate CO2e.
+No owner decision has been provided, so this report does not select either
+edition as the MOBIUS base case or approve a method.
 
 ## 2. SFC India freight basis
 

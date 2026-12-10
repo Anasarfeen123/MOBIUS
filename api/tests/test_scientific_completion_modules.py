@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 from decimal import Decimal
+from pathlib import Path
 from typing import Literal
 
 import pytest
@@ -99,6 +101,7 @@ def test_generic_india_ice_bom_keeps_residual_explicit() -> None:
 
 def test_v6_independent_elementary_oracle_reconciles_with_numpy_solver() -> None:
     out = evaluate_v6_elementary_oracle()
+    assert out["edition"] == "errata_2025"
     assert out["total_kg_co2e"] == pytest.approx(545.9845, rel=0, abs=1e-9)
     stages = out["canonical_stages"]
     assert isinstance(stages, dict)
@@ -109,6 +112,11 @@ def test_v6_independent_elementary_oracle_reconciles_with_numpy_solver() -> None
     assert stages["use"] == pytest.approx(307.714, abs=1e-9)
     assert stages["end_of_life"] == pytest.approx(15.3597, abs=1e-9)
     assert out["formal_v6_parity_satisfied"] is False
+
+    # Explicit comparison with original 2021 published Table 7.15 factors
+    out_2021 = evaluate_v6_elementary_oracle(edition="ar6_2021")
+    assert out_2021["total_kg_co2e"] == pytest.approx(546.8424, rel=0, abs=1e-9)
+    assert out_2021["total_kg_co2e"] - out["total_kg_co2e"] == pytest.approx(0.8579, abs=1e-9)
 
 
 def test_coupled_battery_pack_mass_and_e20_scenarios() -> None:
@@ -236,6 +244,12 @@ def test_v6_self_contained_openlca_jsonld_archive_validates_cleanly() -> None:
     assert pkg.root_process_id in pkg.canonical_stage_by_process_id
     assert pkg.canonical_stage_by_process_id[pkg.root_process_id] is None
 
+    pkg_2021 = build_v6_reference_jsonld_package(edition="ar6_2021")
+    assert pkg_2021.numpy_reference["total_kg_co2e"] == pytest.approx(546.8424, abs=1e-9)
+    assert pkg_2021.model_sha256 == pkg.model_sha256
+    assert pkg_2021.impact_method_sha256 != pkg.impact_method_sha256
+    assert pkg_2021.zip_sha256 != pkg.zip_sha256
+
 
 def test_v6_desktop_receipt_validation_enforces_hashes_version_and_all_7_stages() -> None:
     pkg = build_v6_reference_jsonld_package()
@@ -249,6 +263,17 @@ def test_v6_desktop_receipt_validation_enforces_hashes_version_and_all_7_stages(
     }
     parsed = validate_v6_desktop_receipt(valid, pkg, expected_server_version="2.7.1")
     assert parsed["total_kg_co2e"] == pytest.approx(545.9845, rel=1e-9)
+
+    # Also verify committed Desktop receipt artifact validates cleanly against pinned package
+    receipt_path = (
+        Path(__file__).resolve().parents[2]
+        / "data/exports/validation/v6-desktop-receipt-20261210.json"
+    )
+    committed_receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+    committed_parsed = validate_v6_desktop_receipt(
+        committed_receipt, pkg, expected_server_version="2.7.1"
+    )
+    assert committed_parsed["total_kg_co2e"] == pytest.approx(545.9845, rel=1e-9)
 
     bad_model = {**valid, "model_sha256": "0" * 64}
     with pytest.raises(ValueError, match="model_sha256"):

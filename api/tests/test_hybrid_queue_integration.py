@@ -76,7 +76,7 @@ def _make_snapshot(
 
     factor_set = {
         "method": method_name,
-        "version": "AR6 WG1 (2021), Chapter 7, Table 7.15, 7 October 2025 errata",
+        "version": "AR6 WG1 (2021), Chapter 7, Table 7.15",
         "factors": {"ghg_co2e_air": {"value": 1.0, "unit": "kg CO2e"}},
     }
     snap = {
@@ -202,7 +202,7 @@ def test_hybrid_queue_refuses_missing_openlca_ipc_and_maps_payload_when_attested
             numpy_kg_co2e=1200.0,
             openlca_kg_co2e=3800.0,
             method="IPCC-AR6-GWP100",
-            method_version="AR6 WG1 (2021), Chapter 7, Table 7.15, 7 October 2025 errata",
+            method_version="AR6 WG1 (2021), Chapter 7, Table 7.15",
             impact_category_id="a6206006-65bc-395c-8dc9-f12262f45a04",
             demand_flow_id="nexon-ev-vehicle",
             demand_amount=1.0,
@@ -227,15 +227,13 @@ def test_hybrid_queue_refuses_missing_openlca_ipc_and_maps_payload_when_attested
             impact=SimpleNamespace(
                 total_kg_co2e=1200.0,
                 method="IPCC-AR6-GWP100",
-                method_version="AR6 WG1 (2021), Chapter 7, Table 7.15, 7 October 2025 errata",
+                method_version="AR6 WG1 (2021), Chapter 7, Table 7.15",
                 snapshot_sha256="b" * 64,
                 stage_contributions_kg_co2e={"materials": 1200.0},
                 characterization_factors={
                     "f-co2": {
                         "method": "IPCC-AR6-GWP100",
-                        "method_version": (
-                            "AR6 WG1 (2021), Chapter 7, Table 7.15, 7 October 2025 errata"
-                        ),
+                        "method_version": "AR6 WG1 (2021), Chapter 7, Table 7.15",
                     }
                 },
             ),
@@ -327,7 +325,7 @@ def test_hybrid_queue_refuses_unexplained_residual_allocation_to_materials() -> 
             numpy_kg_co2e=1200.0,
             openlca_kg_co2e=3800.0,
             method="IPCC-AR6-GWP100",
-            method_version="AR6 WG1 (2021), Chapter 7, Table 7.15, 7 October 2025 errata",
+            method_version="AR6 WG1 (2021), Chapter 7, Table 7.15",
             impact_category_id="cat-1",
             demand_flow_id="nexon-ev-vehicle",
             demand_amount=1.0,
@@ -400,7 +398,7 @@ def test_combine_hybrid_impacts_enforces_ar6_and_stage_equivalence() -> None:
         impact=SimpleNamespace(
             total_kg_co2e=100.0,
             method="IPCC-AR6-GWP100",
-            method_version="AR6 WG1 (2021), Chapter 7, Table 7.15, 7 October 2025 errata",
+            method_version="AR6 WG1 (2021), Chapter 7, Table 7.15",
             snapshot_sha256="n" * 64,
             stage_contributions_kg_co2e={"materials": 100.0},
             characterization_factors=factors,
@@ -408,7 +406,7 @@ def test_combine_hybrid_impacts_enforces_ar6_and_stage_equivalence() -> None:
     )
     eq = HybridMethodEquivalenceEvidence(
         numpy_method="IPCC-AR6-GWP100",
-        numpy_method_version="AR6 WG1 (2021), Chapter 7, Table 7.15, 7 October 2025 errata",
+        numpy_method_version="AR6 WG1 (2021), Chapter 7, Table 7.15",
         openlca_method_id="m-ar5",
         openlca_category_id="cat",
         numpy_factor_set_sha256=canonical_hash(factors),
@@ -552,7 +550,7 @@ def test_create_app_wires_or_rejects_hybrid_equivalence_config(
         "openlca_database": "TEST_SYNTHETIC_DB",
         "desktop_version": "2.7.1",
         "numpy_method": "IPCC-AR6-GWP100",
-        "numpy_method_version": "AR6 WG1 (2021), Chapter 7, Table 7.15, 7 October 2025 errata",
+        "numpy_method_version": "AR6 WG1 (2021), Chapter 7, Table 7.15",
         "openlca_method_id": "m-1",
         "openlca_category_id": "c-1",
         "numpy_factor_set_sha256": "a" * 64,
@@ -693,7 +691,7 @@ def test_openlca_factor_set_ipc_binding_and_numerical_edge_guards() -> None:
     fake_engine.client.return_value = FakeIpcClient(ic)
     eq = HybridMethodEquivalenceEvidence(
         numpy_method="IPCC-AR6-GWP100",
-        numpy_method_version="AR6 WG1 (2021), Chapter 7, Table 7.15, 7 October 2025 errata",
+        numpy_method_version="AR6 WG1 (2021), Chapter 7, Table 7.15",
         openlca_method_id="m-1",
         openlca_category_id="cat-1",
         numpy_factor_set_sha256=canonical_hash({}),
@@ -744,7 +742,7 @@ def test_openlca_factor_set_ipc_binding_and_numerical_edge_guards() -> None:
         impact=SimpleNamespace(
             total_kg_co2e=100.0,
             method="IPCC-AR6-GWP100",
-            method_version="AR6 WG1 (2021), Chapter 7, Table 7.15, 7 October 2025 errata",
+            method_version="AR6 WG1 (2021), Chapter 7, Table 7.15",
             snapshot_sha256="n" * 64,
             stage_contributions_kg_co2e={"materials": 100.0},
             characterization_factors={},
@@ -800,3 +798,85 @@ def test_openlca_factor_set_ipc_binding_and_numerical_edge_guards() -> None:
             _olca(stages={"invented_stage": 500.0}),
             method_equivalence=eq,  # type: ignore[arg-type]
         )
+
+
+def test_combine_hybrid_impacts_supports_pinned_errata_2025_edition() -> None:
+    """Explicit IPCC-AR6-GWP100-ERRATA-2025 must work without mutating historical 2021 AR6."""
+    from app.engine.hybrid_hash import canonical_hash
+    from app.engine.hybrid_result import (
+        HybridMethodEquivalenceEvidence,
+        combine_hybrid_impacts,
+    )
+
+    errata_ver = "AR6 WG1 (2021), Chapter 7, Table 7.15, 7 October 2025 errata"
+    factors = {
+        "f-co2": {
+            "method": "IPCC-AR6-GWP100-ERRATA-2025",
+            "method_version": errata_ver,
+            "impact_unit": "kg CO2e",
+            "value": 1.0,
+        }
+    }
+    eq = HybridMethodEquivalenceEvidence(
+        numpy_method="IPCC-AR6-GWP100-ERRATA-2025",
+        numpy_method_version=errata_ver,
+        openlca_method_id="m-errata",
+        openlca_category_id="cat-errata",
+        numpy_factor_set_sha256=canonical_hash(factors),
+        openlca_factor_set_sha256="a" * 64,
+        verified_by="Track 2 + Track 1 (test)",
+        verified_on="2026-12-10",
+        evidence="explicit-errata-edition-test",
+    )
+    plan = SimpleNamespace(
+        dataset_version="nexon-research-scenario-20261210-cutoff-v2",
+        plan_sha256="p" * 64,
+        unharmonized_exchange_ids=(),
+        numpy_bundle=SimpleNamespace(manifest={"sha256": "n" * 64}),
+        openlca_bundle=SimpleNamespace(manifest={"sha256": "o" * 64}),
+        partition=SimpleNamespace(research_only=False),
+    )
+    n_run = SimpleNamespace(
+        inventory=SimpleNamespace(
+            demand_flow_id="f",
+            demand_amount=1.0,
+            functional_unit="item",
+            export_manifest_sha256="n" * 64,
+        ),
+        impact=SimpleNamespace(
+            total_kg_co2e=100.0,
+            method="IPCC-AR6-GWP100-ERRATA-2025",
+            method_version=errata_ver,
+            snapshot_sha256="n" * 64,
+            stage_contributions_kg_co2e={"materials": 100.0},
+            characterization_factors=factors,
+        ),
+    )
+    olca = SimpleNamespace(
+        impact_method_id="m-errata",
+        impact_method_name="IPCC-AR6-GWP100-ERRATA-2025",
+        demand_flow_id="f",
+        demand_amount=1.0,
+        functional_unit="item",
+        export_sha256="o" * 64,
+        snapshot_sha256="o" * 64,
+        factor_set_sha256="a" * 64,
+        plan=SimpleNamespace(covered_stages=("materials",), missing_stages=()),
+        selected_impact=SimpleNamespace(
+            impact_category_id="cat-errata",
+            impact_category_name="Climate change - AR6 Errata",
+            amount=500.0,
+            unit="kg CO2e",
+        ),
+        elementary_flows=(),
+        contributions=ContributionSummary(
+            process_contributions={},
+            stage_contributions={"materials": 500.0},
+            eol_credit_kg_co2e=0.0,
+            total_kg_co2e=500.0,
+        ),
+    )
+    combined = combine_hybrid_impacts(plan, n_run, olca, method_equivalence=eq)  # type: ignore[arg-type]
+    assert combined.method == "IPCC-AR6-GWP100-ERRATA-2025"
+    assert combined.method_version == errata_ver
+    assert combined.total_kg_co2e == pytest.approx(600.0)
