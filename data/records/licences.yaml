@@ -223,7 +223,7 @@
   may_redistribute_documents: false
   attribution: "Knehr, Kubal, Effat and Ahmed (2026), Estimated Cost of EV Batteries: 2019-2026, Argonne National Laboratory, p. 19"
   reviewed_on: 2026-12-09
-  notes: "Same restriction as Track 3 (ANL-BATPAC-PRIVATE-REFERENCE). ANL numbers are withheld from the public records; only the derived Nexon.ev pack mass is public, with its ANL input withheld."
+  notes: "Same restriction as Track 3 (ANL-BATPAC-PRIVATE-REFERENCE). No ANL value or ANL-derived value is in the public records (review of PR #76, 9 Dec 2026); the Nexon.ev pack-mass proxy is held in Track 3's private research database. Source and licence kept as metadata only."
 
 - code: WEB-SECONDARY-REPORT
   original_licence: "Commercial web page (automotive media / listings). No reuse licence checked; only a single reported fact (a claimed type-approval figure) is cited, not page content."
