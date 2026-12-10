@@ -26,8 +26,8 @@ export default function HeroCar3D({
     createSketchScene(el, {
       car: CAR,
       reduce,
-      onAnchors: (a) => cb.current.onAnchors(a),
-      onFirstFrame: () => cb.current.onReady(),
+      onAnchors: (a) => { if (!disposed) cb.current.onAnchors(a); },
+      onFirstFrame: () => { if (!disposed) cb.current.onReady(); },
     })
       .then((s) => {
         if (disposed) s.dispose();

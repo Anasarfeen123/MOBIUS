@@ -92,7 +92,7 @@ test("full Nexon petrol vs Nexon.ev simulation", async ({ page }) => {
   for (const [tab, check] of [
     ["Sensitivity", "What moves the result"],
     ["Data & sources", "Quality shares by field (V11)"],
-    ["Assumptions", "Parameters used"],
+    ["Assumptions", "Scenario saved with this run"],
     ["Overview", "Lifecycle ribbon"],
   ] as const) {
     await page.getByRole("tab", { name: tab }).click();
@@ -169,7 +169,7 @@ test("database explorer filters by quality label", async ({ page }) => {
   await expect(page).toHaveURL(/quality=SOURCE_REQUIRED/);
   await shot(page, "07-database");
   // The curated seed records from data/records sit beside the simulation inputs.
-  await page.getByRole("tab", { name: /Seed records/ }).click();
+  await page.getByRole("tab", { name: /Bundled seed records/ }).click();
   await page.getByRole("button", { name: /charging_efficiency/ }).click();
   await expect(page.getByText("data/records/parameters/charging_efficiency.yaml")).toBeVisible();
   await page.getByRole("group", { name: "Curated by" }).getByRole("button", { name: /Track 5/ }).click();

@@ -7,7 +7,9 @@ import { Icon } from "../components/Icon";
 import { InfoTip } from "../components/Tip";
 import { ChipsSkeleton, SkeletonRegion, StatCardsSkeleton, TableSkeleton } from "../components/Skeleton";
 import { Empty, ErrorState, Panel, ParamStatusBadge, QualityBadges, Tabs } from "../components/ui";
-import { DEFAULT_SCENARIO } from "../context/AssessmentContext";
+import { useData } from "../context/DataContext";
+import { publicSourceUrl } from "../lib/disclosure";
+import { VehicleCatalog } from "./database/VehicleCatalog";
 import { useCatalog } from "../context/CatalogContext";
 import { useInspector } from "../context/InspectorContext";
 import { downloadText, toCsv } from "../lib/csv";
@@ -144,14 +146,15 @@ function UsedBy({ p }: { p: ParameterDef }) {
 /** Catalogue of the parameters the simulation reads, and the curated seed records behind them. */
 export function Database() {
   const cat = useCatalog();
+  const { mode, internalAuthorized } = useData();
   const { inspect } = useInspector();
   const [params, setParams] = useSearchParams();
-  const view = params.get("view") === "seed" ? "seed" : "inputs";
+  const view = params.get("view") === "seed" ? "seed" : params.get("view") === "vehicles" ? "vehicles" : "inputs";
   const q = params.get("q") ?? "";
   const needle = q.trim().toLowerCase();
   const all = useMemo(() => cat.data?.parameters ?? [], [cat.data]);
   // The version the parameters came from: the database's on LIVE, the bundled draft otherwise.
-  const datasetVersion = cat.data?.datasetVersion ?? DEFAULT_SCENARIO.dataset_version;
+  const datasetVersion = cat.data?.datasetVersion ?? "Unavailable";
   const paramsFailed = cat.data?.missing.includes("parameters") ?? false;
   const used = params.get("used") ?? "all";
   const f = (QUALITY_ORDER as string[]).includes(params.get("quality") ?? "") ? (params.get("quality") as Quality) : "ALL";
@@ -162,6 +165,7 @@ export function Database() {
     setParams(
       (prev) => {
         const n = new URLSearchParams(prev);
+        if (!("page" in next)) n.delete("page");
         for (const [k, v] of Object.entries(next)) {
           if (v) n.set(k, v);
           else n.delete(k);
@@ -197,17 +201,23 @@ export function Database() {
   const shownCount = sourcedCount - withheldCount;
   const filtered = !!needle || used !== "all" || f !== "ALL";
 
+  const allowCsv = !internalAuthorized && !cat.loading && !cat.error && !paramsFailed &&
+    !cat.versions.some((v) => v.label === cat.data?.datasetVersion && (v.research_reference_only || (v.status !== "published" && !v.is_synthetic)));
+  const pageSize = 60;
+  const page = Math.max(0, Math.min(Number(params.get("page")) || 0, Math.ceil(rows.length / pageSize) - 1));
+  const visibleRows = rows.slice(page * pageSize, (page + 1) * pageSize);
   const openRecord = (parameter: ParameterDef) => inspect({ kind: "parameter", parameter });
   const exportCsv = () => {
+    if (!allowCsv) return;
     const header = ["code", "parameter", "used_by", "base", "unit", "low", "high", "status", "quality_labels", "verification", "source_type", "origin", "transformation", "estimation_basis", "publication_status", "source_title", "source_publisher", "source_edition", "source_locator", "source_url", "licence", "withheld", "dataset_version"];
     const body = rows.map((p) => [
       p.code,
       p.label,
       p.applies_to.length ? p.applies_to.join(" ") : "all",
-      p.base,
+      p.withheld || p.source?.may_redistribute_values === false ? null : p.base,
       p.unit,
-      p.low,
-      p.high,
+      p.withheld || p.source?.may_redistribute_values === false ? null : p.low,
+      p.withheld || p.source?.may_redistribute_values === false ? null : p.high,
       p.status,
       p.quality ? labelsFor(p.quality).join(" ") : "",
       p.quality?.verification,
@@ -219,8 +229,8 @@ export function Database() {
       p.source?.title,
       p.source?.publisher,
       p.source?.edition,
-      p.source?.locator,
-      p.source?.url,
+      p.withheld || p.source?.may_redistribute_values === false ? null : p.source?.locator,
+      (!p.withheld && p.source?.may_redistribute_values !== false && p.source) ? publicSourceUrl(p.source) : null,
       p.source?.licence_code,
       p.withheld ?? "",
       datasetVersion,
@@ -230,23 +240,32 @@ export function Database() {
 
   return (
     <Page title="Lifecycle database" crumbs={[{ to: "/", label: "MOBIUS" }, { label: "Database" }]}>
+      {mode === "live" && !cat.versionsError && cat.versions.length > 0 && <Panel title="Dataset version history">
+        <label>Catalog dataset version <select className="input" value={cat.selectedVersion ?? ""} onChange={(event) => cat.selectVersion(event.target.value)}>
+          {cat.versions.map((version) => <option key={version.id} value={version.label}>
+            {version.label} · {version.is_synthetic ? "Demo" : version.research_reference_only ? "Reference only" : version.status}
+          </option>)}
+        </select></label>
+        <p>{cat.versions.length} accessible versions. Vehicle counts and records below describe the selected version.</p>
+      </Panel>}
       <div className="db-views">
         <Tabs
           label="Database view"
           value={view}
-          onChange={(v) => set({ view: v === "seed" ? "seed" : null, q: null, used: null, quality: null, sort: null })}
+          onChange={(v) => set({ view: v === "inputs" ? null : v, q: null, used: null, quality: null, sort: null })}
           items={[
             { value: "inputs", label: cat.data ? `Simulation inputs · ${all.length}` : "Simulation inputs" },
-            { value: "seed", label: `Seed records · ${seed.records.length}` },
+            { value: "vehicles", label: "Vehicles & coverage" },
+            { value: "seed", label: `Bundled seed records · ${seed.records.length}` },
           ]}
         />
       </div>
-      {view === "seed" ? (
+      {view === "vehicles" ? <VehicleCatalog /> : view === "seed" ? (
         <Panel
-          title="Curated seed records"
+          title="Bundled seed records"
           sub={
             <>
-              As entered in data/records, with source and quality fields
+              Repository snapshot with source and quality fields. Live catalog updates appear in Simulation inputs and Vehicles & coverage.
               <InfoTip label="About the seed records" title="Seed records">
                 Every number as the tracks entered it, with its source document, page and quality fields. Open a row for the locator, range,
                 alternatives and notes.
@@ -322,7 +341,7 @@ export function Database() {
                   <Icon name="search" />
                   <input className="input input-search" type="search" placeholder="Search parameters or sources" aria-label="Search the database" value={q} onChange={(e) => set({ q: e.target.value || null }, true)} />
                 </div>
-                <button type="button" className="btn btn-glass btn-sm" onClick={exportCsv} disabled={rows.length === 0} title="Download the rows shown, with sources, quality fields and licences">
+                <button type="button" className="btn btn-glass btn-sm" onClick={exportCsv} disabled={!allowCsv || rows.length === 0} title={allowCsv ? "Download all filtered rows" : "CSV export is unavailable for this catalog or session"}>
                   <Icon name="download" /> CSV
                 </button>
               </div>
@@ -412,7 +431,7 @@ export function Database() {
                       </tr>
                     </thead>
                     <tbody>
-                      {rows.map((p) => (
+                      {visibleRows.map((p) => (
                         <tr
                           key={p.code}
                           className="clickable"
@@ -473,7 +492,7 @@ export function Database() {
                   </table>
                 </div>
                 <div className="database-mobile-list" aria-label="Database records">
-                  {rows.map((p) => (
+                  {visibleRows.map((p) => (
                     <button type="button" className="db-record" key={p.code} onClick={() => openRecord(p)}>
                       <span className="db-record-head">
                         <span>
@@ -494,10 +513,14 @@ export function Database() {
                     </button>
                   ))}
                 </div>
-                <p className="db-foot small ink-3">
-                  {filtered ? `Showing ${rows.length} of ${all.length}` : `${all.length} parameters`} · dataset <span className="hash">{datasetVersion}</span> · the CSV
-                  carries each row's source, quality fields and licence
-                </p>
+                <div className="row db-foot small ink-3">
+                  <span role="status">{rows.length ? `${page * pageSize + 1}–${page * pageSize + visibleRows.length}` : "0"} of {rows.length} parameters · {datasetVersion}</span>
+                  {rows.length > pageSize && <>
+                    <button className="btn btn-glass btn-sm" disabled={page === 0} onClick={() => set({ page: String(page - 1) }, true)}>Previous parameters</button>
+                    <button className="btn btn-glass btn-sm" disabled={(page + 1) * pageSize >= rows.length} onClick={() => set({ page: String(page + 1) }, true)}>Next parameters</button>
+                  </>}
+                  {!allowCsv && !cat.loading && <span>CSV unavailable for this catalog or session.</span>}
+                </div>
               </>
             )}
           </Panel>

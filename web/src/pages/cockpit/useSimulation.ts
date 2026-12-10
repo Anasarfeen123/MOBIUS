@@ -67,7 +67,7 @@ export function useSimulation() {
   );
   // LIVE reads the chosen vehicles' parameters separately; until the first answer the list is empty.
   const paramsLoading = mode === "live" && !selectedParameters.data && !selectedParameters.error;
-  const fus = new Set(variants.map((v) => catalog.data?.segments.flatMap((x) => x.subcategories).find((x) => x.code === v.subcategory_code)?.functional_unit));
+  const fus = new Set(variants.map((v) => v.functional_unit));
 
   const switchChanges =
     Number(s.grid_scenario !== DEFAULT_SCENARIO.grid_scenario) +
@@ -124,6 +124,8 @@ export function useSimulation() {
     if (coverage.error) runBlockers.push(`Coverage could not be checked. ${coverage.error.message}`);
     else if (!coverage.loading && gaps.length) {
       runBlockers.push(`${gaps.length} input${gaps.length === 1 ? "" : "s"} in Missing data still need a source or permitted assumption.`);
+    } else if (!coverage.loading && coverage.data?.some((item) => !item.complete)) {
+      runBlockers.push("The API reports incomplete coverage for this scenario.");
     }
   }
   const blockReason = runBlockers[0] ?? (!variants.length

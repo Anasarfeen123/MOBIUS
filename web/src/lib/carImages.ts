@@ -60,7 +60,7 @@ export function carImageSources(q: CarQuery, env: Partial<Record<string, string 
     if (q.year) p.set("year", String(q.year));
     out.push(`https://carimagesapi.com/image?${p}`);
   }
-  const local = VEHICLE_PHOTOS[q.powertrain];
+  const local = known.devYear ? VEHICLE_PHOTOS[q.powertrain] : undefined;
   if (local) out.push(q.tile ? local.tile : local.src);
   return out;
 }

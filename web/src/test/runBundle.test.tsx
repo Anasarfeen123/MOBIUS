@@ -20,7 +20,7 @@ function fakeSource(tornado: Promise<Tornado>) {
     pairs: async () => [],
     variants: async () => VARIANTS,
     parameters: async () => [],
-    result: async (id: string) => ({ run_id: id, variant_id: id === "run-ev" ? "v-ev" : "v-petrol" }),
+    result: async (id: string) => ({ run_id: id, dataset_version: "t", variant_id: id === "run-ev" ? "v-ev" : "v-petrol" }),
     compare: async () => ({ comparable: true }),
     tornado: () => tornado,
   } as unknown as DataSource;

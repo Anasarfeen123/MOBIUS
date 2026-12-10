@@ -42,7 +42,7 @@ const INITIAL: AssessmentState = {
   region: null,
 };
 
-const KEY = "mobius.assessment.v2"; // v2: 15-year default life
+export const ASSESSMENT_STORAGE_KEY = "mobius.assessment.v2"; // v2: 15-year default life
 
 function runContext(scenario: Scenario, variantIds: string[]) {
   return canonicalJson({ scenario, variantIds });
@@ -83,17 +83,18 @@ const Ctx = createContext<Api | null>(null);
  * `scope` keeps one saved comparison per dataset: vehicle and run IDs belong to the API that made them,
  * so the demo dataset's comparison is stored apart from the real one's.
  */
-export function AssessmentProvider({ children, initial, scope }: { children: ReactNode; initial?: Partial<AssessmentState>; scope?: string }) {
-  const key = scope ? `${KEY}:${scope}` : KEY;
-  const [state, setState] = useState<AssessmentState>(() => ({ ...load(key), ...initial }));
+export function AssessmentProvider({ children, initial, scope, persist = true }: { children: ReactNode; initial?: Partial<AssessmentState>; scope?: string; persist?: boolean }) {
+  const key = scope ? `${ASSESSMENT_STORAGE_KEY}:${scope}` : ASSESSMENT_STORAGE_KEY;
+  const [state, setState] = useState<AssessmentState>(() => ({ ...(persist ? load(key) : INITIAL), ...initial }));
 
   useEffect(() => {
+    if (!persist) return;
     try {
       window.localStorage.setItem(key, JSON.stringify(state));
     } catch {
       /* storage unavailable: state still works for this tab */
     }
-  }, [key, state]);
+  }, [key, state, persist]);
 
   const setSegment = useCallback(
     (code: string) =>

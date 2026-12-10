@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import type { QualityFields, RunResult } from "../../api/types";
 import { Breakeven, outcomeText } from "../../components/charts/Breakeven";
 import { LifecycleRibbon } from "../../components/charts/LifecycleRibbon";
@@ -9,7 +9,10 @@ import { InfoTip, Term } from "../../components/Tip";
 import { ResultsSkeleton } from "../../components/Skeleton";
 import { Banner, Empty, ErrorState, Panel, QualityBadges, Tabs } from "../../components/ui";
 import { useAssessment } from "../../context/AssessmentContext";
-import { useCatalog } from "../../context/CatalogContext";
+import { useData } from "../../context/DataContext";
+import { canExportResults, publicSourceUrl } from "../../lib/disclosure";
+import { EvidenceList, HybridEvidence, RunLimitations } from "../results/HybridEvidence";
+import { scientificRestriction } from "../results/suitability";
 import { useInspector } from "../../context/InspectorContext";
 import { useStageLens } from "../../context/StageLens";
 import { km, num, pct, shortHash, tonnes } from "../../lib/format";
@@ -33,7 +36,7 @@ const TABS: { value: Tab; label: string }[] = [
 const ENGINE_LABEL: Record<string, string> = {
   "openlca-ipc": "openLCA (IPC)",
   "numpy-fallback": "NumPy fallback",
-  hybrid: "Hybrid (NumPy AR6 + openLCA 2.7.1)",
+  hybrid: "Hybrid (NumPy + openLCA)",
   "illustrative-model": "Illustrative model",
 };
 
@@ -71,17 +74,8 @@ function ResultHero({ b, stale, onEdit, onRerun, canRerun, running }: { b: RunBu
     ) || c?.inventory_completeness?.status === "PARTIAL";
   const completeness = c?.inventory_completeness ?? b.results.find((r) => r.inventory_completeness)?.inventory_completeness;
   const suitability = c?.scientific_suitability ?? b.results.find((r) => r.scientific_suitability)?.scientific_suitability;
-  const unharmonizedHybrid = b.results.some(
-    (r) =>
-      (r.hybrid_detail?.unharmonized_exchanges?.length ?? 0) > 0 ||
-      (r.hybrid_detail?.missing_stages?.length ?? 0) > 0,
-  );
-  const rankingRestricted =
-    partialInventory ||
-    researchScenario ||
-    illustrative ||
-    unharmonizedHybrid ||
-    (suitability ? !suitability.comparison_suitable : false);
+  const rankingRestricted = scientificRestriction(b.results, c, "comparison");
+  const breakevenRestricted = rankingRestricted || scientificRestriction(b.results, c, "breakeven");
   const limitations = Array.from(
     new Set([...b.results.flatMap((r) => r.limitations ?? []), ...(c?.limitations ?? [])]),
   );
@@ -99,18 +93,14 @@ function ResultHero({ b, stale, onEdit, onRerun, canRerun, running }: { b: RunBu
         The {b.names[r0.variant_id]} emits <span className="num">{tonnes(r0.total_kg_co2e)} t CO2e</span> over its lifetime.
       </>
     );
-  } else if (!c || !c.comparable || !ev || !ice || suitability?.status === "INCOMPATIBLE" || suitability?.status === "BLOCKED") {
+  } else if (!c || !c.comparable || !ev || !ice || rankingRestricted) {
     headline = <>These two vehicles cannot be definitively ranked in this state.</>;
   } else {
     const d = c.difference_kg_co2e;
     const lower = d < 0 ? ev : ice;
       headline =
         Math.abs(d) < 1 ? (
-          <>The {b.names[ev.id]} and the {b.names[ice.id]} emit about the same{rankingRestricted ? " (exploratory / not definitive)" : ""}.</>
-        ) : rankingRestricted ? (
-          <>
-            The {b.names[lower.id]} shows <span className="num hero-delta">{tonnes(Math.abs(d))} t CO2e lower</span> modeled emissions ({partialInventory ? "partial inventory" : "not comparison-suitable"}).
-          </>
+          <>The {b.names[ev.id]} and the {b.names[ice.id]} emit about the same.</>
         ) : (
           <>
             The {b.names[lower.id]} is <span className="num hero-delta">{tonnes(Math.abs(d))} t CO2e lower</span>.
@@ -137,9 +127,9 @@ function ResultHero({ b, stale, onEdit, onRerun, canRerun, running }: { b: RunBu
         {researchScenario && (
           <span
             className="badge badge-research"
-            title="Internal research scenario (non-redistributable draft): uses mixed-GWP factors and model-family-range mass midpoint; not validated for public or production ranking."
+            title="Internal research scenario with restricted disclosure. Review the calculation evidence for limitations."
           >
-            <i /> Internal research scenario · mixed-GWP draft
+            <i /> Internal research scenario
           </span>
         )}
         {partialInventory && (
@@ -186,12 +176,14 @@ function ResultHero({ b, stale, onEdit, onRerun, canRerun, running }: { b: RunBu
               <strong>Internal research scenario (not production-validated):</strong>{" "}
               {limitations.length > 0
                 ? limitations.join(" ")
-                : "Non-redistributable mixed-GWP100 draft using model-family-range mass midpoint and literature/proxy estimates; do not quote as exact OEM data or public ranking."}
+                : "Internal research results are restricted to the authorized session."}
             </p>
           )}
         </div>
       )}
 
+      {b.cached && <Banner tone="info" title="Cached historical results">These results replay saved snapshots.</Banner>}
+      {breakevenRestricted && c?.comparable && <Banner tone="warning" title="Definitive breakeven unavailable">Review the scientific limits and inventory coverage in Calculation evidence.</Banner>}
       <div className="hero-metrics">
         {b.results.map((r) => {
           const isEv = b.variants.find((v) => v.id === r.variant_id)?.powertrain_code === "BEV";
@@ -220,7 +212,7 @@ function ResultHero({ b, stale, onEdit, onRerun, canRerun, running }: { b: RunBu
             </div>
           );
         })}
-        {b.results.length === 2 && c?.comparable && (
+        {b.results.length === 2 && c?.comparable && !rankingRestricted && (
           <div className="hero-metric hero-metric-diff" data-hue="green" data-tone={c.difference_kg_co2e > 0 ? "worse" : "better"}>
             <span className="hero-metric-head">
               <span className="hero-icon" aria-hidden="true">
@@ -246,7 +238,7 @@ function ResultHero({ b, stale, onEdit, onRerun, canRerun, running }: { b: RunBu
             </span>
           </div>
         )}
-        {b.results.length === 2 && c?.comparable && (
+        {b.results.length === 2 && c?.comparable && !breakevenRestricted && c.breakeven && (
           <div className="hero-metric" data-hue="life">
             <span className="hero-metric-head">
               <span className="hero-icon" aria-hidden="true">
@@ -258,7 +250,9 @@ function ResultHero({ b, stale, onEdit, onRerun, canRerun, running }: { b: RunBu
             </span>
             {c.breakeven.outcome === "ev_lower_from_first_km" ? (
               <span className="value value-text">From the first km</span>
-            ) : c.breakeven.d_star_km && c.breakeven.within_lifetime !== false ? (
+            ) : c.breakeven.outcome === "multiple_crossovers" ? (
+              <span className="value value-text">Multiple crossovers</span>
+            ) : c.breakeven.d_star_km != null && c.breakeven.within_lifetime !== false ? (
               <span className="value num">
                 {num(Math.round(c.breakeven.d_star_km / 1000) * 1000)}
                 <small>km</small>
@@ -315,13 +309,13 @@ function ResultHero({ b, stale, onEdit, onRerun, canRerun, running }: { b: RunBu
           <span className="hash">
             <Term k="dataset_version">{r0.dataset_version}</Term>
           </span>
-          <span className="hash">{ENGINE_LABEL[r0.engine] ?? r0.engine}</span>
+          <span className="hash">{[...new Set(b.results.map((r) => ENGINE_LABEL[r.engine] ?? r.engine))].join(" · ")}</span>
           <span>
             {researchScenario
-              ? "Climate change (GWP100, mixed-GWP research draft)"
-              : r0.versions?.method
-                ? `Climate change (${r0.versions.method})`
-                : "Climate change only (GWP100, IPCC AR6)"}
+              ? "Climate change · research scenario"
+              : (r0.hybrid_detail?.characterisation_method || r0.versions?.method)
+                ? `Climate change (${r0.hybrid_detail?.characterisation_method || r0.versions.method})`
+                : "Climate change · method unavailable"}
           </span>
         </span>
         {(onEdit || (onRerun && canRerun)) && (
@@ -458,36 +452,28 @@ function Lifecycle({ b, stale }: { b: RunBundle; stale: boolean }) {
 }
 
 function BreakevenTab({ b }: { b: RunBundle }) {
-  if (!b.comparison?.comparable)
+  if (!b.comparison?.comparable || !b.comparison.breakeven || !b.comparison.cumulative?.length || b.comparison.cumulative.some((series) => !series.points.length))
     return (
       <Panel>
         <Empty icon="chart" title="Break-even needs two comparable vehicles">
-          Run the Nexon petrol and the Nexon.ev together to see where their running totals cross.
+          Choose an electric and petrol vehicle with comparable runs.
         </Empty>
       </Panel>
     );
   const breakevenRestricted =
-    b.comparison.breakeven_definitive === false ||
-    b.comparison.scientific_suitability?.breakeven_suitable === false ||
-    b.comparison.inventory_completeness?.breakeven_suitable === false ||
-    b.results.some((r) => r.scientific_suitability?.breakeven_suitable === false);
+    scientificRestriction(b.results, b.comparison, "comparison") ||
+    scientificRestriction(b.results, b.comparison, "breakeven");
+  if (breakevenRestricted) return <Banner tone="warning" title="Definitive breakeven unavailable">
+    {b.comparison.scientific_suitability?.reasons.join(" ") || "The inventory or characterization method does not support a definitive crossover."}
+  </Banner>;
   return (
     <div className="chart-grid">
-      {breakevenRestricted && (
-        <div className="span-2">
-          <Banner tone="warning" title="Exploratory breakeven only — not suitable for definitive comparison.">
-            {b.comparison.scientific_suitability?.reasons?.join("; ") ||
-              "Unresolved inventory cutoffs, mixed-GWP factors, or proxy specifications prevent definitive breakeven claims."}
-          </Banner>
-        </div>
-      )}
       <div className="span-2">
         <Breakeven data={b.comparison} names={b.names} colors={b.colors} lifetimeKm={b.results[0].lifetime_km} years={b.results[0].scenario.years} />
       </div>
       <p className="chart-caption span-2">
         <Icon name="info" />
-        Fixed emissions are carried from the first kilometre; running emissions grow with distance. The break-even is where the
-        EV's lower running emissions have paid back its higher fixed emissions.
+        The curves show reported cumulative emissions by distance. A crossover can occur in either direction, occur multiple times, or fall outside the modeled lifetime.
       </p>
     </div>
   );
@@ -514,13 +500,14 @@ function Sensitivity({ b }: { b: RunBundle }) {
     return (
       <Panel>
         <Empty icon="bars" title="Sensitivity needs a petrol and an EV run">
-          Run the Nexon petrol and the Nexon.ev together to see what moves the difference and where the curves cross.
+          Choose a petrol and an electric vehicle that support sensitivity analysis.
         </Empty>
       </Panel>
     );
   return (
     <div className="chart-grid">
       <div className="span-2">
+        {scientificRestriction(b.results, b.comparison, "comparison") && <Banner tone="warning" title="Exploratory sensitivity">Scientific limitations apply to these modeled differences.</Banner>}
         <Tornado data={b.tornado} />
       </div>
       <p className="chart-caption span-2">
@@ -533,6 +520,8 @@ function Sensitivity({ b }: { b: RunBundle }) {
 }
 
 function Inputs({ b }: { b: RunBundle }) {
+  const { mode, internalAuthorized } = useData();
+  const exportable = canExportResults(b.results, mode, internalAuthorized);
   const { inspect } = useInspector();
   const { stage: lens, setStage } = useStageLens();
   const [which, setWhich] = useState(b.results[0].run_id);
@@ -550,9 +539,9 @@ function Inputs({ b }: { b: RunBundle }) {
             {b.results.length > 1 && (
               <Tabs segmented label="Vehicle" value={which} onChange={setWhich} items={b.results.map((x) => ({ value: x.run_id, label: b.names[x.variant_id] }))} />
             )}
-            <button type="button" className="btn btn-glass btn-sm" onClick={() => downloadInputs(b)} title="Download every input of both runs, with stage, share, quality fields, source, run and snapshot hash">
+            {exportable && <button type="button" className="btn btn-glass btn-sm" onClick={() => downloadInputs(b)} title="Download every input of both runs, with stage, share, quality fields, source, run and snapshot hash">
               <Icon name="download" /> CSV
-            </button>
+            </button>}
           </span>
         }
       >
@@ -562,7 +551,7 @@ function Inputs({ b }: { b: RunBundle }) {
               <tr>
                 <th scope="col">Stage</th>
                 <th scope="col">Input</th>
-                <th scope="col" className="r nowrap">kg CO2e</th>
+                <th scope="col" className="r nowrap">Value</th>
                 <th scope="col" className="r">Share</th>
                 <th scope="col">Quality</th>
                 <th scope="col">Source</th>
@@ -581,7 +570,7 @@ function Inputs({ b }: { b: RunBundle }) {
                 >
                   <td className="ink-3">{STAGE_LABEL[i.stage]}</td>
                   <th scope="row">{i.label}</th>
-                  <td className="r">{Math.round(i.value).toLocaleString("en-GB")}</td>
+                  <td className="r">{num(i.value)} {i.unit}</td>
                   <td className="r">{pct(i.share_of_total)}</td>
                   <td>
                     <QualityBadges quality={i.quality} />
@@ -618,29 +607,24 @@ function Inputs({ b }: { b: RunBundle }) {
   );
 }
 
-/** Gap-fill values that are not catalogue parameters, named the way the Missing data step names them. */
-const EXTRA_ASSUMPTIONS: Record<string, { label: string; unit: string }> = {
-  kerb_weight_kg: { label: "Petrol kerb weight", unit: "kg" },
-  refrigerant_charge: { label: "Petrol AC refrigerant charge", unit: "g" },
-};
-
 /** Every input of every run in the bundle as one CSV: what each figure rests on, with run and snapshot hash. */
 function downloadInputs(b: RunBundle) {
-  const header = ["vehicle", "stage", "code", "input", "kg_co2e", "share_of_total", "quality_labels", "verification", "source_publisher", "source_title", "source_locator", "source_url", "run_id", "snapshot_hash", "dataset_version"];
+  const header = ["vehicle", "stage", "code", "input", "value", "unit", "share_of_total", "quality_labels", "verification", "source_publisher", "source_title", "source_locator", "source_url", "run_id", "snapshot_hash", "dataset_version"];
   const body = b.results.flatMap((r) =>
     r.inputs.map((i) => [
       b.names[r.variant_id],
       STAGE_LABEL[i.stage],
       i.code,
       i.label,
-      Math.round(i.value),
+      i.value,
+      i.unit,
       i.share_of_total.toFixed(4),
       labelsFor(i.quality).join(" "),
       i.quality.verification,
       i.source?.publisher,
       i.source?.title,
       i.source?.locator,
-      i.source?.url,
+      i.source && publicSourceUrl(i.source),
       r.run_id,
       r.snapshot_hash,
       r.dataset_version,
@@ -650,142 +634,55 @@ function downloadInputs(b: RunBundle) {
 }
 
 function Assumptions({ b }: { b: RunBundle }) {
-  const { data } = useCatalog();
-  const { inspect } = useInspector();
-  const s = b.results[0].scenario;
-  const pts = new Set(b.variants.map((v) => v.powertrain_code));
-  const params = (data?.parameters ?? []).filter((p) => p.applies_to.length === 0 || p.applies_to.some((c) => pts.has(c)));
-  const rows = [
-    ...params.map((p) => {
-      const v = p.code === "lifetime_km" ? s.lifetime_km : (s.overrides[p.code] ?? p.base);
-      return { code: p.code, label: p.label, value: v, unit: p.unit, ua: s.user_assumptions.includes(p.code), p };
-    }),
-    ...s.user_assumptions
-      .filter((c) => !params.some((p) => p.code === c))
-      .map((c) => ({ code: c, label: EXTRA_ASSUMPTIONS[c]?.label ?? c.replace(/_/g, " "), value: s.overrides[c], unit: EXTRA_ASSUMPTIONS[c]?.unit ?? "", ua: true, p: null })),
-  ];
-  const download = () =>
-    downloadText(
-      `mobius-run-parameters-${shortHash(b.results[0].snapshot_hash).replace(/\W+/g, "")}.csv`,
-      toCsv(
-        ["code", "parameter", "value", "unit", "user_assumption", "quality_labels", "verification", "source_publisher", "source_title", "source_edition", "source_locator", "source_url", "dataset_version"],
-        rows.map((r) => [
-          r.code,
-          r.label,
-          r.value ?? null,
-          r.unit,
-          r.ua ? "yes" : "no",
-          r.p?.quality ? labelsFor(r.p.quality).join(" ") : "",
-          r.p?.quality?.verification,
-          r.p?.source?.publisher,
-          r.p?.source?.title,
-          r.p?.source?.edition,
-          r.p?.source?.locator,
-          r.p?.source?.url,
-          b.results[0].dataset_version,
-        ]),
-      ),
-    );
-  return (
-    <div className="chart-grid assumptions-grid">
-      <Panel title="Scenario of this run">
-        <dl className="kv">
-          <dt>Lifetime</dt>
-          <dd>{km(s.lifetime_km)} over {s.years} years</dd>
-          <dt>Grid over life</dt>
-          <dd>{GRID_LABEL[s.grid_scenario]}</dd>
-          <dt>Fuel blend</dt>
-          <dd>{s.blend}</dd>
-          <dt>Full chain</dt>
-          <dd>{s.full_chain ? "On, both vehicles" : "Off: combustion CO2 on both sides"}</dd>
-          <dt>Battery replacement</dt>
-          <dd>{s.battery_replacement ? "One, at mid-life" : "None (base)"}</dd>
-          <dt>Occupancy</dt>
-          <dd>{s.occupancy}</dd>
-          <dt>End of life</dt>
-          <dd>Cut-off; credits reported separately</dd>
-          <dt>Excluded</dt>
-          <dd>Capital goods, infrastructure, impact categories other than climate change</dd>
-        </dl>
-      </Panel>
-      <Panel title="Year gap" sub="Loss and grid years match where both are published.">
-        <Banner tone="info" title="T&D losses FY 2023-24, grid factor FY 2025-26.">
-          The gap is shown here and on the result until a matching CEA T&D figure is read.
-        </Banner>
-      </Panel>
-      <div className="span-2">
-        <Panel
-          title="Parameters used"
-          actions={
-            <button type="button" className="btn btn-glass btn-sm" onClick={download} title="Download the parameters this run used, with values, quality and sources">
-              <Icon name="download" /> CSV
-            </button>
-          }
-        >
-          <div className="table-wrap">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th scope="col">Parameter</th>
-                  <th scope="col" className="r">Value</th>
-                  <th scope="col">Basis</th>
-                  <th scope="col">Source</th>
-                </tr>
-              </thead>
-              <tbody>
-                {params.map((p) => {
-                  const v = p.code === "lifetime_km" ? s.lifetime_km : (s.overrides[p.code] ?? p.base);
-                  const ua = s.user_assumptions.includes(p.code);
-                  return (
-                    <tr key={p.code} className="clickable" tabIndex={0} onClick={() => inspect({ kind: "parameter", parameter: p, value: v ?? undefined, userAssumption: ua })}>
-                      <th scope="row">{p.label}</th>
-                      <td className="r">{v === null || v === undefined ? "—" : `${num(v)} ${p.unit}`}</td>
-                      <td>
-                        <QualityBadges quality={p.quality} userAssumption={ua} />
-                      </td>
-                      <td className="ink-2 small">{p.source ? `${p.source.publisher ?? ""} ${p.source.edition ?? ""}`.trim() : "—"}</td>
-                    </tr>
-                  );
-                })}
-                {s.user_assumptions
-                  .filter((c) => !params.some((p) => p.code === c))
-                  .map((c) => {
-                    const meta = EXTRA_ASSUMPTIONS[c];
-                    return (
-                      <tr key={c}>
-                        <th scope="row">{meta?.label ?? c.replace(/_/g, " ")}</th>
-                        <td className="r">
-                          {num(s.overrides[c])}
-                          {meta ? ` ${meta.unit}` : ""}
-                        </td>
-                        <td>
-                          <QualityBadges quality={null} userAssumption />
-                        </td>
-                        <td className="ink-3">—</td>
-                      </tr>
-                    );
-                  })}
-              </tbody>
-            </table>
-          </div>
-        </Panel>
-      </div>
-    </div>
-  );
+  const { mode, internalAuthorized } = useData();
+  const exportable = canExportResults(b.results, mode, internalAuthorized);
+  const overrides = b.results.flatMap((run) => Object.entries(run.scenario.overrides).map(([code, value]) => [
+    run.run_id, run.snapshot_hash, run.dataset_version, code, value,
+    run.scenario.user_assumptions.includes(code) ? "User assumption" : "Scenario override",
+  ]));
+  return <div className="chart-grid">
+    {exportable && overrides.length > 0 && <div className="span-2">
+      <button type="button" className="btn btn-glass btn-sm" onClick={() => downloadText(
+        "mobius-snapshot-overrides.csv",
+        toCsv(["run_id", "snapshot_hash", "dataset_version", "parameter_code", "value", "attribution"], overrides),
+      )}><Icon name="download" /> Scenario overrides CSV</button>
+    </div>}
+    {b.results.map((run) => {
+      const s = run.scenario;
+      return <Panel key={run.run_id} title={b.names[run.variant_id]} sub="Scenario saved with this run">
+        <EvidenceList values={{
+          Lifetime: `${km(s.lifetime_km)} over ${s.years} years`,
+          Grid: GRID_LABEL[s.grid_scenario],
+          "Fuel blend": s.blend,
+          "Full chain requested": s.full_chain ? "Yes" : "No",
+          "Battery replacements": s.battery_replacement,
+          "Cell country": s.cell_country,
+          Occupancy: s.occupancy,
+          ...Object.fromEntries(Object.entries(s.overrides).map(([code, value]) => [
+            `${code} · ${s.user_assumptions.includes(code) ? "User assumption" : "Override"}`,
+            num(value),
+          ])),
+        }} />
+        <p>See Data &amp; sources for the evidence attached to this result.</p>
+      </Panel>;
+    })}
+  </div>;
 }
 
 // ------------------------------------------------------------------ canvas
-export function ResultsCanvas({ onRun, onRerun, canRun, canRerun, running, hasVehicles, onEdit }: { onRun: () => void; onRerun?: () => void; canRun: boolean; canRerun?: boolean; running: boolean; hasVehicles: boolean; onEdit?: (tab: "scenario" | "data" | "parameters") => void }) {
-  const { state, stale } = useAssessment();
+export function ResultsCanvas({ onRun, onRerun, canRun, canRerun, running, hasVehicles, onEdit, snapshotRunIds }: { snapshotRunIds?: string[]; onRun: () => void; onRerun?: () => void; canRun: boolean; canRerun?: boolean; running: boolean; hasVehicles: boolean; onEdit?: (tab: "scenario" | "data" | "parameters") => void }) {
+  const { state, stale: assessmentStale } = useAssessment();
+  const stale = !snapshotRunIds && assessmentStale;
+  const runIds = snapshotRunIds ?? state.runIds;
   const [params, setParams] = useSearchParams();
-  const tab = (params.get("tab") as Tab) ?? "overview";
+  const tab = TABS.find((item) => item.value === params.get("tab"))?.value ?? "overview";
   const setTab = (v: Tab) =>
     setParams((prev) => {
       const n = new URLSearchParams(prev);
       n.set("tab", v);
       return n;
-    }, { replace: true });
-  const bundle = useRunBundle(state.runIds);
+    }, { replace: true, state: snapshotRunIds ? { snapshotRunIds } : undefined });
+  const bundle = useRunBundle(runIds);
   const tabIdx = TABS.findIndex((t) => t.value === tab);
   const prevTab = useRef(tabIdx);
   useEffect(() => {
@@ -797,13 +694,12 @@ export function ResultsCanvas({ onRun, onRerun, canRun, canRerun, running, hasVe
       <div className="results">
         <Panel>
           <Empty icon="CAR" title="Start with step 1: choose the vehicles">
-            Six segments × nine powertrains are mapped. The Tata Nexon petrol vs Nexon.ev pair is the planned MVP and the
-            only pair that can be calculated in this build.
+            Select a vehicle from the active catalog to check coverage and run availability.
           </Empty>
         </Panel>
       </div>
     );
-  if (state.runIds.length === 0)
+  if (runIds.length === 0)
     return (
       <div className="results">
         <Panel>
@@ -854,12 +750,22 @@ export function ResultsCanvas({ onRun, onRerun, canRun, canRerun, running, hasVe
         <>
           <ResultHero b={b} stale={stale} onEdit={onEdit} onRerun={onRerun} canRerun={canRerun} running={running} />
           <div className="results-tabs">
+            <Link className="btn btn-glass btn-sm" to="/app/reports" state={snapshotRunIds ? { snapshotRunIds } : undefined}>Assessment report</Link>
             <Tabs label="Result views" value={tab} onChange={setTab} items={TABS} />
           </div>
           <AutoHeight className="results-panel-wrap">
           <div role="tabpanel" aria-label={TABS.find((t) => t.value === tab)?.label}>
             <SwapPanel id={tab} dir={TABS.findIndex((t) => t.value === tab) >= prevTab.current ? 1 : -1}>
-              {tab === "overview" && <Overview b={b} stale={stale} go={setTab} />}
+              {tab === "overview" && <>
+                <Overview b={b} stale={stale} go={setTab} />
+                <Panel title="Calculation evidence">
+                  {b.results.map((run) => <details key={run.run_id} open={run.engine === "hybrid" || undefined}>
+                    <summary>{b.names[run.variant_id]}</summary>
+                    <RunLimitations run={run} />
+                    <HybridEvidence run={run} />
+                  </details>)}
+                </Panel>
+              </>}
               {tab === "lifecycle" && <Lifecycle b={b} stale={stale} />}
               {tab === "breakeven" && <BreakevenTab b={b} />}
               {tab === "sensitivity" && <Sensitivity b={b} />}

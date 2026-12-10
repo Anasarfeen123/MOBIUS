@@ -1,41 +1,240 @@
-import { Link } from "react-router-dom";
+import { useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { Link, useLocation } from "react-router-dom";
+import { STAGES, type PublicSnapshot, type SourceRef } from "../api/types";
 import { Page } from "../components/AppShell";
 import { Icon } from "../components/Icon";
-import { Panel } from "../components/ui";
+import { Banner, ErrorState, Panel } from "../components/ui";
+import { outcomeText } from "../components/charts/Breakeven";
+import { useAssessment } from "../context/AssessmentContext";
+import { useData, useSource } from "../context/DataContext";
+import { canExportResults, publicSourceUrl, restrictedAnalysis } from "../lib/disclosure";
+import { km, num, pct } from "../lib/format";
+import { FU_LABEL, GRID_LABEL, STAGE_LABEL } from "../lib/labels";
+import { FIELD_LABEL, VALUE_LABEL } from "../lib/quality";
+import { useAsync } from "../lib/useAsync";
+import { EvidenceList, HybridEvidence, RunLimitations } from "./results/HybridEvidence";
+import { readSnapshotIds } from "./results/snapshotNavigation";
+import { scientificRestriction } from "./results/suitability";
+import { useRunBundle, type RunBundle } from "./results/useRunBundle";
+import "./report.css";
 
-const CONTENT = [
-  { number: "01", title: "Run snapshot", text: "The vehicle pair, scenario, functional unit, dataset version and assumptions used for a calculation." },
-  { number: "02", title: "Evidence trail", text: "Sources, quality labels, open data gaps and the records that shape each result." },
-  { number: "03", title: "Results and sensitivity", text: "Lifecycle stage contributions, comparison ranges and the inputs that matter most." },
-];
+function ReportTable({ title, headings, rows }: { title: string; headings: string[]; rows: ReactNode[][] }) {
+  return <div className="report-table">
+    <table>
+      <caption>{title}</caption>
+      <thead><tr>{headings.map((heading, i) => <th key={i} scope="col">{heading}</th>)}</tr></thead>
+      <tbody>{rows.map(([label, ...cells], i) => <tr key={i}>
+        <th scope="row">{label}</th>{cells.map((cell, j) => <td key={j}>{cell ?? "Unavailable"}</td>)}
+      </tr>)}</tbody>
+    </table>
+  </div>;
+}
+
+function Citation({ source, hash }: { source?: SourceRef | null; hash?: string }) {
+  if (!source) return "No source supplied";
+  const url = publicSourceUrl(source);
+  return <>{[source.title, source.publisher, source.edition, source.citation_key, source.locator, source.licence_code].filter(Boolean).join(" · ")}
+    {hash && <><br />Document SHA-256 {hash}</>}
+    {url && <><br /><a href={url}>{url}</a></>}
+  </>;
+}
+
+function AssessmentReport({ bundle: b, snapshots }: { bundle: RunBundle; snapshots: PublicSnapshot[] }) {
+  const { results, comparison, tornado } = b;
+  const names = results.map((run) => b.names[run.variant_id]);
+  const illustrative = results.some((run) => run.illustrative);
+  const comparisonRestricted = scientificRestriction(results, comparison, "comparison");
+  const breakevenRestricted = comparisonRestricted || scientificRestriction(results, comparison, "breakeven");
+  const kg = (n?: number | null) => n == null ? undefined : num(n, 2);
+  return <article className="assessment-report">
+    <header>
+      <p className="eyebrow">MOBIUS · {illustrative ? "DEMO · ILLUSTRATIVE · DO NOT QUOTE" : b.cached ? "CACHED · HISTORICAL" : "LIFECYCLE ASSESSMENT"}</p>
+      <h2>{names.join(" vs ")}</h2>
+      <p>Snapshot datasets {Array.from(new Set(results.map((run) => run.dataset_version))).join(" · ")}</p>
+    </header>
+    <section>
+      <h3>Lifecycle comparison</h3>
+      <ReportTable title="Emissions by stage (kg CO2e)" headings={["Lifecycle stage", ...names]} rows={[
+        ...STAGES.map((stage) => [STAGE_LABEL[stage], ...results.map((run) =>
+          run.hybrid_detail?.missing_stages?.includes(stage) ? "Missing" : kg(run.stages.find((row) => row.stage === stage)?.kg_co2e),
+        )]),
+        ["Lifecycle total before credits", ...results.map((run) => kg(run.total_kg_co2e))],
+        ["Retirement credits (reported separately)", ...results.map((run) => kg(run.eol_credit_kg_co2e))],
+      ]} />
+      {comparison?.comparable && !comparisonRestricted
+        ? <p>EV minus petrol lifecycle emissions {num(comparison.difference_kg_co2e, 2)} kg CO2e.</p>
+        : <p>{comparisonRestricted ? "Scientific limitations prevent a definitive vehicle ranking." : "An EV versus petrol comparison is unavailable for these runs."}</p>}
+      {comparison?.reasons?.length ? <ul>{comparison.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul> : null}
+    </section>
+    <section>
+      <h3>Breakeven analysis</h3>
+      {breakevenRestricted ? <p>Scientific limitations prevent a definitive breakeven assessment.</p>
+        : comparison?.comparable && comparison.breakeven ? <>
+          <p>{outcomeText(comparison.breakeven)}</p>
+          {comparison.breakeven.d_star_km != null && <p>Reported crossover {km(comparison.breakeven.d_star_km)} ({comparison.breakeven.within_lifetime === true ? "within the modeled lifetime" : comparison.breakeven.within_lifetime === false ? "outside the modeled lifetime" : "lifetime relation unavailable"}).</p>}
+          {!!comparison.breakeven.crossovers_km?.length && <p>Reported crossover distances {comparison.breakeven.crossovers_km.map((distance) => km(distance)).join(", ")}.</p>}
+        </> : <p>Breakeven analysis is unavailable for these runs.</p>}
+    </section>
+    <section>
+      <h3>Sensitivity analysis</h3>
+      {tornado?.bars.length ? <>
+        <p>Reported baseline difference {num(tornado.baseline_difference, 2)} kg CO2e. Each row varies one input at a time.</p>
+        {comparisonRestricted && <p>Exploratory sensitivity. Scientific limitations apply to the comparison.</p>}
+        <ReportTable title="Sensitivity ranges" headings={["Parameter", "Low input", "High input", "EV − petrol at low (kg CO2e)", "EV − petrol at high (kg CO2e)"]}
+          rows={tornado.bars.map((row) => [row.label, `${num(row.low_value)} ${row.unit}`, `${num(row.high_value)} ${row.unit}`, kg(row.low_difference), kg(row.high_difference)])} />
+      </> : <p>The API did not return sensitivity ranges for these runs.</p>}
+      {!!tornado?.excluded?.length && <ReportTable title="Excluded parameters" headings={["Parameter", "Reason"]}
+        rows={tornado.excluded.map((row) => [row.code, row.reason])} />}
+      {!!tornado?.limitations?.length && <ul>{tornado.limitations.map((note) => <li key={note}>{note}</li>)}</ul>}
+    </section>
+    {results.map((run) => {
+      const snapshot = snapshots.find((item) => item.run_id === run.run_id)?.snapshot;
+      const v = snapshot?.variant ?? b.variants.find((variant) => variant.id === run.variant_id && variant.dataset_version === run.dataset_version);
+      const s = run.scenario;
+      const catalog = b.variants.find((variant) => variant.id === run.variant_id && variant.dataset_version === run.dataset_version);
+      const hashes = new Map(snapshot?.source_documents?.map((doc) => [doc.source_id, doc.sha256]));
+      const specRows = Object.entries(snapshot?.specifications ?? {}).map(([code, value]) => {
+        const source = snapshot?.spec_sources?.[code];
+        const quality = snapshot?.specification_metadata?.[code];
+        return [
+          code, source?.may_redistribute_values === false ? "Withheld" : value,
+          snapshot?.specification_units?.[code],
+          [quality?.verification, quality?.evidence_grade, quality?.derivation_status, quality?.source_observation_status].filter(Boolean).join(" · ") || "Unavailable",
+          source?.may_redistribute_values === false ? "Withheld" : <Citation source={source} hash={hashes.get(source?.id ?? "")} />,
+        ];
+      });
+      const paramRows = (snapshot?.applicable_parameter_codes ?? []).map((code) => {
+        const def = snapshot?.parameter_defs?.[code];
+        const source = snapshot?.source_refs?.[code];
+        const restricted = def?.source_permissions?.display === false || source?.may_redistribute_values === false;
+        return [
+          def?.label ?? code,
+          restricted ? "Withheld" : snapshot?.parameters?.[code],
+          def?.unit,
+          def?.verification,
+          restricted ? "Withheld" : <Citation source={source} hash={hashes.get(source?.id ?? "")} />,
+        ];
+      });
+      return <section key={run.run_id}>
+        <h3>{b.names[run.variant_id]} · run record</h3>
+        <h4>Vehicle specifications and scenario</h4>
+        <EvidenceList values={{
+          "Variant ID": run.variant_id,
+          "Powertrain": v?.powertrain_code,
+          "Model year": v?.model_year,
+          "Kerb mass (kg)": v?.kerb_weight_kg,
+          "Specifications on record": catalog?.has_specifications == null ? undefined : catalog.has_specifications ? "Available" : "Incomplete",
+          "Functional unit": FU_LABEL[run.functional_unit],
+          "Distance": km(s.lifetime_km),
+          "Lifetime (years)": s.years,
+          "Grid scenario": GRID_LABEL[s.grid_scenario],
+          "Fuel blend": s.blend,
+          "Full fuel chain requested": s.full_chain ? "Yes" : "No",
+          "Occupancy": s.occupancy,
+          "Battery replacements": s.battery_replacement,
+          "Cell country": s.cell_country,
+        }} />
+        {specRows.length > 0
+          ? <ReportTable title="Vehicle specifications pinned to the run" headings={["Specification", "Value", "Unit", "Evidence", "Citation"]} rows={specRows} />
+          : <p>Further pinned vehicle specifications are unavailable for this report.</p>}
+        {paramRows.length > 0 && <ReportTable title="Parameters pinned to the run" headings={["Parameter", "Value", "Unit", "Verification", "Citation"]} rows={paramRows} />}
+        {Object.keys(s.overrides).length > 0 && <ReportTable title="Snapshot parameter overrides" headings={["Parameter code", "Value", "Basis"]}
+          rows={Object.entries(s.overrides).map(([code, value]) => [code, num(value), s.user_assumptions.includes(code) ? "User assumption" : "Scenario override"])} />}
+        <h4>Calculation provenance and limitations</h4>
+        <EvidenceList values={{
+          "Run ID": run.run_id,
+          "Snapshot SHA-256": run.snapshot_hash,
+          "Dataset version": run.dataset_version,
+          "Calculation engine": run.engine,
+          "Scenario classification": run.scenario_classification,
+          ...Object.fromEntries(Object.entries(run.versions).map(([key, value]) => [`Version · ${key}`, value])),
+        }} />
+        <RunLimitations run={run} />
+        <HybridEvidence run={run} />
+        <h4>Quality and source citations</h4>
+        <EvidenceList values={Object.fromEntries(Object.entries(run.quality_shares.by_field).map(([field, shares]) => [
+          FIELD_LABEL[field as keyof typeof FIELD_LABEL] ?? field,
+          Object.entries(shares).map(([label, share]) => `${VALUE_LABEL[label] ?? label} ${pct(share)}`).join(" · "),
+        ]))} />
+        {run.inputs.length > 0
+          ? <ReportTable title="Evidence linked to calculated inputs" headings={["Input", "Value", "Verification", "Citation and locator"]}
+              rows={run.inputs.map((input) => [
+                input.label, `${num(input.value, 4)} ${input.unit}`, input.quality.verification,
+                <Citation source={input.source} hash={hashes.get(input.source?.id ?? "")} />,
+              ])} />
+          : <p>The API did not return input citations.</p>}
+      </section>;
+    })}
+  </article>;
+}
 
 export function Reports() {
-  return (
-    <Page title="Reports" crumbs={[{ to: "/", label: "MOBIUS" }, { label: "Reports" }]}>
-      <section className="report-intro glass">
-        <div className="report-intro-copy">
-          <span className="eyebrow"><span className="status-dot" /> IN DEVELOPMENT</span>
-          <h2>Take a comparison with its evidence.</h2>
-          <p>Downloadable reports are planned. They will keep the calculation and its data trail together, so readers can see where a result came from and what still needs review.</p>
-          <div className="row report-actions">
-            <Link className="btn btn-primary" to="/app"><Icon name="play" /> Open simulation</Link>
-            <Link className="btn btn-glass" to="/app/methodology">Read methodology <Icon name="arrowRight" /></Link>
-          </div>
-        </div>
-        <div className="report-preview" aria-hidden="true">
-          <div className="report-preview-head"><span className="report-mark">M</span><span>COMPARISON REPORT</span><span className="report-line" /></div>
-          <strong>Vehicle life cycle<br />assessment</strong>
-          <div className="report-chart"><i /><i /><i /><i /><i /><i /><i /></div>
-          <div className="report-preview-foot"><span>Evidence-linked</span><span>India-specific</span></div>
-        </div>
-      </section>
-      <Panel title="What a report is designed to include" sub="A useful result needs its context and evidence, not just a headline number." className="report-content-panel">
-        <div className="report-outline">
-          {CONTENT.map((item) => <article className="report-outline-item" key={item.number}>
-            <span>{item.number}</span><div><h3>{item.title}</h3><p>{item.text}</p></div>
-          </article>)}
-        </div>
-      </Panel>
-    </Page>
-  );
+  const { state, stale } = useAssessment();
+  const { internalAuthorized, mode } = useData();
+  const source = useSource();
+  const location = useLocation();
+  const [requested, setRequested] = useState<string[] | null>(() => {
+    const ids = readSnapshotIds(location.state);
+    return ids.length ? ids : null;
+  });
+  const [entry, setEntry] = useState("");
+  const ids = requested ?? state.runIds;
+  const bundle = useRunBundle(ids);
+  const b = bundle.data;
+  const history = useAsync(async () => source.historicalRuns?.() ?? [], [source]);
+  const exportable = b && canExportResults(b.results, mode, internalAuthorized) &&
+    ![b.comparison, b.tornado].some((item) => item && restrictedAnalysis(item));
+  const allowed = b && !bundle.loading && !bundle.error && exportable;
+  const snapshotKey = allowed ? b.results.map((run) => `${run.run_id}:${run.snapshot_hash}`).join(",") : "";
+  const snapshotLoad = useAsync(async () => {
+    const items = allowed && source.publicSnapshot ? await Promise.all(b.results.map(async (run) => {
+      const item = await source.publicSnapshot!(run.run_id).catch(() => null);
+      return item?.run_id === run.run_id && item.snapshot_hash === run.snapshot_hash &&
+        item.snapshot?.variant_id === run.variant_id && item.snapshot.dataset_version === run.dataset_version &&
+        item.snapshot.disclosure_scope === "public" ? item : null;
+    })) : [];
+    return { key: snapshotKey, source, items: items.filter((item): item is PublicSnapshot => item != null) };
+  }, [source, snapshotKey]);
+  const snapshotReady = !source.publicSnapshot || (snapshotLoad.data?.key === snapshotKey && snapshotLoad.data.source === source);
+  const printable = allowed && !b.tornadoPending && snapshotReady;
+  const snapshots = snapshotReady ? snapshotLoad.data?.items ?? [] : [];
+  return <Page title="Reports" crumbs={[{ to: "/", label: "MOBIUS" }, { label: "Reports" }]}>
+    <Panel title="Lifecycle assessment report" sub="Print or save a PDF from a completed run.">
+      <div className="row">
+        <Link className="btn btn-glass" to="/app?step=results">Open simulation results</Link>
+        {allowed && requested && <Link className="btn btn-glass" to="/app/snapshot" state={{ snapshotRunIds: ids }}>View snapshot charts</Link>}
+        {allowed && <button className="btn btn-primary" type="button" disabled={!printable} onClick={() => window.print()}><Icon name="download" /> Print or save PDF</button>}
+      </div>
+      {mode !== "illustrative" && !internalAuthorized && <form className="report-lookup" onSubmit={(event) => {
+        event.preventDefault();
+        setRequested([...new Set(entry.trim().split(/[\s,]+/).filter(Boolean))].slice(0, 2));
+      }}>
+        <label htmlFor="report-run-ids">Historical run IDs</label>
+        <div className="row"><input id="report-run-ids" value={entry} onChange={(event) => setEntry(event.target.value)} placeholder="One or two run IDs" />
+          <button className="btn btn-glass" type="submit" disabled={!entry.trim()}>Load snapshot</button></div>
+        {requested && state.runIds.length > 0 && <button type="button" className="link-btn" onClick={() => setRequested(null)}>Return to current runs</button>}
+        {!!history.data?.length && <label>Public cached run
+          <select value="" onChange={(event) => setEntry((prev) => [prev, event.target.value].filter(Boolean).join(", "))}>
+            <option value="">Choose a cached snapshot</option>
+            {history.data.map((run) => <option key={run.id} value={run.id}>{run.dataset_version} · {run.id}</option>)}
+          </select>
+        </label>}
+      </form>}
+    </Panel>
+    {!ids.length && <p>Run a scenario or open a saved public snapshot to create a report.</p>}
+    {ids.length > 0 && !b && !bundle.error && <p role="status">Loading assessment snapshot…</p>}
+    {ids.length > 0 && bundle.error && <ErrorState error={bundle.error} onRetry={bundle.reload} />}
+    {b?.results.length ? <>
+      {!exportable
+        ? <Banner tone="warning" title="Report export is restricted">A report requires publicly redistributable results and evidence. Internal research and runs with unknown or restricted disclosure permissions cannot be printed or exported.</Banner>
+        : <>
+          {stale && !requested && <Banner tone="warning" title="Earlier scenario">This report uses the saved run snapshot. Recent scenario edits apply when you run again.</Banner>}
+          {allowed && !snapshotReady && <p role="status">Loading public snapshot evidence…</p>}
+          {b.tornadoPending && <p role="status">Calculating sensitivity for the report…</p>}
+          <div className="glass report-screen"><AssessmentReport bundle={b} snapshots={snapshots} /></div>
+          {printable && createPortal(<div className="assessment-print"><AssessmentReport bundle={b} snapshots={snapshots} /></div>, document.body)}
+        </>}
+    </> : null}
+  </Page>;
 }
