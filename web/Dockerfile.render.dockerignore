@@ -1,0 +1,24 @@
+# Allowlist for: docker build -f web/Dockerfile.render .   (context = repo root)
+# BuildKit uses this file instead of any .dockerignore for this Dockerfile.
+# Everything is ignored unless listed below.
+*
+!web/package.json
+!web/package-lock.json
+!web/index.html
+!web/tsconfig.json
+!web/vite.config.ts
+!web/playwright.config.ts
+!web/src
+!web/public
+!web/scripts
+!web/e2e
+!data/records
+
+# Deny rules come last so they win over the allowlist.
+**/.env*
+**/*.pdf
+**/*.dump
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+data/records/proposed
