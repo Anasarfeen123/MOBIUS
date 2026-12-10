@@ -48,7 +48,7 @@ function VehicleThumb({ v, alt, onProvider }: { v: Variant; alt: string; onProvi
 
 /** Step 1: segment → subcategory → variant, inline. Only Tier A pairs with variants can be chosen. */
 export function VehicleStep() {
-  const { mode, productionCalculations, researchCalculations, internalConfigured, internalAuthorized } = useData();
+  const { mode, productionCalculations, researchCalculations, syntheticCalculations, internalConfigured, internalAuthorized } = useData();
   const { state, setSegment, setSubcategory, toggleVariant, loadExample, reset, updateScenario } = useAssessment();
   const [, setParams] = useSearchParams();
   const { data, versions, selectedVersion, selectVersion, versionsError, authorizeInternal, logoutInternal } = useCatalog();
@@ -90,6 +90,7 @@ export function VehicleStep() {
   const shownPhotos = available.filter((p) => (providers[p.powertrain_code] ?? "local") === "local").map((p) => VEHICLE_PHOTOS[p.powertrain_code]).filter(Boolean);
   const shownProviders = [...new Set(Object.values(providers).filter((p): p is Exclude<CarImageProvider, "local"> => !!p && p !== "local"))];
   const selectedDataset = activeVersion;
+  const illustrativeDemo = selectedDataset?.is_synthetic ?? syntheticCalculations;
   const submitToken = async (event: FormEvent) => {
     event.preventDefault();
     if (!token.trim()) return;
@@ -143,15 +144,17 @@ export function VehicleStep() {
               }}
             >
               {versions.map((dv) => {
-                const tag = dv.research_reference_only
-                  ? "Reference ledger (browse only)"
-                  : dv.production_eligible
-                    ? "Published"
-                    : dv.research_eligible
-                      ? "Internal research scenario (non-production)"
-                      : dv.status === "published"
-                        ? "Published (no pinned model)"
-                        : "Draft (incomplete)";
+                const tag = (dv.is_synthetic ?? syntheticCalculations)
+                  ? "Illustrative demo"
+                  : dv.research_reference_only
+                    ? "Reference ledger (browse only)"
+                    : dv.production_eligible
+                      ? "Published"
+                      : dv.research_eligible
+                        ? "Internal research scenario (non-production)"
+                        : dv.status === "published"
+                          ? dv.pinned_count ? "Published (model ineligible)" : "Published (no pinned model)"
+                          : "Draft (incomplete)";
                 return (
                   <option key={dv.id} value={dv.label}>
                     {dv.label} — {tag}
@@ -161,7 +164,9 @@ export function VehicleStep() {
             </select>
             <span className="small ink-3">
               {data.variants.length} vehicle{data.variants.length === 1 ? "" : "s"} in this version
-              {selectedDataset?.research_reference_only
+              {illustrativeDemo
+                ? " · illustrative demo, do not quote"
+                : selectedDataset?.research_reference_only
                 ? " · reference-only"
                 : selectedDataset?.status === "draft"
                   ? " · draft, internal research"
@@ -175,22 +180,22 @@ export function VehicleStep() {
           </div>
         </section>
       )}
-      {(selectedDataset?.status === "draft" || selectedDataset?.research_reference_only) && (
+      {!illustrativeDemo && (selectedDataset?.status === "draft" || selectedDataset?.research_reference_only) && (
         <Banner
           tone="info"
           title={
             selectedDataset?.research_reference_only
               ? "Reference-only dataset: browse only"
-              : researchCalculations
+              : researchCalculations && selectedDataset.research_eligible
                 ? "Authorized internal research mode"
                 : "Draft catalogue: browse only"
           }
         >
           {selectedDataset?.research_reference_only
             ? "Reference-only datasets are browseable for ledger comparison and cannot execute lifecycle calculations."
-            : researchCalculations
+            : researchCalculations && selectedDataset.research_eligible
               ? "Exploratory calculations are labeled as research results. Production calculation readiness remains separate."
-              : "Vehicles are visible for review, but this draft is not calculation-ready without authorized research mode and research characterisation opt-in."}
+              : "Vehicles are visible for review. Draft calculations require authorized research access and an enabled characterisation method."}
           {productionCalculations && " Strict production calculations are also available for published records."}
         </Banner>
       )}

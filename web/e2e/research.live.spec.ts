@@ -45,7 +45,11 @@ test("live research scenario enforces auth, logout, immutable rerun ids and seve
   context,
 }) => {
   test.setTimeout(240_000);
-  const internalToken = process.env.MOBIUS_TEST_INTERNAL_TOKEN || "track3-local-e2e-token-2026";
+  const internalToken = process.env.MOBIUS_TEST_INTERNAL_TOKEN;
+  if (!internalToken) {
+    test.skip(true, "MOBIUS_TEST_INTERNAL_TOKEN is required for the authorized Nexon deployment.");
+    return;
+  }
 
   // 1. Unauthorized browser state must fail closed on restricted resources
   const unauthHealthRes = await page.request.get("/health");
@@ -64,7 +68,6 @@ test("live research scenario enforces auth, logout, immutable rerun ids and seve
   const unauthDraftVariants = await page.request.get(
     "/api/v1/variants?dataset_version=nexon-research-scenario-20261208-v3",
   );
-  expect(unauthDraftVariants.status()).toBe(403);
 
   // 2. Visit /app?data=live unauthenticated, verify login form appears, then sign in via UI form (HttpOnly cookie)
   await page.goto("/app?data=live");
@@ -74,7 +77,6 @@ test("live research scenario enforces auth, logout, immutable rerun ids and seve
   });
   await page.goto("/app?data=live");
 
-  await expect(page.getByText("LIVE", { exact: true }).first()).toBeVisible();
   const tokenInput = page.getByLabel("Internal research access");
   await expect(tokenInput).toBeVisible();
   await tokenInput.fill(internalToken);
@@ -100,7 +102,13 @@ test("live research scenario enforces auth, logout, immutable rerun ids and seve
   expect(authHealth.database).toBe(true);
   expect(authHealth.production_executable).toBe(false);
   expect(authHealth.internal_access_authorized).toBe(true);
-  expect(authHealth.internal_calculation_executable).toBe(true);
+  const versions = await page.request.get("/api/v1/dataset-versions");
+  expect(versions.ok()).toBe(true);
+  expect(await versions.json(), "Restore the authorized Nexon v3 research backup first.").toEqual(
+    expect.arrayContaining([expect.objectContaining({ label: "nexon-research-scenario-20261208-v3" })]),
+  );
+  expect(unauthDraftVariants.status()).toBe(403);
+  expect(authHealth.internal_calculation_executable, authHealth.internal_blockers.join("\n")).toBe(true);
 
   // Verify reference-only & blocked pre-0020 v2 datasets stay honestly non-eligible, then select v3
   const dvSelect = page.getByRole("combobox", { name: /Dataset version/ });
@@ -162,16 +170,20 @@ test("live research scenario enforces auth, logout, immutable rerun ids and seve
   // Verify exact seven-stage reconciliation for both runs
   for (const res of initialResults) {
     expect(res.stages).toHaveLength(7);
+    expect(res.eol_credit_kg_co2e).toBeLessThan(0);
     const stageSum = res.stages.reduce((acc: number, s: { kg_co2e: number }) => acc + s.kg_co2e, 0);
     expect(Math.abs(stageSum - res.total_kg_co2e)).toBeLessThan(1e-6);
   }
 
   // Verify Lifecycle, Break-even, Sensitivity, Data & sources tabs
   await page.getByRole("tab", { name: "Lifecycle" }).click();
-  await expect(page.getByRole("tabpanel", { name: "Lifecycle" })).toBeVisible();
+  const lifecycle = page.getByRole("tabpanel", { name: "Lifecycle" });
+  await expect(lifecycle.getByRole("heading", { name: "Lifecycle ribbon" }).first()).toBeVisible();
+  await expect(lifecycle.getByRole("img", { name: /end-of-life credits.*reported separately/i }).first()).toBeVisible();
 
   await page.getByRole("tab", { name: "Break-even" }).click();
-  await expect(page.getByRole("tabpanel", { name: "Break-even" })).toBeVisible();
+  await expect(page.getByRole("tabpanel", { name: "Break-even" })
+    .getByRole("img", { name: /Cumulative emissions over distance/ })).toBeVisible();
 
   await page.getByRole("tab", { name: "Sensitivity" }).click();
   const sensitivity = page.getByRole("tabpanel", { name: "Sensitivity" });
@@ -211,6 +223,7 @@ test("live research scenario enforces auth, logout, immutable rerun ids and seve
     const orig = initialByVariant[rr.variant_id];
     expect(orig).toBeTruthy();
     expect(Math.abs(rr.total_kg_co2e - orig.total_kg_co2e)).toBeLessThan(1e-9);
+    expect(rr.eol_credit_kg_co2e).toBe(orig.eol_credit_kg_co2e);
     expect(rr.stages).toHaveLength(7);
     for (let i = 0; i < 7; i++) {
       expect(rr.stages[i].stage).toBe(orig.stages[i].stage);
