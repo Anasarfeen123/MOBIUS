@@ -214,7 +214,7 @@
       },
       {
         "disposition": "EXCLUDE_FROM_AR6_UNTIL_SOURCE_RECONCILIATION",
-        "gwp_set": "IPCC-AR5-GWP100",
+        "gwp_set": "IPCC-AR5-GWP100-inferred",
         "occurrences_by_powertrain": {
           "ICE_PETROL": 1
         },
@@ -227,14 +227,15 @@
             "source_edition": "2022",
             "source_publisher": "Abdul-Manan, Gordillo Zavaleta, Agarwal, Kalghatgi & Amer (Nature Communications 13:2095)",
             "source_title": "Electrifying passenger road transport in India requires near-term electricity grid decarbonisation",
-            "source_url": "https://doi.org/10.1038/s41467-022-29620-x"
+            "source_url": "https://doi.org/10.1038/s41467-022-29620-x",
+            "basis_status": "AR5 inferred from study-era context; not explicitly identified alongside the cited gasoline WTT value."
           }
         ],
         "unique_exchange_count": 1
       },
       {
         "disposition": "EXCLUDE_FROM_AR6_UNTIL_SOURCE_RECONCILIATION",
-        "gwp_set": "as reported by NITI (tCO2)",
+        "gwp_set": "NITI reported CO2e intensity, secondary aluminium (GWP method unspecified)",
         "occurrences_by_powertrain": {
           "BEV": 1,
           "ICE_PETROL": 1
@@ -243,19 +244,20 @@
           {
             "citation_key": "niti-aluminium-roadmap",
             "licence_code": "GOI-PUBLICATION",
-            "locator": "Text: \"only 0.4-0.6 tCO2/t\"; PDF page 22 area",
+            "locator": "PDF pp. 40-41, Figure 10 and accompanying text: secondary aluminium 0.4-0.6 tCO2e/t Al. Nearby prose inconsistently uses tCO2/t; Figure 10 explicitly labels CO2e.",
             "may_redistribute_values": true,
-            "source_edition": "96 pages",
+            "source_edition": "January 2026; PDF pp. 40-41",
             "source_publisher": "NITI Aayog, Government of India",
             "source_title": "Roadmap for Aluminium Sector Decarbonisation",
-            "source_url": null
+            "source_url": null,
+            "basis_note": "Figure 10 reports CO2e; characterization method is unspecified."
           }
         ],
         "unique_exchange_count": 1
       },
       {
         "disposition": "EXCLUDE_FROM_AR6_UNTIL_SOURCE_RECONCILIATION",
-        "gwp_set": "as reported by NITI (tCO2e)",
+        "gwp_set": "NITI reported CO2e intensity, primary aluminium (GWP method unspecified)",
         "occurrences_by_powertrain": {
           "BEV": 1,
           "ICE_PETROL": 1
@@ -264,19 +266,20 @@
           {
             "citation_key": "niti-aluminium-roadmap",
             "licence_code": "GOI-PUBLICATION",
-            "locator": "Text and Figure 10 (\"roughly around 20-21 tCO2/t\"); PDF page 22 area",
+            "locator": "PDF pp. 40-41, Figure 10 and accompanying text: primary aluminium 20-21 tCO2e/t Al.",
             "may_redistribute_values": true,
-            "source_edition": "96 pages",
+            "source_edition": "January 2026; PDF pp. 40-41",
             "source_publisher": "NITI Aayog, Government of India",
             "source_title": "Roadmap for Aluminium Sector Decarbonisation",
-            "source_url": null
+            "source_url": null,
+            "basis_note": "Figure 10 reports CO2e; characterization method is unspecified."
           }
         ],
         "unique_exchange_count": 1
       },
       {
         "disposition": "EXCLUDE_FROM_AR6_UNTIL_SOURCE_RECONCILIATION",
-        "gwp_set": "study-reported-GWP100-method-unconfirmed",
+        "gwp_set": "mixed source bases; SFC TTW is 2021 AR6 Table 7.SM.7, while WTT basis is unverified",
         "occurrences_by_powertrain": {
           "BEV": 8,
           "ICE_PETROL": 8
@@ -285,9 +288,9 @@
           {
             "citation_key": "gncap-lca-methodology-4ed-2025",
             "licence_code": "GREEN-NCAP-METHODOLOGY-PRIVATE",
-            "locator": "PDF p.35 Table 6",
+            "locator": "PDF p. 36, Annex I Table 6 (zero-based PDF page index 35)",
             "may_redistribute_values": false,
-            "source_edition": null,
+            "source_edition": "4th edition, September 2025",
             "source_publisher": "Green NCAP",
             "source_title": "Green NCAP Life Cycle Assessment Methodology and Data (4th Edition, Table 6 vehicle material screening factors)",
             "source_url": "https://www.greenncap.com/wp-content/uploads/Green-NCAP-Life-Cycle-Assessment-Methodology-and-Data_4th-edition.pdf"
@@ -295,12 +298,19 @@
           {
             "citation_key": "sfc-india-freight-2025",
             "licence_code": "SFC-INDIA-DEFAULT-GHG",
-            "locator": "SFC India May 2025 PDF p.6 HCV 12-20t",
+            "locator": "PDF pp. 3 and 6; p. 3 states AR6 GWP100; p. 6 HCV 12-20 t WTT/TTW/WTW factors",
             "may_redistribute_values": false,
-            "source_edition": null,
+            "source_edition": "V1.0, May 2025; TTW uses 2021 Table 7.SM.7 CH4=27.9/N2O=273",
             "source_publisher": "Smart Freight Centre India",
             "source_title": "Smart Freight Centre India / TCI-IIMB India Default GHG Emission Values (May 2025)",
-            "source_url": "https://smart-freight-centre-media.s3.amazonaws.com/documents/India_Default_GHG_Emission_Values_SFC_INDIA_V1_3.pdf"
+            "source_url": "https://smart-freight-centre-media.s3.amazonaws.com/documents/India_Default_GHG_Emission_Values_SFC_INDIA_V1_3.pdf",
+            "basis_status": "TTW AR6 edition confirmed; WTT GWP basis unverified because European GLEC v3.1 uplift ratios are used.",
+            "reported_factors_kg_CO2e_per_tkm": {
+              "WTT": 0.0209,
+              "TTW": 0.0692,
+              "WTW": 0.0902
+            },
+            "errata_recalculated_TTW_change_percent": -0.04
           },
           {
             "citation_key": "sphera-lead-battery-2022",
@@ -407,5 +417,23 @@
       "source": "https://smart-freight-centre-media.s3.amazonaws.com/documents/India_Default_GHG_Emission_Values_V1_SFC_INDIA_latest.pdf"
     },
     "track3_action": "Qualify historical 27.9 source metadata in the successor dataset builder; Track 2 did not edit Track 3 dataset builders or source data."
+  },
+  "eol_ar6_disposition": {
+    "baseline_allocation": "cutoff",
+    "live_validation_unharmonized_eol_occurrences": {
+      "BEV": 7,
+      "ICE_PETROL": 7
+    },
+    "distinct_EPA_Hub_2025_factors": 6,
+    "basis": "IPCC-AR4-GWP100 as tagged in current research records",
+    "ar6_partition": "No harmonized EOL treatment burden is currently included in the proposed AR6 partition.",
+    "reporting": "Keep gross EOL burdens separately labeled on their source-reported AR4 basis, or omit characterization until a compatible source is available. Do not convert or relabel aggregate factors.",
+    "credits": "Excluded from cut-off baseline."
+  },
+  "source_metadata_corrections": {
+    "niti_aluminium": "Use tCO2e/t Al from Figure 10 and PDF pp. 40-41; nearby prose uses tCO2/t inconsistently. GWP method remains unspecified.",
+    "abdul_manan": "Mark AR5 basis inferred, not explicit.",
+    "green_ncap": "Table 6 locator corrected to PDF p. 36 (zero-based page index 35).",
+    "sfc_india": "TTW basis is confirmed as 2021 AR6 Table 7.SM.7; WTT GWP basis remains unverified. Keep out of strict errata-aligned AR6 pending reconciliation."
   }
 }

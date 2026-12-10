@@ -84,5 +84,54 @@
     "freight_product_mapping": "The logistics-road-freight-factor openLCA mapping identifies a product flow only; it does not establish characterization-factor validity or GWP edition.",
     "sfc_india_disposition": "May be retained as an explicitly source- and edition-labeled research factor; WTT GWP basis is unverified and the combined WTW value is not strict errata-aligned AR6.",
     "ar6_edition_decision": "Pending method-owner decision; proposed status and blocked equivalence remain unchanged."
+  },
+  "generic_co2_exchange_follow_up": {
+    "active_mapping": {
+      "flow_id": "b6f010fb-a764-3063-af2d-bcb8309a97b7",
+      "flow_name": "Carbon dioxide",
+      "direction": "emission to air",
+      "reference_unit": "kg",
+      "preferred_flow_status": "Live descriptor recorded as Not a preferred flow in the prior readback."
+    },
+    "separate_local_candidate": {
+      "flow_id": "349b29d1-3e58-4c66-98b9-9d1a076efd2e",
+      "flow_name": "Carbon dioxide, fossil",
+      "compartment": "Emission to air/unspecified",
+      "reference_property": "Mass",
+      "reference_unit": "kg",
+      "reported_by": "data/exports/foreground/commons_merged_inspection/review_v2/flow_mappings.reviewed.toml",
+      "verification_status": "Candidate only; associated mapping_summary.json marks elementary candidates unverified. Not live-checked during this review because IPC localhost:8080 refused the connection."
+    },
+    "exchange_inventory": {
+      "reported_total_co2_fossil_air_outputs": 119,
+      "evidence_caveat": "The candidate audit reports 119 outputs and names India GHG Platform IPPU and CEA grid sources, but does not preserve row-level exchange/process/stage identifiers.",
+      "locally_visible_source_templates": [
+        {
+          "flow_code": "co2_fossil_air",
+          "process_code": "research-initial-fluids-proxy",
+          "source": "BPCL Wadi Lube annual-report lubricant intensity",
+          "stage": "materials"
+        },
+        {
+          "flow_code": "co2_fossil_air",
+          "process_code": "assembly-electricity-nexon-plant",
+          "source": "CEA CO2 Baseline Database v22 grid factor",
+          "stage": "assembly"
+        },
+        {
+          "flow_code": "co2_fossil_air",
+          "process_code": "assembly-thermal-nexon-plant",
+          "source": "GHGPI natural-gas combustion factor",
+          "stage": "assembly"
+        },
+        {
+          "flow_code": "co2_fossil_air",
+          "process_code": "maintenance-fluids",
+          "source": "BPCL Wadi Lube lubricant factor",
+          "stage": "maintenance"
+        }
+      ],
+      "completeness": "The four source-code templates are not a complete resolved listing of the 119 exchanges. Obtain a row-level read-only exchange export and verify fossil origin for every row before adopting the fossil-flow candidate."
+    }
   }
 }
