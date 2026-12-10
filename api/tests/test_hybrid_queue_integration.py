@@ -260,8 +260,9 @@ def test_hybrid_queue_refuses_missing_openlca_ipc_and_maps_payload_when_attested
                     "materials": 3000.0,
                     "components": 500.0,
                     "assembly": 300.0,
+                    "end_of_life": 50.0,
                 },
-                eol_credit_kg_co2e=0.0,
+                eol_credit_kg_co2e=-50.0,
                 total_kg_co2e=3800.0,
             ),
         ),  # type: ignore[arg-type]
@@ -280,11 +281,19 @@ def test_hybrid_queue_refuses_missing_openlca_ipc_and_maps_payload_when_attested
     assert calculated.engine_result.stages["materials"] == pytest.approx(4200.0)
     assert calculated.engine_result.stages["components"] == pytest.approx(500.0)
     assert calculated.engine_result.stages["assembly"] == pytest.approx(300.0)
+    assert calculated.engine_result.stages["end_of_life"] == pytest.approx(50.0)
+    assert calculated.engine_result.eol_credit_kg_co2e == pytest.approx(0.0)
     assert calculated.engine_result.stages["use"] > 0.0
     assert calculated.hybrid_detail is not None
     assert calculated.hybrid_detail["engine_kind"] == "hybrid"
     assert calculated.hybrid_detail["numpy_kg_co2e"] == pytest.approx(1200.0)
     assert calculated.hybrid_detail["openlca_kg_co2e"] == pytest.approx(3800.0)
+    assert calculated.hybrid_detail["openlca_cutoff_baseline_kg_co2e"] == pytest.approx(3850.0)
+    assert calculated.hybrid_detail["eol_allocation_method"] == "cutoff"
+    assert calculated.hybrid_detail["eol_credits_included"] is False
+    assert calculated.engine_result.total_kg_co2e == pytest.approx(
+        sum(calculated.engine_result.stages.values())
+    )
 
     claim = Claim(
         id=uuid4(),
@@ -789,3 +798,85 @@ def test_openlca_factor_set_ipc_binding_and_numerical_edge_guards() -> None:
             _olca(stages={"invented_stage": 500.0}),
             method_equivalence=eq,  # type: ignore[arg-type]
         )
+
+
+def test_combine_hybrid_impacts_supports_pinned_errata_2025_edition() -> None:
+    """Explicit IPCC-AR6-GWP100-ERRATA-2025 must work without mutating historical 2021 AR6."""
+    from app.engine.hybrid_hash import canonical_hash
+    from app.engine.hybrid_result import (
+        HybridMethodEquivalenceEvidence,
+        combine_hybrid_impacts,
+    )
+
+    errata_ver = "AR6 WG1 (2021), Chapter 7, Table 7.15, 7 October 2025 errata"
+    factors = {
+        "f-co2": {
+            "method": "IPCC-AR6-GWP100-ERRATA-2025",
+            "method_version": errata_ver,
+            "impact_unit": "kg CO2e",
+            "value": 1.0,
+        }
+    }
+    eq = HybridMethodEquivalenceEvidence(
+        numpy_method="IPCC-AR6-GWP100-ERRATA-2025",
+        numpy_method_version=errata_ver,
+        openlca_method_id="m-errata",
+        openlca_category_id="cat-errata",
+        numpy_factor_set_sha256=canonical_hash(factors),
+        openlca_factor_set_sha256="a" * 64,
+        verified_by="Track 2 + Track 1 (test)",
+        verified_on="2026-12-10",
+        evidence="explicit-errata-edition-test",
+    )
+    plan = SimpleNamespace(
+        dataset_version="nexon-research-scenario-20261210-cutoff-v2",
+        plan_sha256="p" * 64,
+        unharmonized_exchange_ids=(),
+        numpy_bundle=SimpleNamespace(manifest={"sha256": "n" * 64}),
+        openlca_bundle=SimpleNamespace(manifest={"sha256": "o" * 64}),
+        partition=SimpleNamespace(research_only=False),
+    )
+    n_run = SimpleNamespace(
+        inventory=SimpleNamespace(
+            demand_flow_id="f",
+            demand_amount=1.0,
+            functional_unit="item",
+            export_manifest_sha256="n" * 64,
+        ),
+        impact=SimpleNamespace(
+            total_kg_co2e=100.0,
+            method="IPCC-AR6-GWP100-ERRATA-2025",
+            method_version=errata_ver,
+            snapshot_sha256="n" * 64,
+            stage_contributions_kg_co2e={"materials": 100.0},
+            characterization_factors=factors,
+        ),
+    )
+    olca = SimpleNamespace(
+        impact_method_id="m-errata",
+        impact_method_name="IPCC-AR6-GWP100-ERRATA-2025",
+        demand_flow_id="f",
+        demand_amount=1.0,
+        functional_unit="item",
+        export_sha256="o" * 64,
+        snapshot_sha256="o" * 64,
+        factor_set_sha256="a" * 64,
+        plan=SimpleNamespace(covered_stages=("materials",), missing_stages=()),
+        selected_impact=SimpleNamespace(
+            impact_category_id="cat-errata",
+            impact_category_name="Climate change - AR6 Errata",
+            amount=500.0,
+            unit="kg CO2e",
+        ),
+        elementary_flows=(),
+        contributions=ContributionSummary(
+            process_contributions={},
+            stage_contributions={"materials": 500.0},
+            eol_credit_kg_co2e=0.0,
+            total_kg_co2e=500.0,
+        ),
+    )
+    combined = combine_hybrid_impacts(plan, n_run, olca, method_equivalence=eq)  # type: ignore[arg-type]
+    assert combined.method == "IPCC-AR6-GWP100-ERRATA-2025"
+    assert combined.method_version == errata_ver
+    assert combined.total_kg_co2e == pytest.approx(600.0)

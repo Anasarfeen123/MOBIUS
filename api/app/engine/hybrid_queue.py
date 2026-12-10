@@ -318,9 +318,14 @@ class Track3HybridQueueAdapter:
                 stage_totals[str(stage_name)] += val_f
 
         non_use_sum = sum(stage_totals[s] for s in STAGES if s != "use")
-        expected_non_use = numpy_impact_val + float(impact.openlca_kg_co2e)
+        # The default comparison uses cut-off allocation: keep supported gross
+        # EOL treatment burdens, but remove avoided-product credits from the
+        # baseline. The openLCA total includes its negative credit contribution,
+        # so add that amount back only for gross-baseline reconciliation.
+        openlca_cutoff_total = float(impact.openlca_kg_co2e) - eol_credit
+        expected_non_use = numpy_impact_val + openlca_cutoff_total
         residual = expected_non_use - non_use_sum
-        tol = max(1e-6, (abs(numpy_impact_val) + abs(float(impact.openlca_kg_co2e))) * 1e-6)
+        tol = max(1e-6, (abs(numpy_impact_val) + abs(openlca_cutoff_total)) * 1e-6)
         if abs(residual) > tol:
             raise CalculationError(
                 "ENGINE_ERROR",
@@ -371,6 +376,9 @@ class Track3HybridQueueAdapter:
             "component_versions": dict(hybrid_result.engine_versions),
             "numpy_kg_co2e": float(impact.numpy_kg_co2e),
             "openlca_kg_co2e": float(impact.openlca_kg_co2e),
+            "openlca_cutoff_baseline_kg_co2e": openlca_cutoff_total,
+            "eol_allocation_method": "cutoff",
+            "eol_credits_included": False,
             "execution_plan_sha256": impact.plan_sha256,
             "method_equivalence_sha256": eq_sha,
             "export_hashes": {
@@ -401,7 +409,7 @@ class Track3HybridQueueAdapter:
                 self.kind,
                 total,
                 stage_totals,
-                eol_credit,
+                0.0,
                 {f"hybrid:{stage}": stage_totals[stage] for stage in STAGES},
             ),
             fixed_kg_co2e=fixed_total,

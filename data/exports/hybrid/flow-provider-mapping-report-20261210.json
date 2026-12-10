@@ -1,0 +1,195 @@
+{
+  "desktop_version_attested": "2.7.1",
+  "elementary_flow_mapping": {
+    "CAS": "124-38-9",
+    "category": "Elementary flows/emission/air",
+    "code": "co2_fossil_air",
+    "flow_id": "b6f010fb-a764-3063-af2d-bcb8309a97b7",
+    "flow_property": "Mass",
+    "formula": "CO2",
+    "live_name": "Carbon dioxide",
+    "mapping_scope": "research",
+    "reference_unit": "kg",
+    "semantics_caveat": "openLCA descriptor says Not a preferred flow; generic name/category is a modeling proxy, and fossil specificity is an explicit assumption.",
+    "status": "verified",
+    "synonyms": "Carbon dioxide, fossil"
+  },
+  "flow_mapping_config_sha256": "b5372be62a95eb5e5753e9bcfe815406bddc4060df3575acf84ae42a1d633869",
+  "mapping_summary": {
+    "duplicate_flow_uuid_count": 0,
+    "flow_properties_checked": 6,
+    "live_flow_uuid_readback_count": 257,
+    "live_missing_flow_count": 0,
+    "live_type_property_unit_name_mismatch_count": 0,
+    "mapping_count": 257,
+    "mapping_scope_counts": {
+      "production": 0,
+      "research": 257
+    },
+    "openlca_category_caveat": "256 foreground product Flow descriptors have no openLCA category value; mapping config stores MOBIUS/Foreground as its category label. This is a metadata discrepancy, not a flow UUID/property/unit mismatch.",
+    "unique_flow_uuid_count": 257,
+    "unit_groups_checked": 6,
+    "verified_entry_count": 257
+  },
+  "openlca_database": "FLCAC_COMMONS_MERGED",
+  "provider_closure": {
+    "BEV": {
+      "cutoff_count": 2,
+      "exchange_count": 78,
+      "explicit_provider_links": 26,
+      "missing_calculation_stages": [
+        "use"
+      ],
+      "process_count": 27,
+      "unprovided_technosphere_exchanges": 0
+    },
+    "ICE_PETROL": {
+      "cutoff_count": 1,
+      "exchange_count": 80,
+      "explicit_provider_links": 27,
+      "missing_calculation_stages": [
+        "use"
+      ],
+      "process_count": 28,
+      "unprovided_technosphere_exchanges": 0
+    }
+  },
+  "schema_version": 1,
+  "scope_note": "Flow identifiers and units were checked live. All 257 mappings are research-scope; none is currently production-scope. No MOBIUS PostgreSQL changes were made.",
+  "selected_impact_category": {
+    "category_id": "a6206006-65bc-395c-8dc9-f12262f45a04",
+    "category_name": "AR6-100",
+    "category_version": "01.04.002",
+    "current_IPCC_errata_values": {
+      "CH4_fossil": 28.1,
+      "CH4_nonfossil": 25.3,
+      "CO2": 1.0,
+      "N2O": 267.0
+    },
+    "equivalence": "FAIL: live openLCA methane and nitrous-oxide factors do not match IPCC 7 October 2025 Table 7.15 errata.",
+    "factor_set_sha256": "eb51202ccb46876dd27ee7a352183e8b7cb586308e4908dc7ae0caa50d26e38c",
+    "method_id": "00feb6d9-9282-3bcf-9d18-7b040f516935",
+    "method_name": "IPCC",
+    "method_version": "01.04.000",
+    "reference_unit": "kg CO2 eq",
+    "sample_live_factors_kg_co2e_per_kg": {
+      "CH4_biogenic": 27.0,
+      "CH4_fossil": 29.8,
+      "CO2": 1.0,
+      "N2O": 273.0
+    }
+  },
+  "status": "live_identity_check_complete_research_scope_only",
+  "source_compatibility_note": {
+    "freight_product_mapping": "The logistics-road-freight-factor openLCA mapping identifies a product flow only; it does not establish characterization-factor validity or GWP edition.",
+    "sfc_india_disposition": "May be retained as an explicitly source- and edition-labeled research factor; WTT GWP basis is unverified and the combined WTW value is not strict errata-aligned AR6.",
+    "ar6_edition_decision": "Pending method-owner decision; proposed status and blocked equivalence remain unchanged."
+  },
+  "generic_co2_exchange_follow_up": {
+    "active_mapping": {
+      "flow_id": "b6f010fb-a764-3063-af2d-bcb8309a97b7",
+      "flow_name": "Carbon dioxide",
+      "direction": "emission to air",
+      "reference_unit": "kg",
+      "preferred_flow_status": "Live descriptor recorded as Not a preferred flow in the prior readback."
+    },
+    "separate_local_candidate": {
+      "flow_id": "349b29d1-3e58-4c66-98b9-9d1a076efd2e",
+      "flow_name": "Carbon dioxide, fossil",
+      "compartment": "Emission to air/unspecified",
+      "reference_property": "Mass",
+      "reference_unit": "kg",
+      "reported_by": "data/exports/foreground/commons_merged_inspection/review_v2/flow_mappings.reviewed.toml",
+      "verification_status": "Verified live by read-only IPC as an elementary Carbon dioxide, fossil flow, CAS 124-38-9, formula CO2, Emission to air/unspecified, Mass/kg. A dedicated preferred-flow flag is not exposed by the IPC Flow schema."
+    },
+    "exchange_inventory": {
+      "reported_total_co2_fossil_air_outputs": 119,
+      "evidence_caveat": "The candidate audit reports 119 outputs and names India GHG Platform IPPU and CEA grid sources, but does not preserve row-level exchange/process/stage identifiers.",
+      "locally_visible_source_templates": [
+        {
+          "flow_code": "co2_fossil_air",
+          "process_code": "research-initial-fluids-proxy",
+          "source": "BPCL Wadi Lube annual-report lubricant intensity",
+          "stage": "materials"
+        },
+        {
+          "flow_code": "co2_fossil_air",
+          "process_code": "assembly-electricity-nexon-plant",
+          "source": "CEA CO2 Baseline Database v22 grid factor",
+          "stage": "assembly"
+        },
+        {
+          "flow_code": "co2_fossil_air",
+          "process_code": "assembly-thermal-nexon-plant",
+          "source": "GHGPI natural-gas combustion factor",
+          "stage": "assembly"
+        },
+        {
+          "flow_code": "co2_fossil_air",
+          "process_code": "maintenance-fluids",
+          "source": "BPCL Wadi Lube lubricant factor",
+          "stage": "maintenance"
+        }
+      ],
+      "completeness": "The four source-code templates are not a complete resolved listing of the 119 exchanges. No MOBIUS PostgreSQL connection was made. Obtain a row-level read-only exchange export and verify fossil origin for every row before adopting the fossil-flow candidate."
+    },
+    "ipc_readback": {
+      "database": "FLCAC_COMMONS_MERGED (operator-attested)",
+      "desktop_version": "2.7.1",
+      "endpoint": "localhost:8080",
+      "checked_read_only": true,
+      "checked_at_utc": "2026-12-10",
+      "current_generic_flow_readback": {
+        "flow_id": "b6f010fb-a764-3063-af2d-bcb8309a97b7",
+        "name": "Carbon dioxide",
+        "cas": "124-38-9",
+        "formula": "CO2",
+        "flow_type": "ELEMENTARY_FLOW",
+        "category": "Elementary flows/emission/air",
+        "flow_property": "Mass",
+        "reference_unit": "kg",
+        "description_note": "Not a preferred flow."
+      },
+      "preferred_fossil_candidate": {
+        "flow_id": "349b29d1-3e58-4c66-98b9-9d1a076efd2e",
+        "name": "Carbon dioxide, fossil",
+        "cas": "124-38-9",
+        "formula": "CO2",
+        "flow_type": "ELEMENTARY_FLOW",
+        "category": "Elementary flows/Emission to air/unspecified",
+        "flow_property": "Mass",
+        "reference_unit": "kg",
+        "preference_status": "Fossil-specific candidate verified live. IPC Flow schema exposes no dedicated preferred-flow boolean; formal preferred status is not established."
+      },
+      "other_live_fossil_co2_candidates": [
+        {
+          "flow_id": "16eeda8a-1ea2-408e-ab37-2648495058dd",
+          "category": "Emission to air/lower stratosphere + upper troposphere",
+          "reference_unit": "kg"
+        },
+        {
+          "flow_id": "f9749677-9c9f-4678-ab55-c607dfdc2cb9",
+          "category": "Emission to air/high population density",
+          "reference_unit": "kg"
+        },
+        {
+          "flow_id": "aa7cac3a-3625-41d4-bc54-33e2cf11ec46",
+          "category": "Emission to air/low population density",
+          "reference_unit": "kg"
+        },
+        {
+          "flow_id": "e259263c-d1f1-449f-bb9b-73c6d0a32a00",
+          "category": "Emission to air/low population density, long-term",
+          "reference_unit": "kg"
+        },
+        {
+          "flow_id": "bcbd6500-a00e-55b4-90b6-081f8dd35452",
+          "name": "Carbon dioxide, fossil (air)",
+          "category": "Emission to air/unspecified",
+          "reference_unit": "kg",
+          "note": "Custom flow descriptor has no formula."
+        }
+      ]
+    }
+  }
+}

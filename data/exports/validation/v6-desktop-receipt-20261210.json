@@ -1,0 +1,34 @@
+{
+  "desktop_version": "2.7.1",
+  "model_sha256": "66314094d1c4a4cf4c66a412d1483f964c8c4e26a188a803c100f400238bbf91",
+  "impact_method_sha256": "2f0c85a351c7a6c004aa9e525a2c251653b7ecbd6d0cb9679eaee55420b2f020",
+  "desktop_run": {
+    "database": "FLCAC_COMMONS_MERGED",
+    "product_system": "V6 Independent AR6 Elementary Reference System",
+    "product_system_uuid": "3ba5469d-0010-5d89-a097-32d7424fe9b7",
+    "result_uuid": "1d14b4ce-568d-47db-9a11-26ec91c344ed",
+    "calculation_date_as_exported_local": "2026-12-10T23:32:19.313",
+    "result_last_change_as_shown_local": "2026-12-10T23:30:34",
+    "timezone": "Asia/Kolkata (IST, UTC+05:30)",
+    "functional_unit": "1 Item(s), MOBIUS V6 Reference Vehicle",
+    "impact_method": "IPCC AR6 GWP100 (MOBIUS V6 Reference)",
+    "impact_method_version": "01.00.001",
+    "impact_category": "Climate change - IPCC AR6 GWP100 (V6 core subset)",
+    "impact_category_version": "01.00.001",
+    "allocation": "As defined in processes",
+    "calculation_type": "Lazy/On-demand",
+    "evidence_directory": "v6-desktop-evidence/",
+    "evidence_manifest": "v6-desktop-evidence-manifest-20261210.json",
+    "exact_calculation_start_time_available": false
+  },
+  "total_kg_co2e": 545.9845,
+  "stages": {
+    "materials": 104.117,
+    "components": 88.021,
+    "assembly": 20.4651,
+    "distribution": 10.3077,
+    "use": 307.714,
+    "maintenance": 0.0,
+    "end_of_life": 15.3597
+  }
+}

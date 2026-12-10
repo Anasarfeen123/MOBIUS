@@ -11,6 +11,7 @@ from app.engine.hybrid_numpy import (
     HybridNumpyError,
     HybridNumpyRun,
     characterize_numpy_inventory,
+    research_hybrid_characterisation_factors,
 )
 from app.engine.hybrid_orchestrator import build_hybrid_execution_plan
 from app.engine.numpy_solver import (
@@ -75,6 +76,50 @@ def make_factor():
         method_version=AR6_VERSION,
         impact_unit="kg CO2e",
     )
+
+
+def test_research_factor_loading_keeps_ar6_editions_distinct() -> None:
+    errata_version = "AR6 WG1 (2021), Chapter 7, Table 7.15, 7 October 2025 errata"
+    published_version = "AR6 WG1 (2021), Chapter 7, Table 7.15 (original published)"
+    cases = (
+        ("ch4_fossil_air", 29.8, 28.1),
+        ("ch4_nonfossil_air", 27.0, 25.3),
+        ("ch4_generic_air", 27.9, 26.2),
+        ("n2o_air", 273.0, 267.0),
+    )
+    mappings = {
+        code: {
+            "flow_id": f"flow-{code}",
+            "unit_id": "unit-kg",
+            "openlca_reference_unit": "kg",
+            "status": "verified",
+            "mapping_scope": "research",
+        }
+        for code, _published, _errata in cases
+    }
+
+    assert hybrid_numpy.PINNED_AR6_METHOD_VERSIONS[AR6_METHOD] == AR6_VERSION
+    for code, published_value, errata_value in cases:
+        run = SimpleNamespace(
+            inventory=SimpleNamespace(
+                inventory={f"flow-{code}": 1.0},
+                inventory_unit_ids={f"flow-{code}": "unit-kg"},
+            )
+        )
+        published = research_hybrid_characterisation_factors(
+            run,
+            flow_mappings=mappings,
+            method="IPCC-AR6-GWP100-2021",
+            method_version=published_version,
+        )
+        errata = research_hybrid_characterisation_factors(
+            run,
+            flow_mappings=mappings,
+            method="IPCC-AR6-GWP100-ERRATA-2025",
+            method_version=errata_version,
+        )
+        assert published[f"flow-{code}"].value == published_value
+        assert errata[f"flow-{code}"].value == errata_value
 
 
 def make_synthetic_nexon_plan(vehicle: str, demand_amount: float):
