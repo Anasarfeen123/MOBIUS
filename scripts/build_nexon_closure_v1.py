@@ -395,6 +395,12 @@ def build_nexon_closure_v1(
             current_db = str(db.execute(text("SELECT current_database()")).scalar_one())
             if current_db in PROTECTED_SYSTEM_DBS:
                 raise RuntimeError(f"Refusing system database target: {current_db!r}")
+            # Canonical writes must go through a fingerprint-checked integration runner.
+            if apply and current_db in CANONICAL_PROTECTED_DBS:
+                raise RuntimeError(
+                    "Standalone closure builder cannot apply to canonical database; "
+                    "use a reviewed fingerprint-checked integration runner"
+                )
             if current_db in CANONICAL_PROTECTED_DBS and not allow_protected_canonical:
                 raise RuntimeError(
                     f"Refusing protected canonical database {current_db!r} without --authorize-canonical-target"
@@ -402,6 +408,11 @@ def build_nexon_closure_v1(
             if apply and confirm_database != current_db:
                 raise RuntimeError(
                     f"Explicit confirm_database={current_db!r} required for apply (got {confirm_database!r})"
+                )
+
+            if apply and (private_dir is None or not verify_documents_on_disk):
+                raise RuntimeError(
+                    "Closure apply requires a private source directory and document verification"
                 )
 
             src_vid = db.execute(

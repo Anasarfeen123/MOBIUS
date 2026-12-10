@@ -2075,7 +2075,8 @@ def build_nexon_open_v5(
                     },
                 )
 
-            # Copy composition verbatim from v4 (rewiring plastic/rubber/fluids material_process_id in open-v4)
+            # Copy composition verbatim from v4, rewiring plastic/rubber/fluids
+            # material_process_id in open-v4.
             desnz_comp_map = {
                 "average_plastic": "gncap-2025-plastic-screening",
                 "rubber": "gncap-2025-rubber-screening",
