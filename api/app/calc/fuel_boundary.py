@@ -528,10 +528,23 @@ def compute_annual_use_phase_with_contract(
             gas_wtt_l = gasoline_wtt_kg_per_l(
                 params["gasoline_wtt_g_co2e_per_mj"], params["ncv"], params["density"]
             )
-            etoh_wtt_mj = float(contract["ethanol_wtt_g_co2e_per_mj"])
-            etoh_lhv = float(contract["ethanol_lhv_mj_per_l"])
+            etoh_wtt_mj = float(
+                params.get(
+                    "ethanol_wtt_g_co2e_per_mj",
+                    contract["ethanol_wtt_g_co2e_per_mj"],
+                )
+            )
+            etoh_lhv = float(params.get("ethanol_lhv_mj_per_l", contract["ethanol_lhv_mj_per_l"]))
             etoh_wtt_l = (etoh_wtt_mj / 1000.0) * etoh_lhv
-            iluc_l = float(contract["ethanol_iluc_kg_co2e_per_l"])
+            req_iluc = scenario.get("iluc_kg_co2e_per_l_ethanol")
+            iluc_l = float(
+                req_iluc
+                if req_iluc is not None
+                else params.get(
+                    "ethanol_iluc_kg_co2e_per_l",
+                    contract["ethanol_iluc_kg_co2e_per_l"],
+                )
+            )
             etoh_dens = float(params["ethanol_density_kg_per_l"])
             fe_penalty = float(params["e20_fe_penalty_e20_tuned"])
             base_e0_onroad_fe = float(params["fe_test"]) * float(params["k_rw"])

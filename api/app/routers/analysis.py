@@ -117,7 +117,49 @@ def _supported_range(
 def perturb_snapshots(
     ev: dict[str, Any], ice: dict[str, Any], code: str, value: float
 ) -> tuple[dict[str, Any], dict[str, Any]]:
-    """Apply a single sourced value to each solver input that actually consumes it."""
+    """Apply a single sourced value to each solver input, validating scenario & fuel bounds."""
+    if not isfinite(value):
+        raise MobiusError("VALIDATION_ERROR", f"{code} must be finite", 422)
+    if code == "lifetime_km" and value <= 0:
+        raise MobiusError("VALIDATION_ERROR", "lifetime_km must be positive", 422)
+    if code in {"eta_chg", "k_rw"} and not 0 < value <= 1:
+        raise MobiusError("VALIDATION_ERROR", f"{code} must be within (0, 1]", 422)
+    if code in {"lambda_td", "e20_fe_penalty_e20_tuned"} and not 0 <= value < 1:
+        raise MobiusError("VALIDATION_ERROR", f"{code} must be within [0, 1)", 422)
+    if code in {"grid_coal_share", "e20_ethanol_share"} and not 0 <= value <= 1:
+        raise MobiusError("VALIDATION_ERROR", f"{code} must be within [0, 1]", 422)
+    if (
+        code
+        in {
+            "eta_batt",
+            "fe_test",
+            "ncv",
+            "density",
+            "ethanol_lhv_mj_per_l",
+            "ethanol_density_kg_per_l",
+        }
+        and value <= 0
+    ):
+        raise MobiusError("VALIDATION_ERROR", f"{code} must be positive", 422)
+    if (
+        code
+        in {
+            "grid_ef",
+            "battery_ef",
+            "battery_kwh",
+            "ef_fuel",
+            "gasoline_wtt_g_co2e_per_mj",
+            "ethanol_wtt_g_co2e_per_mj",
+            "ethanol_iluc_kg_co2e_per_l",
+            "coal_mining_ch4_per_mwh",
+            "coal_transport_per_mwh",
+            "grid_ch4_per_kwh",
+            "grid_n2o_per_kwh",
+        }
+        and value < 0
+    ):
+        raise MobiusError("VALIDATION_ERROR", f"{code} cannot be negative", 422)
+
     modified = []
     applied = False
     for original in (ev, ice):
@@ -127,6 +169,20 @@ def perturb_snapshots(
                 clone["scenario"]["lifetime_km"] = value
             elif code in clone["parameters"]:
                 clone["parameters"][code] = value
+                overrides = clone["scenario"].setdefault("overrides", {})
+                if isinstance(overrides, dict):
+                    overrides[code] = value
+                fb_contract = clone.get("fuel_boundary_contract")
+                if isinstance(fb_contract, dict) and code in {
+                    "gasoline_wtt_g_co2e_per_mj",
+                    "ethanol_wtt_g_co2e_per_mj",
+                    "ethanol_lhv_mj_per_l",
+                    "ethanol_iluc_kg_co2e_per_l",
+                    "grid_coal_share",
+                }:
+                    fb_contract[code] = value
+                    if code == "ethanol_iluc_kg_co2e_per_l":
+                        clone["scenario"]["iluc_kg_co2e_per_l_ethanol"] = value
             else:
                 raise MobiusError(
                     "SOURCE_REQUIRED", "Parameter has no engine input", 409, {"code": code}
@@ -598,6 +654,11 @@ def comparison(
             [*ev_result.get("limitation_codes", []), *ice_result.get("limitation_codes", [])]
         )
     )
+    comp_suitability = merge_scientific_suitability(
+        ev_result.get("scientific_suitability"),
+        ice_result.get("scientific_suitability"),
+        comparable=True,
+    )
     return {
         "run_ids": [ev_run["id"], ice_run["id"]],
         "comparable": True,
@@ -622,11 +683,8 @@ def comparison(
             ev_result.get("inventory_completeness"),
             ice_result.get("inventory_completeness"),
         ),
-        "scientific_suitability": merge_scientific_suitability(
-            ev_result.get("scientific_suitability"),
-            ice_result.get("scientific_suitability"),
-            comparable=True,
-        ),
+        "scientific_suitability": comp_suitability,
+        "breakeven_definitive": bool(comp_suitability.get("breakeven_suitable", True)),
     }
 
 
@@ -806,6 +864,11 @@ def _tornado(
         "inventory_completeness": merge_inventory_completeness(
             ev[1].get("inventory_completeness"),
             ice[1].get("inventory_completeness"),
+        ),
+        "scientific_suitability": merge_scientific_suitability(
+            ev[1].get("scientific_suitability"),
+            ice[1].get("scientific_suitability"),
+            comparable=True,
         ),
         "excluded": excluded,
     }

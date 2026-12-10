@@ -330,6 +330,7 @@ export interface Comparison {
   limitation_codes?: string[];
   inventory_completeness?: InventoryCompleteness | null;
   scientific_suitability?: ScientificSuitability | null;
+  breakeven_definitive?: boolean;
 }
 
 export interface TornadoBar {
@@ -351,6 +352,7 @@ export interface Tornado {
   limitations?: string[];
   limitation_codes?: string[];
   inventory_completeness?: InventoryCompleteness | null;
+  scientific_suitability?: ScientificSuitability | null;
   excluded?: { code: string; reason: string }[];
 }
 

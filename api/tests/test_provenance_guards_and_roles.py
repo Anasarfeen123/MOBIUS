@@ -174,7 +174,13 @@ def test_loader_rejects_shared_sha256_owned_by_other_source(tmp_path: Path) -> N
         try:
             with (
                 conn.cursor() as cur,
-                pytest.raises(LoadError, match="already belongs to a different source"),
+                pytest.raises(
+                    LoadError,
+                    match=(
+                        r"(already belongs to a different source"
+                        r"|is already the document of source)"
+                    ),
+                ),
             ):
                 load_into(cur, rec_dir, f"loader-col-{uuid4().hex[:8]}")
         finally:

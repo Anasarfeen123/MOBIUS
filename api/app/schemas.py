@@ -324,6 +324,7 @@ class Comparison(BaseModel):
     limitation_codes: list[str] = Field(default_factory=list)
     inventory_completeness: InventoryCompleteness | None = None
     scientific_suitability: ScientificSuitability | None = None
+    breakeven_definitive: bool = True
 
 
 class TornadoBarResult(BaseModel):
@@ -349,4 +350,5 @@ class Tornado(BaseModel):
     limitations: list[str] = Field(default_factory=list)
     limitation_codes: list[str] = Field(default_factory=list)
     inventory_completeness: InventoryCompleteness | None = None
+    scientific_suitability: ScientificSuitability | None = None
     excluded: list[dict[str, str]] = Field(default_factory=list)

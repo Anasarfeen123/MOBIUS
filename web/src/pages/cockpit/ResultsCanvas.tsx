@@ -467,6 +467,7 @@ function BreakevenTab({ b }: { b: RunBundle }) {
       </Panel>
     );
   const breakevenRestricted =
+    b.comparison.breakeven_definitive === false ||
     b.comparison.scientific_suitability?.breakeven_suitable === false ||
     b.comparison.inventory_completeness?.breakeven_suitable === false ||
     b.results.some((r) => r.scientific_suitability?.breakeven_suitable === false);

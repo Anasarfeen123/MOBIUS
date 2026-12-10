@@ -1,0 +1,172 @@
+"""Fuel-boundary sensitivity perturbation and independent publication refusal gate tests."""
+
+from __future__ import annotations
+
+from copy import deepcopy
+
+import pytest
+
+from app.calc.fuel_boundary import compute_annual_use_phase_with_contract
+from app.engine_adapter import ProductionAdapter, ProductionNumpyAdapter
+from app.errors import MobiusError
+from app.execution import _enforce_product_system_licences
+from app.production_model import load_characterisation, model_content_hash
+from app.routers.analysis import perturb_snapshots
+from app.schemas import Comparison, Tornado
+
+
+def _e20_snapshot(powertrain: str = "ICE_PETROL") -> dict:
+    params = {
+        "fe_test": 17.857143,
+        "k_rw": 0.8,
+        "ef_fuel": 69.3,
+        "ncv": 44.3,
+        "density": 0.7475,
+        "gasoline_wtt_g_co2e_per_mj": 17.3,
+        "e20_ethanol_share": 0.2,
+        "e20_fe_penalty_e20_tuned": 0.05,
+        "ethanol_wtt_g_co2e_per_mj": 28.0,
+        "ethanol_lhv_mj_per_l": 21.1,
+        "ethanol_density_kg_per_l": 0.789,
+        "ethanol_iluc_kg_co2e_per_l": 0.0,
+    }
+    if powertrain == "BEV":
+        params = {
+            "grid_ef": 0.675,
+            "eta_batt": 8.0,
+            "eta_chg": 0.87,
+            "lambda_td": 0.1763,
+            "grid_coal_share": 0.6964,
+            "coal_mining_ch4_per_mwh": 10.0,
+            "coal_transport_per_mwh": 5.0,
+        }
+    return {
+        "variant": {"powertrain_code": powertrain, "functional_unit": "vehicle_km"},
+        "synthetic": False,
+        "disclosure_scope": "internal_educational",
+        "scenario": {
+            "dataset_version": "nexon-test",
+            "lifetime_km": 150000.0,
+            "years": 10,
+            "grid_scenario": "constant",
+            "blend": "E20",
+            "full_chain": True,
+            "occupancy": 1.0,
+            "battery_replacement": 0,
+            "cell_country": "IN",
+            "overrides": {},
+            "user_assumptions": [],
+        },
+        "applicable_parameter_codes": [*params.keys(), "lifetime_km"],
+        "parameters": params,
+        "fuel_boundary_contract": {
+            "contract_version": "mobius.fuel_boundary.v1",
+            "mode": "e20_full_chain_research",
+            "factory_fill_litres": 0.0,
+            "ethanol_wtt_g_co2e_per_mj": 28.0,
+            "ethanol_lhv_mj_per_l": 21.1,
+            "ethanol_iluc_kg_co2e_per_l": 0.0,
+            "ethanol_pathway": "sugarcane_molasses_agarwal_2025",
+            "grid_coal_share": 0.6964,
+        },
+    }
+
+
+def test_perturb_snapshots_updates_fuel_boundary_contract_and_rejects_invalid_bounds() -> None:
+    ev = _e20_snapshot("BEV")
+    ice = _e20_snapshot("ICE_PETROL")
+
+    base_use, _ = compute_annual_use_phase_with_contract(ice)
+    _ev2, ice2 = perturb_snapshots(ev, ice, "ethanol_iluc_kg_co2e_per_l", 0.5)
+    assert ice2["parameters"]["ethanol_iluc_kg_co2e_per_l"] == 0.5
+    assert ice2["scenario"]["overrides"]["ethanol_iluc_kg_co2e_per_l"] == 0.5
+    assert ice2["fuel_boundary_contract"]["ethanol_iluc_kg_co2e_per_l"] == 0.5
+    pert_use, _ = compute_annual_use_phase_with_contract(ice2)
+    assert sum(pert_use) > sum(base_use)
+
+    with pytest.raises(MobiusError, match="cannot be negative"):
+        perturb_snapshots(ev, ice, "gasoline_wtt_g_co2e_per_mj", -1.0)
+    with pytest.raises(MobiusError, match="within \\[0, 1\\]"):
+        perturb_snapshots(ev, ice, "grid_coal_share", 1.5)
+    with pytest.raises(MobiusError, match="within \\(0, 1\\]"):
+        perturb_snapshots(ev, ice, "eta_chg", 0.0)
+
+
+def test_publication_refusal_gates_are_independent() -> None:
+    # 1. Engine readiness gate fails closed when unconfigured
+    unready = ProductionAdapter()
+    assert unready.readiness().production_executable is False
+
+    # 2. Unapproved AR6 keeps load_characterisation empty -> adapter fails readiness
+    assert load_characterisation() == {}
+    unapproved_numpy = ProductionNumpyAdapter(approved_methods=tuple(load_characterisation()))
+    assert unapproved_numpy.readiness().production_executable is False
+
+    # 3. Restricted licence refuses public disclosure independently of dataset status
+    ps = {
+        "root": "x",
+        "processes": [],
+        "closure_provenance": {
+            "source_permissions": {
+                "anl": {
+                    "citation_key": "anl-greet-lfp-2022",
+                    "store": True,
+                    "transform": True,
+                    "redistribute": False,
+                }
+            }
+        },
+    }
+    ps["model_content_sha256"] = model_content_hash(ps)
+    with pytest.raises(MobiusError, match="does not permit disclosure"):
+        _enforce_product_system_licences(deepcopy(ps), allow_internal_educational_use=False)
+    assert (
+        _enforce_product_system_licences(deepcopy(ps), allow_internal_educational_use=True) is True
+    )
+
+
+def test_comparison_and_tornado_suitability_schema_contracts() -> None:
+    suit = {
+        "mathematical_comparable": True,
+        "comparison_suitable": False,
+        "breakeven_suitable": False,
+        "publication_eligible": False,
+        "status": "LIMITED_PARTIAL",
+        "reasons": ["Partial inventory"],
+    }
+    comp = Comparison.model_validate(
+        {
+            "run_ids": [
+                "00000000-0000-0000-0000-000000000001",
+                "00000000-0000-0000-0000-000000000002",
+            ],
+            "comparable": True,
+            "reasons": [],
+            "difference_kg_co2e": -1000.0,
+            "breakeven": {
+                "outcome": "ev_lower_beyond_d",
+                "d_star_km": 75000.0,
+                "within_lifetime": True,
+            },
+            "cumulative": [
+                {"variant_id": "00000000-0000-0000-0000-000000000001", "points": [[0.0, 100.0]]}
+            ],
+            "illustrative": False,
+            "scientific_suitability": suit,
+            "breakeven_definitive": False,
+        }
+    )
+    assert comp.breakeven_definitive is False
+    assert comp.scientific_suitability is not None
+    assert comp.scientific_suitability.breakeven_suitable is False
+
+    tor = Tornado.model_validate(
+        {
+            "baseline_difference": -1000.0,
+            "bars": [],
+            "illustrative": False,
+            "scientific_suitability": suit,
+        }
+    )
+    assert tor.scientific_suitability is not None
+    assert tor.scientific_suitability.comparison_suitable is False
