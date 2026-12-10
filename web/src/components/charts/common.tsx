@@ -155,7 +155,7 @@ export function ChartFrame({
           {!illustrative && researchScenario && (
             <span
               className="chart-mode chart-mode-research"
-              title="Internal research scenario (non-redistributable draft, mixed-GWP): not validated for public or production ranking."
+              title="Internal research scenario with restricted disclosure."
             >
               Research scenario
             </span>

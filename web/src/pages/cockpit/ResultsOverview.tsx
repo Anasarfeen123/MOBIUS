@@ -7,6 +7,7 @@ import { num, pct, tonnes } from "../../lib/format";
 import { STAGE_LABEL } from "../../lib/labels";
 import { labelsFor } from "../../lib/quality";
 import { InfoTip } from "../../components/Tip";
+import { scientificRestriction } from "../results/suitability";
 import type { RunBundle } from "../results/useRunBundle";
 
 /*
@@ -36,12 +37,12 @@ export function pairOf(b: RunBundle) {
 export function GapPanel({ b }: { b: RunBundle }) {
   const { stage: lens, setStage } = useStageLens();
   const pair = pairOf(b);
-  if (!pair) return null;
+  if (!pair || scientificRestriction(b.results, b.comparison, "comparison")) return null;
   const { ev, ice } = pair;
   const rows = STAGES.map((s) => ({ s, d: stageKg(ev, s) - stageKg(ice, s) }));
-  const total = ev.total_kg_co2e - ice.total_kg_co2e;
+  const total = b.comparison!.difference_kg_co2e;
   const credit = ev.eol_credit_kg_co2e - ice.eol_credit_kg_co2e;
-  const max = Math.max(1, ...rows.map((r) => Math.abs(r.d)), Math.abs(credit));
+  const max = Math.max(1, ...rows.map((r) => Math.abs(r.d)), Math.abs(credit), Math.abs(total));
   const up = [...rows].sort((a, z) => z.d - a.d)[0];
   const down = [...rows].sort((a, z) => a.d - z.d)[0];
   const evName = b.names[ev.variant_id];
@@ -65,13 +66,7 @@ export function GapPanel({ b }: { b: RunBundle }) {
           </>
         )}
         {". "}
-        Net, the EV is <strong className="num">{tSigned(total)}</strong> {total > 0 ? "above" : "below"} the petrol car in this scenario
-        {ev.inventory_completeness?.status === "PARTIAL" || ice.inventory_completeness?.status === "PARTIAL"
-          ? " (partial inventory; unresolved background cut-offs excluded)."
-          : ev.scientific_suitability?.comparison_suitable === false ||
-              ice.scientific_suitability?.comparison_suitable === false
-            ? " (exploratory/restricted model; not suitable for definitive ranking)."
-            : "."}
+        The reported lifecycle difference is <strong className="num">{tSigned(total)}</strong>.
       </p>
       <div className="gap-chart" role="table" aria-label="Difference by stage, EV minus petrol">
         <div className="gap-axis" aria-hidden="true">

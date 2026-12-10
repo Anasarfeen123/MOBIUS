@@ -1,7 +1,8 @@
 /** One CSV cell: quoted when it holds a comma, quote or line break (RFC 4180). */
 function cell(v: string | number | null | undefined): string {
   if (v === null || v === undefined) return "";
-  const s = String(v);
+  const raw = String(v);
+  const s = typeof v === "string" && /^(?:\s*[=+@-]|[\t\r\n])/.test(raw) ? "'" + raw : raw;
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 

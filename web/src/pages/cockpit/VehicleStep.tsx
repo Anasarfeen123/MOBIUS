@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import type { Variant } from "../../api/types";
 import { Icon, type IconName } from "../../components/Icon";
@@ -51,21 +51,15 @@ export function VehicleStep() {
   const { mode, productionCalculations, researchCalculations, syntheticCalculations, internalConfigured, internalAuthorized } = useData();
   const { state, setSegment, setSubcategory, toggleVariant, loadExample, reset, updateScenario } = useAssessment();
   const [, setParams] = useSearchParams();
-  const { data, versions, selectedVersion, selectVersion, versionsError, authorizeInternal, logoutInternal } = useCatalog();
+  const { data, versions, selectedVersion, selectVersion, versionsError, authorizeInternal } = useCatalog();
   const [token, setToken] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
-  const lastVersion = useRef<string | null>(null);
   const [providers, setProviders] = useState<Record<string, CarImageProvider | null>>({});
   useEffect(() => {
     if (!selectedVersion) return;
     if (state.scenario.dataset_version !== selectedVersion) updateScenario({ dataset_version: selectedVersion });
-    if (lastVersion.current !== selectedVersion && selectedVersion.toLowerCase().includes("nexon-research")) {
-      setSegment("CAR");
-      setSubcategory("CAR_COMPACT_SUV");
-    }
-    lastVersion.current = selectedVersion;
-  }, [selectedVersion, state.scenario.dataset_version, updateScenario, setSegment, setSubcategory]);
+  }, [selectedVersion, state.scenario.dataset_version, updateScenario]);
   useEffect(() => {
     if (!data || state.variantIds.length === 0) return;
     const visibleIds = new Set(data.variants.map((v) => v.id));
@@ -83,7 +77,7 @@ export function VehicleStep() {
   const full = count >= 2;
   const clearAll = () => state.variantIds.forEach((id) => toggleVariant(id));
 
-  const unavailable = pairs.filter((p) => p.tier !== "A" || !data.variants.some((v) => v.subcategory_code === p.subcategory_code && v.powertrain_code === p.powertrain_code));
+  const unavailable = pairs.filter((p) => !data.variants.some((v) => v.subcategory_code === p.subcategory_code && v.powertrain_code === p.powertrain_code));
   const available = pairs.filter((p) => !unavailable.includes(p));
   const cardCount = available.reduce((n, p) => n + data.variants.filter((v) => v.subcategory_code === p.subcategory_code && v.powertrain_code === p.powertrain_code).length, 0);
   // Credit whichever source actually rendered each picture: the bundled photo's own licence, or the provider.
@@ -99,13 +93,6 @@ export function VehicleStep() {
     const accepted = await authorizeInternal(token);
     if (accepted) setToken("");
     else setAuthError("That token was not accepted, or internal research mode is disabled on this server.");
-    setAuthBusy(false);
-  };
-  const handleLogout = async () => {
-    setAuthBusy(true);
-    setAuthError(null);
-    await logoutInternal();
-    reset();
     setAuthBusy(false);
   };
 
@@ -152,7 +139,8 @@ export function VehicleStep() {
                       ? "Published"
                       : dv.research_eligible
                         ? "Internal research scenario (non-production)"
-                        : dv.status === "published"
+                        : dv.status === "retired" ? "Retired · historical"
+                          : dv.status === "published"
                           ? dv.pinned_count ? "Published (model ineligible)" : "Published (no pinned model)"
                           : "Draft (incomplete)";
                 return (
@@ -172,11 +160,7 @@ export function VehicleStep() {
                   ? " · draft, internal research"
                   : ""}
             </span>
-            {internalConfigured && internalAuthorized && (
-              <button type="button" className="btn btn-ghost btn-sm" disabled={authBusy} onClick={handleLogout}>
-                Lock research access
-              </button>
-            )}
+
           </div>
         </section>
       )}

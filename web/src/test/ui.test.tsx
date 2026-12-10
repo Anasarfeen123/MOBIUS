@@ -234,14 +234,14 @@ describe("data mode resolution and CACHED fallback", () => {
   });
 
   it("CACHED refuses to calculate and replays stored runs", async () => {
-    const index = { runs: [{ id: "r1", status: "succeeded" }], variants: [], comparisons: [] };
+    const index = { disclosure_scope: "public", runs: [{ id: "r1", status: "succeeded" }], variants: [], comparisons: [] };
     vi.stubGlobal(
       "fetch",
       vi.fn(async (url: string) =>
         url.endsWith("index.json")
           ? new Response(JSON.stringify(index))
           : url.endsWith("runs/r1.json")
-            ? new Response(JSON.stringify({ run_id: "r1" }))
+            ? new Response(JSON.stringify({ run_id: "r1", disclosure_scope: "public", inputs: [] }))
             : new Response("", { status: 404 }),
       ),
     );

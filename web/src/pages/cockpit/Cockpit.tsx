@@ -1,11 +1,12 @@
 import { Fragment, useEffect, useRef, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { TopBar } from "../../components/AppShell";
 import { Icon, type IconName } from "../../components/Icon";
 import { InfoTip } from "../../components/Tip";
 import { VehicleStepSkeleton } from "../../components/Skeleton";
 import { Banner, ErrorState, Panel } from "../../components/ui";
 import { StageLensProvider } from "../../context/StageLens";
+import { useIsMobile } from "../../lib/useIsMobile";
 import { GRID_LABEL } from "../../lib/labels";
 import { POWERTRAIN_HUE, displayName } from "../../lib/names";
 import { ResultsCanvas } from "./ResultsCanvas";
@@ -89,19 +90,7 @@ function StepTabs({ sim, active, go }: { sim: Simulation; active: TabId; go: (t:
   );
 }
 
-function useIsMobile(maxWidth = 640): boolean {
-  const query = `(max-width: ${maxWidth}px)`;
-  const [mobile, setMobile] = useState(() => (typeof window !== "undefined" && typeof window.matchMedia === "function" ? window.matchMedia(query).matches : false));
-  useEffect(() => {
-    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
-    const mql = window.matchMedia(query);
-    const update = () => setMobile(mql.matches);
-    update();
-    mql.addEventListener?.("change", update);
-    return () => mql.removeEventListener?.("change", update);
-  }, [query]);
-  return mobile;
-}
+
 
 /** How many inputs rest on a source, on your own value, or nothing yet. Counts, not shares of the result. */
 function Coverage({ sim }: { sim: Simulation }) {
@@ -325,6 +314,9 @@ export function Cockpit() {
                 {sim.error.message}
               </Banner>
             )}
+            {sim.mode === "cached" && <Banner tone="info" title="Cached historical results">
+              <Link to="/app/reports">Browse public snapshots and reports</Link>
+            </Banner>}
             {sim.runBlockers.length > 0 && (
               <Banner tone="info" title="New run unavailable">
                 <ul>

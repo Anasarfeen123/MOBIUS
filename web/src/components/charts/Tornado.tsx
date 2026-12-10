@@ -19,10 +19,10 @@ export function Tornado({ data }: { data: TornadoData }) {
   const axisH = 26;
   const H = top + data.bars.length * rowH + axisH;
   const vals = data.bars.flatMap((b) => [b.low_difference, b.high_difference, 0]);
-  const ext = Math.max(...vals.map(Math.abs)) || 1;
+  const ext = Math.max(1, ...vals.map(Math.abs));
   const ticks = niceTicks(-ext, ext, W < 480 ? 4 : 6);
   const x = linear(ticks[0], ticks.at(-1)!, left, W - right);
-  // Left of zero the EV advantage grows (the EV series hue); right of zero it shrinks (the petrol hue).
+  // Left of zero the Lower EV − petrol Δ (the EV series hue); right of zero it shrinks (the petrol hue).
   const grows = "var(--series-ev)";
   const shrinks = "var(--series-ice)";
 
@@ -33,9 +33,9 @@ export function Tornado({ data }: { data: TornadoData }) {
           <tr>
             <th scope="col">Parameter</th>
             <th scope="col" className="r">Low bound</th>
-            <th scope="col" className="r">Δ at low (kg)</th>
+            <th scope="col" className="r">Δ at low (kg CO2e)</th>
             <th scope="col" className="r">High bound</th>
-            <th scope="col" className="r">Δ at high (kg)</th>
+            <th scope="col" className="r">Δ at high (kg CO2e)</th>
           </tr>
         </thead>
         <tbody>
@@ -74,6 +74,9 @@ export function Tornado({ data }: { data: TornadoData }) {
       partialInventory={data.inventory_completeness?.status === "PARTIAL"}
       table={table}
     >
+      {!!data.excluded?.length && <details><summary>Excluded parameters ({data.excluded.length})</summary>
+        <ul>{data.excluded.map((item) => <li key={item.code}><strong>{item.code}</strong> · {item.reason}</li>)}</ul>
+      </details>}
       {data.bars.length === 0 ? (
         <p className="muted">No parameter has a sourced range yet, so nothing is sampled.</p>
       ) : (
@@ -81,17 +84,17 @@ export function Tornado({ data }: { data: TornadoData }) {
           <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Tornado sensitivity chart">
             {W >= 560 ? (
               <text x={x(0)} y={10} textAnchor="middle" className="tick">
-                <tspan style={{ fill: grows }}>← EV advantage grows</tspan>
+                <tspan style={{ fill: grows }}>← Lower EV − petrol Δ</tspan>
                 <tspan style={{ fill: "var(--ink-3)" }}> · </tspan>
-                <tspan style={{ fill: shrinks }}>EV advantage shrinks →</tspan>
+                <tspan style={{ fill: shrinks }}>Higher EV − petrol Δ →</tspan>
               </text>
             ) : (
               <>
                 <text x={x(0) - 6} y={10} textAnchor="end" className="tick">
-                  <tspan style={{ fill: grows }}>← EV gains</tspan>
+                  <tspan style={{ fill: grows }}>← Lower Δ</tspan>
                 </text>
                 <text x={x(0) + 6} y={10} textAnchor="start" className="tick">
-                  <tspan style={{ fill: shrinks }}>EV loses →</tspan>
+                  <tspan style={{ fill: shrinks }}>Higher Δ →</tspan>
                 </text>
               </>
             )}

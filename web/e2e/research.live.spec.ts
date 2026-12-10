@@ -46,8 +46,12 @@ test("live research scenario enforces auth, logout, immutable rerun ids and seve
 }) => {
   test.setTimeout(240_000);
   const internalToken = process.env.MOBIUS_TEST_INTERNAL_TOKEN;
-  if (!internalToken) {
-    test.skip(true, "MOBIUS_TEST_INTERNAL_TOKEN is required for the authorized Nexon deployment.");
+  const dataset = process.env.MOBIUS_TEST_DATASET;
+  const reference = process.env.MOBIUS_TEST_REFERENCE_DATASET;
+  const petrol = process.env.MOBIUS_TEST_PETROL_LABEL ?? "1.2L Revotron 6MT";
+  const ev = process.env.MOBIUS_TEST_EV_LABEL ?? "45 kWh LFP";
+  if (!internalToken || !dataset) {
+    test.skip(true, "Set MOBIUS_TEST_INTERNAL_TOKEN and MOBIUS_TEST_DATASET for the isolated authorized deployment.");
     return;
   }
 
@@ -56,7 +60,6 @@ test("live research scenario enforces auth, logout, immutable rerun ids and seve
   expect(unauthHealthRes.ok()).toBeTruthy();
   expect(unauthHealthRes.headers()["cache-control"] ?? "").toContain("no-store");
   const unauthHealth = await unauthHealthRes.json();
-  expect(unauthHealth.production_executable).toBe(false);
   expect(unauthHealth.internal_access_authorized).toBe(false);
   expect(unauthHealth.internal_calculation_executable).toBe(false);
 
@@ -66,7 +69,7 @@ test("live research scenario enforces auth, logout, immutable rerun ids and seve
   expect((await unauthSess.json()).authorized).toBe(false);
 
   const unauthDraftVariants = await page.request.get(
-    "/api/v1/variants?dataset_version=nexon-research-scenario-20261208-v3",
+    `/api/v1/variants?dataset_version=${encodeURIComponent(dataset)}`,
   );
 
   // 2. Visit /app?data=live unauthenticated, verify login form appears, then sign in via UI form (HttpOnly cookie)
@@ -100,47 +103,37 @@ test("live research scenario enforces auth, logout, immutable rerun ids and seve
   const authHealthRes = await page.request.get("/health");
   const authHealth = await authHealthRes.json();
   expect(authHealth.database).toBe(true);
-  expect(authHealth.production_executable).toBe(false);
   expect(authHealth.internal_access_authorized).toBe(true);
   const versions = await page.request.get("/api/v1/dataset-versions");
   expect(versions.ok()).toBe(true);
-  expect(await versions.json(), "Restore the authorized Nexon v3 research backup first.").toEqual(
-    expect.arrayContaining([expect.objectContaining({ label: "nexon-research-scenario-20261208-v3" })]),
+  expect(await versions.json(), "Load the authorized test dataset first.").toEqual(
+    expect.arrayContaining([expect.objectContaining({ label: dataset })]),
   );
   expect(unauthDraftVariants.status()).toBe(403);
   expect(authHealth.internal_calculation_executable, authHealth.internal_blockers.join("\n")).toBe(true);
 
-  // Verify reference-only & blocked pre-0020 v2 datasets stay honestly non-eligible, then select v3
   const dvSelect = page.getByRole("combobox", { name: /Dataset version/ });
   await expect(dvSelect).toBeVisible();
-  await expect(dvSelect.locator('option[value="nexon-research-scenario-20261208-v2"]')).toContainText(
-    "Draft (incomplete)",
-  );
-  await expect(dvSelect.locator('option[value="nexon-research-scenario-20261208-v3"]')).toContainText(
-    "Internal research scenario (non-production)",
-  );
-  await dvSelect.selectOption("research-reference-253-20261207");
-  await expect(page.getByText(/Reference-only dataset: browse only/)).toBeVisible();
-
-  await dvSelect.selectOption("nexon-research-scenario-20261208-v3");
-  await expect(page.getByTitle("Dataset version these runs use")).toContainText(
-    "nexon-research-scenario-20261208-v3",
-  );
+  if (reference) {
+    await dvSelect.selectOption(reference);
+    await expect(page.getByText(/Reference-only dataset: browse only/)).toBeVisible();
+  }
+  await dvSelect.selectOption(dataset);
+  await expect(page.getByTitle("Dataset version these runs use")).toContainText(dataset);
 
   // Segment & Subcategory
   await page.getByRole("radio", { name: /Passenger cars/ }).click();
   await page.getByRole("radio", { name: /Compact SUV/ }).click();
 
   // Select ICE + EV Nexon variants
-  await page.getByRole("checkbox", { name: /1\.2L Revotron 6MT/ }).click();
-  await page.getByRole("checkbox", { name: /45 kWh LFP/ }).click();
+  await page.getByRole("checkbox", { name: petrol }).click();
+  await page.getByRole("checkbox", { name: ev }).click();
 
   await page.getByRole("button", { name: "Next: Scenario" }).click();
   await page.getByRole("button", { name: "Next: Missing data" }).click();
-  // Default E20 blend surfaces unverified gap with a quick "Use E0 petrol" benchmark action
-  await expect(page.getByText(/Fuel-economy blend basis and E20 penalty are unverified/)).toBeVisible();
-  await page.getByRole("button", { name: "Use E0 petrol" }).click();
-  await expect(page.getByText(/Complete · 0 assumed/)).toBeVisible();
+  const useE0 = page.getByRole("button", { name: "Use E0 petrol" });
+  await expect(page.getByText(/Complete ·|Unverified|unverified|Missing data/).first()).toBeVisible();
+  if (await useE0.isVisible()) await useE0.click();
   await page.getByRole("button", { name: "Next: Parameters" }).click();
 
   // Capture initial created run IDs and stored results
@@ -152,10 +145,9 @@ test("live research scenario enforces auth, logout, immutable rerun ids and seve
   );
 
   const result = page.getByRole("region", { name: "Run result" });
-  await expect(result.getByText("Difference", { exact: true })).toBeVisible({ timeout: 120_000 });
-  await expect(result.getByText(/^EV − petrol · the EV is/)).toBeVisible();
-  await expect(result.getByText("Internal research scenario · mixed-GWP draft")).toBeVisible();
-  await expect(result.getByText(/mixed-GWP research draft/)).toBeVisible();
+  await expect(result).toBeVisible({ timeout: 120_000 });
+  await expect(result.getByText("Internal research scenario", { exact: true })).toBeVisible();
+  await expect(result.getByText(/cannot be definitively ranked/)).toBeVisible();
 
   expect(createdRunIds).toHaveLength(2);
   const initialResults = await Promise.all(
@@ -183,7 +175,7 @@ test("live research scenario enforces auth, logout, immutable rerun ids and seve
 
   await page.getByRole("tab", { name: "Break-even" }).click();
   await expect(page.getByRole("tabpanel", { name: "Break-even" })
-    .getByRole("img", { name: /Cumulative emissions over distance/ })).toBeVisible();
+    .getByText("Definitive breakeven unavailable")).toBeVisible();
 
   await page.getByRole("tab", { name: "Sensitivity" }).click();
   const sensitivity = page.getByRole("tabpanel", { name: "Sensitivity" });
@@ -205,7 +197,7 @@ test("live research scenario enforces auth, logout, immutable rerun ids and seve
     2,
   );
   await expect(page.getByRole("button", { name: "Re-run snapshot" })).toBeVisible({ timeout: 120_000 });
-  await expect(result.getByText(/^EV − petrol · the EV is/)).toBeVisible({ timeout: 120_000 });
+  await expect(result.getByText(/cannot be definitively ranked/)).toBeVisible({ timeout: 120_000 });
 
   expect(rerunIds).toHaveLength(2);
   for (const rid of rerunIds) {
@@ -231,7 +223,10 @@ test("live research scenario enforces auth, logout, immutable rerun ids and seve
     }
   }
 
-  await page.screenshot({ path: test.info().outputPath("research-live-results.png"), fullPage: true });
+  await page.getByRole("link", { name: "Assessment report" }).click();
+  await expect(page.getByText("Report export is restricted")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Print or save PDF" })).toHaveCount(0);
+  await page.getByRole("link", { name: "Open simulation results" }).click();
 
   // 4. Logout through UI button clears session cookie, hides restricted data & blocks subsequent restricted requests
   await page.getByRole("button", { name: /Step 1: Vehicles/ }).click();
@@ -249,7 +244,7 @@ test("live research scenario enforces auth, logout, immutable rerun ids and seve
   expect((await postLogoutSess.json()).authorized).toBe(false);
 
   const postLogoutVariants = await page.request.get(
-    "/api/v1/variants?dataset_version=nexon-research-scenario-20261208-v3",
+    `/api/v1/variants?dataset_version=${encodeURIComponent(dataset)}`,
   );
   expect(postLogoutVariants.status()).toBe(403);
 

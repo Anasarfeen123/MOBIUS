@@ -2150,27 +2150,27 @@ tr.clickable:focus-visible .db-open svg {
   outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
-.shell.is-nav-collapsed .theme-switch {
+.shell.is-nav-collapsed .nav .theme-switch {
   grid-template-columns: 1fr;
   padding: 0;
   border: 0;
   background: none;
 }
-.shell.is-nav-collapsed .theme-switch button[aria-pressed="true"] {
+.shell.is-nav-collapsed .nav .theme-switch button[aria-pressed="true"] {
   display: none;
 }
-.shell.is-nav-collapsed .theme-switch button {
+.shell.is-nav-collapsed .nav .theme-switch button {
   width: 48px;
   height: 44px;
   border-radius: var(--r-sm);
 }
-.shell.is-nav-collapsed .theme-switch button:hover {
+.shell.is-nav-collapsed .nav .theme-switch button:hover {
   background: var(--control-bg-hover);
 }
-.shell.is-nav-collapsed .theme-switch button span {
+.shell.is-nav-collapsed .nav .theme-switch button span {
   display: none;
 }
-.shell.is-nav-collapsed .theme-switch button svg {
+.shell.is-nav-collapsed .nav .theme-switch button svg {
   width: 18px;
   height: 18px;
 }
@@ -2180,7 +2180,7 @@ tr.clickable:focus-visible .db-open svg {
     z-index: 40;
   }
   .shell.is-nav-collapsed .nav-link[data-tip]::after,
-  .shell.is-nav-collapsed .theme-switch button::after {
+  .shell.is-nav-collapsed .nav .theme-switch button::after {
     content: attr(data-tip);
     position: absolute;
     left: calc(100% + 14px);
@@ -2201,7 +2201,7 @@ tr.clickable:focus-visible .db-open svg {
     transition: opacity 140ms var(--ease), transform 140ms var(--ease);
   }
   .shell.is-nav-collapsed .nav-link[data-tip]:is(:hover, :focus-visible)::after,
-  .shell.is-nav-collapsed .theme-switch button:is(:hover, :focus-visible)::after {
+  .shell.is-nav-collapsed .nav .theme-switch button:is(:hover, :focus-visible)::after {
     opacity: 1;
     transform: translate(0, -50%);
   }
@@ -2209,7 +2209,7 @@ tr.clickable:focus-visible .db-open svg {
 @media (prefers-reduced-motion: reduce) {
   .shell .scenario-card-status svg,
   .shell.is-nav-collapsed .nav-link[data-tip]::after,
-  .shell.is-nav-collapsed .theme-switch button::after {
+  .shell.is-nav-collapsed .nav .theme-switch button::after {
     transition: none;
   }
 }

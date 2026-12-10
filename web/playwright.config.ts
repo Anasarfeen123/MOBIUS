@@ -5,13 +5,17 @@ import { defineConfig } from "@playwright/test";
 const port = Number(process.env.MOBIUS_E2E_PORT || 5180);
 const synthetic = process.env.MOBIUS_SYNTHETIC_BROWSER === "1";
 const research = process.env.MOBIUS_RESEARCH_BROWSER === "1";
+const liveTarget = process.env.MOBIUS_TEST_API_ORIGIN;
+if (research && (!liveTarget || !/^http:\/\/(?:127\.0\.0\.1|localhost):[1-9][0-9]*$/.test(liveTarget))) {
+  throw new Error("Set MOBIUS_TEST_API_ORIGIN to an isolated loopback test API.");
+}
 export default defineConfig({
   testDir: "e2e",
   testMatch: research
     ? "research.live.spec.ts"
     : synthetic
       ? "live.synthetic.spec.ts"
-      : "assessment.spec.ts",
+      : ["assessment.spec.ts", "final.contract.spec.ts"],
   timeout: 30_000,
   fullyParallel: false,
   reporter: process.env.CI ? "github" : "list",
@@ -23,7 +27,11 @@ export default defineConfig({
   webServer: {
     command: `npx vite --port ${port} --strictPort --bypass-lock`,
     port,
-    reuseExistingServer: !process.env.CI,
-    env: { VITE_DATA_MODE: synthetic || research ? "live" : "mock" },
+    reuseExistingServer: false,
+    env: {
+      VITE_DATA_MODE: synthetic || research ? "live" : "mock",
+      MOBIUS_DEV_AUTO_PROXY_TOKEN: "0",
+      ...(research ? { VITE_API_PROXY: liveTarget! } : {}),
+    },
   },
 });

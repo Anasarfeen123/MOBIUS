@@ -210,6 +210,7 @@
 }
 
 /* ------------------------------------------------------------------ responsive shell */
+.mobile-workspace-controls { display: none; }
 @media (max-width: 900px) {
   .shell {
     grid-template-columns: minmax(0, 1fr);
@@ -235,6 +236,14 @@
   .nav-collapse {
     display: none;
   }
+  .mobile-workspace-controls {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-block-end: 8px;
+  }
   .nav nav {
     display: flex;
     width: 100%;
@@ -256,9 +265,6 @@
     margin-left: 0;
     width: 100%;
     justify-content: space-between;
-  }
-  .topbar .end .mode-pill {
-    display: none; /* the mode strip under the top bar states it on phones */
   }
 }
 

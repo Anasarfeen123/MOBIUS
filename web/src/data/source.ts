@@ -10,14 +10,18 @@ import type {
   Pair,
   ParameterDef,
   Powertrain,
+  PublicSnapshot,
   Run,
   RunCreate,
   RunResult,
+  SourceRef,
   Scenario,
   Segment,
   Tornado,
   Variant,
 } from "../api/types";
+
+import { publicResult } from "../lib/disclosure";
 
 export class ApiError extends Error {
   constructor(
@@ -52,12 +56,25 @@ export interface DataSource {
   rerun?(runId: string): Promise<Run>;
   run(id: string): Promise<Run>;
   result(runId: string): Promise<RunResult>;
+  publicSnapshot?(runId: string): Promise<PublicSnapshot>;
   compare(runIds: [string, string]): Promise<Comparison>;
   tornado(runIds: [string, string]): Promise<Tornado>;
+  sourceDetail?(id: string): Promise<SourceRef>;
+  historicalRuns?(): Promise<Run[]>;
   internalSessionStatus?(): Promise<InternalSessionStatus>;
   internalLogin?(token: string): Promise<{ authorized: boolean }>;
   internalLogout?(): Promise<{ authorized: boolean }>;
 }
+
+const SAFE_ERRORS: Record<string, string> = {
+  RUN_FAILED: "The calculation failed.",
+  RUN_NOT_READY: "This run is still pending. Check again shortly.",
+  RUN_PENDING: "This run is still pending. Check again shortly.",
+  RUN_NOT_FINISHED: "This run has not finished yet.",
+  SOURCE_REQUIRED: "Required evidence is missing or its licence restricts disclosure.",
+  ENGINE_UNAVAILABLE: "The calculation engine is unavailable.",
+  VALIDATION_ERROR: "The API could not validate the request.",
+};
 
 const BASE = import.meta.env.VITE_API_BASE ?? "";
 /** Where a second, synthetic-only API answers (the labelled demo dataset), when one is deployed. */
@@ -68,7 +85,8 @@ async function http<T>(path: string, init?: RequestInit, base = BASE): Promise<T
   try {
     res = await fetch(`${base}${path}`, {
       ...init,
-      credentials: "same-origin",
+      credentials: init?.credentials ?? "same-origin",
+      cache: "no-store",
       headers: { "content-type": "application/json", ...(init?.headers ?? {}) },
     });
   } catch {
@@ -77,10 +95,11 @@ async function http<T>(path: string, init?: RequestInit, base = BASE): Promise<T
   if (!res.ok) {
     const body = (await res.json().catch(() => null)) as ApiErrorBody | null;
     const code = body?.error?.code ?? (res.status === 404 ? "NOT_AVAILABLE" : "HTTP_ERROR");
-    const msg =
-      body?.error?.message ??
-      (res.status === 404 ? `${path} is not available on this API yet.` : res.statusText || "Request failed");
-    throw new ApiError(res.status, code, msg);
+    const safeCode = Object.hasOwn(SAFE_ERRORS, code) || code === "NOT_AVAILABLE" ? code : "HTTP_ERROR";
+    const msg = res.status === 401 || res.status === 403
+      ? "Access to this resource is restricted."
+      : SAFE_ERRORS[safeCode] ?? (res.status === 404 ? "This resource is unavailable." : "The MOBIUS API could not complete the request.");
+    throw new ApiError(res.status, safeCode, msg);
   }
   return (await res.json()) as T;
 }
@@ -88,8 +107,9 @@ async function http<T>(path: string, init?: RequestInit, base = BASE): Promise<T
 export class LiveSource implements DataSource {
   readonly mode = "live" as const;
   /** `base` picks the API: the default one, or the demo API (`DEMO_BASE`) that serves only synthetic data. */
-  constructor(readonly base: string = BASE) {}
-  private get = <T,>(path: string, init?: RequestInit) => http<T>(path, init, this.base);
+  constructor(readonly base: string = BASE, private readonly anonymous = false) {}
+  private get = <T,>(path: string, init?: RequestInit) => http<T>(path, { ...init, credentials: this.anonymous ? "omit" : "same-origin" }, this.base);
+  sourceDetail = (id: string) => this.get<SourceRef>(`/api/v1/sources/${encodeURIComponent(id)}`);
   health = () => this.get<Health>("/health");
   segments = () => this.get<Segment[]>("/api/v1/taxonomy/segments");
   powertrains = () => this.get<Powertrain[]>("/api/v1/taxonomy/powertrains");
@@ -102,13 +122,18 @@ export class LiveSource implements DataSource {
     return this.get<Variant[]>(`/api/v1/variants${qs ? `?${qs}` : ""}`);
   };
   datasetVersions = () => this.get<DatasetVersion[]>("/api/v1/dataset-versions");
-  parameters = (version?: string) =>
-    this.get<ParameterDef[]>(`/api/v1/parameters${version ? `?dataset_version=${encodeURIComponent(version)}` : ""}`);
+  parameters = async (version?: string) =>
+    (await this.get<ParameterDef[]>(`/api/v1/parameters${version ? `?dataset_version=${encodeURIComponent(version)}` : ""}`))
+      .map((p) => p.withheld || p.source?.may_redistribute_values === false
+        ? { ...p, withheld: p.withheld || "Licence restricts redistribution.", base: null, low: null, high: null, source: p.source && { ...p.source, locator: "" } } : p);
   coverage = (id: string, scenario?: Scenario) =>
     this.get<Coverage>(`/api/v1/variants/${encodeURIComponent(id)}/coverage${scenario ? `?scenario=${encodeURIComponent(JSON.stringify(scenario))}` : ""}`);
   createRun = (body: RunCreate) => this.get<Run>("/api/v1/runs", { method: "POST", body: JSON.stringify(body) });
   rerun = (id: string) => this.get<Run>(`/api/v1/runs/${encodeURIComponent(id)}/rerun`, { method: "POST" });
   run = (id: string) => this.get<Run>(`/api/v1/runs/${encodeURIComponent(id)}`);
+  publicSnapshot = (id: string) => http<PublicSnapshot>(
+    `/api/v1/runs/${encodeURIComponent(id)}/snapshot`, { credentials: "omit" }, this.base,
+  );
   result = (id: string) => this.get<RunResult>(`/api/v1/runs/${encodeURIComponent(id)}/results`);
   compare = (ids: [string, string]) =>
     this.get<Comparison>("/api/v1/comparisons", { method: "POST", body: JSON.stringify({ run_ids: ids }) });
@@ -116,12 +141,13 @@ export class LiveSource implements DataSource {
     this.get<Tornado>("/api/v1/sensitivity/tornado", { method: "POST", body: JSON.stringify({ run_ids: ids }) });
   internalSessionStatus = () => this.get<InternalSessionStatus>("/api/v1/internal/session");
   internalLogin = (token: string) =>
-    this.get<{ authorized: boolean }>("/api/v1/internal/session", { method: "POST", body: JSON.stringify({ token }) });
-  internalLogout = () => this.get<{ authorized: boolean }>("/api/v1/internal/session", { method: "DELETE" });
+    http<{ authorized: boolean }>("/api/v1/internal/session", { method: "POST", body: JSON.stringify({ token }) }, this.base);
+  internalLogout = () => http<{ authorized: boolean }>("/api/v1/internal/session", { method: "DELETE" }, this.base);
 }
 
 /** Read-only replay of verified run snapshots. Never calculates (ADR 0003). */
 export interface CacheIndex {
+  disclosure_scope: "public";
   generated_at: string;
   dataset_version: string;
   segments: Segment[];
@@ -141,7 +167,9 @@ export class CachedSource implements DataSource {
     this.base = base;
     this.index = fetch(`${base}/index.json`).then(async (r) => {
       if (!r.ok) throw new ApiError(r.status, "CACHE_EMPTY", "No cached runs are available.");
-      return (await r.json()) as CacheIndex;
+      const index = await r.json() as CacheIndex;
+      if (index.disclosure_scope !== "public") throw new ApiError(403, "CACHE_RESTRICTED", "This cache has no public redistribution approval.");
+      return index;
     });
     // Callers see the rejection when they await; avoid an unhandled rejection meanwhile.
     this.index.catch(() => undefined);
@@ -177,7 +205,13 @@ export class CachedSource implements DataSource {
     if (!r) throw new ApiError(404, "CACHE_MISS", `Run ${id} is not in the cache.`);
     return r;
   }
-  result = (id: string) => this.file<RunResult>(`runs/${id}.json`);
+  historicalRuns = async () => (await this.index).runs.filter((run) => run.status === "succeeded");
+  result = async (id: string) => {
+    await this.run(id);
+    const result = await this.file<RunResult>(`runs/${encodeURIComponent(id)}.json`);
+    if (!publicResult(result) || result.illustrative) throw new ApiError(403, "CACHE_RESTRICTED", "This result is unavailable in the public cache.");
+    return { ...result, mode: "cached" as const };
+  };
   async compare(ids: [string, string]): Promise<Comparison> {
     const c = (await this.index).comparisons.find((x) => x.run_ids.every((r) => ids.includes(r)));
     if (!c) throw new ApiError(404, "CACHE_MISS", "This comparison is not in the cache.");

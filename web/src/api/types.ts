@@ -102,6 +102,12 @@ export interface SourceRef {
   edition?: string;
   locator: string;
   licence_code?: string;
+  may_redistribute_values?: boolean;
+  may_store_values?: boolean;
+  may_transform_values?: boolean;
+  document_sha256?: string | null;
+  document_available?: boolean;
+  history?: { version: string; date?: string; note?: string }[];
   /** Where the source document can be opened; null until the curator records it. */
   url?: string | null;
 }
@@ -270,6 +276,49 @@ export interface ScientificSuitability {
   reasons: string[];
 }
 
+export interface HybridDetail {
+  hybrid_engine_version?: string;
+  component_versions?: Record<string, string>;
+  numpy_kg_co2e?: number | null;
+  openlca_kg_co2e?: number | null;
+  characterisation_method?: string;
+  characterisation_method_version?: string;
+  impact_category_id?: string;
+  stage_contributions?: Partial<Record<Stage, number>>;
+  unharmonized_exchanges?: string[];
+  missing_stages?: string[];
+  covered_stages?: string[];
+  execution_plan_sha256?: string;
+  characterisation_sha256?: string;
+  method_equivalence_sha256?: string;
+  export_hashes?: Record<string, string>;
+}
+
+export interface PublicSnapshot {
+  run_id: string;
+  snapshot_hash: string;
+  snapshot: {
+    disclosure_scope?: "public" | "internal_educational";
+    dataset_version: string;
+    variant_id: string;
+    variant?: Pick<Variant, "make" | "model" | "variant" | "model_year" | "powertrain_code" | "kerb_weight_kg">;
+    specifications?: Record<string, number | string | null>;
+    specification_units?: Record<string, string>;
+    specification_metadata?: Record<string, {
+      verification?: string;
+      evidence_grade?: string;
+      derivation_status?: string;
+      source_observation_status?: string;
+    }>;
+    spec_sources?: Record<string, SourceRef>;
+    parameters?: Record<string, number | null>;
+    applicable_parameter_codes?: string[];
+    parameter_defs?: Record<string, { label?: string; unit?: string; verification?: string; source_permissions?: { display?: boolean } }>;
+    source_refs?: Record<string, SourceRef>;
+    source_documents?: { source_id: string; sha256: string }[];
+  };
+}
+
 export interface RunResult {
   run_id: string;
   variant_id: string;
@@ -278,17 +327,14 @@ export interface RunResult {
   engine: EngineKind;
   mode: DataMode;
   illustrative: boolean;
+  disclosure_scope?: "public" | "internal_educational";
   research_scenario?: boolean;
   scenario_classification?: ScenarioClassification;
   limitations?: string[];
   limitation_codes?: string[];
   inventory_completeness?: InventoryCompleteness | null;
   scientific_suitability?: ScientificSuitability | null;
-  hybrid_detail?: {
-    unharmonized_exchanges?: string[];
-    missing_stages?: string[];
-    [key: string]: unknown;
-  } | null;
+  hybrid_detail?: HybridDetail | null;
   functional_unit: FunctionalUnit;
   lifetime_km: number;
   total_kg_co2e: number;
@@ -324,6 +370,7 @@ export interface Comparison {
   breakeven: { outcome: BreakevenOutcome; d_star_km: number | null; within_lifetime: boolean | null; crossovers_km?: number[] };
   cumulative: { variant_id: string; points: [number, number][] }[];
   illustrative: boolean;
+  disclosure_scope?: "public" | "internal_educational";
   research_scenario?: boolean;
   scenario_classification?: ScenarioClassification;
   limitations?: string[];
@@ -347,6 +394,7 @@ export interface Tornado {
   baseline_difference: number;
   bars: TornadoBar[];
   illustrative: boolean;
+  disclosure_scope?: "public" | "internal_educational";
   research_scenario?: boolean;
   scenario_classification?: ScenarioClassification;
   limitations?: string[];

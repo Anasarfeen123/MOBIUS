@@ -62,7 +62,7 @@ describe("production blockers", () => {
     expect(state.internalResearchReady).toBe(true);
     expect(state.productionReady).toBe(false);
     expect(state.blockers).toEqual(["characterisation method is still proposed"]);
-    expect(state.reason).toContain("Internal research execution active");
+    expect(state.reason).toContain("Authorized research calculation is available");
   });
 
   it("picks production-eligible version first, then research-eligible non-retired version", () => {

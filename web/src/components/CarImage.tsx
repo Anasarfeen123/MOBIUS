@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ImgHTMLAttributes } from "react";
 import { Icon } from "./Icon";
+import { useData } from "../context/DataContext";
 import { carImageProvider, carImageSources, type CarImageProvider, type CarQuery } from "../lib/carImages";
 
 /** How long a remote provider may take before the next source is tried; the bundled photo is never cut off. */
@@ -18,7 +19,9 @@ export function CarImage({
   onProvider,
   ...img
 }: { query: CarQuery; alt: string; className?: string; onProvider?: (p: CarImageProvider | null) => void } & Omit<ImgHTMLAttributes<HTMLImageElement>, "src" | "alt">) {
-  const sources = useMemo(() => carImageSources(query), [query.make, query.model, query.year, query.powertrain, query.view, query.tile]); // eslint-disable-line react-hooks/exhaustive-deps
+  const { internalAuthorized, mode } = useData();
+  const localOnly = internalAuthorized || mode === "cached";
+  const sources = useMemo(() => carImageSources(query, localOnly ? {} : undefined), [localOnly, query.make, query.model, query.year, query.powertrain, query.view, query.tile]); // eslint-disable-line react-hooks/exhaustive-deps
   const [i, setI] = useState(0);
   // Keyed by URL, so a cached image that loads before any effect runs still counts as loaded.
   const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
