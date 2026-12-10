@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Literal
@@ -155,10 +156,21 @@ class Track3HybridQueueAdapter:
 
         approved = set(self.approved_methods) | set(self.approved_factor_sets or {})
         research_sets = self.research_factor_sets or {}
+
+        def _factor_sets_match(current: dict[str, Any] | None, pinned: dict[str, Any]) -> bool:
+            if current is None:
+                return False
+            if snapshot_hash(current) == snapshot_hash(pinned):
+                return True
+            if "status" in current and "status" not in pinned:
+                without_status = {k: v for k, v in current.items() if k != "status"}
+                return snapshot_hash(without_status) == snapshot_hash(pinned)
+            return False
+
         if method_name in approved:
             if self.approved_factor_sets is not None:
                 current = self.approved_factor_sets.get(method_name)
-                if current is None or snapshot_hash(current) != snapshot_hash(factor_set):
+                if not _factor_sets_match(current, factor_set):
                     raise CalculationError(
                         "VERSION_MISMATCH", "Characterisation method version or factors changed"
                     )
@@ -169,9 +181,7 @@ class Track3HybridQueueAdapter:
                     "Unharmonised research characterisation is refused in production mode",
                 )
             current_research = research_sets.get(method_name)
-            if current_research is None or snapshot_hash(current_research) != snapshot_hash(
-                factor_set
-            ):
+            if not _factor_sets_match(current_research, factor_set):
                 raise CalculationError(
                     "VERSION_MISMATCH",
                     "Research characterisation method version or factors changed",
@@ -215,6 +225,12 @@ class Track3HybridQueueAdapter:
         self, snapshot: dict[str, Any], hybrid_result: HybridCalculationResult
     ) -> Calculated:
         impact = hybrid_result.impact
+        eq_sha = getattr(impact, "method_equivalence_sha256", None)
+        if not isinstance(eq_sha, str) or re.fullmatch(r"[0-9a-f]{64}", eq_sha) is None:
+            raise CalculationError(
+                "ENGINE_ERROR",
+                "Hybrid result lacks valid Track 1/Track 2 method_equivalence_sha256.",
+            )
         if impact.dataset_version != snapshot["dataset_version"]:
             raise CalculationError(
                 "VERSION_MISMATCH",
@@ -346,9 +362,11 @@ class Track3HybridQueueAdapter:
             "numpy_kg_co2e": float(impact.numpy_kg_co2e),
             "openlca_kg_co2e": float(impact.openlca_kg_co2e),
             "execution_plan_sha256": impact.plan_sha256,
+            "method_equivalence_sha256": eq_sha,
             "export_hashes": {
                 "numpy_snapshot_sha256": impact.numpy_snapshot_sha256,
                 "openlca_snapshot_sha256": impact.openlca_snapshot_sha256,
+                "method_equivalence_sha256": eq_sha,
             },
             "characterisation_sha256": str(snapshot["characterisation_sha256"]),
             "characterisation_method": impact.method,

@@ -1,0 +1,21 @@
+{
+  "database_inventory": {
+    "processes": 2516,
+    "flows": 74528,
+    "impact_methods": 3,
+    "product_systems": 0,
+    "flow_properties": 44,
+    "unit_groups": 32
+  },
+  "flow_type_distribution": {
+    "FlowType.ELEMENTARY_FLOW": 72632,
+    "FlowType.PRODUCT_FLOW": 1603,
+    "FlowType.WASTE_FLOW": 293
+  },
+  "product_flows_with_details": 1603,
+  "mobius_catalogue_entries": 256,
+  "unique_exact_name_candidates": 0,
+  "unresolved_entries": 256,
+  "writes_to_openlca": 0,
+  "writes_to_postgresql": 0
+}

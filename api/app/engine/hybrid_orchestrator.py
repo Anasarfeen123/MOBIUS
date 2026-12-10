@@ -228,6 +228,7 @@ def _filtered_bundle(
     *,
     included_ids: set[str],
     engine_label: str,
+    research_only: bool = False,
 ) -> ExportBundle:
     """Copy a bundle while retaining only explicitly selected exchanges."""
 
@@ -291,6 +292,7 @@ def _filtered_bundle(
 
     manifest.pop("sha256", None)
     manifest["hybrid_engine_view"] = engine_label
+    manifest["research_only"] = research_only
     manifest["sha256"] = canonical_hash(manifest)
 
     return ExportBundle(
@@ -306,6 +308,7 @@ def build_hybrid_execution_plan(
     openlca_flow_codes: set[str],
     verified_ar6_flow_codes: set[str],
     ar6_method_approved: bool,
+    allow_research_ar6: bool = False,
 ) -> HybridExecutionPlan:
     """Construct two calculation views from one complete provider closure."""
 
@@ -314,6 +317,7 @@ def build_hybrid_execution_plan(
         openlca_flow_codes=openlca_flow_codes,
         verified_ar6_flow_codes=verified_ar6_flow_codes,
         ar6_method_approved=ar6_method_approved,
+        allow_research_ar6=allow_research_ar6,
     )
 
     process_ids = set(partition.process_ids)
@@ -442,12 +446,14 @@ def build_hybrid_execution_plan(
         source_bundle,
         included_ids=openlca_ids,
         engine_label="openlca",
+        research_only=partition.research_only,
     )
 
     numpy_bundle = _filtered_bundle(
         source_bundle,
         included_ids=numpy_ids,
         engine_label="numpy_ar6",
+        research_only=partition.research_only,
     )
 
     source_hash = str(source_bundle.manifest.get("sha256", ""))
@@ -468,6 +474,8 @@ def build_hybrid_execution_plan(
         "numpy_exchange_ids": sorted(numpy_ids),
         "unharmonized_exchange_ids": sorted(partition.unharmonized_exchange_ids),
         "cutoff_exchange_ids": sorted(partition.cutoff_exchange_ids),
+        "ar6_characterization_enabled": partition.ar6_characterization_enabled,
+        "research_only": partition.research_only,
         "openlca_bundle_sha256": openlca_bundle.manifest["sha256"],
         "numpy_bundle_sha256": numpy_bundle.manifest["sha256"],
     }

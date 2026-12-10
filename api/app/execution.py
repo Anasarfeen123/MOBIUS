@@ -2046,6 +2046,7 @@ class ExecutionService:
         openlca_impact_method_id: str | None = None,
         openlca_impact_method_name: str = "IPCC-AR6-GWP100",
         openlca_impact_category_id: str | None = None,
+        hybrid_method_equivalence: Any = None,
         hybrid_desktop_parity_verified: bool = False,
         engine_retries: int = 1,
     ) -> "ExecutionService":
@@ -2087,6 +2088,7 @@ class ExecutionService:
                     impact_method_id=openlca_impact_method_id,
                     impact_method_name=openlca_impact_method_name,
                     impact_category_id=openlca_impact_category_id,
+                    method_equivalence=hybrid_method_equivalence,
                     desktop_parity_verified=hybrid_desktop_parity_verified,
                     timeout_s=timeout_s,
                     retries=engine_retries if engine_retries in {0, 1} else 1,

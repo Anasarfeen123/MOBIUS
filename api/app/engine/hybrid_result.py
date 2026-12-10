@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+import re
+from dataclasses import asdict, dataclass
+from datetime import date
 from math import isfinite
 
+from app.engine.hybrid_hash import canonical_hash
 from app.engine.hybrid_numpy import AR6_METHOD, AR6_VERSION, HybridNumpyRun
 from app.engine.hybrid_orchestrator import HybridExecutionPlan
 from app.engine.openlca_runner import OpenLcaRun
@@ -12,6 +15,21 @@ from app.engine.openlca_runner import OpenLcaRun
 
 class HybridResultError(ValueError):
     """The engine results cannot safely be combined into one hybrid result."""
+
+
+@dataclass(frozen=True)
+class HybridMethodEquivalenceEvidence:
+    """Recorded Track 1/Track 2 evidence that both engine CF sets are equivalent."""
+
+    numpy_method: str
+    numpy_method_version: str
+    openlca_method_id: str
+    openlca_category_id: str
+    numpy_factor_set_sha256: str
+    openlca_factor_set_sha256: str
+    verified_by: str
+    verified_on: str
+    evidence: str
 
 
 @dataclass(frozen=True)
@@ -29,6 +47,7 @@ class HybridImpactResult:
     plan_sha256: str
     numpy_snapshot_sha256: str
     openlca_snapshot_sha256: str
+    method_equivalence_sha256: str
     openlca_elementary_flows: tuple[tuple[str, str, float, bool], ...]
     covered_stages: tuple[str, ...]
     missing_stages: tuple[str, ...]
@@ -39,13 +58,40 @@ def combine_hybrid_impacts(
     plan: HybridExecutionPlan,
     numpy_run: HybridNumpyRun,
     openlca_run: OpenLcaRun,
+    *,
+    method_equivalence: HybridMethodEquivalenceEvidence,
 ) -> HybridImpactResult:
     """Combine validated NumPy and openLCA impacts for the same vehicle demand.
 
     Structural exchanges are shared by the engine views, while elementary
-    exchanges are partitioned. The function checks both export hashes and the
-    common demand before summing their kg CO2e results.
+    exchanges are partitioned. The function checks method-equivalence evidence,
+    AR6 basis parity, stage reconciliation, export hashes, and the common demand
+    before summing their kg CO2e results.
     """
+
+    if getattr(plan.partition, "research_only", False):
+        raise HybridResultError("Research-scoped mappings cannot produce a combined result.")
+
+    if method_equivalence.numpy_method != AR6_METHOD:
+        raise HybridResultError("Equivalence evidence does not identify the NumPy method.")
+    if method_equivalence.numpy_method_version != AR6_VERSION:
+        raise HybridResultError("Equivalence evidence does not identify the NumPy method version.")
+    if method_equivalence.openlca_method_id != openlca_run.impact_method_id:
+        raise HybridResultError("Equivalence evidence does not identify the openLCA method.")
+    if not method_equivalence.openlca_category_id.strip():
+        raise HybridResultError("Equivalence evidence has no openLCA impact category.")
+    for digest in (
+        method_equivalence.numpy_factor_set_sha256,
+        method_equivalence.openlca_factor_set_sha256,
+    ):
+        if re.fullmatch(r"[0-9a-f]{64}", digest) is None:
+            raise HybridResultError("Equivalence evidence contains an invalid factor-set hash.")
+    if not method_equivalence.verified_by.strip() or not method_equivalence.evidence.strip():
+        raise HybridResultError("Equivalence evidence must identify a reviewer and source.")
+    try:
+        date.fromisoformat(method_equivalence.verified_on)
+    except ValueError as exc:
+        raise HybridResultError("Equivalence evidence has an invalid verification date.") from exc
 
     numpy_impact = numpy_run.impact
     olca_impact = openlca_run.selected_impact
@@ -53,13 +99,17 @@ def combine_hybrid_impacts(
 
     if numpy_impact is None:
         raise HybridResultError("NumPy inventory has not been characterized.")
+    if canonical_hash(numpy_impact.characterization_factors) != (
+        method_equivalence.numpy_factor_set_sha256
+    ):
+        raise HybridResultError("Equivalence evidence does not match the applied NumPy factors.")
     if olca_impact is None:
         raise HybridResultError("openLCA has no explicitly selected impact result.")
     if numpy_impact.method != AR6_METHOD or numpy_impact.method_version != AR6_VERSION:
         raise HybridResultError("NumPy impact does not use the pinned AR6 GWP100 method.")
 
     olca_method_upper = openlca_run.impact_method_name.strip().upper()
-    olca_cat_upper = olca_impact.impact_category_name.strip().upper()
+    olca_cat_upper = (getattr(olca_impact, "impact_category_name", "") or "").strip().upper()
     for legacy_tag in ("AR4", "AR5", "EF 3.0", "EF3.0", "2013"):
         if legacy_tag in olca_method_upper or legacy_tag in olca_cat_upper:
             raise HybridResultError(
@@ -75,7 +125,7 @@ def combine_hybrid_impacts(
             "openLCA impact method is not explicitly verified as IPCC AR6 / IPCC 2021 equivalence."
         )
     if (
-        olca_impact.impact_category_name
+        getattr(olca_impact, "impact_category_name", "")
         and "CLIMATE" not in olca_cat_upper
         and "GWP" not in olca_cat_upper
     ):
@@ -83,12 +133,15 @@ def combine_hybrid_impacts(
             f"openLCA selected indicator {olca_impact.impact_category_name!r} "
             "is not Climate Change / GWP."
         )
+
     if olca_impact.unit.strip().lower() not in {
         "kg co2e",
         "kg co2 eq",
         "kg co₂e",
     }:
         raise HybridResultError("openLCA impact is not expressed in kg CO2e.")
+    if olca_impact.impact_category_id != method_equivalence.openlca_category_id:
+        raise HybridResultError("Equivalence evidence does not identify the selected category.")
 
     char_factors = getattr(numpy_impact, "characterization_factors", None) or {}
     for flow_id, meta in char_factors.items():
@@ -169,6 +222,7 @@ def combine_hybrid_impacts(
         plan_sha256=plan.plan_sha256,
         numpy_snapshot_sha256=numpy_impact.snapshot_sha256,
         openlca_snapshot_sha256=openlca_run.snapshot_sha256,
+        method_equivalence_sha256=canonical_hash(asdict(method_equivalence)),
         openlca_elementary_flows=elementary_flows,
         covered_stages=openlca_run.plan.covered_stages,
         missing_stages=openlca_run.plan.missing_stages,

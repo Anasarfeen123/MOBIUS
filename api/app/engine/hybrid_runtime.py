@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
+from datetime import date
 from typing import Any
 from uuid import NAMESPACE_URL, uuid5
 
@@ -22,7 +24,11 @@ from app.engine.hybrid_numpy import (
 )
 from app.engine.hybrid_openlca import HybridOpenLcaError, calculate_openlca_view
 from app.engine.hybrid_orchestrator import HybridOrchestrationError, build_hybrid_execution_plan
-from app.engine.hybrid_result import HybridResultError, combine_hybrid_impacts
+from app.engine.hybrid_result import (
+    HybridMethodEquivalenceEvidence,
+    HybridResultError,
+    combine_hybrid_impacts,
+)
 from app.engine.nexon_repository import NexonProductSystemData
 from app.engine.numpy_solver import NumpyEngine
 from app.engine.openlca_ipc import (
@@ -311,6 +317,33 @@ def build_hybrid_request_from_snapshot(
     )
 
 
+def _validate_method_equivalence(
+    eq: HybridMethodEquivalenceEvidence | None,
+    *,
+    impact_method_id: str | None,
+    impact_category_id: str | None,
+) -> tuple[bool, str | None]:
+    """Verify genuine Track 1/Track 2 method-equivalence metadata before readiness passes."""
+    if eq is None:
+        return False, "No Track 1/Track 2 method-equivalence evidence has been attested"
+    if eq.numpy_method != AR6_METHOD or eq.numpy_method_version != AR6_VERSION:
+        return False, "Equivalence evidence NumPy method/version does not match pinned AR6 GWP100"
+    if impact_method_id and eq.openlca_method_id != impact_method_id:
+        return False, "Equivalence evidence openLCA method ID does not match configuration"
+    if impact_category_id and eq.openlca_category_id != impact_category_id:
+        return False, "Equivalence evidence openLCA category ID does not match configuration"
+    for digest in (eq.numpy_factor_set_sha256, eq.openlca_factor_set_sha256):
+        if re.fullmatch(r"[0-9a-f]{64}", digest) is None:
+            return False, "Equivalence evidence contains an invalid factor-set SHA-256 hash"
+    if not eq.verified_by.strip() or not eq.evidence.strip():
+        return False, "Equivalence evidence must identify a reviewer and evidence source"
+    try:
+        date.fromisoformat(eq.verified_on)
+    except ValueError:
+        return False, "Equivalence evidence verified_on must be an ISO date"
+    return True, None
+
+
 @dataclass(frozen=True)
 class LiveOpenLcaHybridBackend:
     """Real HybridEngineAdapter executing NumPy AR6 + OpenLCA IPC runtime."""
@@ -321,6 +354,7 @@ class LiveOpenLcaHybridBackend:
     impact_method_id: str | None = None
     impact_method_name: str = AR6_METHOD
     impact_category_id: str | None = None
+    method_equivalence: HybridMethodEquivalenceEvidence | None = None
     desktop_parity_verified: bool = False
     timeout_s: float = 120.0
     retries: int = 1
@@ -393,8 +427,22 @@ class LiveOpenLcaHybridBackend:
         if not self.desktop_parity_verified:
             blockers.append("Independent openLCA Desktop + IPC parity has not been attested")
 
+        eq_ok, eq_err = _validate_method_equivalence(
+            self.method_equivalence,
+            impact_method_id=self.impact_method_id,
+            impact_category_id=self.impact_category_id,
+        )
+        if not eq_ok and eq_err:
+            blockers.append(eq_err)
+
         adapter_ok = lib_ok and ver_ok and mappings_ok and method_configured
-        prod_ok = adapter_ok and transport_ok and method_live_ok and self.desktop_parity_verified
+        prod_ok = (
+            adapter_ok
+            and transport_ok
+            and method_live_ok
+            and eq_ok
+            and self.desktop_parity_verified
+        )
         return EngineReadiness(
             transport_reachable=transport_ok,
             adapter_available=adapter_ok,
@@ -411,6 +459,17 @@ class LiveOpenLcaHybridBackend:
             raise CalculationError(
                 "ENGINE_UNAVAILABLE",
                 "; ".join(ready.blockers) or "Hybrid openLCA backend is not ready",
+            )
+        if getattr(request.plan.partition, "research_only", False):
+            raise CalculationError(
+                "ENGINE_ERROR",
+                "Research-scoped mappings cannot produce a combined hybrid result.",
+            )
+        eq = getattr(request, "method_equivalence", None) or self.method_equivalence
+        if eq is None:
+            raise CalculationError(
+                "ENGINE_UNAVAILABLE",
+                "No Track 1/Track 2 method-equivalence evidence has been attested.",
             )
         engine = OpenLcaEngine(
             self.openlca_url,
@@ -450,7 +509,12 @@ class LiveOpenLcaHybridBackend:
                 impact_category_id=request.impact_category_id,
                 timeout_s=self.timeout_s,
             )
-            impact = combine_hybrid_impacts(request.plan, numpy_run, openlca_run)
+            impact = combine_hybrid_impacts(
+                request.plan,
+                numpy_run,
+                openlca_run,
+                method_equivalence=eq,
+            )
         except EngineTimeout as exc:
             raise CalculationError("ENGINE_TIMEOUT", str(exc)) from exc
         except EngineUnavailable as exc:

@@ -57,6 +57,11 @@ def calculate_numpy_inventory(
     if bundle.manifest.get("hybrid_engine_view") != "numpy_ar6":
         raise HybridNumpyError("The supplied bundle is not the NumPy AR6 engine view.")
 
+    if bundle.manifest.get("research_only", False) is not getattr(
+        plan.partition, "research_only", False
+    ):
+        raise HybridNumpyError("NumPy bundle research scope does not match the execution plan.")
+
     if not bundle.manifest.get("sha256"):
         raise HybridNumpyError("The NumPy bundle has no manifest SHA-256.")
 
@@ -162,10 +167,45 @@ def approved_hybrid_characterisation_factors(
     method: str = AR6_METHOD,
     method_version: str = AR6_VERSION,
 ) -> dict[str, CharacterisationFactor]:
-    """Build factors from the approved project method and verified mappings.
+    """Build factors only from a production-approved method and mappings."""
+    return _hybrid_characterisation_factors(
+        run,
+        flow_mappings=flow_mappings,
+        method=method,
+        method_version=method_version,
+        research_use=False,
+    )
 
-    This prevents an execution script from silently substituting a hand-entered
-    factor for the method configuration used by the production model.
+
+def research_hybrid_characterisation_factors(
+    run: HybridNumpyRun,
+    *,
+    flow_mappings: Mapping[str, Mapping[str, Any]],
+    method: str = AR6_METHOD,
+    method_version: str = AR6_VERSION,
+) -> dict[str, CharacterisationFactor]:
+    """Build explicitly research-only factors from proposed methods and mappings."""
+    return _hybrid_characterisation_factors(
+        run,
+        flow_mappings=flow_mappings,
+        method=method,
+        method_version=method_version,
+        research_use=True,
+    )
+
+
+def _hybrid_characterisation_factors(
+    run: HybridNumpyRun,
+    *,
+    flow_mappings: Mapping[str, Mapping[str, Any]],
+    method: str,
+    method_version: str,
+    research_use: bool,
+) -> dict[str, CharacterisationFactor]:
+    """Build factors within the configured approval and mapping scope.
+
+    Research factors cannot enter production because both the method status and
+    every mapping scope are checked here.
     """
 
     if method != AR6_METHOD or method_version != AR6_VERSION:
@@ -178,11 +218,14 @@ def approved_hybrid_characterisation_factors(
         method_config = characterisation["methods"][method]
     except (OSError, KeyError, tomllib.TOMLDecodeError) as exc:
         raise HybridNumpyError("The pinned AR6 characterization method is not configured.") from exc
+    valid_status = {"proposed", "research"} if research_use else {"approved"}
     if (
-        method_config.get("status") != "approved"
-        or not method_config.get("approved_by")
-        or not method_config.get("approved_on")
+        method_config.get("status") not in valid_status
         or method_config.get("version") != method_version
+    ):
+        raise HybridNumpyError("The pinned AR6 characterization method is not configured.")
+    if not research_use and (
+        not method_config.get("approved_by") or not method_config.get("approved_on")
     ):
         raise HybridNumpyError("The pinned AR6 characterization method is not configured.")
 
@@ -204,8 +247,11 @@ def approved_hybrid_characterisation_factors(
         if match is None:
             raise HybridNumpyError(f"No verified flow mapping exists for NumPy flow {flow_id}.")
         flow_code, mapping = match
-        if mapping.get("status") != "verified" or mapping.get("mapping_scope") != "production":
-            raise HybridNumpyError(f"NumPy flow {flow_code} lacks a production-verified mapping.")
+        expected_scope = "research" if research_use else "production"
+        if mapping.get("status") != "verified" or mapping.get("mapping_scope") != expected_scope:
+            raise HybridNumpyError(
+                f"NumPy flow {flow_code} lacks a verified {expected_scope} mapping."
+            )
 
         configured_factor = configured_factors.get(flow_code)
         if configured_factor is None:

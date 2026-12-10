@@ -170,3 +170,92 @@ def test_comparison_and_tornado_suitability_schema_contracts() -> None:
     )
     assert tor.scientific_suitability is not None
     assert tor.scientific_suitability.comparison_suitable is False
+
+
+def test_historical_snapshot_characterisation_without_status_metadata_reproduces() -> None:
+    from uuid import uuid4
+
+    from app.production_model import RESEARCH_METHOD_NAME, load_research_characterisation
+    from app.provenance.snapshot import snapshot_hash
+
+    res_sets = load_research_characterisation()
+    current = res_sets[RESEARCH_METHOD_NAME]
+    assert current.get("status") == "research"
+    legacy_pinned = {k: v for k, v in current.items() if k != "status"}
+
+    base_quality = {
+        "source_type": "team",
+        "verification": "verified",
+        "origin": "india",
+        "transformation": "none",
+        "estimation_basis": "measured",
+        "publication_status": "draft",
+    }
+    ps = {
+        "root": "nexon-ev-vehicle",
+        "processes": [
+            {
+                "code": "nexon-ev-vehicle",
+                "name": "Nexon EV Test",
+                "stage": "assembly",
+                "gas_basis": "co2",
+                "gwp_set": None,
+                "source": {"citation_key": "test-src", "locator": "p.1"},
+                "quality": base_quality,
+                "reference": {"flow": "nexon-ev-vehicle", "amount": 1.0, "unit": "item"},
+                "inputs": [],
+                "elementary": [
+                    {"flow": "co2_fossil_air", "direction": "output", "amount": 100.0, "unit": "kg"}
+                ],
+            }
+        ],
+    }
+    ps_hash = model_content_hash(ps)
+    ps["model_content_sha256"] = ps_hash
+
+    adapter = ProductionNumpyAdapter(research_factor_sets=res_sets)
+    snap = {
+        "dataset_version_id": str(uuid4()),
+        "dataset_version": "nexon-research-scenario-20261210-closure-v3",
+        "variant_id": str(uuid4()),
+        "variant": {"powertrain_code": "BEV", "functional_unit": "vehicle_km"},
+        "disclosure_scope": "internal_educational",
+        "synthetic": False,
+        "versions": {"engine": adapter.version},
+        "quality": base_quality,
+        "quality_by_stage": {"assembly": base_quality},
+        "source_refs": {
+            "grid_ef": {"citation_key": "cea-co2-v22", "locator": "Sec 3"},
+        },
+        "product_system": ps,
+        "model_content_sha256": ps_hash,
+        "characterisation": RESEARCH_METHOD_NAME,
+        "characterisation_sha256": snapshot_hash(legacy_pinned),
+        "characterisation_set": legacy_pinned,
+        "applicable_parameter_codes": ["grid_ef", "eta_batt", "eta_chg", "lambda_td"],
+        "scenario": {
+            "lifetime_km": 150000.0,
+            "years": 10,
+            "grid_scenario": "constant",
+            "blend": "E0",
+            "full_chain": False,
+            "user_assumptions": [],
+        },
+        "parameters": {
+            "grid_ef": 0.727,
+            "eta_batt": 8.0,
+            "eta_chg": 0.88,
+            "lambda_td": 0.16,
+        },
+    }
+    calc = adapter.calculate(snap)
+    assert calc.engine_result.stages["assembly"] == pytest.approx(100.0)
+
+    # Tampered factor value still fails closed cleanly
+    bad_snap = deepcopy(snap)
+    bad_snap["characterisation_set"]["factors"]["co2_fossil_air"]["value"] = 999.0
+    bad_snap["characterisation_sha256"] = snapshot_hash(bad_snap["characterisation_set"])
+    with pytest.raises(
+        Exception, match="Research characterisation method version or factors changed"
+    ):
+        adapter.calculate(bad_snap)

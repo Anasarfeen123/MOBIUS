@@ -30,6 +30,11 @@ def calculate_openlca_view(
     if bundle.manifest.get("hybrid_engine_view") != "openlca":
         raise HybridOpenLcaError("Execution bundle is not labelled as the openLCA hybrid view.")
 
+    if bundle.manifest.get("research_only", False) is not getattr(
+        plan.partition, "research_only", False
+    ):
+        raise HybridOpenLcaError("openLCA bundle research scope does not match the execution plan.")
+
     if bundle.manifest.get("dataset_version") != plan.dataset_version:
         raise HybridOpenLcaError(
             "openLCA bundle dataset version does not match the hybrid execution plan."

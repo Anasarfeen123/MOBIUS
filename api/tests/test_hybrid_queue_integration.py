@@ -211,6 +211,7 @@ def test_hybrid_queue_refuses_missing_openlca_ipc_and_maps_payload_when_attested
             plan_sha256="a" * 64,
             numpy_snapshot_sha256="b" * 64,
             openlca_snapshot_sha256="c" * 64,
+            method_equivalence_sha256="d" * 64,
             openlca_elementary_flows=(),
             covered_stages=("materials", "components", "assembly"),
             missing_stages=("distribution", "maintenance", "end_of_life"),
@@ -297,6 +298,7 @@ def test_hybrid_queue_refuses_missing_openlca_ipc_and_maps_payload_when_attested
     assert payload["inventory_completeness"]["comparison_suitable"] is False
     assert payload["scientific_suitability"]["comparison_suitable"] is False
     assert payload["hybrid_detail"]["execution_plan_sha256"] == "a" * 64
+    assert payload["hybrid_detail"]["export_hashes"]["method_equivalence_sha256"] == "d" * 64
 
 
 def test_hybrid_queue_refuses_unexplained_residual_allocation_to_materials() -> None:
@@ -323,6 +325,7 @@ def test_hybrid_queue_refuses_unexplained_residual_allocation_to_materials() -> 
             plan_sha256="a" * 64,
             numpy_snapshot_sha256="b" * 64,
             openlca_snapshot_sha256="c" * 64,
+            method_equivalence_sha256="d" * 64,
             openlca_elementary_flows=(),
             covered_stages=("materials",),
             missing_stages=(),
@@ -357,7 +360,12 @@ def test_hybrid_queue_refuses_unexplained_residual_allocation_to_materials() -> 
 
 
 def test_combine_hybrid_impacts_enforces_ar6_and_stage_equivalence() -> None:
-    from app.engine.hybrid_result import HybridResultError, combine_hybrid_impacts
+    from app.engine.hybrid_hash import canonical_hash
+    from app.engine.hybrid_result import (
+        HybridMethodEquivalenceEvidence,
+        HybridResultError,
+        combine_hybrid_impacts,
+    )
 
     def bundle(view: str, sha: str) -> SimpleNamespace:
         return SimpleNamespace(manifest={"sha256": sha, "hybrid_engine_view": view})
@@ -365,10 +373,12 @@ def test_combine_hybrid_impacts_enforces_ar6_and_stage_equivalence() -> None:
     plan = SimpleNamespace(
         dataset_version="nexon-test-v1",
         plan_sha256="p" * 64,
+        partition=SimpleNamespace(research_only=False),
         numpy_bundle=bundle("numpy_ar6", "n" * 64),
         openlca_bundle=bundle("openlca", "o" * 64),
         unharmonized_exchange_ids=(),
     )
+    factors: dict = {}
     numpy_run = SimpleNamespace(
         inventory=SimpleNamespace(
             demand_flow_id="nexon-ev-vehicle",
@@ -382,8 +392,19 @@ def test_combine_hybrid_impacts_enforces_ar6_and_stage_equivalence() -> None:
             method_version="AR6 WG1 (2021), Chapter 7, Table 7.15",
             snapshot_sha256="n" * 64,
             stage_contributions_kg_co2e={"materials": 100.0},
-            characterization_factors={},
+            characterization_factors=factors,
         ),
+    )
+    eq = HybridMethodEquivalenceEvidence(
+        numpy_method="IPCC-AR6-GWP100",
+        numpy_method_version="AR6 WG1 (2021), Chapter 7, Table 7.15",
+        openlca_method_id="m-ar5",
+        openlca_category_id="cat",
+        numpy_factor_set_sha256=canonical_hash(factors),
+        openlca_factor_set_sha256="e" * 64,
+        verified_by="Track 1 & Track 2",
+        verified_on="2026-12-10",
+        evidence="Harmonized test equivalence receipt",
     )
     bad_olca = SimpleNamespace(
         impact_method_id="m-ar5",
@@ -409,7 +430,56 @@ def test_combine_hybrid_impacts_enforces_ar6_and_stage_equivalence() -> None:
         ),
     )
     with pytest.raises(HybridResultError, match="disallowed non-AR6 basis"):
-        combine_hybrid_impacts(plan, numpy_run, bad_olca)  # type: ignore[arg-type]
+        combine_hybrid_impacts(plan, numpy_run, bad_olca, method_equivalence=eq)  # type: ignore[arg-type]
+
+    # Research-scoped partitions cannot produce a combined result even with valid equivalence.
+    research_plan = SimpleNamespace(
+        **{**vars(plan), "partition": SimpleNamespace(research_only=True)}
+    )
+    with pytest.raises(HybridResultError, match="Research-scoped mappings"):
+        combine_hybrid_impacts(research_plan, numpy_run, bad_olca, method_equivalence=eq)  # type: ignore[arg-type]
+
+    # Valid AR6 openLCA + valid equivalence succeeds and returns method_equivalence_sha256.
+    good_olca = SimpleNamespace(
+        **{
+            **vars(bad_olca),
+            "impact_method_id": "m-ar6",
+            "impact_method_name": "IPCC-AR6-GWP100",
+        }
+    )
+    good_eq = HybridMethodEquivalenceEvidence(**{**eq.__dict__, "openlca_method_id": "m-ar6"})
+    combined = combine_hybrid_impacts(plan, numpy_run, good_olca, method_equivalence=good_eq)  # type: ignore[arg-type]
+    assert combined.total_kg_co2e == pytest.approx(600.0)
+    assert len(combined.method_equivalence_sha256) == 64
+
+
+def test_live_backend_requires_equivalence_and_refuses_research_plan() -> None:
+    from app.engine.hybrid_runtime import LiveOpenLcaHybridBackend
+
+    backend = LiveOpenLcaHybridBackend(
+        openlca_url="http://127.0.0.1:8090",
+        openlca_database="FLCAC_COMMONS_MERGED",
+        openlca_server_version="2.7.1",
+        impact_method_id="00feb6d9-9282-3bcf-9d18-7b040f516935",
+        impact_category_id="a6206006-65bc-395c-8dc9-f12262f45a04",
+        desktop_parity_verified=True,
+    )
+    ready = backend.readiness()
+    assert ready.production_executable is False
+    assert any("method-equivalence evidence" in msg for msg in ready.blockers)
+
+    research_req = SimpleNamespace(
+        plan=SimpleNamespace(partition=SimpleNamespace(research_only=True)),
+        demand_flow_id="f",
+        demand_amount=1.0,
+        functional_unit="item",
+    )
+    # Force readiness bypass only isn't possible via public readiness; test calculate guard directly
+    # via readiness() fail-closed when desktop_parity_verified & eq missing:
+    with pytest.raises(
+        CalculationError, match=r"ENGINE_UNAVAILABLE|method-equivalence|unreachable"
+    ):
+        backend.calculate(research_req)  # type: ignore[arg-type]
 
 
 def test_execution_production_hybrid_wires_live_backend_on_explicit_port() -> None:

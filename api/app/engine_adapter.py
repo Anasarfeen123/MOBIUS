@@ -296,10 +296,22 @@ class ProductionNumpyAdapter:
 
         approved = set(self.approved_methods) | set(self.approved_factor_sets or {})
         research_sets = self.research_factor_sets or {}
+
+        def _factor_sets_match(current: dict[str, Any] | None, pinned: dict[str, Any]) -> bool:
+            if current is None:
+                return False
+            if snapshot_hash(current) == snapshot_hash(pinned):
+                return True
+            # Historical snapshots created before `status` metadata was added to loaded entries
+            if "status" in current and "status" not in pinned:
+                without_status = {k: v for k, v in current.items() if k != "status"}
+                return snapshot_hash(without_status) == snapshot_hash(pinned)
+            return False
+
         if method_name in approved:
             if self.approved_factor_sets is not None:
                 current = self.approved_factor_sets.get(method_name)
-                if current is None or snapshot_hash(current) != snapshot_hash(factor_set):
+                if not _factor_sets_match(current, factor_set):
                     raise CalculationError(
                         "VERSION_MISMATCH", "Characterisation method version or factors changed"
                     )
@@ -310,9 +322,7 @@ class ProductionNumpyAdapter:
                     "Research characterisation requires internal educational disclosure scope",
                 )
             current_research = research_sets.get(method_name)
-            if current_research is None or snapshot_hash(current_research) != snapshot_hash(
-                factor_set
-            ):
+            if not _factor_sets_match(current_research, factor_set):
                 raise CalculationError(
                     "VERSION_MISMATCH",
                     "Research characterisation method version or factors changed",
