@@ -221,7 +221,7 @@ function Summary({ sim, go, onRun, mobile }: { sim: Simulation; go: (t: TabId) =
           <span className="dot" style={{ ["--c" as string]: sim.status.c }} />
           {sim.status.text}
         </span>
-        {sim.blockReason && <p className="small ink-3">{sim.blockReason}</p>}
+        {sim.blockReason && !sim.runBlockers.length && <p className="small ink-3">{sim.blockReason}</p>}
         <button className="btn btn-primary" onClick={onRun} disabled={!sim.canRun} aria-busy={sim.running}>
           {sim.running ? <span className="spinner" /> : <Icon name="play" />} {sim.runLabel}
         </button>

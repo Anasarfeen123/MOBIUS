@@ -150,11 +150,11 @@ export function VehicleStep() {
                     ? "Reference ledger (browse only)"
                     : dv.production_eligible
                       ? "Published"
-                    : dv.research_eligible
-                      ? "Internal research scenario (non-production)"
-                      : dv.status === "published"
-                        ? "Published (no pinned model)"
-                        : "Draft (incomplete)";
+                      : dv.research_eligible
+                        ? "Internal research scenario (non-production)"
+                        : dv.status === "published"
+                          ? dv.pinned_count ? "Published (model ineligible)" : "Published (no pinned model)"
+                          : "Draft (incomplete)";
                 return (
                   <option key={dv.id} value={dv.label}>
                     {dv.label} — {tag}

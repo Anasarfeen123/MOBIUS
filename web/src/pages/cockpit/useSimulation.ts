@@ -100,6 +100,8 @@ export function useSimulation() {
         runBlockers.push("Sign in under Internal research access in Vehicles.");
       } else if (dataset?.pinned_count === 0) {
         runBlockers.push("This draft has no pinned product systems. Choose a calculation-ready version in Vehicles.");
+      } else if (researchCalculations && dataset?.research_eligible === false) {
+        runBlockers.push("This draft does not meet research calculation requirements. Choose a calculation-ready version in Vehicles.");
       }
       if (internalAuthorized && !researchCalculations) {
         runBlockers.push(...(researchBlockers.length
@@ -110,6 +112,8 @@ export function useSimulation() {
       runBlockers.push("This published dataset has no pinned product systems. Choose a calculation-ready version in Vehicles.");
     } else if (!calculations || (dataset?.status === "published" && !syntheticCalculations && !productionCalculations)) {
       runBlockers.push(...(blockers.length ? blockers : [reason ?? "Check the API’s /health response for calculation readiness."]));
+    } else if (dataset?.status === "published" && !syntheticCalculations && dataset.production_eligible === false) {
+      runBlockers.push("This dataset does not meet production calculation requirements. Choose an eligible version in Vehicles.");
     }
     if (!dataset && catalog.data && !catalog.versionsError && !variants.length && !calculations) {
       runBlockers.push("No calculation-ready vehicle dataset is available. Contact the dataset maintainer.");

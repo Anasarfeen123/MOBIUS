@@ -1,25 +1,29 @@
 # Nexon research dataset handoff
 
-Ask Udarsh Goyal (Track 3) for the authorized PostgreSQL custom-format backup
-`mobius_20261208_131336.dump`. The Track 3 handoff records this SHA-256:
+Ask Track 3 for the authorized PostgreSQL custom-format backup. Use
+`mobius_20261208_185652.dump` for the current browser benchmark on
+`nexon-research-scenario-20261208-v3`. The Track 3 handoff records this SHA-256:
 
 ```
-2347e6e80093ae5e845534058374589b4ac2906df9f36ab09a9d105ee6ffed5e
+ce077f9168caa1d5c15d4640b34d94ac73fecffdc7acb0b3837dec139fe42529
 ```
 
-Keep the file at `${MOBIUS_BACKUP_DIR:-${MOBIUS_PRIVATE_DIR:-$HOME/mobius-private}/backups}/mobius_20261208_131336.dump`.
-It contains the reviewed post-0019 database, including `nexon-research-scenario-20261208-v2`,
-two model pins, and historical run snapshots. The pre-v2 dump `mobius_20261208_103216.dump`
-predates those records. [Track 3 database consolidation notes](../tracks/track-3/DATABASE_CONSOLIDATION.md)
+Keep the backup under `${MOBIUS_BACKUP_DIR:-${MOBIUS_PRIVATE_DIR:-$HOME/mobius-private}/backups}`.
+The earlier `mobius_20261208_131336.dump` contains the post-0019 v2 dataset, its two model
+pins and historical snapshots. Its SHA-256 is
+`2347e6e80093ae5e845534058374589b4ac2906df9f36ab09a9d105ee6ffed5e`.
+The pre-v2 `mobius_20261208_103216.dump` predates those records. Forward migrations preserve
+v2 for browsing, and the browser benchmark selects v3 for calculations.
+[Track 3 database consolidation notes](../tracks/track-3/DATABASE_CONSOLIDATION.md)
 
 Verify the digest and restore into a fresh database for an existing authorized deployment. A
 fresh database preserves the deployment's current database and makes verification possible
-before an operator switches its connection. The dump includes migrations through 0019.
+before an operator switches its connection. The v3 dump includes migrations through 0021.
 Apply any later migrations before switching the deployment.
 
 ```bash
-backup="${MOBIUS_BACKUP_DIR:-${MOBIUS_PRIVATE_DIR:-$HOME/mobius-private}/backups}/mobius_20261208_131336.dump"
-printf '%s  %s\n' 2347e6e80093ae5e845534058374589b4ac2906df9f36ab09a9d105ee6ffed5e "$backup" |
+backup="${MOBIUS_BACKUP_DIR:-${MOBIUS_PRIVATE_DIR:-$HOME/mobius-private}/backups}/mobius_20261208_185652.dump"
+printf '%s  %s\n' ce077f9168caa1d5c15d4640b34d94ac73fecffdc7acb0b3837dec139fe42529 "$backup" |
   sha256sum -c -
 ```
 
@@ -43,13 +47,19 @@ fi
 nexon_compose() { docker compose -p mobius-nexon-local --env-file .env.nexon-local "$@"; }
 nexon_compose up -d --wait postgres
 nexon_compose exec -T postgres pg_restore -U mobius -d mobius_nexon \
-    --no-owner --no-privileges --single-transaction --exit-on-error < "$backup"
+    --no-owner --no-privileges --single-transaction --exit-on-error < "$backup" || exit 1
+for migration in db/migrations/*.sql; do
+  migration_name=${migration##*/}
+  (( 10#${migration_name%%_*} > 21 )) || continue
+  nexon_compose exec -T postgres psql -U mobius -d mobius_nexon -v ON_ERROR_STOP=1 \
+    < "$migration" || exit 1
+done
 nexon_compose exec -T postgres psql -U mobius -d mobius_nexon -v ON_ERROR_STOP=1 <<'SQL'
 SELECT d.label, count(v.id) AS variants, count(p.model_content_sha256) AS pins
 FROM mobius.dataset_version d
 LEFT JOIN mobius.vehicle_variant v ON v.dataset_version_id = d.id
 LEFT JOIN mobius.vehicle_product_system p ON p.variant_id = v.id
-WHERE d.label = 'nexon-research-scenario-20261208-v2'
+WHERE d.label = 'nexon-research-scenario-20261208-v3'
 GROUP BY d.label;
 SELECT to_regprocedure('mobius.is_exact_verified_vehicle_spec(jsonb,text,text,text,text,boolean)');
 SQL
@@ -77,7 +87,7 @@ nexon_compose up -d --wait postgres api
 ```
 
 Open [the simulation](http://127.0.0.1:5173/app?data=live) and select
-`nexon-research-scenario-20261208-v2` with the 1.2L Revotron 6MT and 45 kWh LFP variants.
+`nexon-research-scenario-20261208-v3` with the 1.2L Revotron 6MT and 45 kWh LFP variants.
 Choose **Use E0 petrol** for the reproducible benchmark. The default E20 scenario requires
 evidence for the fuel-economy blend basis and penalty.
 

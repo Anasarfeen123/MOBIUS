@@ -104,8 +104,8 @@ test("live research scenario enforces auth, logout, immutable rerun ids and seve
   expect(authHealth.internal_access_authorized).toBe(true);
   const versions = await page.request.get("/api/v1/dataset-versions");
   expect(versions.ok()).toBe(true);
-  expect(await versions.json(), "Restore the authorized Nexon v2 research backup first.").toEqual(
-    expect.arrayContaining([expect.objectContaining({ label: "nexon-research-scenario-20261208-v2" })]),
+  expect(await versions.json(), "Restore the authorized Nexon v3 research backup first.").toEqual(
+    expect.arrayContaining([expect.objectContaining({ label: "nexon-research-scenario-20261208-v3" })]),
   );
   expect(unauthDraftVariants.status()).toBe(403);
   expect(authHealth.internal_calculation_executable, authHealth.internal_blockers.join("\n")).toBe(true);
