@@ -47,6 +47,8 @@ packages = ["app"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# Closure tests import builder modules from the repository's scripts/ directory.
+pythonpath = [".."]
 addopts = "-ra"
 markers = [
     "check(id): acceptance check V1–V18 from docs/validation.md",
