@@ -1452,6 +1452,7 @@ def resolve_snapshot(
         effective_parameters=full_eff_params,
         product_system=snapshot.get("product_system"),
         process_inputs=process_inputs,
+        characterisation_set=factor_set,
         synthetic=synthetic,
         allow_internal_research=allow_internal_educational_use,
     )
@@ -1652,12 +1653,14 @@ def scenario_limitations_with_codes(
         )
 
     if "cast_al_recycled_share" in params:
+        rec_pct = float(params["cast_al_recycled_share"]) * 100.0
+        prim_pct = 100.0 - rec_pct
         add_lim(
             "METHOD_LIMITED_CAST_AL_SENSITIVITY",
-            f"Cast-aluminium recycled content is set to "
-            f"{float(params['cast_al_recycled_share']) * 100:.0f}% (unverified range 0%-100%); "
-            "NITI aluminium GWP set is unspecified, so this sensitivity is method-limited outside "
-            "strict AR6.",
+            f"Cast-aluminium secondary (recycled) share is set to {rec_pct:.0f}% "
+            f"({prim_pct:.0f}% primary; unverified range 0%-100% secondary; wrought Al remains "
+            "separately accounted); NITI aluminium GWP set is unspecified, so this sensitivity "
+            "is method-limited outside strict AR6.",
         )
 
     fb_contract = snapshot.get("fuel_boundary_contract") or {}
@@ -1673,11 +1676,18 @@ def scenario_limitations_with_codes(
             "Full-chain scenario combines CO2-only, AR5 (Abdul-Manan 2022, Mallapragada 2018), and "
             "AR6 (TERI 2026) factors; not formally AR6-harmonized.",
         )
+        if powertrain == "BEV" and fb_contract.get("grid_ch4_coal_mining_overlap_unresolved"):
+            add_lim(
+                "GRID_CH4_COAL_MINING_OVERLAP_UNRESOLVED",
+                "TERI 2026 grid CH4 (1.15 g/kWh, from Shet & Moholkar 2025 GREET WTT+TTW) likely "
+                "overlaps Mallapragada 2018 coal-mining CH4; overlap uncertainty is explicitly "
+                "disclosed pending a stack-only Indian grid CH4 source.",
+            )
         if powertrain == "ICE_PETROL":
             add_lim(
                 "E0_BASELINE_BENCHMARK",
-                "Petrol use phase is evaluated at E0 fossil gasoline benchmark pending verified "
-                "Indian sugarcane/grain ethanol WTT and ILUC lifecycle factors for E20.",
+                "Petrol use phase is evaluated at E0 reference benchmark; India's 2026 retail fuel "
+                "is E20 (up to 20% ethanol under S.O. 860(E)).",
             )
     elif fb_mode == "e20_full_chain_research":
         add_lim(
@@ -1690,10 +1700,19 @@ def scenario_limitations_with_codes(
             "E20 full-chain scenario combines AR5, AR6, and CO2-only factors; not formally "
             "AR6-harmonized.",
         )
+        if powertrain == "BEV" and fb_contract.get("grid_ch4_coal_mining_overlap_unresolved"):
+            add_lim(
+                "GRID_CH4_COAL_MINING_OVERLAP_UNRESOLVED",
+                "TERI 2026 grid CH4 (1.15 g/kWh, from Shet & Moholkar 2025 GREET WTT+TTW) likely "
+                "overlaps Mallapragada 2018 coal-mining CH4; overlap uncertainty is explicitly "
+                "disclosed pending a stack-only Indian grid CH4 source.",
+            )
         add_lim(
             "E20_RESEARCH_PATHWAY",
-            "Volumetric 20% ethanol share (~13.7% energy share) with E20-calibrated fuel-economy "
-            "adjustment; research scenario only.",
+            "Volumetric ethanol blend with "
+            f"{fb_contract.get('e20_fe_penalty_basis', 'e20_calibrated')} FE penalty "
+            f"({float(fb_contract.get('e20_fe_penalty_e20_tuned', 0.0)) * 100:.1f}% km/L); "
+            "molasses proxy only (India grain ethanol WTT unsourced; calibration unverified).",
         )
         add_lim(
             "BIOGENIC_CO2_SEPARATELY_DISCLOSED",
