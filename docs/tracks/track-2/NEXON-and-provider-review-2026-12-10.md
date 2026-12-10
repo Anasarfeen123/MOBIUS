@@ -2,7 +2,7 @@
 
 ## Calculation status
 
-The read-only resolver and live research runner completed for `nexon-research-scenario-20261208-v3` in `mobius_recovery_20261208`. Each vehicle was calculated three times; NumPy/openLCA snapshots and outputs were exactly stable across repetitions. The detailed local run is `data/exports/hybrid/nexon-hybrid-track2-20261210.json` and the redacted follow-up manifest is `data/exports/hybrid/nexon-required-data-manifest-20261210.json`.
+The read-only resolver and live research runner completed for `nexon-research-scenario-20261208-v3` in `mobius_recovery_20261208`. Each vehicle was calculated three times; NumPy/openLCA snapshots and outputs were exactly stable across repetitions. The detailed local run is `data/private/hybrid/nexon-hybrid-track2-20261210.json` and the redacted follow-up manifest is `data/exports/hybrid/nexon-required-data-manifest-20261210.json`.
 
 These are **partial research calculations, not complete seven-stage vehicle totals**:
 

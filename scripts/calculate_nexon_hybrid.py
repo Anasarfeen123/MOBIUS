@@ -425,7 +425,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--output",
         type=Path,
-        help="JSON output path; defaults to a timestamped report under data/exports/hybrid.",
+        help="JSON output path; defaults to a timestamped private report under data/private/hybrid.",
     )
     args = parser.parse_args(argv)
 
@@ -439,7 +439,7 @@ def main(argv: list[str] | None = None) -> int:
     output = args.output or (
         REPOSITORY_ROOT
         / "data"
-        / "exports"
+        / "private"
         / "hybrid"
         / f"nexon-hybrid-{timestamp}.json"
     )

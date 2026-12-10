@@ -33,7 +33,7 @@ uv run --project api --extra engine python scripts/calculate_nexon_hybrid.py `
   --openlca-database FLCAC_COMMONS_MERGED `
   --openlca-version 2.7.1 `
   --repeat 3 `
-  --output data/exports/hybrid/nexon-hybrid-local.json
+  --output data/private/hybrid/nexon-hybrid-local.json
 ```
 
 The script prompts for the PostgreSQL password rather than placing it in a shell command or file. The PostgreSQL resolver transaction is read-only. The script imports foreground processes into openLCA and removes the temporary product system after calculation; these are openLCA database writes. It reports research-only NumPy/openLCA partitions and repeated-run timing/stability. It does **not** calculate vehicle use, restore excluded aggregate CO₂e, or certify a combined total.
