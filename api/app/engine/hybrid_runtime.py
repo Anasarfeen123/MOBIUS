@@ -20,7 +20,7 @@ from app.engine.hybrid_export_repository import (
 )
 from app.engine.hybrid_numpy import (
     AR6_METHOD,
-    AR6_VERSION,
+    PINNED_AR6_METHOD_VERSIONS,
     HybridNumpyError,
     approved_hybrid_characterisation_factors,
     calculate_numpy_inventory,
@@ -114,7 +114,7 @@ def load_hybrid_method_equivalence(
                 f"Hybrid method-equivalence field {field!r} must be a non-empty string."
             )
 
-    if raw["numpy_method"] != AR6_METHOD or raw["numpy_method_version"] != AR6_VERSION:
+    if PINNED_AR6_METHOD_VERSIONS.get(raw["numpy_method"]) != raw["numpy_method_version"]:
         raise HybridEquivalenceConfigError(
             "Hybrid method-equivalence NumPy method/version does not match pinned AR6 GWP100."
         )
@@ -256,10 +256,11 @@ def build_hybrid_request_from_snapshot(
             "ENGINE_UNAVAILABLE",
             "MOBIUS_OPENLCA_IMPACT_CATEGORY_ID is required for hybrid execution",
         )
-    if impact_method_name != AR6_METHOD:
+    if impact_method_name not in PINNED_AR6_METHOD_VERSIONS:
+        supported = sorted(PINNED_AR6_METHOD_VERSIONS)
         raise CalculationError(
             "VERSION_MISMATCH",
-            f"Hybrid calculation requires {AR6_METHOD}, got {impact_method_name}",
+            f"Hybrid calculation requires one of {supported}, got {impact_method_name}",
         )
 
     try:
@@ -426,7 +427,7 @@ def build_hybrid_request_from_snapshot(
     )
 
     approved_sets = load_characterisation()
-    ar6_method_cfg = approved_sets.get(AR6_METHOD)
+    ar6_method_cfg = approved_sets.get(impact_method_name)
     ar6_method_approved = bool(ar6_method_cfg)
     verified_ar6_flow_codes = set((ar6_method_cfg or {}).get("factors", {}))
     openlca_flow_codes = {
@@ -474,7 +475,7 @@ def _validate_method_equivalence(
     """Verify genuine Track 1/Track 2 method-equivalence metadata before readiness passes."""
     if eq is None:
         return False, "No Track 1/Track 2 method-equivalence evidence has been attested"
-    if eq.numpy_method != AR6_METHOD or eq.numpy_method_version != AR6_VERSION:
+    if PINNED_AR6_METHOD_VERSIONS.get(eq.numpy_method) != eq.numpy_method_version:
         return False, "Equivalence evidence NumPy method/version does not match pinned AR6 GWP100"
     if impact_method_id and eq.openlca_method_id != impact_method_id:
         return False, "Equivalence evidence openLCA method ID does not match configuration"
@@ -557,7 +558,7 @@ class LiveOpenLcaHybridBackend:
             and self.impact_method_id.strip()
             and self.impact_category_id
             and self.impact_category_id.strip()
-            and self.impact_method_name == AR6_METHOD
+            and self.impact_method_name in PINNED_AR6_METHOD_VERSIONS
         )
         if not method_configured:
             blockers.append(
@@ -652,17 +653,19 @@ class LiveOpenLcaHybridBackend:
                 functional_unit=request.functional_unit,
                 engine=numpy_engine,
             )
+            pinned_method = request.impact_method_name
+            pinned_version = PINNED_AR6_METHOD_VERSIONS[pinned_method]
             factors = approved_hybrid_characterisation_factors(
                 inv_run,
                 flow_mappings=request.flow_mappings,
-                method=AR6_METHOD,
-                method_version=AR6_VERSION,
+                method=pinned_method,
+                method_version=pinned_version,
             )
             numpy_run = characterize_numpy_inventory(
                 inv_run,
                 factors=factors,
-                method=AR6_METHOD,
-                method_version=AR6_VERSION,
+                method=pinned_method,
+                method_version=pinned_version,
             )
             openlca_run = calculate_openlca_view(
                 request.plan,

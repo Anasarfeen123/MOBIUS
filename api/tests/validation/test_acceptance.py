@@ -95,11 +95,12 @@ def test_v06_desktop_vs_ipc() -> None:
     """Owner: Adnan (2). openLCA Desktop and IPC totals and stages agree within 0.1%.
 
     Always validates the self-contained openLCA 2.7.0 JSON-LD AR6 reference archive
-    (`546.8424 kg CO2e`) and `NumpyEngine` oracle locally, then gates live IPC + Desktop
+    (AR6 WGI Chapter 7 errata: `545.9845 kg CO2e`, alongside legacy 2021 `546.8424 kg CO2e`)
+    and `NumpyEngine` oracle locally, then gates live IPC + Desktop
     execution on `MOBIUS_OPENLCA_INTEGRATION=1` and `MOBIUS_OPENLCA_SERVER_VERSION`.
     """
     pkg = build_v6_reference_jsonld_package()
-    assert pkg.numpy_reference["total_kg_co2e"] == pytest.approx(546.8424, abs=1e-9)
+    assert pkg.numpy_reference["total_kg_co2e"] == pytest.approx(545.9845, abs=1e-9)
     assert len(pkg.process_ids_by_stage) == 8
     assert len({s for s in pkg.canonical_stage_by_process_id.values() if s is not None}) == 7
     assert pkg.zip_sha256 and pkg.model_sha256 and pkg.impact_method_sha256
@@ -109,7 +110,7 @@ def test_v06_desktop_vs_ipc() -> None:
     ):
         pytest.skip(
             "BLOCKED_EXTERNAL: self-contained V6 AR6 JSON-LD model built and verified via "
-            "NumpyEngine (546.8424 kg CO2e), but live openLCA 2.7.1 Desktop/IPC runtime is not "
+            "NumpyEngine (545.9845 kg CO2e), but live openLCA 2.7.1 Desktop/IPC runtime is not "
             "available here (share.greendelta.com rate-limited; Nexon Commons 0/256)."
         )
 
@@ -299,7 +300,7 @@ def test_v16_flow_integrity() -> None:
     )
     assert "co2_fossil_air" in mappings
     assert "ghg_co2e_air" not in mappings
-    with pytest.raises(ExportError, match="invalid mapping_scope"):
+    with pytest.raises(ExportError, match="explicit research export"):
         build_export(
             version,
             processes,

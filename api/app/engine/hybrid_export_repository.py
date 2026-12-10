@@ -61,10 +61,19 @@ def _mapping_is_production_verified(mapping: Any) -> bool:
     )
 
 
+def _mapping_is_research_verified(mapping: Any) -> bool:
+    return (
+        isinstance(mapping, Mapping)
+        and mapping.get("mapping_scope") == "research"
+        and mapping.get("status") == "verified"
+    )
+
+
 def build_nexon_hybrid_source_bundle(
     resolved: Any,
     *,
     flow_mappings: dict[str, dict[str, Any]],
+    allow_research_mappings: bool = False,
 ) -> ExportBundle:
     """Build a mapped openLCA view with a complete source inventory manifest.
 
@@ -125,9 +134,11 @@ def build_nexon_hybrid_source_bundle(
                         f"Required structural flow mapping is missing: {flow_code}"
                     )
 
-                if not _mapping_is_production_verified(mapping):
+                if not _mapping_is_production_verified(mapping) and not (
+                    allow_research_mappings and _mapping_is_research_verified(mapping)
+                ):
                     raise HybridExportRepositoryError(
-                        f"Structural flow mapping is not production-verified: {flow_code}"
+                        f"Structural flow mapping is not verified for this run: {flow_code}"
                     )
 
                 export_exchanges.append(exchange)
@@ -135,7 +146,9 @@ def build_nexon_hybrid_source_bundle(
 
             # Elementary exchanges are serialized only when a production-
             # verified mapping exists. Others remain in source_inventory.
-            if _mapping_is_production_verified(mapping):
+            if _mapping_is_production_verified(mapping) or (
+                allow_research_mappings and _mapping_is_research_verified(mapping)
+            ):
                 export_exchanges.append(exchange)
 
         source_exchange_ids = {str(source["exchange_id"]) for source in exchange_sources}
@@ -167,6 +180,7 @@ def build_nexon_hybrid_source_bundle(
             units=units,
             flow_mappings=flow_mappings,
             exchange_sources=export_sources,
+            allow_research_mappings=allow_research_mappings,
         )
 
         manifest = copy.deepcopy(bundle.manifest)
@@ -189,6 +203,13 @@ def build_nexon_hybrid_source_bundle(
             )
 
         manifest["source_inventory"] = all_exchanges
+        manifest["research_only"] = bool(
+            allow_research_mappings
+            and any(
+                _mapping_is_research_verified(flow_mappings.get(row["flow_code"]))
+                for row in export_exchanges
+            )
+        )
         manifest["source_inventory_count"] = len(all_exchanges)
         manifest["source_exchange_ids"] = sorted(exchange_ids)
         manifest["source_process_ids"] = sorted(process_ids)
