@@ -13,7 +13,7 @@ import type {
   SourceRef,
   Variant,
 } from "../api/types";
-import seed from "./seedRecords.generated.json";
+import seed from "./seedRecords.generated.json" with { type: "json" };
 
 export const DATASET_VERSION = "seed-v0.1 (draft)";
 

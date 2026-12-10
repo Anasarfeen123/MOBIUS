@@ -92,7 +92,7 @@ test("full Nexon petrol vs Nexon.ev simulation", async ({ page }) => {
   for (const [tab, check] of [
     ["Sensitivity", "What moves the result"],
     ["Data & sources", "Quality shares by field (V11)"],
-    ["Assumptions", "Parameters used"],
+    ["Assumptions", "Scenario saved with this run"],
     ["Overview", "Lifecycle ribbon"],
   ] as const) {
     await page.getByRole("tab", { name: tab }).click();
@@ -169,7 +169,7 @@ test("database explorer filters by quality label", async ({ page }) => {
   await expect(page).toHaveURL(/quality=SOURCE_REQUIRED/);
   await shot(page, "07-database");
   // The curated seed records from data/records sit beside the simulation inputs.
-  await page.getByRole("tab", { name: /Seed records/ }).click();
+  await page.getByRole("tab", { name: /Bundled seed records/ }).click();
   await page.getByRole("button", { name: /charging_efficiency/ }).click();
   await expect(page.getByText("data/records/parameters/charging_efficiency.yaml")).toBeVisible();
   await page.getByRole("group", { name: "Curated by" }).getByRole("button", { name: /Track 5/ }).click();
@@ -245,4 +245,24 @@ test("light theme is the default and the toggle switches both themes", async ({ 
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await theme.getByRole("button", { name: "Light theme" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+});
+
+test("homepage shows the matching pencil sketch when WebGL 2 is disabled", async ({ page }) => {
+  await page.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type: string, options?: unknown) {
+      return type === "webgl2" ? null : Reflect.apply(getContext, this, [type, options]);
+    } as typeof getContext;
+  });
+  const modelRequests: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().endsWith("/hero/car.glb")) modelRequests.push(request.url());
+  });
+  const poster = page.waitForResponse((response) => response.url().endsWith("/hero/car-sketch.webp"));
+  await page.goto("/");
+  await expect(page.getByRole("img", { name: "Tata Nexon pencil sketch" })).toBeVisible();
+  expect((await poster).ok()).toBe(true);
+  await expect(page.locator(".hsheet-balloons")).toBeVisible();
+  await expect(page.locator(".hsheet-3d-canvas")).toHaveCount(0);
+  expect(modelRequests).toEqual([]);
 });

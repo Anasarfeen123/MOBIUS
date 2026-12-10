@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { DatasetVersion, Pair, ParameterDef, Powertrain, Segment, Variant } from "../api/types";
-import { ApiError } from "../data/source";
+import { ApiError, LiveSource } from "../data/source";
 import { useAsync, type AsyncState } from "../lib/useAsync";
 import { useData } from "./DataContext";
 
@@ -55,7 +55,6 @@ export function pickDefaultDatasetVersion(versions: DatasetVersion[]): string | 
   return (
     nonRetired.find((v) => v.production_eligible && !v.research_reference_only)?.label ??
     nonRetired.find((v) => v.research_eligible && !v.research_reference_only)?.label ??
-    nonRetired.find((v) => v.label.toLowerCase().includes("nexon-research") && !v.research_reference_only)?.label ??
     nonRetired.find((v) => !v.research_reference_only && (v.variant_count ?? 0) > 0)?.label ??
     nonRetired.find((v) => !v.research_reference_only)?.label ??
     nonRetired[0]?.label
@@ -63,9 +62,12 @@ export function pickDefaultDatasetVersion(versions: DatasetVersion[]): string | 
 }
 
 export function CatalogProvider({ children }: { children: ReactNode }) {
-  const { source, mode, internalConfigured, internalAuthorized, refreshReadiness } = useData();
+  const { source, mode, internalConfigured, internalAuthorized, refreshReadiness, lockResearch } = useData();
   const versionsState = useAsync(async () => (source?.datasetVersions ? source.datasetVersions() : []), [source]);
-  const versions = useMemo(() => versionsState.data ?? [], [versionsState.data]);
+  const versions = useMemo(() => (versionsState.data ?? []).filter((version) =>
+    internalAuthorized || !(source instanceof LiveSource) ||
+    (!version.research_reference_only && (version.is_synthetic || version.status !== "draft")),
+  ), [source, internalAuthorized, versionsState.data]);
   const [chosenVersion, setChosenVersion] = useState<string | null>(() => readStoredVersion());
 
   useEffect(() => {
@@ -80,6 +82,7 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
 
   const selectVersion = (version: string) => {
     setChosenVersion(version);
+    if (internalAuthorized || versions.find((item) => item.label === version)?.status === "draft") return;
     try {
       window.sessionStorage.setItem(VERSION_KEY, version);
     } catch {
@@ -179,27 +182,17 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
   };
 
   const logoutInternal = async () => {
-    if (source?.internalLogout) {
-      try {
-        await source.internalLogout();
-      } catch {
-        /* best-effort logout */
-      }
-    }
-    setChosenVersion(null);
-    try {
-      window.sessionStorage.removeItem(VERSION_KEY);
-    } catch {
-      /* ignore storage errors */
-    }
-    await refreshReadiness();
-    versionsState.reload();
+    await lockResearch();
+
   };
 
   return (
     <Ctx.Provider
       value={{
         ...state,
+        ...(source?.datasetVersions && state.data && state.data.datasetVersion !== selectedVersion && !state.data.catalogueError
+          ? { data: undefined, loading: true }
+          : {}),
         versions,
         selectedVersion,
         selectVersion,

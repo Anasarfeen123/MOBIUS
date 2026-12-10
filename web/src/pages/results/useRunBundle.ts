@@ -1,7 +1,9 @@
+import { ApiError, LiveSource, type DataSource } from "../../data/source";
 import type { Comparison, RunResult, Tornado, Variant } from "../../api/types";
+import { publicResult, restrictedAnalysis } from "../../lib/disclosure";
 import { namesById } from "../../lib/names";
 import { useCatalog } from "../../context/CatalogContext";
-import { useSource } from "../../context/DataContext";
+import { useData, useSource } from "../../context/DataContext";
 import { useAsync } from "../../lib/useAsync";
 
 export interface RunBundle {
@@ -13,6 +15,7 @@ export interface RunBundle {
   tornado: Tornado | null;
   /** True while the sensitivity for this pair is still being calculated (it re-runs every sourced range). */
   tornadoPending: boolean;
+  cached?: boolean;
 }
 
 export const SERIES_COLOR = { ICE: "var(--series-ice)", BEV: "var(--series-ev)" };
@@ -24,28 +27,53 @@ export const SERIES_COLOR = { ICE: "var(--series-ice)", BEV: "var(--series-ev)" 
  */
 export function useRunBundle(runIds: string[]) {
   const source = useSource();
+  const { internalAuthorized } = useData();
   const catalog = useCatalog();
-  const base = useAsync<Omit<RunBundle, "tornado" | "tornadoPending">>(async () => {
+  const key = runIds.join(",");
+  const currentVariants = catalog.data?.variants;
+  const base = useAsync<Omit<RunBundle, "tornado" | "tornadoPending"> & { key: string; source: DataSource }>(async () => {
     const results = await Promise.all(runIds.map((id) => source.result(id)));
-    const all = catalog.data?.variants ?? (await source.variants());
-    // Petrol first, EV second: the reading order of every chart.
-    results.sort((a, b) => (all.find((v) => v.id === a.variant_id)?.powertrain_code === "BEV" ? 1 : 0) - (all.find((v) => v.id === b.variant_id)?.powertrain_code === "BEV" ? 1 : 0));
-    const variants = results.map((r) => all.find((v) => v.id === r.variant_id)!).filter(Boolean);
-    const names = namesById(variants);
-    const colors = Object.fromEntries(variants.map((v) => [v.id, v.powertrain_code === "BEV" ? SERIES_COLOR.BEV : SERIES_COLOR.ICE]));
-    const pair = results.length === 2 && new Set(variants.map((v) => v.powertrain_code === "BEV")).size === 2;
+    if (!internalAuthorized && results.some((result) => restrictedAnalysis(result) ||
+      (source instanceof LiveSource && !publicResult(result)))) {
+      throw new ApiError(403, "INTERNAL_ACCESS_DENIED", "Access to this resource is restricted.");
+    }
+    if (results.some((result, index) => result.run_id !== runIds[index])) throw new Error("The API returned a different run.");
+    const variantVersions = [...new Set(results.map((result) => result.dataset_version))];
+    const current = currentVariants ?? [];
+    const all = [...current, ...(await Promise.all(variantVersions
+      .filter((version) => !results.filter((r) => r.dataset_version === version).every((r) => current.some((v) => v.id === r.variant_id && v.dataset_version === version)))
+      .map((version) => source.variants(undefined, version).catch(() => [])))).flat()];
+    const variantOf = (r: RunResult) => all.find((v) => v.id === r.variant_id && v.dataset_version === r.dataset_version);
+    results.sort((a, b) => Number(variantOf(a)?.powertrain_code === "BEV") - Number(variantOf(b)?.powertrain_code === "BEV"));
+    const variants = results.flatMap((r) => variantOf(r) ?? []);
+    const names = { ...Object.fromEntries(results.map((r) => [r.variant_id, `Vehicle ${r.variant_id}`])), ...namesById(variants) };
+    const colors = Object.fromEntries(results.map((r, i) => [
+      r.variant_id,
+      (variantOf(r) ? variantOf(r)?.powertrain_code === "BEV" : i === 1) ? SERIES_COLOR.BEV : SERIES_COLOR.ICE,
+    ]));
+    const powertrains = new Set(variants.map((v) => v.powertrain_code));
+    const pair = results.length === 2 && (variants.length < 2 || (powertrains.has("BEV") && powertrains.has("ICE_PETROL")));
     const ids = results.map((r) => r.run_id) as [string, string];
     const comparison = pair ? await source.compare(ids).catch(() => null) : null;
-    return { results, variants, names, colors, comparison };
-  }, [source, runIds.join(","), catalog.data]);
+    return {
+      key, source, results, variants, names, colors,
+      comparison: comparison && (internalAuthorized || !restrictedAnalysis(comparison)) ? comparison : null,
+      cached: source.mode === "cached",
+    };
+  }, [source, key, currentVariants, internalAuthorized]);
 
-  const pairKey = base.data?.comparison ? base.data.results.map((r) => r.run_id).join(",") : "";
-  const sens = useAsync<{ key: string; tornado: Tornado | null }>(
-    async () => ({ key: pairKey, tornado: pairKey ? await source.tornado(pairKey.split(",") as [string, string]).catch(() => null) : null }),
-    [source, pairKey],
+  const currentBase = base.data?.key === key && base.data.source === source ? base.data : undefined;
+  const pairKey = currentBase?.comparison?.comparable ? currentBase.results.map((r) => r.run_id).join(",") : "";
+  const sens = useAsync(
+    async () => {
+      const tornado = pairKey ? await source.tornado(pairKey.split(",") as [string, string]).catch(() => null) : null;
+      return { source, key: pairKey, tornado: tornado && (internalAuthorized || !restrictedAnalysis(tornado)) ? tornado : null };
+    },
+    [source, pairKey, internalAuthorized],
   );
-  // Only a sensitivity calculated for exactly these two runs is shown; an older one never stands in.
-  const current = sens.data?.key === pairKey ? sens.data.tornado : null;
-  const data: RunBundle | undefined = base.data && { ...base.data, tornado: current, tornadoPending: Boolean(pairKey) && sens.data?.key !== pairKey };
+  const current = sens.data?.key === pairKey && sens.data.source === source;
+  const data: RunBundle | undefined = currentBase && {
+    ...currentBase, tornado: current ? sens.data!.tornado : null, tornadoPending: Boolean(pairKey) && !current,
+  };
   return { ...base, data };
 }

@@ -5,7 +5,7 @@ import { AppShell } from "./components/AppShell";
 import { SiteSkeleton, TopLoader } from "./components/Skeleton";
 import { AssessmentProvider } from "./context/AssessmentContext";
 import { CatalogProvider } from "./context/CatalogContext";
-import { DataProvider, useData } from "./context/DataContext";
+import { DataProvider, requestedMode, useData } from "./context/DataContext";
 import { InspectorProvider } from "./context/InspectorContext";
 import type { DataSource } from "./data/source";
 
@@ -51,6 +51,7 @@ const Study = page(() => import("./pages/site/Study"), "Study", is("/study"));
 const Cockpit = page(() => import("./pages/cockpit/Cockpit"), "Cockpit", (p) => p === "/app" || p === "/app/");
 const Database = page(() => import("./pages/Database"), "Database", is("/app/database"));
 const Methodology = page(() => import("./pages/Methodology"), "Methodology", is("/app/methodology"));
+const HistoricalResults = page(() => import("./pages/results/HistoricalResults"), "HistoricalResults", is("/app/snapshot"));
 const Reports = page(() => import("./pages/Reports"), "Reports", is("/app/reports"));
 const CuratorReview = page(() => import("./pages/CuratorReview"), "CuratorReview", is("/app/curate"));
 const NotFound = page(() => import("./pages/NotFound"), "NotFound");
@@ -83,6 +84,7 @@ export function AppRoutes() {
           <Route path="compare" element={<Navigate to="/app?step=results&tab=sensitivity" replace />} />
           <Route path="database" element={<Database />} />
           <Route path="methodology" element={<Methodology />} />
+          <Route path="snapshot" element={<HistoricalResults />} />
           <Route path="reports" element={<Reports />} />
           <Route path="curate" element={<CuratorReview />} />
           {import.meta.env.DEV && <Route path="dev" element={<DevGallery />} />}
@@ -96,10 +98,11 @@ export function AppRoutes() {
 
 /** Everything that holds data from one API: remounted when the dataset switches, so nothing carries over. */
 function DatasetScope() {
-  const { dataset } = useData();
+  const { dataset, internalAuthorized, mode } = useData();
+  const scopeKey = `${dataset}:${internalAuthorized}`;
   return (
-    <CatalogProvider key={dataset}>
-      <AssessmentProvider key={dataset} scope={dataset === "demo" ? "demo" : undefined}>
+    <CatalogProvider key={scopeKey}>
+      <AssessmentProvider key={scopeKey} scope={dataset === "demo" ? "demo" : undefined} persist={mode === "illustrative" || (!mode && requestedMode() === "illustrative")}>
         <InspectorProvider>
           <AmbientField />
           <AppRoutes />

@@ -6,7 +6,7 @@ import { compact, mass, num, pct, tonnes } from "../../lib/format";
 import { STAGE_LABEL } from "../../lib/labels";
 import { ChartFrame } from "./common";
 import { InfoTip } from "../Tip";
-import { StageTable } from "./StageBars";
+import { StageBars, StageTable } from "./StageBars";
 
 export interface RibbonSeries {
   run: RunResult;
@@ -29,6 +29,10 @@ export function LifecycleRibbon({ series, stale = false }: { series: RibbonSerie
   const [perKm, setPerKm] = useState(false);
   const gkm = (kg: number, r: RunResult) => (kg / r.lifetime_km) * 1000;
   const amount = (kg: number, r: RunResult) => (perKm ? `${num(gkm(kg, r), 1)} g/km` : mass(kg));
+  // A signed chart keeps removals on their own side of zero and preserves the separate credit row.
+  if (series.some(({ run }) => run.stages.some((stage) => stage.kg_co2e < 0) || run.hybrid_detail?.missing_stages?.length)) {
+    return <StageBars series={series} colors={series.map((item) => item.color)} title="Lifecycle ribbon · signed stage view" />;
+  }
   const maxTotal = Math.max(...series.map((s) => s.run.total_kg_co2e));
   const maxCredit = Math.max(0, ...series.map((s) => -s.run.eol_credit_kg_co2e));
   const scale = maxTotal + maxCredit || 1;
@@ -86,7 +90,7 @@ export function LifecycleRibbon({ series, stale = false }: { series: RibbonSerie
               </div>
               <span aria-hidden="true" style={{ width: 1, alignSelf: "stretch", background: "var(--axis)" }} />
               {s.run.stages.map((st) => {
-                const share = st.kg_co2e / s.run.total_kg_co2e;
+                const share = s.run.total_kg_co2e ? st.kg_co2e / s.run.total_kg_co2e : 0;
                 const w = (st.kg_co2e / scale) * 100;
                 return (
                   <button

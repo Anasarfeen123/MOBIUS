@@ -17,6 +17,7 @@ import {
   motion,
   MotionConfig,
   useInView,
+  useIsPresent,
   useReducedMotion,
   useSpring,
   type HTMLMotionProps,
@@ -200,6 +201,15 @@ export function AutoHeight({ children, className }: { children: ReactNode; class
 /* ------------------------------------------------------------ SwapPanel */
 
 /** Cross-slides between panels keyed by `id`. `dir` 1 moves forward (content enters from the right). */
+function PresentPanel({ children }: { children: ReactNode }) {
+  const present = useIsPresent();
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (ref.current) ref.current.inert = !present;
+  }, [present]);
+  return <div ref={ref} aria-hidden={!present || undefined}>{children}</div>;
+}
+
 export function SwapPanel({ id, dir = 1, children, className }: { id: string; dir?: 1 | -1; children: ReactNode; className?: string }) {
   const reduce = useReducedMotion();
   const dist = reduce ? 0 : 28;
@@ -220,7 +230,7 @@ export function SwapPanel({ id, dir = 1, children, className }: { id: string; di
         exit="exit"
         transition={{ duration: reduce ? 0.12 : 0.32, ease: EASE_OUT }}
       >
-        {children}
+        <PresentPanel>{children}</PresentPanel>
       </motion.div>
     </AnimatePresence>
   );

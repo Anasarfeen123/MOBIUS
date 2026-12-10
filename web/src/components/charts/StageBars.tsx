@@ -12,13 +12,13 @@ export interface SeriesRun {
 }
 
 /** Petrol vs EV per stage, grouped. Credits row sits below zero. Colour = vehicle identity. */
-export function StageBars({ series, colors }: { series: SeriesRun[]; colors: string[] }) {
+export function StageBars({ series, colors, title = "Stage by stage" }: { series: SeriesRun[]; colors: string[]; title?: string }) {
   const { inspect } = useInspector();
   const { stage: lens, setStage } = useStageLens();
   const tt = useTooltip();
   const rows = [...STAGES, "credits"] as const;
   const W = tt.width;
-  const left = 156;
+  const left = Math.min(156, Math.round(W * 0.45));
   const right = 24;
   const barH = 10;
   const inner = 2;
@@ -33,7 +33,7 @@ export function StageBars({ series, colors }: { series: SeriesRun[]; colors: str
 
   return (
     <ChartFrame
-      title="Stage by stage"
+      title={title}
       subtitle="kg CO2e per vehicle. Credits are reported separately and never netted."
       legend={series.map((s, i) => ({ label: s.name, color: colors[i] }))}
       illustrative={series.some((s) => s.run.illustrative)}
@@ -60,7 +60,7 @@ export function StageBars({ series, colors }: { series: SeriesRun[]; colors: str
             const y0 = top + ri * bandH + 7;
             const label = row === "credits" ? "EoL credits (separate)" : STAGE_LABEL[row];
             const diff =
-              series.length === 2
+              series.length === 2 && !series.some(({ run }) => run.hybrid_detail?.missing_stages?.includes(row))
                 ? (row === "credits"
                     ? series[1].run.eol_credit_kg_co2e - series[0].run.eol_credit_kg_co2e
                     : series[1].run.stages.find((s) => s.stage === row)!.kg_co2e -
@@ -72,12 +72,13 @@ export function StageBars({ series, colors }: { series: SeriesRun[]; colors: str
                   {label}
                 </text>
                 {series.map((s, si) => {
+                  if (s.run.hybrid_detail?.missing_stages?.includes(row)) return null;
                   const st = row === "credits" ? null : s.run.stages.find((x) => x.stage === row)!;
                   const v = st ? st.kg_co2e : s.run.eol_credit_kg_co2e;
                   const y = y0 + si * (barH + inner);
                   const rowsT: [string, string][] = series.map((o) => [
                     o.name,
-                    mass(row === "credits" ? o.run.eol_credit_kg_co2e : o.run.stages.find((x) => x.stage === row)!.kg_co2e),
+                    o.run.hybrid_detail?.missing_stages?.includes(row) ? "Missing" : mass(row === "credits" ? o.run.eol_credit_kg_co2e : o.run.stages.find((x) => x.stage === row)!.kg_co2e),
                   ]);
                   if (diff !== null) rowsT.push(["Difference", signed(diff)]);
                   return (
@@ -115,6 +116,12 @@ export function StageBars({ series, colors }: { series: SeriesRun[]; colors: str
                           setStage(null);
                         }}
                         onClick={() => st && inspect({ kind: "stage", stage: st, run: s.run, variantName: s.name })}
+                        onKeyDown={(event) => {
+                          if (st && (event.key === "Enter" || event.key === " ")) {
+                            event.preventDefault();
+                            inspect({ kind: "stage", stage: st, run: s.run, variantName: s.name });
+                          }
+                        }}
                       />
                     </g>
                   );
@@ -155,16 +162,19 @@ export function StageTable({ series, perKm = false }: { series: SeriesRun[]; per
         </thead>
         <tbody>
           {STAGES.map((st) => {
-            const vals = series.map((s) => f(s, s.run.stages.find((x) => x.stage === st)?.kg_co2e ?? 0));
+            const vals = series.map((s) => {
+              const value = s.run.stages.find((x) => x.stage === st)?.kg_co2e;
+              return value == null || s.run.hybrid_detail?.missing_stages?.includes(st) ? null : f(s, value);
+            });
             return (
               <tr key={st} className={lens === st ? "lit" : lens ? "dim" : undefined}>
                 <th scope="row">{STAGE_LABEL[st]}</th>
                 {vals.map((v, i) => (
                   <td key={i} className="r">
-                    {fmt(v)}
+                    {v == null ? "Missing" : fmt(v)}
                   </td>
                 ))}
-                {vals.length === 2 && <td className="r">{fmt(vals[1] - vals[0])}</td>}
+                {vals.length === 2 && <td className="r">{vals[1] == null || vals[0] == null ? "Unavailable" : fmt(vals[1] - vals[0])}</td>}
               </tr>
             );
           })}

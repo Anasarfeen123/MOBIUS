@@ -2,7 +2,7 @@
 // A 3D Nexon, drawn as a pencil sketch, fades in as soon as it has loaded;
 // numbered balloons on the car point to three drawing notes (the simulation's illustrative data);
 // the seven-stage scale sits under the drawing, and the run's facts fill the title block.
-import { lazy, Suspense, useCallback, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { motion, useReducedMotion } from "motion/react";
 import { STAGES } from "../../api/types";
@@ -12,10 +12,10 @@ import { CountingNumber } from "../../components/animate/primitives";
 import { STAGE_LABEL } from "../../lib/labels";
 import { gaps, PAIR } from "./data";
 import { GapTile, GridTile, HashTile } from "./tiles";
-import { CAR } from "./hero3d/car";
+import { CAR_POSTER_ANCHORS } from "./hero3d/car";
 import type { AnchorOnScreen } from "./hero3d/sketchScene";
 
-// three.js is its own chunk; the model is preloaded beside it, so neither waits for the other.
+// The drawing code loads independently of the rest of the hero.
 const HeroCar3D = lazy(() => import("./hero3d/HeroCar3D"));
 const VIEW: [number, number] = [1118, 736];
 
@@ -76,7 +76,10 @@ export function HeroSheet() {
       m.dot.style.opacity = o;
     }
   }, []);
-  const ready = car3d === "ready";
+  useLayoutEffect(() => {
+    if (car3d === "failed") placeAnchors(CAR_POSTER_ANCHORS);
+  }, [car3d, placeAnchors]);
+  const showNotes = car3d !== "loading";
   const show = (delay: number, y = 12) =>
     reduce
       ? {}
@@ -106,10 +109,9 @@ export function HeroSheet() {
           <div className="hsheet-drawing" data-3d={car3d}>
             <figure
               className="hsheet-art"
-              aria-label="3D pencil sketch of a Tata Nexon from the rear, with three numbered notes"
+              aria-label="Pencil sketch of a Tata Nexon from the rear, with three numbered notes"
             >
-              <link rel="preload" as="fetch" href={CAR.url} crossOrigin="anonymous" />
-              {car3d === "failed" && <img className="hsheet-fallback" src={PAIR[1].photo.tile} alt="Tata Nexon.ev reference image" width={1200} height={675} />}
+              {car3d === "failed" && <div className="hsheet-fallback" role="img" aria-label="Tata Nexon pencil sketch" />}
               {car3d !== "failed" && (
                 <Suspense fallback={null}>
                   <HeroCar3D reduce={!!reduce} onReady={() => setCar3d("ready")} onFail={() => setCar3d("failed")} onAnchors={placeAnchors} />
@@ -128,7 +130,7 @@ export function HeroSheet() {
                           ref={(el) => void ((marks.current[b.n] ??= { ...NO_MARK })[line] = el)}
                           d={leader(b.at, b.ball)}
                           initial={{ pathLength: 0 }}
-                          animate={{ pathLength: ready ? 1 : 0 }}
+                          animate={{ pathLength: showNotes ? 1 : 0 }}
                           transition={{ duration: reduce ? 0 : 0.45, delay: d, ease: EASE_OUT }}
                         />
                       ))}
@@ -139,11 +141,11 @@ export function HeroSheet() {
                         cy={b.at[1]}
                         r={DOT}
                         initial={{ scale: 0 }}
-                        animate={{ scale: ready ? 1 : 0 }}
+                        animate={{ scale: showNotes ? 1 : 0 }}
                         transition={{ duration: reduce ? 0 : 0.3, delay: reduce ? 0 : d + 0.35, ease: EASE_OUT }}
                       />
                       <g ref={(el) => void ((marks.current[b.n] ??= { ...NO_MARK }).ball = el)}>
-                      <motion.g initial={{ opacity: 0, scale: 0.6 }} animate={ready ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.6 }} transition={{ duration: reduce ? 0 : 0.4, delay: d, ease: EASE_OUT }} style={{ transformOrigin: `${b.ball[0]}px ${b.ball[1]}px` }}>
+                      <motion.g initial={{ opacity: 0, scale: 0.6 }} animate={showNotes ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.6 }} transition={{ duration: reduce ? 0 : 0.4, delay: d, ease: EASE_OUT }} style={{ transformOrigin: `${b.ball[0]}px ${b.ball[1]}px` }}>
                         <circle className="hsheet-ball" cx={b.ball[0]} cy={b.ball[1]} r={R} />
                         <text x={b.ball[0]} y={b.ball[1] + 9}>
                           {b.n}
@@ -187,7 +189,8 @@ export function HeroSheet() {
             </ol>
             <span className="hero-mode">
               <i /> Notes show illustrative data from the simulation
-              {car3d !== "failed" && " · 3D model: Tata Nexon by Nicky Reigns (BlenderKit), drawn as a sketch · drag to turn"}
+               · Tata Nexon model by Nicky Reigns (BlenderKit)
+              {car3d === "ready" && " · drag to turn"}
             </span>
           </div>
         </div>

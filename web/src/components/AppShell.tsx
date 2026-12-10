@@ -1,4 +1,5 @@
 import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+import { useIsMobile } from "../lib/useIsMobile";
 import { applyTheme, readTheme, type Theme } from "../lib/theme";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { useAssessment } from "../context/AssessmentContext";
@@ -35,10 +36,10 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     ],
   },
   {
-    label: "In progress",
+    label: "Evidence",
     items: [
-      { to: "/app/reports", label: "Reports", icon: "reports", meta: "Planned", hue: "fuel" },
-      { to: "/app/curate", label: "Data review", icon: "curator", meta: "Draft", hue: "elec" },
+      { to: "/app/reports", label: "Reports", icon: "reports", hue: "fuel" },
+      { to: "/app/curate", label: "Data review", icon: "curator", hue: "elec" },
     ],
   },
 ];
@@ -90,8 +91,7 @@ function ScenarioCard() {
 }
 
 /**
- * Real or demo dataset, shown only where a demo API is deployed beside the real one. Each dataset keeps
- * its own comparison, so switching back returns to where you were.
+ * Real or demo dataset, shown only where a demo API is deployed beside the real one.
  */
 function DatasetSwitch() {
   const { dataset, demoAvailable, setDataset } = useData();
@@ -116,8 +116,7 @@ function DatasetSwitch() {
 }
 
 /** Light and dark side by side, the current one pressed; collapsed, only the other one shows. */
-function ThemeToggle() {
-  const [theme, setTheme] = useState<Theme>(readTheme);
+function ThemeToggle({ theme, setTheme }: { theme: Theme; setTheme: (theme: Theme) => void }) {
   const choose = (t: Theme) => {
     if (t === theme) return;
     applyTheme(t);
@@ -160,9 +159,11 @@ function useScrollState() {
 }
 
 export function AppShell() {
-  const { mode, reason } = useData();
+  const { mode, reason, logoutError } = useData();
   const catalog = useCatalog();
   const { pathname } = useLocation();
+  const mobile = useIsMobile(900);
+  const [theme, setTheme] = useState<Theme>(readTheme);
   const [navCollapsed, setNavCollapsed] = useState(readNavCollapsed);
   const { scrolled, compact } = useScrollState();
   const scenario = useScenarioStatus();
@@ -178,6 +179,14 @@ export function AppShell() {
       return next;
     });
   };
+
+  const controls = <>
+    {catalog.internalAuthorized && <button type="button" className="btn btn-glass btn-sm" onClick={() => void catalog.logoutInternal()}>
+      Lock research access
+    </button>}
+    <DatasetSwitch />
+    <ThemeToggle theme={theme} setTheme={setTheme} />
+  </>;
 
   return (
     <div className={`shell${navCollapsed ? " is-nav-collapsed" : ""}${scrolled ? " is-scrolled" : ""}${compact ? " is-compact" : ""}`}>
@@ -224,11 +233,12 @@ export function AppShell() {
               <span>Gallery</span>
             </NavLink>
           )}
-          <DatasetSwitch />
-          <ThemeToggle />
+          {!mobile && controls}
         </div>
       </aside>
       <div className="main">
+        {mobile && <div className="mobile-workspace-controls">{controls}</div>}
+        {logoutError && <p className="mode-strip" role="status">{logoutError}</p>}
         {mode ? (
           <ErrorBoundary resetKey={pathname}>
             <Suspense fallback={<AppRouteSkeleton pathname={pathname} />}>
