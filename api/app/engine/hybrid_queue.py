@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from collections.abc import Callable
 from dataclasses import dataclass
+from math import isfinite
 from typing import Any, Literal
 
 from app.calc.fuel_boundary import compute_annual_use_phase_with_contract
@@ -20,7 +21,7 @@ from app.engine_adapter import (
     CalculationError,
     EngineReadiness,
 )
-from app.production_model import model_content_hash
+from app.production_model import factor_sets_match, model_content_hash
 from app.provenance.snapshot import snapshot_hash
 
 
@@ -157,20 +158,10 @@ class Track3HybridQueueAdapter:
         approved = set(self.approved_methods) | set(self.approved_factor_sets or {})
         research_sets = self.research_factor_sets or {}
 
-        def _factor_sets_match(current: dict[str, Any] | None, pinned: dict[str, Any]) -> bool:
-            if current is None:
-                return False
-            if snapshot_hash(current) == snapshot_hash(pinned):
-                return True
-            if "status" in current and "status" not in pinned:
-                without_status = {k: v for k, v in current.items() if k != "status"}
-                return snapshot_hash(without_status) == snapshot_hash(pinned)
-            return False
-
         if method_name in approved:
             if self.approved_factor_sets is not None:
                 current = self.approved_factor_sets.get(method_name)
-                if not _factor_sets_match(current, factor_set):
+                if not factor_sets_match(current, factor_set):
                     raise CalculationError(
                         "VERSION_MISMATCH", "Characterisation method version or factors changed"
                     )
@@ -181,7 +172,7 @@ class Track3HybridQueueAdapter:
                     "Unharmonised research characterisation is refused in production mode",
                 )
             current_research = research_sets.get(method_name)
-            if not _factor_sets_match(current_research, factor_set):
+            if not factor_sets_match(current_research, factor_set):
                 raise CalculationError(
                     "VERSION_MISMATCH",
                     "Research characterisation method version or factors changed",
@@ -264,6 +255,11 @@ class Track3HybridQueueAdapter:
                 "Hybrid openLCA run lacks stage contributions; refusing unallocated total.",
             )
         eol_credit = float(olca_contribs.eol_credit_kg_co2e)
+        if not isfinite(eol_credit) or eol_credit > 1e-12:
+            raise CalculationError(
+                "ENGINE_ERROR",
+                f"Invalid hybrid openLCA EoL credit ({eol_credit}); must be finite and <= 0.",
+            )
         if abs(float(olca_contribs.stage_contributions.get("use", 0.0))) > 1e-9:
             raise CalculationError(
                 "ENGINE_ERROR",
@@ -275,8 +271,14 @@ class Track3HybridQueueAdapter:
                     "ENGINE_ERROR",
                     f"Unknown openLCA stage {stage_name!r}; refusing unallocated residual.",
                 )
+            val_f = float(val)
+            if not isfinite(val_f):
+                raise CalculationError(
+                    "ENGINE_ERROR",
+                    f"Non-finite openLCA stage contribution for {stage_name!r}.",
+                )
             if stage_name != "use":
-                stage_totals[str(stage_name)] += float(val)
+                stage_totals[str(stage_name)] += val_f
 
         numpy_impact = hybrid_result.numpy_run.impact
         numpy_impact_val = (
@@ -284,6 +286,8 @@ class Track3HybridQueueAdapter:
             if numpy_impact is not None
             else float(impact.numpy_kg_co2e)
         )
+        if not isfinite(numpy_impact_val):
+            raise CalculationError("ENGINE_ERROR", "NumPy hybrid impact total is non-finite.")
         numpy_stages = getattr(numpy_impact, "stage_contributions_kg_co2e", None)
         if numpy_stages is None or (
             not isinstance(numpy_stages, dict) and not hasattr(numpy_stages, "items")
@@ -304,8 +308,14 @@ class Track3HybridQueueAdapter:
                     "ENGINE_ERROR",
                     f"Unknown NumPy stage {stage_name!r}; refusing unallocated residual.",
                 )
+            val_f = float(val)
+            if not isfinite(val_f):
+                raise CalculationError(
+                    "ENGINE_ERROR",
+                    f"Non-finite NumPy stage contribution for {stage_name!r}.",
+                )
             if stage_name != "use":
-                stage_totals[str(stage_name)] += float(val)
+                stage_totals[str(stage_name)] += val_f
 
         non_use_sum = sum(stage_totals[s] for s in STAGES if s != "use")
         expected_non_use = numpy_impact_val + float(impact.openlca_kg_co2e)

@@ -18,6 +18,7 @@ from app.errors import MobiusError
 from app.execution import (
     QUALITY_ATTRIBUTION_VERSION,
     ExecutionService,
+    active_characterisation_sets,
     build_scientific_suitability,
     calculate_isolated,
     compute_inventory_completeness,
@@ -28,7 +29,11 @@ from app.execution import (
     require_run_disclosure,
     scenario_limitations_with_codes,
 )
-from app.production_model import load_characterisation, model_content_hash
+from app.production_model import (
+    factor_sets_match,
+    load_characterisation,
+    model_content_hash,
+)
 from app.provenance.snapshot import snapshot_hash
 from app.routers.catalog import _run_status
 from app.run_store import enqueue
@@ -452,14 +457,21 @@ def rerun(run_id: UUID, request: Request, execution: Execution) -> dict[str, Any
             if approved is None:
                 approved = load_characterisation()
             current = approved.get(fs.get("method"))
+            research_sets: dict[str, Any] = {}
             if current is None and (
-                allowed_internal_educational_use := allowed_internal
-                and snapshot.get("disclosure_scope") == "internal_educational"
+                allowed_internal and snapshot.get("disclosure_scope") == "internal_educational"
             ):
-                research_sets = getattr(execution.adapter, "research_factor_sets", None) or {}
-                if allowed_internal_educational_use:
-                    current = research_sets.get(fs.get("method"))
-            if current is None or snapshot_hash(current) != snapshot_hash(fs):
+                research_opt = bool(
+                    getattr(execution, "allow_research_characterisation", False)
+                    or getattr(execution.adapter, "research_factor_sets", None)
+                )
+                _, research_sets = active_characterisation_sets(
+                    allow_internal_educational_use=True,
+                    allow_research_characterisation=research_opt,
+                    adapter=execution.adapter,
+                )
+                current = research_sets.get(fs.get("method"))
+            if not factor_sets_match(current, fs):
                 raise MobiusError(
                     "VERSION_MISMATCH",
                     "Historical characterisation method or factor set changed",

@@ -46,6 +46,7 @@ def create_app(execution: ExecutionService | None = None) -> FastAPI:
         openlca_impact_method_id=settings.openlca_impact_method_id,
         openlca_impact_method_name=settings.openlca_impact_method_name,
         openlca_impact_category_id=settings.openlca_impact_category_id,
+        hybrid_method_equivalence_path=settings.hybrid_method_equivalence_path,
         hybrid_desktop_parity_verified=settings.hybrid_desktop_parity_verified,
         engine_retries=settings.engine_retries,
     )

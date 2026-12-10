@@ -86,3 +86,74 @@ def test_canonical_orchestrator_refuses_unauthorized_canonical_and_bad_backup(
             private_dir=priv,
             expected_port=55441,
         )
+
+
+def test_orchestrator_detects_corrupted_state_and_exposes_stage_recovery_metadata(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from unittest.mock import MagicMock
+
+    import scripts.orchestrate_canonical_integration as orch
+
+    class FakeCur:
+        def __init__(self, labels: set[str], has_0024: bool) -> None:
+            self.labels = labels
+            self.has_0024 = has_0024
+            self._rows: list[dict] = []
+            self._one: dict = {}
+
+        def execute(self, sql: str, *args: object) -> FakeCur:
+            if "FROM mobius.dataset_version" in sql:
+                self._rows = [{"label": lbl} for lbl in sorted(self.labels)]
+            elif "to_regclass" in sql or "pg_enum" in sql or "pg_roles" in sql:
+                self._one = {"ok": self.has_0024}
+            return self
+
+        def fetchall(self) -> list[dict]:
+            return self._rows
+
+        def fetchone(self) -> dict:
+            return self._one
+
+        def __enter__(self) -> FakeCur:
+            return self
+
+        def __exit__(self, *args: object) -> None:
+            return None
+
+    def _mock_conn(labels: set[str], has_0024: bool) -> MagicMock:
+        conn = MagicMock()
+        conn.__enter__.return_value = conn
+        conn.cursor.return_value = FakeCur(labels, has_0024)
+        return conn
+
+    monkeypatch.setattr(
+        orch.psycopg,
+        "connect",
+        lambda *a, **k: _mock_conn({"nexon-research-scenario-20261210-closure-v2"}, True),
+    )
+    with pytest.raises(RuntimeError, match="closure-v2 exists without closure-v1"):
+        orch._inspect_stage_state("postgresql://u:p@localhost:55441/mobius_test")
+
+    monkeypatch.setattr(
+        orch.psycopg,
+        "connect",
+        lambda *a, **k: _mock_conn(
+            {
+                "nexon-research-scenario-20261209-open-v4",
+                "nexon-research-scenario-20261209-closure-v1",
+                "nexon-research-scenario-20261210-closure-v2",
+                "nexon-research-scenario-20261210-closure-v3",
+            },
+            False,
+        ),
+    )
+    with pytest.raises(RuntimeError, match="without prerequisite closure-v2 and migration 0024"):
+        orch._inspect_stage_state("postgresql://u:p@localhost:55441/mobius_test")
+
+    err = orch.OrchestrationStageError(
+        "boom",
+        partial_state={"failed_stage": "closure_v3", "completed_checkpoints": ["stage1_integrate"]},
+    )
+    assert isinstance(err, RuntimeError)
+    assert err.partial_state["failed_stage"] == "closure_v3"

@@ -143,6 +143,33 @@ GRANT INSERT ON mobius.result, mobius.result_stage, mobius.audit_log TO mobius_a
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA mobius TO mobius_app;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA mobius TO mobius_app;
 
+-- Restore migration 0024 table permissions cleanly whether this script runs before or after 0024.
+DO $$
+DECLARE
+    sup_role text;
+BEGIN
+    IF to_regclass('mobius.hybrid_result_detail') IS NOT NULL THEN
+        REVOKE ALL ON mobius.hybrid_result_detail FROM PUBLIC;
+        GRANT SELECT, INSERT ON mobius.hybrid_result_detail TO mobius_app, mobius_migrator;
+        GRANT SELECT ON mobius.hybrid_result_detail TO mobius_auditor, mobius_exporter, mobius_curator;
+        FOREACH sup_role IN ARRAY ARRAY['anon', 'authenticated', 'authenticator'] LOOP
+            IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = sup_role) THEN
+                EXECUTE format('REVOKE ALL ON mobius.hybrid_result_detail FROM %I', sup_role);
+            END IF;
+        END LOOP;
+    END IF;
+    IF to_regclass('mobius.source_document_link') IS NOT NULL THEN
+        REVOKE ALL ON mobius.source_document_link FROM PUBLIC;
+        GRANT SELECT, INSERT ON mobius.source_document_link TO mobius_curator, mobius_migrator;
+        GRANT SELECT ON mobius.source_document_link TO mobius_app, mobius_auditor, mobius_exporter;
+        FOREACH sup_role IN ARRAY ARRAY['anon', 'authenticated', 'authenticator'] LOOP
+            IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = sup_role) THEN
+                EXECUTE format('REVOKE ALL ON mobius.source_document_link FROM %I', sup_role);
+            END IF;
+        END LOOP;
+    END IF;
+END $$;
+
 -- ---------------------------------------------------------------------------
 -- 5. mobius_auditor & mobius_exporter: pure read-only on mobius schema
 -- ---------------------------------------------------------------------------

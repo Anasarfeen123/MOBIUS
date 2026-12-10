@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     openlca_impact_method_id: str | None = None
     openlca_impact_method_name: str = "IPCC-AR6-GWP100"
     openlca_impact_category_id: str | None = None
+    hybrid_method_equivalence_path: str | None = None
     hybrid_desktop_parity_verified: bool = False
     engine_timeout_s: float = 120.0
     engine_retries: int = 1

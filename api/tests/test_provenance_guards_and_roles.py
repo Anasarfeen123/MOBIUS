@@ -197,6 +197,8 @@ def test_least_privilege_roles_enforce_boundaries() -> None:
     with psycopg.connect(url) as conn, conn.transaction(force_rollback=True):
         cur = conn.cursor()
         cur.execute(sql_text)
+        # Re-application must be idempotent without dropping hybrid_result_detail/link grants.
+        cur.execute(sql_text)
 
         # Verify all 6 roles exist and are NOLOGIN
         roles = cur.execute(
@@ -208,9 +210,26 @@ def test_least_privilege_roles_enforce_boundaries() -> None:
         assert len(roles) == 6
         assert all(not r[1] and not r[2] for r in roles)
 
+        assert cur.execute(
+            "SELECT has_table_privilege('mobius_app', 'mobius.hybrid_result_detail', 'INSERT')"
+        ).fetchone()[0]
+        assert not cur.execute(
+            "SELECT has_table_privilege('mobius_app', 'mobius.hybrid_result_detail', 'UPDATE')"
+        ).fetchone()[0]
+        assert not cur.execute(
+            "SELECT has_table_privilege('mobius_app', 'mobius.hybrid_result_detail', 'DELETE')"
+        ).fetchone()[0]
+        assert cur.execute(
+            "SELECT has_table_privilege('mobius_curator', 'mobius.source_document_link', 'INSERT')"
+        ).fetchone()[0]
+        assert not cur.execute(
+            "SELECT has_table_privilege('mobius_exporter', 'mobius.calc_run', 'INSERT')"
+        ).fetchone()[0]
+
         # Test mobius_app restrictions inside savepoints
         cur.execute("SET LOCAL ROLE mobius_app")
         cur.execute("SELECT count(*) FROM mobius.dataset_version").fetchone()
+        cur.execute("SELECT count(*) FROM mobius.hybrid_result_detail").fetchone()
 
         with pytest.raises(psycopg.errors.InsufficientPrivilege), conn.transaction():
             cur.execute("SELECT count(*) FROM mobius_private.evidence_observation")
@@ -222,15 +241,23 @@ def test_least_privilege_roles_enforce_boundaries() -> None:
             cur.execute("DELETE FROM mobius.result")
 
         with pytest.raises(psycopg.errors.InsufficientPrivilege), conn.transaction():
+            cur.execute("DELETE FROM mobius.hybrid_result_detail")
+
+        with pytest.raises(psycopg.errors.InsufficientPrivilege), conn.transaction():
             cur.execute("CREATE TABLE mobius.evil_test (id int)")
 
-        # Test mobius_auditor & mobius_exporter cannot write calc_run or source
+        # Test mobius_auditor & mobius_exporter cannot write calc_run/detail/source
         cur.execute("RESET ROLE; SET LOCAL ROLE mobius_exporter")
         cur.execute("SELECT count(*) FROM mobius.dataset_version").fetchone()
         with pytest.raises(psycopg.errors.InsufficientPrivilege), conn.transaction():
             cur.execute("DELETE FROM mobius.calc_run")
         with pytest.raises(psycopg.errors.InsufficientPrivilege), conn.transaction():
             cur.execute("SELECT count(*) FROM mobius_private.evidence_observation")
+
+        cur.execute("RESET ROLE; SET LOCAL ROLE mobius_auditor")
+        assert not cur.execute(
+            "SELECT has_table_privilege('mobius_auditor', 'mobius.hybrid_result_detail', 'INSERT')"
+        ).fetchone()[0]
 
         cur.execute("RESET ROLE")
 

@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import re
+from math import isfinite
+
+from app.engine.base import STAGES
 from app.engine.hybrid_orchestrator import HybridExecutionPlan
 from app.engine.openlca_ipc import OpenLcaEngine
 from app.engine.openlca_runner import OpenLcaRun, OpenLcaRunError, run_with_engine
@@ -73,12 +77,33 @@ def calculate_openlca_view(
             # The hybrid foreground can be incomplete; stage coverage remains
             # recorded on the returned plan and must be interpreted accordingly.
             require_all_stages=False,
+            verify_factor_set=True,
         )
     except OpenLcaRunError as exc:
         raise HybridOpenLcaError(f"openLCA hybrid calculation failed: {exc}") from exc
 
     if result.selected_impact is None:
         raise HybridOpenLcaError("openLCA did not return the explicitly selected GWP impact.")
+
+    if not isfinite(float(result.selected_impact.amount)):
+        raise HybridOpenLcaError("openLCA selected impact amount is not finite.")
+
+    if hasattr(result, "factor_set_sha256"):
+        factor_sha = result.factor_set_sha256
+        if not isinstance(factor_sha, str) or re.fullmatch(r"[0-9a-f]{64}", factor_sha) is None:
+            raise HybridOpenLcaError(
+                "openLCA hybrid run lacks a verified characterization factor-set digest."
+            )
+
+    contribs = getattr(result, "contributions", None)
+    if contribs is not None:
+        for stg_name, stg_val in (contribs.stage_contributions or {}).items():
+            if stg_name not in STAGES:
+                raise HybridOpenLcaError(f"openLCA returned unknown lifecycle stage: {stg_name!r}")
+            if not isfinite(float(stg_val)):
+                raise HybridOpenLcaError(
+                    f"openLCA returned non-finite contribution for {stg_name!r}"
+                )
 
     if (
         result.impact_method_id != impact_method_id
@@ -92,6 +117,7 @@ def calculate_openlca_view(
     if result.selected_impact.unit.strip().lower() not in {
         "kg co2e",
         "kg co2 eq",
+        "kg co₂e",
     }:
         raise HybridOpenLcaError("openLCA selected impact is not expressed in kg CO2e.")
 

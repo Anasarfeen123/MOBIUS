@@ -10,7 +10,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from math import isfinite
 from threading import Lock
-from typing import Any, Literal, cast
+from typing import TYPE_CHECKING, Any, Literal, cast
 from uuid import UUID
 
 from fastapi import Request
@@ -43,9 +43,15 @@ from app.production_model import (
 from app.production_model import (
     load_research_characterisation as load_research_characterisation,
 )
+from app.production_model import (
+    select_characterisation_sets as select_characterisation_sets,
+)
 from app.provenance.snapshot import snapshot_hash
 from app.run_store import Claim, claim_next, fail, recover_stale, retry, succeed
 from app.schemas import RunResult, Scenario
+
+if TYPE_CHECKING:
+    from app.engine.hybrid_result import HybridMethodEquivalenceEvidence
 
 log = logging.getLogger(__name__)
 
@@ -644,6 +650,47 @@ def evaluate_pinned_variants(
     }
 
 
+def active_characterisation_sets(
+    *,
+    allow_internal_educational_use: bool,
+    allow_research_characterisation: bool,
+    adapter: Any | None = None,
+    research_loader: Any | None = None,
+) -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]]]:
+    """Resolve active (approved_sets, opt_in_research_sets) consistently across all callers.
+
+    Preserves strict approved-only production gating while respecting test monkeypatches
+    of ``execution.load_characterisation`` and ``health.load_research_characterisation``.
+    """
+    if getattr(adapter, "synthetic", False):
+        return {}, {}
+    approved_sets = load_characterisation()
+    adapter_research = getattr(adapter, "research_factor_sets", None)
+    research_opt_in = bool(
+        allow_internal_educational_use
+        and (
+            allow_research_characterisation
+            or (isinstance(adapter_research, dict) and adapter_research)
+        )
+    )
+    if not research_opt_in:
+        return approved_sets, {}
+
+    try:
+        all_with_proposed = load_characterisation(include_research=True)
+    except TypeError:
+        all_with_proposed = approved_sets
+    proposed_and_res = {
+        name: cfg for name, cfg in all_with_proposed.items() if name not in approved_sets
+    }
+    res_loader = research_loader if research_loader is not None else load_research_characterisation
+    explicit_research = res_loader()
+    research_sets: dict[str, dict[str, Any]] = {**proposed_and_res, **explicit_research}
+    if isinstance(adapter_research, dict):
+        research_sets.update(adapter_research)
+    return approved_sets, research_sets
+
+
 def resolve_snapshot(
     db: Connection,
     variant_id: UUID,
@@ -783,21 +830,13 @@ def resolve_snapshot(
             product_system,
             allow_internal_educational_use=allow_internal_educational_use,
         )
-        factor_sets = (
-            load_characterisation(include_research=True)
-            if allow_internal_educational_use
-            else load_characterisation()
+        factor_sets, research_sets = active_characterisation_sets(
+            allow_internal_educational_use=allow_internal_educational_use,
+            allow_research_characterisation=allow_research_characterisation,
+            adapter=adapter,
         )
         factor_set = factor_sets.get(row["characterisation"])
-        if (
-            factor_set is None
-            and allow_internal_educational_use
-            and row["status"] == "draft"
-            and (allow_research_characterisation or getattr(adapter, "research_factor_sets", None))
-        ):
-            research_sets = (
-                getattr(adapter, "research_factor_sets", None) or load_research_characterisation()
-            )
+        if factor_set is None and research_sets:
             factor_set = research_sets.get(row["characterisation"])
         check_characterisation(product_system, factor_set, row["characterisation"])
     boundary_problem = db.execute(
@@ -2046,20 +2085,22 @@ class ExecutionService:
         openlca_impact_method_id: str | None = None,
         openlca_impact_method_name: str = "IPCC-AR6-GWP100",
         openlca_impact_category_id: str | None = None,
-        hybrid_method_equivalence: Any = None,
+        hybrid_method_equivalence: "HybridMethodEquivalenceEvidence | None" = None,
+        hybrid_method_equivalence_path: str | None = None,
         hybrid_desktop_parity_verified: bool = False,
         engine_retries: int = 1,
     ) -> "ExecutionService":
         if engine_kind not in {"openlca", "numpy", "hybrid"}:
             raise ValueError("unsupported engine setting")
         adapter: CalculationAdapter
+        factor_sets, research_factor_sets = active_characterisation_sets(
+            allow_internal_educational_use=allow_internal_educational_use,
+            allow_research_characterisation=allow_research_characterisation,
+        )
+        research_sets: dict[str, dict[str, Any]] | None = (
+            research_factor_sets if research_factor_sets else None
+        )
         if engine_kind == "numpy":
-            factor_sets = load_characterisation()
-            research_sets = (
-                load_research_characterisation()
-                if (allow_internal_educational_use and allow_research_characterisation)
-                else None
-            )
             adapter = ProductionNumpyAdapter(
                 approved_methods=tuple(factor_sets),
                 approved_factor_sets=factor_sets,
@@ -2070,14 +2111,22 @@ class ExecutionService:
             from app.engine.hybrid_runtime import (
                 LiveOpenLcaHybridBackend,
                 build_hybrid_request_from_snapshot,
+                load_hybrid_method_equivalence,
             )
 
-            factor_sets = load_characterisation()
-            research_sets = (
-                load_research_characterisation()
-                if (allow_internal_educational_use and allow_research_characterisation)
-                else None
-            )
+            resolved_eq = hybrid_method_equivalence
+            attested_db: str | None = None
+            attested_ver: str | None = None
+            if hybrid_method_equivalence_path and hybrid_method_equivalence_path.strip():
+                loaded_eq = load_hybrid_method_equivalence(
+                    hybrid_method_equivalence_path,
+                    expected_openlca_database=openlca_database,
+                    expected_desktop_version=openlca_server_version,
+                    expected_impact_method_id=openlca_impact_method_id,
+                    expected_impact_category_id=openlca_impact_category_id,
+                )
+                if loaded_eq is not None:
+                    resolved_eq, attested_db, attested_ver = loaded_eq
             backend = (
                 hybrid_backend
                 if hybrid_backend is not None
@@ -2088,7 +2137,9 @@ class ExecutionService:
                     impact_method_id=openlca_impact_method_id,
                     impact_method_name=openlca_impact_method_name,
                     impact_category_id=openlca_impact_category_id,
-                    method_equivalence=hybrid_method_equivalence,
+                    method_equivalence=resolved_eq,
+                    attested_openlca_database=attested_db,
+                    attested_desktop_version=attested_ver,
                     desktop_parity_verified=hybrid_desktop_parity_verified,
                     timeout_s=timeout_s,
                     retries=engine_retries if engine_retries in {0, 1} else 1,

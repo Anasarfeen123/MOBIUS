@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass
 from datetime import date
+from pathlib import Path
 from typing import Any
 from uuid import NAMESPACE_URL, uuid5
+
+import olca_schema as schema
 
 from app.engine.flow_mapping_config import FlowMappingConfigError, load_verified_flow_mappings
 from app.engine.hybrid_adapter import HybridCalculationRequest, HybridCalculationResult
@@ -38,8 +42,132 @@ from app.engine.openlca_ipc import (
     check_library_versions,
     check_server_version,
 )
+from app.engine.openlca_runner import _fetch_openlca_entity, openlca_factor_set_sha256
 from app.engine_adapter import CalculationError, EngineReadiness
 from app.production_model import load_characterisation
+
+
+class HybridEquivalenceConfigError(ValueError):
+    """Raised when an explicit hybrid method-equivalence evidence file is invalid."""
+
+
+_REQUIRED_EQUIVALENCE_KEYS = {
+    "schema_version",
+    "openlca_database",
+    "desktop_version",
+    "numpy_method",
+    "numpy_method_version",
+    "openlca_method_id",
+    "openlca_category_id",
+    "numpy_factor_set_sha256",
+    "openlca_factor_set_sha256",
+    "verified_by",
+    "verified_on",
+    "evidence",
+}
+
+
+def load_hybrid_method_equivalence(
+    path: Path | str | None,
+    *,
+    expected_openlca_database: str | None = None,
+    expected_desktop_version: str | None = None,
+    expected_impact_method_id: str | None = None,
+    expected_impact_category_id: str | None = None,
+) -> tuple[HybridMethodEquivalenceEvidence, str, str] | None:
+    """Load and validate an operator-attested hybrid method-equivalence JSON document."""
+    if path is None or not str(path).strip():
+        return None
+    config_path = Path(path)
+    try:
+        raw = json.loads(config_path.read_text(encoding="utf-8"))
+    except FileNotFoundError as exc:
+        raise HybridEquivalenceConfigError(
+            f"Hybrid method-equivalence evidence file not found: {config_path}"
+        ) from exc
+    except (OSError, json.JSONDecodeError) as exc:
+        raise HybridEquivalenceConfigError(
+            f"Invalid hybrid method-equivalence JSON file: {exc}"
+        ) from exc
+
+    if not isinstance(raw, dict):
+        raise HybridEquivalenceConfigError(
+            "Hybrid method-equivalence evidence must be a JSON object."
+        )
+    missing = _REQUIRED_EQUIVALENCE_KEYS - raw.keys()
+    extra = raw.keys() - _REQUIRED_EQUIVALENCE_KEYS
+    if missing:
+        raise HybridEquivalenceConfigError(
+            f"Hybrid method-equivalence evidence is missing fields: {sorted(missing)}"
+        )
+    if extra:
+        raise HybridEquivalenceConfigError(
+            f"Hybrid method-equivalence evidence has unsupported fields: {sorted(extra)}"
+        )
+    if raw["schema_version"] != 1 or isinstance(raw["schema_version"], bool):
+        raise HybridEquivalenceConfigError("Unsupported hybrid method-equivalence schema_version.")
+
+    str_fields = _REQUIRED_EQUIVALENCE_KEYS - {"schema_version"}
+    for field in sorted(str_fields):
+        if not isinstance(raw[field], str) or not raw[field].strip():
+            raise HybridEquivalenceConfigError(
+                f"Hybrid method-equivalence field {field!r} must be a non-empty string."
+            )
+
+    if raw["numpy_method"] != AR6_METHOD or raw["numpy_method_version"] != AR6_VERSION:
+        raise HybridEquivalenceConfigError(
+            "Hybrid method-equivalence NumPy method/version does not match pinned AR6 GWP100."
+        )
+    for digest_field in ("numpy_factor_set_sha256", "openlca_factor_set_sha256"):
+        if re.fullmatch(r"[0-9a-f]{64}", raw[digest_field]) is None:
+            raise HybridEquivalenceConfigError(
+                f"Hybrid method-equivalence {digest_field} must be a 64-char lowercase hex SHA-256."
+            )
+    try:
+        date.fromisoformat(raw["verified_on"])
+    except ValueError as exc:
+        raise HybridEquivalenceConfigError(
+            "Hybrid method-equivalence verified_on must be an ISO YYYY-MM-DD date."
+        ) from exc
+
+    attested_db = raw["openlca_database"].strip()
+    attested_ver = raw["desktop_version"].strip()
+    if expected_openlca_database and attested_db != expected_openlca_database.strip():
+        raise HybridEquivalenceConfigError(
+            "Hybrid method-equivalence openlca_database does not match "
+            "configured MOBIUS_OPENLCA_DATABASE."
+        )
+    if expected_desktop_version and attested_ver != expected_desktop_version.strip():
+        raise HybridEquivalenceConfigError(
+            "Hybrid method-equivalence desktop_version does not match "
+            "configured MOBIUS_OPENLCA_SERVER_VERSION."
+        )
+    if expected_impact_method_id and raw["openlca_method_id"] != expected_impact_method_id.strip():
+        raise HybridEquivalenceConfigError(
+            "Hybrid method-equivalence openlca_method_id does not match "
+            "MOBIUS_OPENLCA_IMPACT_METHOD_ID."
+        )
+    if (
+        expected_impact_category_id
+        and raw["openlca_category_id"] != expected_impact_category_id.strip()
+    ):
+        raise HybridEquivalenceConfigError(
+            "Hybrid method-equivalence openlca_category_id does not match "
+            "MOBIUS_OPENLCA_IMPACT_CATEGORY_ID."
+        )
+
+    evidence = HybridMethodEquivalenceEvidence(
+        numpy_method=raw["numpy_method"],
+        numpy_method_version=raw["numpy_method_version"],
+        openlca_method_id=raw["openlca_method_id"],
+        openlca_category_id=raw["openlca_category_id"],
+        numpy_factor_set_sha256=raw["numpy_factor_set_sha256"],
+        openlca_factor_set_sha256=raw["openlca_factor_set_sha256"],
+        verified_by=raw["verified_by"].strip(),
+        verified_on=raw["verified_on"],
+        evidence=raw["evidence"].strip(),
+    )
+    return evidence, attested_db, attested_ver
 
 
 def _det_uuid(seed: str) -> str:
@@ -51,8 +179,9 @@ def _verify_ipc_method_and_category(
     *,
     impact_method_id: str,
     impact_category_id: str,
+    method_equivalence: HybridMethodEquivalenceEvidence | None = None,
 ) -> tuple[bool, str | None]:
-    """Query the active openLCA IPC server for the configured GWP method and indicator."""
+    """Query openLCA IPC for the configured GWP method, indicator, and live factor-set digest."""
     client = None
     try:
         client = engine.client()
@@ -76,6 +205,21 @@ def _verify_ipc_method_and_category(
                 False,
                 f"Impact category {impact_category_id} not found in openLCA method "
                 f"{impact_method_id}",
+            )
+        cat_obj = _fetch_openlca_entity(
+            client, schema.ImpactCategory, "ImpactCategory", impact_category_id
+        )
+        if cat_obj is None:
+            return False, f"openLCA ImpactCategory {impact_category_id} could not be retrieved"
+        live_sha = openlca_factor_set_sha256(cat_obj, method=method_obj)
+        if (
+            method_equivalence is not None
+            and live_sha != method_equivalence.openlca_factor_set_sha256
+        ):
+            return (
+                False,
+                "Live openLCA ImpactCategory factor-set digest does not match "
+                "method-equivalence evidence",
             )
         return True, None
     except Exception as exc:
@@ -322,6 +466,10 @@ def _validate_method_equivalence(
     *,
     impact_method_id: str | None,
     impact_category_id: str | None,
+    openlca_database: str | None = None,
+    openlca_server_version: str | None = None,
+    attested_database: str | None = None,
+    attested_desktop_version: str | None = None,
 ) -> tuple[bool, str | None]:
     """Verify genuine Track 1/Track 2 method-equivalence metadata before readiness passes."""
     if eq is None:
@@ -332,6 +480,17 @@ def _validate_method_equivalence(
         return False, "Equivalence evidence openLCA method ID does not match configuration"
     if impact_category_id and eq.openlca_category_id != impact_category_id:
         return False, "Equivalence evidence openLCA category ID does not match configuration"
+    if attested_database and openlca_database and attested_database != openlca_database:
+        return False, "Equivalence evidence database identity does not match openlca_database"
+    if (
+        attested_desktop_version
+        and openlca_server_version
+        and attested_desktop_version != openlca_server_version
+    ):
+        return (
+            False,
+            "Equivalence evidence Desktop version does not match openlca_server_version",
+        )
     for digest in (eq.numpy_factor_set_sha256, eq.openlca_factor_set_sha256):
         if re.fullmatch(r"[0-9a-f]{64}", digest) is None:
             return False, "Equivalence evidence contains an invalid factor-set SHA-256 hash"
@@ -355,6 +514,8 @@ class LiveOpenLcaHybridBackend:
     impact_method_name: str = AR6_METHOD
     impact_category_id: str | None = None
     method_equivalence: HybridMethodEquivalenceEvidence | None = None
+    attested_openlca_database: str | None = None
+    attested_desktop_version: str | None = None
     desktop_parity_verified: bool = False
     timeout_s: float = 120.0
     retries: int = 1
@@ -420,6 +581,7 @@ class LiveOpenLcaHybridBackend:
                     probe,
                     impact_method_id=str(self.impact_method_id),
                     impact_category_id=str(self.impact_category_id),
+                    method_equivalence=self.method_equivalence,
                 )
                 if not method_live_ok and method_err:
                     blockers.append(method_err)
@@ -431,6 +593,10 @@ class LiveOpenLcaHybridBackend:
             self.method_equivalence,
             impact_method_id=self.impact_method_id,
             impact_category_id=self.impact_category_id,
+            openlca_database=self.openlca_database,
+            openlca_server_version=self.openlca_server_version,
+            attested_database=self.attested_openlca_database,
+            attested_desktop_version=self.attested_desktop_version,
         )
         if not eq_ok and eq_err:
             blockers.append(eq_err)

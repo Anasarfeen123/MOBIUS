@@ -414,6 +414,7 @@ def test_combine_hybrid_impacts_enforces_ar6_and_stage_equivalence() -> None:
         functional_unit="vehicle_km",
         export_sha256="o" * 64,
         snapshot_sha256="o" * 64,
+        factor_set_sha256="e" * 64,
         plan=SimpleNamespace(covered_stages=("materials",), missing_stages=()),
         selected_impact=SimpleNamespace(
             impact_category_id="cat",
@@ -498,3 +499,293 @@ def test_execution_production_hybrid_wires_live_backend_on_explicit_port() -> No
     ready = svc.adapter.readiness()
     assert ready.production_executable is False
     assert ready.transport_reachable is False
+
+
+def test_create_app_wires_or_rejects_hybrid_equivalence_config(
+    monkeypatch: pytest.MonkeyPatch, tmp_path
+) -> None:
+    import json
+
+    from app.config import get_settings
+    from app.engine.hybrid_result import HybridMethodEquivalenceEvidence
+    from app.engine.hybrid_runtime import HybridEquivalenceConfigError
+    from app.main import create_app
+
+    # 1. Missing env path -> boots safely in fail-closed unready state
+    monkeypatch.setenv("MOBIUS_ENGINE", "hybrid")
+    monkeypatch.setenv(
+        "MOBIUS_DATABASE_URL", "postgresql+psycopg://u:p@localhost:55441/mobius_test"
+    )
+    monkeypatch.delenv("MOBIUS_HYBRID_METHOD_EQUIVALENCE_PATH", raising=False)
+    monkeypatch.setenv("MOBIUS_OPENLCA_DATABASE", "TEST_SYNTHETIC_DB")
+    monkeypatch.setenv("MOBIUS_OPENLCA_SERVER_VERSION", "2.7.1")
+    monkeypatch.setenv("MOBIUS_OPENLCA_IMPACT_METHOD_ID", "m-1")
+    monkeypatch.setenv("MOBIUS_OPENLCA_IMPACT_CATEGORY_ID", "c-1")
+    get_settings.cache_clear()
+    app = create_app()
+    backend = app.state.execution.adapter.hybrid_backend
+    assert backend.method_equivalence is None
+    assert backend.readiness().production_executable is False
+
+    # 2. Missing path -> fail closed on startup
+    missing_path = tmp_path / "does_not_exist.json"
+    monkeypatch.setenv("MOBIUS_HYBRID_METHOD_EQUIVALENCE_PATH", str(missing_path))
+    get_settings.cache_clear()
+    with pytest.raises(HybridEquivalenceConfigError, match="not found"):
+        create_app()
+
+    # 3. Extra/unsupported field -> rejected
+    bad_json = tmp_path / "bad_eq.json"
+    base_doc = {
+        "schema_version": 1,
+        "openlca_database": "TEST_SYNTHETIC_DB",
+        "desktop_version": "2.7.1",
+        "numpy_method": "IPCC-AR6-GWP100",
+        "numpy_method_version": "AR6 WG1 (2021), Chapter 7, Table 7.15",
+        "openlca_method_id": "m-1",
+        "openlca_category_id": "c-1",
+        "numpy_factor_set_sha256": "a" * 64,
+        "openlca_factor_set_sha256": "b" * 64,
+        "verified_by": "Test Reviewer",
+        "verified_on": "2026-12-10",
+        "evidence": "Synthetic unit test fixture",
+    }
+    bad_json.write_text(json.dumps({**base_doc, "extra_untrusted": True}), encoding="utf-8")
+    monkeypatch.setenv("MOBIUS_HYBRID_METHOD_EQUIVALENCE_PATH", str(bad_json))
+    get_settings.cache_clear()
+    with pytest.raises(HybridEquivalenceConfigError, match="unsupported fields"):
+        create_app()
+
+    # 4. Mismatched database identity -> rejected
+    bad_db = tmp_path / "bad_db.json"
+    bad_db.write_text(json.dumps({**base_doc, "openlca_database": "OTHER_DB"}), encoding="utf-8")
+    monkeypatch.setenv("MOBIUS_HYBRID_METHOD_EQUIVALENCE_PATH", str(bad_db))
+    get_settings.cache_clear()
+    with pytest.raises(HybridEquivalenceConfigError, match="openlca_database"):
+        create_app()
+
+    # 5. Valid test-only attestation wires typed HybridMethodEquivalenceEvidence
+    valid_json = tmp_path / "valid_eq.json"
+    valid_json.write_text(json.dumps(base_doc), encoding="utf-8")
+    monkeypatch.setenv("MOBIUS_HYBRID_METHOD_EQUIVALENCE_PATH", str(valid_json))
+    get_settings.cache_clear()
+    app_ok = create_app()
+    eq = app_ok.state.execution.adapter.hybrid_backend.method_equivalence
+    assert isinstance(eq, HybridMethodEquivalenceEvidence)
+    assert eq.openlca_factor_set_sha256 == "b" * 64
+    assert (
+        app_ok.state.execution.adapter.hybrid_backend.attested_openlca_database
+        == "TEST_SYNTHETIC_DB"
+    )
+    get_settings.cache_clear()
+
+
+def test_openlca_factor_set_ipc_binding_and_numerical_edge_guards() -> None:
+    import math
+
+    import olca_schema as schema
+
+    from app.engine.hybrid_hash import canonical_hash
+    from app.engine.hybrid_result import (
+        HybridMethodEquivalenceEvidence,
+        HybridResultError,
+        combine_hybrid_impacts,
+    )
+    from app.engine.hybrid_runtime import _verify_ipc_method_and_category
+    from app.engine.openlca_runner import OpenLcaRunError, openlca_factor_set_sha256
+
+    ic = schema.ImpactCategory(
+        id="cat-1",
+        name="Climate change",
+        ref_unit="kg CO2e",
+        impact_factors=[
+            schema.ImpactFactor(
+                flow=schema.Ref(id="f-co2", name="CO2", ref_type=schema.RefType.Flow),
+                flow_property=schema.Ref(id="fp-m", name="Mass"),
+                unit=schema.Ref(id="u-kg", name="kg"),
+                location=schema.Ref(id="loc-glo", name="GLO"),
+                value=1.0,
+            )
+        ],
+    )
+    im = schema.ImpactMethod(
+        id="m-1",
+        name="IPCC-AR6-GWP100",
+        version="AR6",
+        impact_categories=[schema.Ref(id="cat-1", name="Climate change")],
+    )
+    sha1 = openlca_factor_set_sha256(ic, method=im)
+
+    # Altered factor value, unit, or flow changes digest deterministically
+    ic_val = schema.ImpactCategory(
+        id="cat-1",
+        name="Climate change",
+        ref_unit="kg CO2e",
+        impact_factors=[
+            schema.ImpactFactor(
+                flow=schema.Ref(id="f-co2", name="CO2", ref_type=schema.RefType.Flow),
+                flow_property=schema.Ref(id="fp-m", name="Mass"),
+                unit=schema.Ref(id="u-kg", name="kg"),
+                location=schema.Ref(id="loc-glo", name="GLO"),
+                value=28.0,
+            )
+        ],
+    )
+    assert openlca_factor_set_sha256(ic_val, method=im) != sha1
+
+    ic_unit = schema.ImpactCategory(
+        id="cat-1",
+        name="Climate change",
+        ref_unit="kg CO2e",
+        impact_factors=[
+            schema.ImpactFactor(
+                flow=schema.Ref(id="f-co2", name="CO2", ref_type=schema.RefType.Flow),
+                flow_property=schema.Ref(id="fp-m", name="Mass"),
+                unit=schema.Ref(id="u-g", name="g"),
+                location=schema.Ref(id="loc-glo", name="GLO"),
+                value=1.0,
+            )
+        ],
+    )
+    assert openlca_factor_set_sha256(ic_unit, method=im) != sha1
+
+    ic_empty = schema.ImpactCategory(
+        id="cat-1", name="Climate change", ref_unit="kg CO2e", impact_factors=[]
+    )
+    with pytest.raises(OpenLcaRunError, match="no impact factors"):
+        openlca_factor_set_sha256(ic_empty, method=im)
+
+    # Live IPC verification succeeds with matching digest, fails closed on stale/mismatched digest
+    class FakeIpcClient:
+        def __init__(self, cat_obj: schema.ImpactCategory | None) -> None:
+            self.cat_obj = cat_obj
+
+        def rpc_call(self, method_name: str, params: dict) -> tuple[object, object]:
+            if method_name == "data/get/descriptors":
+                return ([{"id": "p1"}], None)
+            if method_name == "data/get" and params.get("@type") == "ImpactMethod":
+                return (
+                    {
+                        "id": "m-1",
+                        "name": "IPCC-AR6-GWP100",
+                        "version": "AR6",
+                        "impactCategories": [{"id": "cat-1"}],
+                    },
+                    None,
+                )
+            return (None, "not found")
+
+        def get(self, model_type: object, uid: str) -> object:
+            return self.cat_obj if uid == "cat-1" else None
+
+    fake_engine = MagicMock()
+    fake_engine.client.return_value = FakeIpcClient(ic)
+    eq = HybridMethodEquivalenceEvidence(
+        numpy_method="IPCC-AR6-GWP100",
+        numpy_method_version="AR6 WG1 (2021), Chapter 7, Table 7.15",
+        openlca_method_id="m-1",
+        openlca_category_id="cat-1",
+        numpy_factor_set_sha256=canonical_hash({}),
+        openlca_factor_set_sha256=sha1,
+        verified_by="Track 1 & Track 2",
+        verified_on="2026-12-10",
+        evidence="Synthetic unit check",
+    )
+    ok, err = _verify_ipc_method_and_category(
+        fake_engine, impact_method_id="m-1", impact_category_id="cat-1", method_equivalence=eq
+    )
+    assert ok is True and err is None
+
+    # Changed factor value -> readiness fails closed
+    fake_engine.client.return_value = FakeIpcClient(ic_val)
+    ok2, err2 = _verify_ipc_method_and_category(
+        fake_engine, impact_method_id="m-1", impact_category_id="cat-1", method_equivalence=eq
+    )
+    assert ok2 is False and "does not match" in (err2 or "")
+
+    # Missing ImpactCategory -> readiness fails closed
+    fake_engine.client.return_value = FakeIpcClient(None)
+    ok3, err3 = _verify_ipc_method_and_category(
+        fake_engine, impact_method_id="m-1", impact_category_id="cat-1", method_equivalence=eq
+    )
+    assert ok3 is False and "could not be retrieved" in (err3 or "")
+
+    # Reject NaN, inf, unknown stage keys, and stale openLCA digest in combine_hybrid_impacts
+    plan = SimpleNamespace(
+        dataset_version="nexon-test-v1",
+        plan_sha256="p" * 64,
+        partition=SimpleNamespace(research_only=False),
+        numpy_bundle=SimpleNamespace(
+            manifest={"sha256": "n" * 64, "hybrid_engine_view": "numpy_ar6"}
+        ),
+        openlca_bundle=SimpleNamespace(
+            manifest={"sha256": "o" * 64, "hybrid_engine_view": "openlca"}
+        ),
+        unharmonized_exchange_ids=(),
+    )
+    n_run = SimpleNamespace(
+        inventory=SimpleNamespace(
+            demand_flow_id="f",
+            demand_amount=1.0,
+            functional_unit="item",
+            export_manifest_sha256="n" * 64,
+        ),
+        impact=SimpleNamespace(
+            total_kg_co2e=100.0,
+            method="IPCC-AR6-GWP100",
+            method_version="AR6 WG1 (2021), Chapter 7, Table 7.15",
+            snapshot_sha256="n" * 64,
+            stage_contributions_kg_co2e={"materials": 100.0},
+            characterization_factors={},
+        ),
+    )
+
+    def _olca(
+        *,
+        factor_sha: str | None = sha1,
+        amount: float = 500.0,
+        stages: dict[str, float] | None = None,
+    ) -> SimpleNamespace:
+        return SimpleNamespace(
+            impact_method_id="m-1",
+            impact_method_name="IPCC-AR6-GWP100",
+            demand_flow_id="f",
+            demand_amount=1.0,
+            functional_unit="item",
+            export_sha256="o" * 64,
+            snapshot_sha256="o" * 64,
+            factor_set_sha256=factor_sha,
+            plan=SimpleNamespace(covered_stages=("materials",), missing_stages=()),
+            selected_impact=SimpleNamespace(
+                impact_category_id="cat-1",
+                impact_category_name="Climate change",
+                amount=amount,
+                unit="kg CO2e",
+            ),
+            elementary_flows=(),
+            contributions=ContributionSummary(
+                process_contributions={},
+                stage_contributions=stages or {"materials": amount},
+                eol_credit_kg_co2e=0.0,
+                total_kg_co2e=amount,
+            ),
+        )
+
+    with pytest.raises(HybridResultError, match="factor-set digest does not match"):
+        combine_hybrid_impacts(plan, n_run, _olca(factor_sha="f" * 64), method_equivalence=eq)  # type: ignore[arg-type]
+
+    with pytest.raises(HybridResultError, match="non-finite"):
+        combine_hybrid_impacts(
+            plan,
+            n_run,
+            _olca(amount=math.nan, stages={"materials": math.nan}),
+            method_equivalence=eq,  # type: ignore[arg-type]
+        )
+
+    with pytest.raises(HybridResultError, match="Unknown openLCA lifecycle stage"):
+        combine_hybrid_impacts(
+            plan,
+            n_run,
+            _olca(stages={"invented_stage": 500.0}),
+            method_equivalence=eq,  # type: ignore[arg-type]
+        )

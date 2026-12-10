@@ -7,6 +7,7 @@ from dataclasses import asdict, dataclass
 from datetime import date
 from math import isfinite
 
+from app.engine.base import STAGES
 from app.engine.hybrid_hash import canonical_hash
 from app.engine.hybrid_numpy import AR6_METHOD, AR6_VERSION, HybridNumpyRun
 from app.engine.hybrid_orchestrator import HybridExecutionPlan
@@ -143,6 +144,17 @@ def combine_hybrid_impacts(
     if olca_impact.impact_category_id != method_equivalence.openlca_category_id:
         raise HybridResultError("Equivalence evidence does not identify the selected category.")
 
+    openlca_factor_sha = getattr(openlca_run, "factor_set_sha256", None)
+    if (
+        not isinstance(openlca_factor_sha, str)
+        or re.fullmatch(r"[0-9a-f]{64}", openlca_factor_sha) is None
+        or openlca_factor_sha != method_equivalence.openlca_factor_set_sha256
+    ):
+        raise HybridResultError(
+            "openLCA live characterization factor-set digest does not match "
+            "method-equivalence evidence."
+        )
+
     char_factors = getattr(numpy_impact, "characterization_factors", None) or {}
     for flow_id, meta in char_factors.items():
         if meta.get("method") != AR6_METHOD or meta.get("method_version") != AR6_VERSION:
@@ -155,6 +167,15 @@ def combine_hybrid_impacts(
             "openLCA stage contributions are required for hybrid reconciliation."
         )
     olca_stage_contribs = openlca_run.contributions.stage_contributions
+    for stage_key, stage_val in olca_stage_contribs.items():
+        if stage_key not in STAGES:
+            raise HybridResultError(f"Unknown openLCA lifecycle stage key: {stage_key!r}.")
+        if not isfinite(float(stage_val)):
+            raise HybridResultError(f"openLCA stage contribution for {stage_key!r} is non-finite.")
+    if not isfinite(float(olca_impact.amount)):
+        raise HybridResultError("openLCA selected impact amount is non-finite.")
+    if not isfinite(float(openlca_run.contributions.eol_credit_kg_co2e)):
+        raise HybridResultError("openLCA EoL credit is non-finite.")
     olca_stage_sum = sum(float(v) for v in olca_stage_contribs.values())
     if abs(olca_stage_sum - float(olca_impact.amount)) > max(
         1e-6, abs(float(olca_impact.amount)) * 1e-6
@@ -169,10 +190,19 @@ def combine_hybrid_impacts(
 
     numpy_stage_contribs = getattr(numpy_impact, "stage_contributions_kg_co2e", None) or {}
     if numpy_stage_contribs:
+        for stage_key, stage_val in numpy_stage_contribs.items():
+            if stage_key not in STAGES:
+                raise HybridResultError(f"Unknown NumPy lifecycle stage key: {stage_key!r}.")
+            if not isfinite(float(stage_val)):
+                raise HybridResultError(
+                    f"NumPy stage contribution for {stage_key!r} is non-finite."
+                )
         if abs(float(numpy_stage_contribs.get("use", 0.0))) > 1e-9:
             raise HybridResultError(
                 "NumPy partition must not include use-phase emissions when modeled separately."
             )
+        if not isfinite(float(numpy_impact.total_kg_co2e)):
+            raise HybridResultError("NumPy impact total is non-finite.")
         numpy_stage_sum = sum(float(v) for v in numpy_stage_contribs.values())
         if abs(numpy_stage_sum - float(numpy_impact.total_kg_co2e)) > max(
             1e-6, abs(float(numpy_impact.total_kg_co2e)) * 1e-6

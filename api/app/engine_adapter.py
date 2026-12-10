@@ -15,7 +15,7 @@ from app.engine.numpy_solver import (
     NumpyEngine,
     characterize_inventory,
 )
-from app.production_model import model_content_hash
+from app.production_model import factor_sets_match, model_content_hash
 from app.provenance.snapshot import snapshot_hash
 
 SYNTHETIC_MODEL_SHA256 = snapshot_hash(
@@ -297,21 +297,10 @@ class ProductionNumpyAdapter:
         approved = set(self.approved_methods) | set(self.approved_factor_sets or {})
         research_sets = self.research_factor_sets or {}
 
-        def _factor_sets_match(current: dict[str, Any] | None, pinned: dict[str, Any]) -> bool:
-            if current is None:
-                return False
-            if snapshot_hash(current) == snapshot_hash(pinned):
-                return True
-            # Historical snapshots created before `status` metadata was added to loaded entries
-            if "status" in current and "status" not in pinned:
-                without_status = {k: v for k, v in current.items() if k != "status"}
-                return snapshot_hash(without_status) == snapshot_hash(pinned)
-            return False
-
         if method_name in approved:
             if self.approved_factor_sets is not None:
                 current = self.approved_factor_sets.get(method_name)
-                if not _factor_sets_match(current, factor_set):
+                if not factor_sets_match(current, factor_set):
                     raise CalculationError(
                         "VERSION_MISMATCH", "Characterisation method version or factors changed"
                     )
@@ -322,7 +311,7 @@ class ProductionNumpyAdapter:
                     "Research characterisation requires internal educational disclosure scope",
                 )
             current_research = research_sets.get(method_name)
-            if not _factor_sets_match(current_research, factor_set):
+            if not factor_sets_match(current_research, factor_set):
                 raise CalculationError(
                     "VERSION_MISMATCH",
                     "Research characterisation method version or factors changed",

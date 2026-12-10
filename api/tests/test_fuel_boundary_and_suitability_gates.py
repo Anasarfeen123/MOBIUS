@@ -259,3 +259,151 @@ def test_historical_snapshot_characterisation_without_status_metadata_reproduces
         Exception, match="Research characterisation method version or factors changed"
     ):
         adapter.calculate(bad_snap)
+
+
+def test_unified_characterisation_execution_policy_matrix(monkeypatch: pytest.MonkeyPatch) -> None:
+    from copy import deepcopy
+
+    from app.engine.hybrid_queue import Track3HybridQueueAdapter
+    from app.engine_adapter import CalculationError, ProductionNumpyAdapter
+    from app.execution import ExecutionService
+    from app.production_model import (
+        RESEARCH_METHOD_NAME,
+        check_characterisation,
+        factor_sets_match,
+        load_characterisation,
+        select_characterisation_sets,
+    )
+
+    ar6_method_name = "IPCC-AR6-GWP100"
+    approved_set = load_characterisation(include_research=False)
+    all_sets = load_characterisation(include_research=True)
+    research_set = all_sets[RESEARCH_METHOD_NAME]
+    ar6_proposed_set = all_sets[ar6_method_name]
+
+    # 1. Policy matrix: approved-only vs research opt-in
+    m_prod, f_prod = select_characterisation_sets(
+        allow_internal_educational_use=False, allow_research_characterisation=False
+    )
+    assert m_prod == {}
+    assert f_prod == {}
+
+    m_edu_no_res, f_edu_no_res = select_characterisation_sets(
+        allow_internal_educational_use=True, allow_research_characterisation=False
+    )
+    assert m_edu_no_res == {}
+    assert f_edu_no_res == {}
+
+    m_res, f_res = select_characterisation_sets(
+        allow_internal_educational_use=True, allow_research_characterisation=True
+    )
+    assert m_res == {}
+    assert ar6_method_name in f_res
+    assert RESEARCH_METHOD_NAME in f_res
+    assert f_res[ar6_method_name]["status"] == "proposed"
+    assert f_res[RESEARCH_METHOD_NAME]["status"] == "research"
+
+    # 2. Tampered factor value in historical-compatible pre-status dict fails closed
+    tampered = deepcopy(research_set)
+    tampered["factors"]["co2_fossil_air"]["value"] = 1.5
+    assert factor_sets_match(research_set, tampered) is False
+    # Identical status-stripped pre-status shape preserves historical snapshot compatibility
+    legacy_shape = {k: v for k, v in research_set.items() if k != "status"}
+    assert factor_sets_match(research_set, legacy_shape) is True
+
+    # 3. Enqueue/snapshot check refuses proposed/missing/invalid methods when not enabled
+    with pytest.raises(Exception, match="Characterisation method"):
+        check_characterisation({}, None, ar6_method_name)
+    with pytest.raises(Exception, match="Characterisation method"):
+        check_characterisation({}, None, "UNAPPROVED-CUSTOM-METHOD")
+
+    # 4. ExecutionService.production fails closed without opt-in and scopes research explicitly
+    svc_closed = ExecutionService.production("sqlite:///:memory:", engine_kind="numpy")
+    assert svc_closed.adapter.approved_methods == ()
+    assert svc_closed.adapter.research_factor_sets is None
+
+    svc_res = ExecutionService.production(
+        "sqlite:///:memory:",
+        engine_kind="numpy",
+        allow_internal_educational_use=True,
+        allow_research_characterisation=True,
+    )
+    assert svc_res.adapter.approved_methods == ()
+    assert svc_res.adapter.research_factor_sets is not None
+    assert ar6_method_name in svc_res.adapter.research_factor_sets
+    assert RESEARCH_METHOD_NAME in svc_res.adapter.research_factor_sets
+
+    # Public disclosure rejects proposed/research even when research_factor_sets are loaded
+    numpy_strict = ProductionNumpyAdapter(approved_methods=(), approved_factor_sets={})
+    hybrid_strict = Track3HybridQueueAdapter(approved_methods=(), approved_factor_sets={})
+    assert numpy_strict.approved_methods == hybrid_strict.approved_methods == ()
+    assert approved_set == {}
+
+    from uuid import uuid4
+
+    from app.provenance.snapshot import snapshot_hash
+
+    ps = {
+        "root": "nexon-ev-vehicle",
+        "processes": [
+            {
+                "code": "nexon-ev-vehicle",
+                "name": "Nexon EV Test",
+                "stage": "assembly",
+                "gas_basis": "co2",
+                "gwp_set": None,
+                "source": {"citation_key": "test-src", "locator": "p.1"},
+                "quality": {
+                    "source_type": "team",
+                    "verification": "verified",
+                    "origin": "india",
+                    "transformation": "none",
+                    "estimation_basis": "measured",
+                    "publication_status": "draft",
+                },
+                "reference": {"flow": "nexon-ev-vehicle", "amount": 1.0, "unit": "item"},
+                "inputs": [],
+                "elementary": [],
+            }
+        ],
+    }
+    ps_hash = model_content_hash(ps)
+    ps["model_content_sha256"] = ps_hash
+
+    public_snap = {
+        "synthetic": False,
+        "disclosure_scope": "public",
+        "dataset_version_id": str(uuid4()),
+        "dataset_version": "nexon-test-v1",
+        "variant_id": str(uuid4()),
+        "variant": {
+            "powertrain_code": "BEV",
+            "functional_unit": "1 vehicle over 150000 km",
+            "battery_kwh": 45.0,
+        },
+        "model_ref": "nexon-ev-vehicle",
+        "model_content_sha256": ps_hash,
+        "characterisation": ar6_method_name,
+        "characterisation_set": ar6_proposed_set,
+        "characterisation_sha256": snapshot_hash(ar6_proposed_set),
+        "versions": {"mobius-api": "0.1.0", "engine": svc_res.adapter.version},
+        "product_system": ps,
+        "source_refs": {"grid_ef": {"citation_key": "cea-co2-v22", "locator": "Sec 3"}},
+        "quality": {
+            "source_type": "team",
+            "verification": "verified",
+            "origin": "india",
+            "transformation": "none",
+            "estimation_basis": "measured",
+            "publication_status": "draft",
+        },
+        "quality_by_stage": {},
+        "parameters": {"grid_ef": 0.727, "eta_batt": 8.0, "eta_chg": 0.88, "lambda_td": 0.16},
+        "applicable_parameter_codes": ["grid_ef", "eta_batt", "eta_chg", "lambda_td"],
+        "scenario": {"lifetime_km": 150000.0, "years": 10, "user_assumptions": []},
+    }
+    with pytest.raises(
+        CalculationError,
+        match=r"proposed/research|Unsupported characterisation|Research characterisation",
+    ):
+        svc_res.adapter.calculate(public_snap)

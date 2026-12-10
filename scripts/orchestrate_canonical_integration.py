@@ -1,25 +1,29 @@
 #!/usr/bin/env python3
-"""Reviewed two-checkpoint canonical/rehearsal integration orchestrator for MOBIUS.
+"""Reviewed staged canonical/rehearsal integration orchestrator for MOBIUS.
 
-PostgreSQL 16 cannot commit and consume a newly added enum label (`ALTER TYPE
-mobius.engine_kind ADD VALUE IF NOT EXISTS 'hybrid'` in migration 0024) inside
-the exact same uncommitted transaction when subsequent DDL/DML uses `'hybrid'`.
-Therefore this orchestrator executes cleanly as two verified durable checkpoints,
-each atomic within its boundary and protected by advisory locking, pre-flight
-schema/record SHA-256 verification, backup SHA-256 verification, and fail-closed
-target identity checks (canonical `mobius` requires `--authorize-canonical-target`):
+PostgreSQL 16 forbids committing and consuming a newly added enum label (`ALTER TYPE
+mobius.engine_kind ADD VALUE IF NOT EXISTS 'hybrid'` in migration 0024) within the
+same uncommitted transaction if subsequent statements reference `'hybrid'`.
 
-- Checkpoint 1 (tx1):
-  1. `integrate_scientific_update.py` (0023 + roles + 68 reference promotions + -v4/-open-v2..-v4)
-  2. `build_nexon_closure_v1.py` (`closure-v1` and `closure-v2`, verified against private docs)
-  3. Optional teammate seed library verification (15 core datasets vs 16 with seed-library)
-  4. Migration `0024` DDL (`ALTER TYPE ... ADD VALUE 'hybrid'`, `source_document_link`,
-     `hybrid_result_detail`, refined `publish_blockers`)
-- Checkpoint 2 (tx2):
-  5. `apply_closure_v3_on_conn` (creates `closure-v3` with fuel-boundary params + unbundled cutoffs,
-     writes/registers research manifest if missing, adds verified `shared_identical_edition` links,
-     syncs verified `2026-04-india-v0.1` kerb masses)
-  6. Re-applies `least_privilege_roles.sql` and verifies post-integration invariants.
+Accordingly, this orchestrator executes an explicit five-stage durable state machine
+protected by PostgreSQL session advisory locking, fail-closed target verification,
+pre-flight schema/record SHA-256 checks, backup SHA-256 verification, corrupted partial
+state detection, and per-checkpoint fingerprint tracking:
+
+1. Checkpoint 1 (`stage1_integrate`, tx1): `integrate_scientific_update` (migration
+   0023 + roles + 68 reference promotions + `-v4`/`open-v2..v4`).
+2. Checkpoint 2 (`closure_v1_v2`, caller-owned atomic tx2): `build_nexon_closure_v1`
+   for `closure-v1` and `closure-v2` inside one caller-owned transaction.
+3. Checkpoint 3 (`migration_0024`, atomic tx3): DDL (`ALTER TYPE ... ADD VALUE 'hybrid'`,
+   `source_document_link`, `hybrid_result_detail`, `publish_blockers()`). Committed
+   before Checkpoint 4 per PostgreSQL enum transaction rules.
+4. Checkpoint 4 (`closure_v3_roles`, caller-owned atomic tx4): `apply_closure_v3_on_conn`
+   + idempotent `least_privilege_roles.sql` re-application (restoring `mobius_app`
+   `SELECT, INSERT` on `hybrid_result_detail` and `mobius_curator` `SELECT, INSERT`
+   on `source_document_link`).
+5. Verification (`post_invariants`, read-only tx5): enforces post-0023 ownership
+   invariants, zero PUBLIC grants, `mobius_app` `hybrid_result_detail` INSERT privilege,
+   zero published datasets, and `closure-v3` presence.
 """
 
 from __future__ import annotations
@@ -28,6 +32,7 @@ import argparse
 import hashlib
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any
@@ -36,6 +41,7 @@ import psycopg
 from psycopg.rows import dict_row
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
+from sqlalchemy.exc import SQLAlchemyError
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 API_ROOT = REPO_ROOT / "api"
@@ -58,6 +64,26 @@ DEFAULT_MIGRATION_0024 = (
 )
 DEFAULT_ROLES_SQL = REPO_ROOT / "db/security/least_privilege_roles.sql"
 ORCHESTRATOR_LOCK_ID = 948271653
+
+INJECTABLE_FAILURES = (
+    "before_stage1",
+    "stage1",
+    "closure_v1",
+    "closure_v2",
+    "migration_0024",
+    "closure_v3",
+    "roles",
+    "post_invariants",
+    "stage2",  # Backwards-compatible alias for closure_v3 rollback injection
+)
+
+
+class OrchestrationStageError(RuntimeError):
+    """Raised when an integration checkpoint fails; records partial-commit recovery metadata."""
+
+    def __init__(self, message: str, *, partial_state: dict[str, Any]) -> None:
+        super().__init__(message)
+        self.partial_state = partial_state
 
 
 def _strip_outer_tx(sql_text: str) -> str:
@@ -159,7 +185,6 @@ def _verify_target_and_inputs(
             raise RuntimeError(
                 "Connected canonical `mobius` requires --authorize-canonical-target"
             )
-        # Check server listening port when connecting without NAT/Docker mapping; allow Docker published port when URL port matches.
         if expected_port is not None:
             url_port = int(parsed.port or 5432)
             srv_port = int(row["srv_port"] or 0)
@@ -193,6 +218,64 @@ def _snapshot_fingerprints(database_url: str) -> dict[str, Any]:
         },
         "dataset_versions": dvs,
     }
+
+
+def _inspect_stage_state(database_url: str) -> dict[str, Any]:
+    """Inspect durable stage markers and reject corrupted out-of-order states."""
+    with (
+        psycopg.connect(_psycopg_url(database_url), connect_timeout=5) as conn,
+        conn.cursor(row_factory=dict_row) as cur,
+    ):
+        cur.execute("SET TRANSACTION READ ONLY")
+        labels = {
+            r["label"]
+            for r in cur.execute("SELECT label FROM mobius.dataset_version").fetchall()
+        }
+        has_0024 = bool(
+            cur.execute(
+                "SELECT to_regclass('mobius.hybrid_result_detail') IS NOT NULL AS ok"
+            ).fetchone()["ok"]
+            and cur.execute(
+                "SELECT to_regclass('mobius.source_document_link') IS NOT NULL AS ok"
+            ).fetchone()["ok"]
+            and cur.execute(
+                "SELECT EXISTS ("
+                "  SELECT 1 FROM pg_enum e JOIN pg_type t ON t.oid = e.enumtypid "
+                "  JOIN pg_namespace n ON n.oid = t.typnamespace "
+                "  WHERE n.nspname = 'mobius' AND t.typname = 'engine_kind' AND e.enumlabel = 'hybrid'"
+                ") AS ok"
+            ).fetchone()["ok"]
+        )
+        has_roles = bool(
+            cur.execute(
+                "SELECT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'mobius_app') AS ok"
+            ).fetchone()["ok"]
+        )
+        has_open_v4 = "nexon-research-scenario-20261209-open-v4" in labels
+        has_c1 = "nexon-research-scenario-20261209-closure-v1" in labels
+        has_c2 = "nexon-research-scenario-20261210-closure-v2" in labels
+        has_c3 = "nexon-research-scenario-20261210-closure-v3" in labels
+
+        if has_c1 and not has_open_v4:
+            raise RuntimeError(
+                "Corrupted DB state: closure-v1 exists without stage-1 open-v4"
+            )
+        if has_c2 and not has_c1:
+            raise RuntimeError(
+                "Corrupted DB state: closure-v2 exists without closure-v1"
+            )
+        if has_c3 and not (has_c2 and has_0024):
+            raise RuntimeError(
+                "Corrupted DB state: closure-v3 exists without prerequisite closure-v2 and migration 0024"
+            )
+        return {
+            "stage1_complete": has_open_v4 and has_roles,
+            "closure_v1_present": has_c1,
+            "closure_v2_present": has_c2,
+            "migration_0024_complete": has_0024,
+            "closure_v3_present": has_c3,
+            "dataset_labels": sorted(labels),
+        }
 
 
 def _verify_post_invariants(database_url: str) -> dict[str, Any]:
@@ -231,6 +314,21 @@ def _verify_post_invariants(database_url: str) -> dict[str, Any]:
             "SELECT count(*) AS c FROM information_schema.table_privileges "
             "WHERE grantee = 'PUBLIC' AND table_schema IN ('mobius', 'mobius_private')"
         ).fetchone()["c"]
+        app_hybrid_insert = bool(
+            cur.execute(
+                "SELECT has_table_privilege('mobius_app', 'mobius.hybrid_result_detail', 'INSERT') AS ok"
+            ).fetchone()["ok"]
+        )
+        app_hybrid_delete = bool(
+            cur.execute(
+                "SELECT has_table_privilege('mobius_app', 'mobius.hybrid_result_detail', 'DELETE') AS ok"
+            ).fetchone()["ok"]
+        )
+        app_priv_usage = bool(
+            cur.execute(
+                "SELECT has_schema_privilege('mobius_app', 'mobius_private', 'USAGE') AS ok"
+            ).fetchone()["ok"]
+        )
         calc_runs = cur.execute("SELECT count(*) AS c FROM mobius.calc_run").fetchone()[
             "c"
         ]
@@ -243,6 +341,15 @@ def _verify_post_invariants(database_url: str) -> dict[str, Any]:
             f"Post-0023 cross-owner exchange_source rows={post_0023_cross_owner}"
         )
         assert pub_grants == 0, f"PUBLIC schema grants={pub_grants}"
+        assert app_hybrid_insert is True, (
+            "mobius_app lacks INSERT on mobius.hybrid_result_detail"
+        )
+        assert app_hybrid_delete is False, (
+            "mobius_app unexpectedly has DELETE on hybrid_result_detail"
+        )
+        assert app_priv_usage is False, (
+            "mobius_app unexpectedly has USAGE on mobius_private"
+        )
         assert pub_cnt == 0, f"Unexpected published datasets={pub_cnt}"
         assert v3_ok == 1, "Missing closure-v3 dataset"
         return {
@@ -251,9 +358,27 @@ def _verify_post_invariants(database_url: str) -> dict[str, Any]:
             "post_0023_cross_owner_doc_defects": post_0023_cross_owner,
             "historical_preserved_cross_owner_defects": hist_cross_owner,
             "public_table_grants": pub_grants,
+            "mobius_app_hybrid_insert": app_hybrid_insert,
+            "mobius_app_hybrid_delete": app_hybrid_delete,
+            "mobius_app_private_usage": app_priv_usage,
             "calc_runs_total": calc_runs,
             "closure_v3_present": True,
         }
+
+
+def _recovery_hint(confirm_target: str, expected_port: int | None) -> str:
+    port_flag = f" --expected-port {expected_port}" if expected_port is not None else ""
+    canon_flag = (
+        " --authorize-canonical-target"
+        if confirm_target in CANONICAL_PROTECTED_DBS
+        else ""
+    )
+    return (
+        "Inspect partial checkpoint state and re-run idempotently: "
+        f"PYTHONPATH=api api/.venv/bin/python scripts/orchestrate_canonical_integration.py "
+        f'--database-url "$TARGET_DATABASE_URL" --confirm-target {confirm_target}'
+        f"{canon_flag}{port_flag} --apply"
+    )
 
 
 def orchestrate_integration(
@@ -286,7 +411,6 @@ def orchestrate_integration(
         private_dir=private_dir,
     )
 
-    # Global advisory session lock prevents concurrent integrations
     lock_conn = psycopg.connect(
         _psycopg_url(database_url), connect_timeout=5, autocommit=True
     )
@@ -301,6 +425,7 @@ def orchestrate_integration(
 
     try:
         pre_fp = _snapshot_fingerprints(database_url)
+        initial_state = _inspect_stage_state(database_url)
         if (
             expected_schema_sha
             and pre_fp["schema_fingerprint_sha256"] != expected_schema_sha
@@ -321,8 +446,6 @@ def orchestrate_integration(
         sa_dsn = _sa_url(database_url)
         psy_dsn = _psycopg_url(database_url)
 
-        # Dry-run always checks Checkpoint 1 cleanly via integrate_scientific_update --dry-run
-        # and rolls back without leaving state changes.
         if not apply:
             step1_dry = integrate_scientific_update(
                 database_url=sa_dsn,
@@ -342,104 +465,375 @@ def orchestrate_integration(
             return {
                 "orchestrator": "scripts/orchestrate_canonical_integration.py",
                 "mode": "dry_run_rolled_back",
+                "dry_run_scope": "preflight_and_stage1_rollback_only_use_rehearse_clone_for_all_stages",
                 "target_database": confirm_target,
-                "atomicity_model": "two_checkpoint_staged (PG16 ALTER TYPE ADD VALUE commit boundary)",
+                "atomicity_model": "five_stage_recoverable_checkpoints (PG16 ALTER TYPE ADD VALUE commit boundary)",
+                "initial_stage_state": initial_state,
                 "input_hashes": input_hashes,
                 "pre_fingerprints": pre_fp,
                 "post_fingerprints": post_fp,
                 "checkpoint_1_dry_run_action": step1_dry.get("action"),
             }
 
-        # CHECKPOINT 1 (tx1): integrate_scientific_update + closure-v1 + closure-v2 + migration 0024 DDL
-        step1_res = integrate_scientific_update(
-            database_url=sa_dsn,
-            manifest_path=manifest_path,
-            eol_credit_path=eol_credit_path,
-            confirm_target=confirm_target,
-            allow_protected_canonical=authorize_canonical_target,
-            allow_remote=authorize_remote_target,
-            expected_server_port=None,
-            expected_schema_sha=expected_schema_sha,
-            expected_record_sha=expected_record_sha,
-            roles_sql_path=DEFAULT_ROLES_SQL,
-            apply=True,
-        )
-        c1_res = build_nexon_closure_v1(
-            database_url=sa_dsn,
-            confirm_database=confirm_target,
-            private_dir=private_dir,
-            dst_label="nexon-research-scenario-20261209-closure-v1",
-            allow_protected_canonical=authorize_canonical_target,
-            allow_remote=authorize_remote_target,
-            apply=True,
-        )
-        c2_res = build_nexon_closure_v1(
-            database_url=sa_dsn,
-            confirm_database=confirm_target,
-            private_dir=private_dir,
-            dst_label="nexon-research-scenario-20261210-closure-v2",
-            allow_protected_canonical=authorize_canonical_target,
-            allow_remote=authorize_remote_target,
-            apply=True,
+        checkpoint_fingerprints: dict[str, Any] = {"pre": pre_fp}
+        completed_checkpoints: list[str] = []
+        skipped_checkpoints: list[str] = []
+
+        def _fail_at(stage_name: str, msg: str) -> None:
+            raise OrchestrationStageError(
+                msg,
+                partial_state={
+                    "failed_stage": stage_name,
+                    "completed_checkpoints": list(completed_checkpoints),
+                    "skipped_checkpoints": list(skipped_checkpoints),
+                    "checkpoint_fingerprints": checkpoint_fingerprints,
+                    "current_stage_state": _inspect_stage_state(database_url),
+                    "recovery_instruction": _recovery_hint(
+                        confirm_target, expected_port
+                    ),
+                },
+            )
+
+        if inject_failure == "before_stage1":
+            _fail_at(
+                "before_stage1",
+                "Injected failure before Stage 1 (no database writes executed)",
+            )
+
+        # CHECKPOINT 1 (tx1): integrate_scientific_update (atomic internally)
+        step1_action = "skipped_or_verified"
+        if initial_state["stage1_complete"]:
+            skipped_checkpoints.append("stage1_integrate")
+        else:
+            try:
+                step1_res = integrate_scientific_update(
+                    database_url=sa_dsn,
+                    manifest_path=manifest_path,
+                    eol_credit_path=eol_credit_path,
+                    confirm_target=confirm_target,
+                    allow_protected_canonical=authorize_canonical_target,
+                    allow_remote=authorize_remote_target,
+                    expected_server_port=None,
+                    expected_schema_sha=expected_schema_sha,
+                    expected_record_sha=expected_record_sha,
+                    roles_sql_path=DEFAULT_ROLES_SQL,
+                    apply=True,
+                    inject_fault_before_commit=(inject_failure == "stage1"),
+                )
+                step1_action = str(step1_res.get("action") or "applied")
+            except (
+                RuntimeError,
+                ValueError,
+                FileNotFoundError,
+                OSError,
+                psycopg.Error,
+                SQLAlchemyError,
+            ) as exc:
+                _fail_at(
+                    "stage1",
+                    f"Checkpoint 1 (integrate_scientific_update) failed: {exc}",
+                )
+            completed_checkpoints.append("stage1_integrate")
+        checkpoint_fingerprints["after_stage1"] = _snapshot_fingerprints(database_url)
+
+        # CHECKPOINT 2 (tx2): caller-owned single atomic transaction for closure-v1 + closure-v2
+        c1_status = "already_exists"
+        c2_status = "already_exists"
+        if initial_state["closure_v1_present"] and initial_state["closure_v2_present"]:
+            skipped_checkpoints.append("closure_v1_v2")
+        else:
+            eng_c2 = create_engine(
+                sa_dsn, future=True, connect_args={"connect_timeout": 5}
+            )
+            try:
+                with eng_c2.connect() as conn_c2:
+                    tx_c2 = conn_c2.begin()
+                    try:
+                        c1_res = build_nexon_closure_v1(
+                            database_url=sa_dsn,
+                            confirm_database=confirm_target,
+                            private_dir=private_dir,
+                            dst_label="nexon-research-scenario-20261209-closure-v1",
+                            existing_conn=conn_c2,
+                            allow_protected_canonical=authorize_canonical_target,
+                            allow_remote=authorize_remote_target,
+                            apply=True,
+                        )
+                        c1_status = str(c1_res.get("status") or "applied")
+                        if inject_failure == "closure_v1":
+                            raise RuntimeError(
+                                "Injected failure after closure-v1 inside Checkpoint 2 tx (rolling back v1+v2)"
+                            )
+                        c2_res = build_nexon_closure_v1(
+                            database_url=sa_dsn,
+                            confirm_database=confirm_target,
+                            private_dir=private_dir,
+                            dst_label="nexon-research-scenario-20261210-closure-v2",
+                            existing_conn=conn_c2,
+                            allow_protected_canonical=authorize_canonical_target,
+                            allow_remote=authorize_remote_target,
+                            apply=True,
+                        )
+                        c2_status = str(c2_res.get("status") or "applied")
+                        if inject_failure == "closure_v2":
+                            raise RuntimeError(
+                                "Injected failure after closure-v2 inside Checkpoint 2 tx (rolling back v1+v2)"
+                            )
+                        tx_c2.commit()
+                    except Exception:
+                        if tx_c2.is_active:
+                            tx_c2.rollback()
+                        raise
+            except (
+                RuntimeError,
+                ValueError,
+                FileNotFoundError,
+                OSError,
+                psycopg.Error,
+                SQLAlchemyError,
+            ) as exc:
+                _fail_at(
+                    "closure_v1_v2", f"Checkpoint 2 (closure-v1/v2) rolled back: {exc}"
+                )
+            finally:
+                eng_c2.dispose()
+            completed_checkpoints.append("closure_v1_v2")
+        checkpoint_fingerprints["after_closure_v1_v2"] = _snapshot_fingerprints(
+            database_url
         )
 
-        # Apply 0024 DDL atomically in tx1_ddl (commits ALTER TYPE 'hybrid' enum cleanly)
+        # CHECKPOINT 3 (tx3): Migration 0024 DDL (commits 'hybrid' enum before usage)
         mig_0024_sql = _strip_outer_tx(
             DEFAULT_MIGRATION_0024.read_text(encoding="utf-8")
         )
-        with psycopg.connect(psy_dsn, connect_timeout=5) as c24:
-            with c24.cursor() as cur24:
-                cur24.execute(mig_0024_sql)
-                if inject_failure == "stage1":
-                    raise RuntimeError(
-                        "Injected failure in Checkpoint 1 (before commit)"
-                    )
-            c24.commit()
+        try:
+            with psycopg.connect(psy_dsn, connect_timeout=5) as c24:
+                with c24.cursor() as cur24:
+                    cur24.execute(mig_0024_sql)
+                    if inject_failure == "migration_0024":
+                        raise RuntimeError(
+                            "Injected failure in Checkpoint 3 (migration 0024 rolled back before commit)"
+                        )
+                c24.commit()
+        except (
+            RuntimeError,
+            ValueError,
+            FileNotFoundError,
+            OSError,
+            psycopg.Error,
+            SQLAlchemyError,
+        ) as exc:
+            _fail_at(
+                "migration_0024",
+                f"Checkpoint 3 (migration 0024 DDL) rolled back: {exc}",
+            )
+        completed_checkpoints.append("migration_0024")
+        checkpoint_fingerprints["after_migration_0024"] = _snapshot_fingerprints(
+            database_url
+        )
 
-        ckpt1_fp = _snapshot_fingerprints(database_url)
-
-        # CHECKPOINT 2 (tx2): caller-owned closure-v3 transaction + role grant refresh
+        # CHECKPOINT 4 (tx4): caller-owned closure-v3 transaction + role grant refresh
         eng2 = create_engine(sa_dsn, future=True, connect_args={"connect_timeout": 5})
         roles_sql = _strip_outer_tx(DEFAULT_ROLES_SQL.read_text(encoding="utf-8"))
-        with eng2.connect() as conn2:
-            tx2 = conn2.begin()
-            try:
-                c3_res = apply_closure_v3_on_conn(
-                    conn2,
-                    private_dir=private_dir,
-                    expected_port=expected_port,
-                    allow_protected_canonical=authorize_canonical_target,
-                    confirm_target=confirm_target,
-                    inject_failure=(
-                        "after_product_systems" if inject_failure == "stage2" else None
-                    ),
-                )
-                conn2.execute(text(roles_sql))
-                tx2.commit()
-            except Exception:
-                tx2.rollback()
-                raise
+        try:
+            with eng2.connect() as conn2:
+                tx2 = conn2.begin()
+                try:
+                    c3_res = apply_closure_v3_on_conn(
+                        conn2,
+                        private_dir=private_dir,
+                        expected_port=expected_port,
+                        allow_protected_canonical=authorize_canonical_target,
+                        confirm_target=confirm_target,
+                        inject_failure=(
+                            "after_product_systems"
+                            if inject_failure in {"closure_v3", "stage2"}
+                            else None
+                        ),
+                    )
+                    conn2.execute(text(roles_sql))
+                    if inject_failure == "roles":
+                        raise RuntimeError(
+                            "Injected failure after role refresh inside Checkpoint 4 tx (rolling back)"
+                        )
+                    tx2.commit()
+                except Exception:
+                    if tx2.is_active:
+                        tx2.rollback()
+                    raise
+        except (
+            RuntimeError,
+            ValueError,
+            FileNotFoundError,
+            OSError,
+            psycopg.Error,
+            SQLAlchemyError,
+        ) as exc:
+            _fail_at(
+                "closure_v3_roles",
+                f"Checkpoint 4 (closure-v3 + roles) rolled back: {exc}",
+            )
+        finally:
+            eng2.dispose()
+        completed_checkpoints.append("closure_v3_roles")
 
         post_fp = _snapshot_fingerprints(database_url)
-        invariants = _verify_post_invariants(database_url)
+        checkpoint_fingerprints["post"] = post_fp
+
+        # CHECKPOINT 5 (tx5, read-only): Post-integration invariant verification
+        try:
+            if inject_failure == "post_invariants":
+                raise RuntimeError(
+                    "Injected failure during Checkpoint 5 post-invariant verification"
+                )
+            invariants = _verify_post_invariants(database_url)
+        except (
+            RuntimeError,
+            ValueError,
+            FileNotFoundError,
+            OSError,
+            psycopg.Error,
+            SQLAlchemyError,
+        ) as exc:
+            _fail_at("post_invariants", f"Checkpoint 5 (post_invariants) failed: {exc}")
+        completed_checkpoints.append("post_invariants")
+
         return {
             "orchestrator": "scripts/orchestrate_canonical_integration.py",
             "mode": "applied",
             "target_database": confirm_target,
-            "atomicity_model": "two_checkpoint_staged (PG16 ALTER TYPE ADD VALUE commit boundary)",
+            "atomicity_model": "five_stage_recoverable_checkpoints (PG16 ALTER TYPE ADD VALUE commit boundary)",
+            "initial_stage_state": initial_state,
+            "completed_checkpoints": completed_checkpoints,
+            "skipped_checkpoints": skipped_checkpoints,
             "input_hashes": input_hashes,
+            "checkpoint_fingerprints": checkpoint_fingerprints,
             "pre_fingerprints": pre_fp,
-            "checkpoint1_fingerprints": ckpt1_fp,
             "post_fingerprints": post_fp,
-            "step1_integrate_action": step1_res.get("action"),
-            "closure_v1_status": c1_res.get("status"),
-            "closure_v2_status": c2_res.get("status"),
+            "step1_integrate_action": step1_action,
+            "closure_v1_status": c1_status,
+            "closure_v2_status": c2_status,
             "closure_v3_result": c3_res,
             "post_invariants": invariants,
         }
     finally:
         lock_conn.execute("SELECT pg_advisory_unlock(%s)", (ORCHESTRATOR_LOCK_ID,))
         lock_conn.close()
+
+
+def rehearse_full_integration_on_clone(
+    *,
+    source_database_url: str,
+    admin_database_url: str,
+    backup_path: Path,
+    expected_backup_sha256: str | None,
+    manifest_path: Path,
+    eol_credit_path: Path,
+    private_dir: Path,
+    expected_port: int | None = None,
+    scratch_db: str = "mobius_orchestrator_clone_tmp",
+) -> dict[str, Any]:
+    """Rehearse all 5 integration stages + idempotent rerun against a disposable restored clone."""
+    if not re.fullmatch(r"[a-zA-Z0-9_]+", scratch_db) or scratch_db in (
+        CANONICAL_PROTECTED_DBS | PROTECTED_SYSTEM_DBS
+    ):
+        raise ValueError(f"Unsafe scratch database name: {scratch_db!r}")
+
+    src_pre = _snapshot_fingerprints(source_database_url)
+    admin_parsed = make_url(_sa_url(admin_database_url))
+    admin_psy = _psycopg_url(admin_database_url)
+    scratch_url = str(
+        admin_parsed.set(database=scratch_db).render_as_string(hide_password=False)
+    )
+
+    bak_sha = _file_sha256(backup_path)
+    if expected_backup_sha256 and bak_sha != expected_backup_sha256:
+        raise RuntimeError(
+            f"Backup hash mismatch: expected {expected_backup_sha256}, got {bak_sha}"
+        )
+
+    with psycopg.connect(admin_psy, autocommit=True, connect_timeout=5) as conn:
+        conn.execute(
+            "SELECT pg_terminate_backend(pid) FROM pg_stat_activity "
+            "WHERE datname = %s AND pid <> pg_backend_pid()",
+            (scratch_db,),
+        )
+        conn.execute(f"DROP DATABASE IF EXISTS {scratch_db}")
+        conn.execute(f"CREATE DATABASE {scratch_db}")
+
+    try:
+        # Restore via pg_restore in container/local env using PGPASSWORD securely without printing
+        pg_env = {"PGPASSWORD": str(admin_parsed.password or "")}
+        restore = subprocess.run(
+            [
+                "docker",
+                "exec",
+                "-i",
+                "-e",
+                f"PGPASSWORD={pg_env['PGPASSWORD']}",
+                "mobius-codex-battery-20261206",
+                "pg_restore",
+                "-U",
+                str(admin_parsed.username or "mobius"),
+                "-d",
+                scratch_db,
+                "--no-owner",
+                "--no-privileges",
+            ],
+            input=backup_path.read_bytes(),
+            capture_output=True,
+            timeout=90,
+            check=False,
+        )
+        if restore.returncode not in (0, 1):
+            raise RuntimeError(f"Clone restore failed rc={restore.returncode}")
+
+        run1 = orchestrate_integration(
+            database_url=scratch_url,
+            confirm_target=scratch_db,
+            manifest_path=manifest_path,
+            eol_credit_path=eol_credit_path,
+            private_dir=private_dir,
+            expected_port=expected_port,
+            backup_path=backup_path,
+            expected_backup_sha256=bak_sha,
+            apply=True,
+        )
+        run2 = orchestrate_integration(
+            database_url=scratch_url,
+            confirm_target=scratch_db,
+            manifest_path=manifest_path,
+            eol_credit_path=eol_credit_path,
+            private_dir=private_dir,
+            expected_port=expected_port,
+            backup_path=backup_path,
+            expected_backup_sha256=bak_sha,
+            apply=True,
+        )
+        idempotent = run1["post_fingerprints"] == run2["post_fingerprints"]
+        assert idempotent, "Clone rehearsal Run 2 altered logical fingerprints!"
+        src_post = _snapshot_fingerprints(source_database_url)
+        assert src_pre == src_post, (
+            "Source database changed during disposable clone rehearsal!"
+        )
+        return {
+            "clone_rehearsal": "passed",
+            "scratch_database": scratch_db,
+            "source_untouched": True,
+            "run1_completed": run1["completed_checkpoints"],
+            "run2_skipped": run2["skipped_checkpoints"],
+            "idempotent": idempotent,
+            "post_fingerprints": run2["post_fingerprints"],
+            "post_invariants": run2["post_invariants"],
+        }
+    finally:
+        with psycopg.connect(admin_psy, autocommit=True, connect_timeout=5) as conn:
+            conn.execute(
+                "SELECT pg_terminate_backend(pid) FROM pg_stat_activity "
+                "WHERE datname = %s AND pid <> pg_backend_pid()",
+                (scratch_db,),
+            )
+            conn.execute(f"DROP DATABASE IF EXISTS {scratch_db}")
 
 
 def main() -> None:
@@ -471,7 +865,7 @@ def main() -> None:
     parser.add_argument("--expected-schema-sha", default=None)
     parser.add_argument("--expected-record-sha", default=None)
     parser.add_argument("--apply", action="store_true")
-    parser.add_argument("--inject-failure", choices=("stage1", "stage2"), default=None)
+    parser.add_argument("--inject-failure", choices=INJECTABLE_FAILURES, default=None)
     parser.add_argument("--report-out", type=Path, default=None)
     args = parser.parse_args()
 

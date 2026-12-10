@@ -255,7 +255,10 @@ def _ensure_closure_licences_and_sources(
                 raise RuntimeError(
                     f"Existing source {ckey!r} has licence {existing_src['licence_code']!r}, expected {lcode!r}"
                 )
-            if not existing_src["may_store_values"] or not existing_src["may_transform_values"]:
+            if (
+                not existing_src["may_store_values"]
+                or not existing_src["may_transform_values"]
+            ):
                 raise RuntimeError(
                     f"Existing source {ckey!r} licence {existing_src['licence_code']!r} forbids storage or transform"
                 )
@@ -309,8 +312,14 @@ def _verify_existing_closure_dataset(
         .mappings()
         .one()
     )
-    if counts["processes"] == 0 or counts["exchanges"] == 0 or counts["parameters"] == 0:
-        raise RuntimeError(f"Existing dataset {dst_label!r} is incomplete: {dict(counts)}")
+    if (
+        counts["processes"] == 0
+        or counts["exchanges"] == 0
+        or counts["parameters"] == 0
+    ):
+        raise RuntimeError(
+            f"Existing dataset {dst_label!r} is incomplete: {dict(counts)}"
+        )
 
     systems = (
         db.execute(
@@ -379,7 +388,9 @@ def build_nexon_closure_v1(
     allow_remote: bool = False,
     verify_documents_on_disk: bool = True,
 ) -> dict[str, Any]:
-    parsed_url = make_url(database_url.replace("postgresql://", "postgresql+psycopg://", 1))
+    parsed_url = make_url(
+        database_url.replace("postgresql://", "postgresql+psycopg://", 1)
+    )
     if not _is_loopback_host(parsed_url.host) and not allow_remote:
         raise RuntimeError(
             f"Refusing remote database host {parsed_url.host!r} without --authorize-remote-target"
@@ -388,15 +399,22 @@ def build_nexon_closure_v1(
     solver_ver = ProductionNumpyAdapter().version
     sa_engine = create_engine(sa_url, future=True) if existing_conn is None else None
     try:
-        ctx = sa_engine.connect() if sa_engine is not None else nullcontext(existing_conn)
+        ctx = (
+            sa_engine.connect() if sa_engine is not None else nullcontext(existing_conn)
+        )
         with ctx as db:
             assert db is not None
             db.execute(text("SET LOCAL search_path = mobius, public"))
             current_db = str(db.execute(text("SELECT current_database()")).scalar_one())
             if current_db in PROTECTED_SYSTEM_DBS:
                 raise RuntimeError(f"Refusing system database target: {current_db!r}")
-            # Canonical writes must go through a fingerprint-checked integration runner.
-            if apply and current_db in CANONICAL_PROTECTED_DBS:
+            # Standalone canonical writes are always refused; only caller-owned transactions
+            # from an explicitly authorized fingerprint-checked runner may write to canonical.
+            if (
+                apply
+                and current_db in CANONICAL_PROTECTED_DBS
+                and (existing_conn is None or not allow_protected_canonical)
+            ):
                 raise RuntimeError(
                     "Standalone closure builder cannot apply to canonical database; "
                     "use a reviewed fingerprint-checked integration runner"
@@ -436,7 +454,9 @@ def build_nexon_closure_v1(
                 return UUID(
                     str(
                         db.execute(
-                            text("SELECT id FROM mobius.source WHERE citation_key = :k"),
+                            text(
+                                "SELECT id FROM mobius.source WHERE citation_key = :k"
+                            ),
                             {"k": ckey},
                         ).scalar_one()
                     )
@@ -499,7 +519,12 @@ def build_nexon_closure_v1(
                     text(
                         "INSERT INTO mobius.unit_family (id, dataset_version_id, code, reference_unit) VALUES (:id, :d, :c, :ru)"
                     ),
-                    {"id": new_id, "d": dst_vid, "c": r["code"], "ru": r["reference_unit"]},
+                    {
+                        "id": new_id,
+                        "d": dst_vid,
+                        "c": r["code"],
+                        "ru": r["reference_unit"],
+                    },
                 )
 
             unit_map: dict[UUID, UUID] = {}
@@ -650,7 +675,9 @@ def build_nexon_closure_v1(
             )
 
             # New Process B0: Maintenance-staged 50:50 MEG-water Coolant (so EV maintenance does not pull fixed-stage materials)
-            EV_COOLANT_50_50_CO2E_PER_KG = 0.50 * MEG_CO2E_PER_KG + 0.50 * WATER_SUPPLY_CO2E_PER_L
+            EV_COOLANT_50_50_CO2E_PER_KG = (
+                0.50 * MEG_CO2E_PER_KG + 0.50 * WATER_SUPPLY_CO2E_PER_L
+            )
             p_ev_coolant = _insert_process(
                 db,
                 dst_vid=dst_vid,
@@ -831,7 +858,9 @@ def build_nexon_closure_v1(
                 source_id=uslci_h2so4_sid,
                 locator="USLCI dfa7acbc electricity 0.5724 MJ = 0.159 kWh -> India CEA v22",
             )
-            s_diesel_tj = 0.00164 * float(DIESEL_DENSITY_IS1460_KG_PER_L) * 43.0 / 1_000_000.0
+            s_diesel_tj = (
+                0.00164 * float(DIESEL_DENSITY_IS1460_KG_PER_L) * 43.0 / 1_000_000.0
+            )
             _insert_exchange(
                 db,
                 dst_label=dst_label,
@@ -1192,7 +1221,9 @@ def build_nexon_closure_v1(
                         es = apply_exchange_source_replacement(
                             es,
                             new_source_id=uslci_h2so4_sid,
-                            new_source_document_id=_resolve_primary_doc_id(db, uslci_h2so4_sid),
+                            new_source_document_id=_resolve_primary_doc_id(
+                                db, uslci_h2so4_sid
+                            ),
                             new_locator="Verma 2026 Table 5 (0.70258 kg H2SO4/kWh) linked to NREL USLCI 1b6afe73 India-adapted chain",
                             new_reported_value=0.70258,
                             new_reported_unit="kg",
@@ -1316,7 +1347,11 @@ def build_nexon_closure_v1(
                         "  :source_type, :origin, :transformation, :estimation_basis"
                         ")"
                     ),
-                    {**pa, "id": uid(f"parameter:{pa['code']}", dst_label), "d": dst_vid},
+                    {
+                        **pa,
+                        "id": uid(f"parameter:{pa['code']}", dst_label),
+                        "d": dst_vid,
+                    },
                 )
 
             # Copy variants, specifications, compositions, rebuild product system hashes
@@ -1335,7 +1370,8 @@ def build_nexon_closure_v1(
                 .all()
             ):
                 new_vid = uid(
-                    f"variant:{r['powertrain_code']}:{r['model']}:{r['variant']}", dst_label
+                    f"variant:{r['powertrain_code']}:{r['model']}:{r['variant']}",
+                    dst_label,
                 )
                 var_map[r["id"]] = new_vid
                 var_pt[new_vid] = r["powertrain_code"]
@@ -1429,7 +1465,9 @@ def build_nexon_closure_v1(
                     ),
                     {
                         **cp,
-                        "id": uid(f"comp:{var_pt[new_vid]}:{cp['component']}", dst_label),
+                        "id": uid(
+                            f"comp:{var_pt[new_vid]}:{cp['component']}", dst_label
+                        ),
                         "new_vid": new_vid,
                         "mpid": mpid,
                     },
@@ -1486,7 +1524,9 @@ def build_nexon_closure_v1(
                     "process_count": len(ps["processes"]),
                     "cutoff_count": len(cutoffs),
                     "eol_credit_kg_co2e": v17["eol_credit_kg_co2e"],
-                    "max_allowed_primary_credit_kg_co2e": v17["max_allowed_primary_credit_kg_co2e"],
+                    "max_allowed_primary_credit_kg_co2e": v17[
+                        "max_allowed_primary_credit_kg_co2e"
+                    ],
                 }
                 db.execute(
                     text(
@@ -1516,7 +1556,9 @@ def build_nexon_closure_v1(
                 "id": str(dst_vid),
                 "hashes": hashes,
                 "totals_no_use": totals,
-                "transaction_owner": "standalone" if sa_engine is not None else "caller",
+                "transaction_owner": "standalone"
+                if sa_engine is not None
+                else "caller",
             }
     finally:
         if sa_engine is not None:
@@ -1525,7 +1567,9 @@ def build_nexon_closure_v1(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--database-url", default=os.environ.get("MOBIUS_DATABASE_URL", ""))
+    parser.add_argument(
+        "--database-url", default=os.environ.get("MOBIUS_DATABASE_URL", "")
+    )
     parser.add_argument("--confirm-database", default=None)
     parser.add_argument("--private-dir", type=Path, default=None)
     parser.add_argument("--src-label", default=SRC_LABEL)
@@ -1540,7 +1584,9 @@ def main() -> None:
     env_private = os.environ.get("MOBIUS_PRIVATE_DIR", "").strip()
     priv = args.private_dir or (Path(env_private) if env_private else None)
     if args.apply and not args.confirm_database:
-        raise SystemExit("Refusing --apply without explicit --confirm-database matching target DB.")
+        raise SystemExit(
+            "Refusing --apply without explicit --confirm-database matching target DB."
+        )
     res = build_nexon_closure_v1(
         args.database_url,
         apply=args.apply,
