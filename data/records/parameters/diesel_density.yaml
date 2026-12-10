@@ -1,0 +1,39 @@
+# Track 1 parameter, 9 Dec 2026 (review of PR #76). Diesel density used in the freight
+# well-to-tank record; same method as petrol_density (midpoint of the OMC specification range).
+code: diesel_density
+name: Density of high-speed diesel (HSD, BS-VI) at 15 °C, midpoint of the HPCL specification range
+group: parameters
+value: 827.5
+unit: kg/m3
+reference_period: "2017"
+source:
+  citation_key: hpcl-ms-hsd-bs6-specs
+  locator: >-
+    PDF p. 3, "HSD-BS-VI Specifications", row 3 "DENSITY AT 15° C", method IS 1448 P:16:
+    min 810.0, max 845.0 kg/m3 (same limits for top, middle and bottom samples). Product conforms
+    to IS 1460: 2017.
+  document_sha256: 26501c079fa9f521912d271bafadf3f27e9de37b7a4c73c5aa05f21eba4b0471
+  licence: OMC-PRODUCT-SPEC
+quality:
+  source_type: industry
+  verification: verified               # limits read at p. 3 by the curator on 9 Dec 2026
+  origin: india
+  origin_geography: IN
+  origin_year: 2017
+  transformation: derived
+  transformation_note: "(810.0 + 845.0) / 2 = 827.5 kg/m3"
+  estimation_basis: estimated
+  estimation_method: >-
+    DERIVED ASSUMPTION, not a measured density: midpoint of the specification range, same method
+    as petrol_density (747.5 = midpoint of 720-775, p. 1); 810-845 kg/m3 is the sensitivity range.
+    Team decision 9 Dec 2026 (Track 3 confirmed after its own check of p. 3).
+  publication_status: draft
+range: { low: 810.0, high: 845.0, distribution: null }
+alternatives: []
+curated_by: "Track 1 · Susnata Mandal"
+reviewed_by: "Track 1 · Susnata Mandal"
+reviewed_at: 2026-12-09
+notes: >-
+  A specification range, not a measured average. Track 3 used 832.5 kg/m3 (no source given); it is
+  inside this range and is replaced by 827.5 (team decision 9 Dec 2026). Used by
+  road-freight-diesel-12-16t-wtt-abdulmanan-2022: 0.8275 kg/L x 43.0 MJ/kg = 35.5825 MJ/L.

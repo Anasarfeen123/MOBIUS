@@ -1,0 +1,70 @@
+# Track 1 record, 9 Dec 2026 (review of PR #76). Same inputs as the Track 3 freight
+# calculation (api/app/calc/lfp_open_inventory.py, compute_fuel_based_road_freight).
+code: road-freight-diesel-12-16t-combustion-giz-2022-unrounded
+name: Road freight by Indian 12-16 t diesel truck, tailpipe CO2 per tonne-km, unrounded from the GIZ/TERI inputs
+group: assembly-logistics
+stage: distribution
+value: 0.0518510
+unit: kg CO2/tonne-km
+boundary: combustion_only              # tailpipe CO2 only; diesel production is road-freight-diesel-12-16t-wtt-abdulmanan-2022
+gas_basis: co2
+gwp_set: null
+geography: IN
+reference_year: 2022
+reference_period: "2022"
+import_basis: not_applicable
+
+source:
+  citation_key: giz-teri-freight-calculator-2022
+  locator: >-
+    PDF p. 26 (printed p. 10), Table 3: diesel 2.6444 kg CO2/L; Table 4, row 12-16 t truck:
+    average payload 10 t, mileage 5.10 km/L, reported factor 0.05 kg CO2/tkm (rounded by the source).
+  document_sha256: 1ce1b46d8080eba234fd697d3b40b4a9bc9dc3e6d2e4091bd0db3781a33f13fa
+  licence: GIZ-FREIGHT-REPORT
+
+quality:
+  source_type: industry
+  verification: verified               # inputs confirmed at the locator by the Track 1 curator on 6 Dec 2026 (record road-freight-diesel-12-16t-giz-2022)
+  origin: india
+  origin_geography: IN
+  origin_year: 2022
+  transformation: derived
+  transformation_note: >-
+    1 / (10 t x 5.10 km/L) = 0.0196078 L/tkm; x 2.6444 kg CO2/L = 0.0518510 kg CO2/tonne-km.
+    The source prints the same quantity rounded to 0.05.
+  estimation_basis: estimated
+  estimation_method: >-
+    Fuel-based: Indian 12-16 t truck fuel use per tonne-km times the diesel CO2 factor. Team
+    decision 9 Dec 2026: align with the Track 3 implementation (GIZ/TERI 12-16 t, 10 t payload,
+    5.10 km/L) as the base; ITF heavy-truck intensity kept as an alternative.
+  publication_status: draft
+
+range: { low: 0.0368888, high: 0.1050652, distribution: null }   # ITF v2.0 BETA freight survey, see alternatives
+alternatives:
+  - citation_key: itf-lca-tool-india-v2beta-manual
+    value: 0.0368888
+    unit: kg CO2/tonne-km
+    reason: >-
+      SENSITIVITY LOW: survey, Dhanbad heavy commercial vehicle, Table A.7 p. 34 mean 5.539 km/L and
+      Table A.13 p. 36 mean payload 12.942 t: 2.6444 / (5.539 x 12.942). SENSITIVITY HIGH (same
+      document, YAML only): Delhi 5.393 km/L and 4.667 t gives 0.1050652. General freight trucks,
+      not car carriers.
+  - citation_key: itf-lca-tool-india-v1-xlsx
+    value: 0.0659856
+    unit: kg CO2/tonne-km
+    reason: >-
+      ITF heavy truck (IEA-informed), sheet Transport!C58 = 0.8904936569555196 MJ/tkm x GHGPI road
+      diesel 74.10 g CO2/MJ (citation ghgpi-phase3-energy-2019, Table 3.6.C, PDF p. 29). Medium
+      truck C60 = 1.2585306485543672 MJ/tkm gives 0.0932571. Base in the first version of PR #76;
+      replaced by the Track 3 basis on 9 Dec 2026.
+
+curated_by: "Track 1 · Susnata Mandal"
+reviewed_by: "Track 1 · Susnata Mandal"
+reviewed_at: 2026-12-09
+notes: >-
+  Per tonne-km of vehicle carried; the distribution stage multiplies by vehicle mass (t) x
+  distribution_distance_km. NOT INCLUDED: tailpipe CH4 and N2O (GHGPI road diesel 3.9 kg/TJ each,
+  IPCC defaults), about 1.18 g CO2e/MJ at AR6, i.e. about 0.00083 kg CO2e/tkm (1.6 %); and empty
+  return running of car carriers. Kept separate from the well-to-tank record because the GWP bases
+  differ (this record is CO2 only; the WTT value's GWP set is not stated by its source). The
+  source-rounded 0.05 stays in record road-freight-diesel-12-16t-giz-2022 as context.

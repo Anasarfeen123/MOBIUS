@@ -26,15 +26,17 @@ def test_valid_values_and_permissions():
     assert _permission("fixture", "may_store_values", True) is True
 
 
-_TEST_SHA = "a" * 64
+SHA = "a" * 64
 
 
 def test_same_document_hash_under_two_sources_rejected():
-    with pytest.raises(LoadError, match="already belongs to a different source"):
+    # Regression (PR #76 review): one file registered under two citation keys made the
+    # second source silently reuse the first source's source_document row.
+    with pytest.raises(LoadError, match="already the document of source"):
         _check_unique_document_hashes(
             [
-                {"citation_key": "s-one", "sha256": _TEST_SHA},
-                {"citation_key": "s-two", "sha256": _TEST_SHA},
+                {"citation_key": "itf-tool", "sha256": SHA},
+                {"citation_key": "itf-tool-greet", "sha256": SHA},
             ]
         )
 
@@ -42,10 +44,10 @@ def test_same_document_hash_under_two_sources_rejected():
 def test_document_hashes_unique_or_absent_accepted():
     _check_unique_document_hashes(
         [
-            {"citation_key": "a", "sha256": _TEST_SHA},
+            {"citation_key": "a", "sha256": SHA},
             {"citation_key": "b", "sha256": "b" * 64},
             {"citation_key": "web", "sha256": None},
-            {"citation_key": "a", "sha256": _TEST_SHA},
+            {"citation_key": "a", "sha256": SHA},  # same key repeated is not a second owner
         ]
     )
 

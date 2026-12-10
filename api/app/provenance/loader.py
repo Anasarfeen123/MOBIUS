@@ -340,8 +340,8 @@ def _check_unique_document_hashes(sources: list[dict[str, Any]]) -> None:
         key = str(src.get("citation_key"))
         if sha in owner and owner[sha] != key:
             raise LoadError(
-                f"source {key}: sha256 {sha} already belongs to a different source "
-                f"({owner[sha]}); one file belongs to one source"
+                f"source {key}: sha256 {sha} is already the document of source {owner[sha]}; "
+                "one file belongs to one source (cite that source, or omit sha256)"
             )
         owner[sha] = key
 
@@ -404,12 +404,13 @@ def _load_sources(cur: psycopg.Cursor[Any], path: Path) -> dict[str, tuple[str, 
                    RETURNING id, source_id""",
                 (sid, sha, f"data/sources/{fname}", media),
             )
-            doc_row = _one(cur)
-            if str(doc_row[1]) != sid:
+            row = _one(cur)
+            if str(row[1]) != sid:
                 raise LoadError(
-                    f"source {key}: sha256 '{sha}' already belongs to a different source record"
+                    f"source {key}: sha256 {sha} is already owned by another source in this "
+                    "database; one file belongs to one source"
                 )
-            doc_id = str(doc_row[0])
+            doc_id = str(row[0])
         out[key] = (sid, doc_id)
     return out
 
