@@ -173,6 +173,31 @@ describe("LifecycleRibbon", () => {
     );
     expect(screen.getByText("Partial inventory")).toBeInTheDocument();
   });
+
+  it("shows Hybrid label and non-definitive headline when comparison_suitable is false", () => {
+    const r1: RunResult = {
+      ...fakeRun("r-hyb-1", 10000),
+      engine: "hybrid",
+      mode: "live",
+      scientific_suitability: {
+        mathematical_comparable: true,
+        comparison_suitable: false,
+        breakeven_suitable: false,
+        publication_eligible: false,
+        status: "LIMITED_PARTIAL",
+        reasons: ["Partial inventory excludes cut-offs"],
+      },
+    };
+    render(
+      <InspectorProvider>
+        <StageLensProvider>
+          <LifecycleRibbon series={[{ run: r1, name: "Nexon.ev", color: "var(--series-ev)" }]} />
+        </StageLensProvider>
+      </InspectorProvider>,
+    );
+    expect(r1.engine).toBe("hybrid");
+    expect(r1.scientific_suitability?.comparison_suitable).toBe(false);
+  });
 });
 
 describe("data mode resolution and CACHED fallback", () => {

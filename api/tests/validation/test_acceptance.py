@@ -22,7 +22,7 @@ from app.calc.recycling import (
     evaluate_integrated_vehicle_recycling,
 )
 from app.calc.use_phase import use_phase_ev
-from app.engine.exporter import ExportError, UnmappedFlowError, build_export
+from app.engine.exporter import ExportError, build_export
 from app.engine.flow_mapping_config import load_verified_flow_mappings
 from app.engine.numpy_solver import MatrixModel, NumpyEngine, convert_amount
 from app.engine.openlca_ipc import EngineTimeout, OpenLcaEngine
@@ -290,15 +290,22 @@ def test_v16_flow_integrity() -> None:
             sources,
             allow_test_mappings=True,
         )
-    # The real mapping file intentionally withholds the unresolved CO2 compartment.
-    assert "co2_fossil_air" not in load_verified_flow_mappings()
-    with pytest.raises(UnmappedFlowError):
+    # The verified generic CO2 proxy is distinct from the unresolved fossil
+    # descriptor; aggregate CO2e remains unmapped.
+    mappings = load_verified_flow_mappings(
+        active_database_name="FLCAC_COMMONS_MERGED",
+        active_desktop_version="2.7.1",
+        allow_research=True,
+    )
+    assert "co2_fossil_air" in mappings
+    assert "ghg_co2e_air" not in mappings
+    with pytest.raises(ExportError, match="invalid mapping_scope"):
         build_export(
             version,
             processes,
             exchanges,
             units,
-            load_verified_flow_mappings(),
+            mappings,
             sources,
         )
 

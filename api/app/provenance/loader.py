@@ -330,10 +330,28 @@ def _load_licences(cur: psycopg.Cursor[Any], path: Path, report: Report) -> None
         )
 
 
+def _check_unique_document_hashes(sources: list[dict[str, Any]]) -> None:
+    """One preserved file belongs to one source: source_document.sha256 is globally unique."""
+    owner: dict[str, str] = {}
+    for src in sources:
+        sha = src.get("sha256")
+        if not sha:
+            continue
+        key = str(src.get("citation_key"))
+        if sha in owner and owner[sha] != key:
+            raise LoadError(
+                f"source {key}: sha256 {sha} is already the document of source {owner[sha]}; "
+                "one file belongs to one source (cite that source, or omit sha256)"
+            )
+        owner[sha] = key
+
+
 def _load_sources(cur: psycopg.Cursor[Any], path: Path) -> dict[str, tuple[str, str | None]]:
     """Returns citation_key -> (source id, source_document id or None)."""
     out: dict[str, tuple[str, str | None]] = {}
-    for src in _read_yaml(path) or []:
+    sources = _read_yaml(path) or []
+    _check_unique_document_hashes(sources)
+    for src in sources:
         key = src.get("citation_key")
         if not key:
             raise LoadError(f"{path}: source without a citation_key")
@@ -383,10 +401,16 @@ def _load_sources(cur: psycopg.Cursor[Any], path: Path) -> dict[str, tuple[str, 
                 """INSERT INTO source_document (source_id, sha256, storage_path, media_type)
                    VALUES (%s,%s,%s,%s)
                    ON CONFLICT (sha256) DO UPDATE SET storage_path = EXCLUDED.storage_path
-                   RETURNING id""",
+                   RETURNING id, source_id""",
                 (sid, sha, f"data/sources/{fname}", media),
             )
-            doc_id = str(_one(cur)[0])
+            row = _one(cur)
+            if str(row[1]) != sid:
+                raise LoadError(
+                    f"source {key}: sha256 {sha} is already owned by another source in this "
+                    "database; one file belongs to one source"
+                )
+            doc_id = str(row[0])
         out[key] = (sid, doc_id)
     return out
 
@@ -539,6 +563,12 @@ def _load_supporting_sources(
         if skey in seen:
             raise LoadError(f"{name}: supporting source '{skey}' is listed twice")
         seen.add(skey)
+        sup_val = _number(name, "supporting_sources.value", entry.get("value"))
+        sup_unit = entry.get("unit")
+        if (sup_val is None) != (sup_unit is None):
+            raise LoadError(
+                f"{name}: supporting source '{skey}' must provide both value and unit or neither"
+            )
         cur.execute(
             """INSERT INTO exchange_source (exchange_id, source_id, role, locator,
               source_document_id, reported_value, reported_unit)
@@ -548,8 +578,8 @@ def _load_supporting_sources(
                 sources[skey][0],
                 str(locator),
                 sources[skey][1],
-                _number(name, "supporting_sources.value", entry.get("value")),
-                entry.get("unit"),
+                sup_val,
+                sup_unit,
             ),
         )
 

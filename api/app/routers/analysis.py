@@ -18,15 +18,22 @@ from app.errors import MobiusError
 from app.execution import (
     QUALITY_ATTRIBUTION_VERSION,
     ExecutionService,
+    active_characterisation_sets,
+    build_scientific_suitability,
     calculate_isolated,
     compute_inventory_completeness,
     enforce_internal_auth_state,
     get_execution,
     merge_inventory_completeness,
+    merge_scientific_suitability,
     require_run_disclosure,
     scenario_limitations_with_codes,
 )
-from app.production_model import load_characterisation, model_content_hash
+from app.production_model import (
+    factor_sets_match,
+    load_characterisation,
+    model_content_hash,
+)
 from app.provenance.snapshot import snapshot_hash
 from app.routers.catalog import _run_status
 from app.run_store import enqueue
@@ -115,7 +122,49 @@ def _supported_range(
 def perturb_snapshots(
     ev: dict[str, Any], ice: dict[str, Any], code: str, value: float
 ) -> tuple[dict[str, Any], dict[str, Any]]:
-    """Apply a single sourced value to each solver input that actually consumes it."""
+    """Apply a single sourced value to each solver input, validating scenario & fuel bounds."""
+    if not isfinite(value):
+        raise MobiusError("VALIDATION_ERROR", f"{code} must be finite", 422)
+    if code == "lifetime_km" and value <= 0:
+        raise MobiusError("VALIDATION_ERROR", "lifetime_km must be positive", 422)
+    if code in {"eta_chg", "k_rw"} and not 0 < value <= 1:
+        raise MobiusError("VALIDATION_ERROR", f"{code} must be within (0, 1]", 422)
+    if code in {"lambda_td", "e20_fe_penalty_e20_tuned"} and not 0 <= value < 1:
+        raise MobiusError("VALIDATION_ERROR", f"{code} must be within [0, 1)", 422)
+    if code in {"grid_coal_share", "e20_ethanol_share"} and not 0 <= value <= 1:
+        raise MobiusError("VALIDATION_ERROR", f"{code} must be within [0, 1]", 422)
+    if (
+        code
+        in {
+            "eta_batt",
+            "fe_test",
+            "ncv",
+            "density",
+            "ethanol_lhv_mj_per_l",
+            "ethanol_density_kg_per_l",
+        }
+        and value <= 0
+    ):
+        raise MobiusError("VALIDATION_ERROR", f"{code} must be positive", 422)
+    if (
+        code
+        in {
+            "grid_ef",
+            "battery_ef",
+            "battery_kwh",
+            "ef_fuel",
+            "gasoline_wtt_g_co2e_per_mj",
+            "ethanol_wtt_g_co2e_per_mj",
+            "ethanol_iluc_kg_co2e_per_l",
+            "coal_mining_ch4_per_mwh",
+            "coal_transport_per_mwh",
+            "grid_ch4_per_kwh",
+            "grid_n2o_per_kwh",
+        }
+        and value < 0
+    ):
+        raise MobiusError("VALIDATION_ERROR", f"{code} cannot be negative", 422)
+
     modified = []
     applied = False
     for original in (ev, ice):
@@ -125,6 +174,20 @@ def perturb_snapshots(
                 clone["scenario"]["lifetime_km"] = value
             elif code in clone["parameters"]:
                 clone["parameters"][code] = value
+                overrides = clone["scenario"].setdefault("overrides", {})
+                if isinstance(overrides, dict):
+                    overrides[code] = value
+                fb_contract = clone.get("fuel_boundary_contract")
+                if isinstance(fb_contract, dict) and code in {
+                    "gasoline_wtt_g_co2e_per_mj",
+                    "ethanol_wtt_g_co2e_per_mj",
+                    "ethanol_lhv_mj_per_l",
+                    "ethanol_iluc_kg_co2e_per_l",
+                    "grid_coal_share",
+                }:
+                    fb_contract[code] = value
+                    if code == "ethanol_iluc_kg_co2e_per_l":
+                        clone["scenario"]["iluc_kg_co2e_per_l_ethanol"] = value
             else:
                 raise MobiusError(
                     "SOURCE_REQUIRED", "Parameter has no engine input", 409, {"code": code}
@@ -200,6 +263,35 @@ def stored_result(
     research_scenario, classification, limitation_codes, limitations = (
         scenario_limitations_with_codes(run["snapshot"])
     )
+    completeness = row["payload"].get("inventory_completeness") or compute_inventory_completeness(
+        run["snapshot"]
+    )
+    hybrid_detail = row["payload"].get("hybrid_detail")
+    if run["engine"] == "hybrid" and hybrid_detail is None:
+        hrow = (
+            db.execute(
+                text("""
+                    SELECT engine_kind::text AS engine_kind, hybrid_engine_version,
+                           component_versions, numpy_kg_co2e, openlca_kg_co2e,
+                           execution_plan_sha256, export_hashes, characterisation_sha256,
+                           characterisation_method, dataset_version_id::text AS dataset_version_id,
+                           functional_unit, demand, stage_contributions,
+                           unharmonized_exchanges, missing_stages
+                    FROM mobius.hybrid_result_detail WHERE result_id = :rid
+                """),
+                {"rid": row["id"]},
+            )
+            .mappings()
+            .first()
+        )
+        if hrow is not None:
+            hybrid_detail = dict(hrow)
+    suitability = row["payload"].get("scientific_suitability") or build_scientific_suitability(
+        run["snapshot"],
+        completeness=completeness,
+        fuel_boundary=row["payload"].get("fuel_boundary"),
+        hybrid_detail=hybrid_detail,
+    )
     payload = {
         **row["payload"],
         "disclosure_scope": row["payload"].get(
@@ -212,8 +304,9 @@ def stored_result(
             "limitation_codes",
             limitation_codes if "limitations" not in row["payload"] else [],
         ),
-        "inventory_completeness": row["payload"].get("inventory_completeness")
-        or compute_inventory_completeness(run["snapshot"]),
+        "inventory_completeness": completeness,
+        "scientific_suitability": suitability,
+        **({"hybrid_detail": hybrid_detail} if hybrid_detail is not None else {}),
     }
     try:
         validated = RunResult.model_validate(payload)
@@ -364,14 +457,21 @@ def rerun(run_id: UUID, request: Request, execution: Execution) -> dict[str, Any
             if approved is None:
                 approved = load_characterisation()
             current = approved.get(fs.get("method"))
+            research_sets: dict[str, Any] = {}
             if current is None and (
-                allowed_internal_educational_use := allowed_internal
-                and snapshot.get("disclosure_scope") == "internal_educational"
+                allowed_internal and snapshot.get("disclosure_scope") == "internal_educational"
             ):
-                research_sets = getattr(execution.adapter, "research_factor_sets", None) or {}
-                if allowed_internal_educational_use:
-                    current = research_sets.get(fs.get("method"))
-            if current is None or snapshot_hash(current) != snapshot_hash(fs):
+                research_opt = bool(
+                    getattr(execution, "allow_research_characterisation", False)
+                    or getattr(execution.adapter, "research_factor_sets", None)
+                )
+                _, research_sets = active_characterisation_sets(
+                    allow_internal_educational_use=True,
+                    allow_research_characterisation=research_opt,
+                    adapter=execution.adapter,
+                )
+                current = research_sets.get(fs.get("method"))
+            if not factor_sets_match(current, fs):
                 raise MobiusError(
                     "VERSION_MISMATCH",
                     "Historical characterisation method or factor set changed",
@@ -454,6 +554,10 @@ def _pair(
     ):
         if a["scenario"][field] != b["scenario"][field]:
             reasons.append(f"scenario.{field} differs")
+    a_fb = (a.get("fuel_boundary_contract") or {}).get("mode", "legacy_ttw")
+    b_fb = (b.get("fuel_boundary_contract") or {}).get("mode", "legacy_ttw")
+    if a_fb != b_fb:
+        reasons.append("fuel_boundary_contract.mode differs")
     if reasons:
         raise MobiusError("NOT_COMPARABLE", "Runs cannot be compared", 409, {"reasons": reasons})
     # Database V13 guard supplies an additional independent taxonomy check.
@@ -562,6 +666,11 @@ def comparison(
             [*ev_result.get("limitation_codes", []), *ice_result.get("limitation_codes", [])]
         )
     )
+    comp_suitability = merge_scientific_suitability(
+        ev_result.get("scientific_suitability"),
+        ice_result.get("scientific_suitability"),
+        comparable=True,
+    )
     return {
         "run_ids": [ev_run["id"], ice_run["id"]],
         "comparable": True,
@@ -586,6 +695,8 @@ def comparison(
             ev_result.get("inventory_completeness"),
             ice_result.get("inventory_completeness"),
         ),
+        "scientific_suitability": comp_suitability,
+        "breakeven_definitive": bool(comp_suitability.get("breakeven_suitable", True)),
     }
 
 
@@ -765,6 +876,11 @@ def _tornado(
         "inventory_completeness": merge_inventory_completeness(
             ev[1].get("inventory_completeness"),
             ice[1].get("inventory_completeness"),
+        ),
+        "scientific_suitability": merge_scientific_suitability(
+            ev[1].get("scientific_suitability"),
+            ice[1].get("scientific_suitability"),
+            comparable=True,
         ),
         "excluded": excluded,
     }

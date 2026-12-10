@@ -11,12 +11,12 @@ from pydantic import BaseModel
 from sqlalchemy import Connection, create_engine, text
 from sqlalchemy.exc import SQLAlchemyError
 
-from app import execution as execution_module
 from app.config import get_settings
 from app.errors import MobiusError
 from app.execution import (
     INTERNAL_SESSION_COOKIE,
     ExecutionService,
+    active_characterisation_sets,
     enforce_internal_auth_state,
     evaluate_pinned_variants,
     get_execution,
@@ -176,20 +176,13 @@ def dataset_versions(
                 "allowed_internal": allowed_internal or execution.adapter.synthetic,
             },
         ).mappings()
-        approved_sets = (
-            execution_module.load_characterisation() if not execution.adapter.synthetic else {}
-        )
-        research_char_configured = bool(
-            getattr(execution, "allow_research_characterisation", False)
-            or getattr(execution.adapter, "research_factor_sets", None)
-        )
-        research_sets = (
-            (
-                getattr(execution.adapter, "research_factor_sets", None)
-                or execution_module.load_research_characterisation()
-            )
-            if (not execution.adapter.synthetic and allowed_internal and research_char_configured)
-            else {}
+        approved_sets, research_sets = active_characterisation_sets(
+            allow_internal_educational_use=allowed_internal,
+            allow_research_characterisation=bool(
+                getattr(execution, "allow_research_characterisation", False)
+                or getattr(execution.adapter, "research_factor_sets", None)
+            ),
+            adapter=execution.adapter,
         )
         eval_summary = (
             evaluate_pinned_variants(

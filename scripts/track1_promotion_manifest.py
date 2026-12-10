@@ -31,6 +31,12 @@ def sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def sha_text_file(path: Path) -> str:
+    """Hash tracked text consistently across Windows and Unix checkouts."""
+    content = path.read_bytes().replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+    return sha(content)
+
+
 def codes_from(path: Path) -> set[str]:
     lines = [
         line.strip()
@@ -99,13 +105,13 @@ def build_manifest() -> dict:
         ):
             raise ValueError(f"unreviewed rights, document or quality: {code}")
         fingerprints[source_key] = document_hash
-        record_hashes[code] = sha(path.read_bytes())
+        record_hashes[code] = sha_text_file(path)
     return {
         "manifest_version": 1,
         "status": "unverified_draft_only",
-        "approved_codes_sha256": sha(APPROVED.read_bytes()),
-        "recovery_codes_sha256": sha(RECOVERY.read_bytes()),
-        "review_sha256": sha(REVIEW.read_bytes()),
+        "approved_codes_sha256": sha_text_file(APPROVED),
+        "recovery_codes_sha256": sha_text_file(RECOVERY),
+        "review_sha256": sha_text_file(REVIEW),
         "approved_codes": sorted(approved),
         "recovered_codes": sorted(recovered),
         "review_dispositions": decisions,

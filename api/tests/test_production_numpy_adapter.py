@@ -289,6 +289,36 @@ def test_research_characterisation_is_loaded_only_when_explicitly_enabled():
     }
 
 
+def test_approved_ar6_characterisation_is_available_only_to_internal_opt_in():
+    from app.production_model import load_characterisation
+
+    assert load_characterisation() == {}
+    internal = load_characterisation(include_research=True)
+    assert internal["IPCC-AR6-GWP100"]["status"] == "proposed"
+    assert internal["IPCC-AR6-GWP100"]["research_only"] is True
+    assert "RESEARCH-SCENARIO-MIXED-GWP100" in internal
+
+
+def test_future_approved_methods_load_for_production_by_default(tmp_path):
+    from app.production_model import load_characterisation
+
+    config = tmp_path / "characterisation.toml"
+    config.write_text(
+        """schema_version = 1
+[methods."APPROVED-TEST"]
+status = "approved"
+version = "test-v1"
+approved_by = "Track 1 and Track 2"
+approved_on = "2026-12-10"
+factors.co2_fossil_air.factor = 1.0
+factors.co2_fossil_air.unit = "kg"
+""",
+        encoding="utf-8",
+    )
+
+    assert set(load_characterisation(config)) == {"APPROVED-TEST"}
+
+
 def test_maintenance_scales_with_lifetime_and_fixed_stages_do_not():
     snapshot = deepcopy(SNAPSHOT)
     snapshot["scenario"]["lifetime_km"] = 300000

@@ -11,7 +11,7 @@ from typing import Any
 
 import olca_schema as schema
 
-from app.engine.flow_mapping_config import load_verified_flow_mappings
+from app.engine.flow_mapping_config import FlowMappingConfigError, load_verified_flow_mappings
 
 
 class FlowRegistryError(RuntimeError):
@@ -32,10 +32,15 @@ def register_product_flows(
     active_desktop_version: str | None = None,
 ) -> dict[str, dict[str, Any]]:
     """Compatibility wrapper that verifies mappings without performing writes."""
-    mappings = load_verified_flow_mappings(
-        active_database_name=active_database_name,
-        active_desktop_version=active_desktop_version,
-    )
+    try:
+        mappings = load_verified_flow_mappings(
+            active_database_name=active_database_name,
+            active_desktop_version=active_desktop_version,
+        )
+    except FlowMappingConfigError as exc:
+        raise FlowRegistryError(
+            "No verified flow mappings are available for the active openLCA database."
+        ) from exc
     if not mappings:
         raise FlowRegistryError(
             "No verified flow mappings are configured; authoritative openLCA "

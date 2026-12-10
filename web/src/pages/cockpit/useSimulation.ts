@@ -22,7 +22,10 @@ export const TABS: { id: TabId; n: number; label: string }[] = [
 /** Everything the simulation tabs share: selection, coverage, run gate, run action and status. */
 export function useSimulation() {
   const source = useSource();
-  const { mode, calculations, blockers } = useData();
+  const {
+    mode, calculations, reason, blockers, researchBlockers,
+    productionCalculations, researchCalculations, syntheticCalculations, internalConfigured, internalAuthorized,
+  } = useData();
   const catalog = useCatalog();
   const a = useAssessment();
   const { state, setRuns, updateScenario, keepVariants, stale } = a;
@@ -79,24 +82,55 @@ export function useSimulation() {
   // Gaps the user filled with an assumption are resolved; everything still open blocks.
   const resolvedAssumptions = s.user_assumptions.length;
 
-  const blockReason =
-    variants.length === 0
-      ? "Choose a vehicle in Vehicles"
-      : fus.size > 1
-        ? "Different functional units cannot be compared (V13)"
-        : coverage.error
-          ? "Coverage could not be checked"
-          : coverage.loading || !coverage.data
-            ? "Checking coverage"
-            : gaps.length > 0
-              ? `${gaps.length} input${gaps.length === 1 ? "" : "s"} in Missing data still need a source or assumption`
-              : mode === "cached"
-                ? "CACHED mode replays stored runs only"
-                : mode === "live" && !calculations
-                  ? blockers.length
-                    ? `Real runs need: ${blockers[0]}${blockers.length > 1 ? ` (+${blockers.length - 1} more)` : ""}`
-                    : "No calculation engine is installed yet; the database is live"
-                  : null;
+  const dataset = catalog.versions.find((version) => version.label === liveVersion);
+  const runBlockers: string[] = [];
+  if (mode === "cached") {
+    runBlockers.push("Cached mode replays saved results. Start the API and reopen the simulation in Live mode.");
+  }
+  if (mode === "live") {
+    if (catalog.data?.catalogueError) runBlockers.push(catalog.data.catalogueError);
+    if (dataset?.research_reference_only) {
+      runBlockers.push("This dataset is for reference. Choose a calculation-ready version in Vehicles.");
+    } else if (dataset?.status === "retired") {
+      runBlockers.push("This dataset is retired. Choose an active version in Vehicles.");
+    } else if (!syntheticCalculations && (dataset?.status === "draft" || (internalConfigured && !dataset && !productionCalculations))) {
+      if (!internalConfigured) {
+        runBlockers.push("Choose an eligible published dataset to calculate in this deployment.");
+      } else if (!internalAuthorized) {
+        runBlockers.push("Sign in under Internal research access in Vehicles.");
+      } else if (dataset?.pinned_count === 0) {
+        runBlockers.push("This draft has no pinned product systems. Choose a calculation-ready version in Vehicles.");
+      } else if (researchCalculations && dataset?.research_eligible === false) {
+        runBlockers.push("This draft does not meet research calculation requirements. Choose a calculation-ready version in Vehicles.");
+      }
+      if (internalAuthorized && !researchCalculations) {
+        runBlockers.push(...(researchBlockers.length
+          ? researchBlockers
+          : ["Check the API’s /health response for research readiness."]));
+      }
+    } else if (dataset?.status === "published" && !syntheticCalculations && dataset.pinned_count === 0) {
+      runBlockers.push("This published dataset has no pinned product systems. Choose a calculation-ready version in Vehicles.");
+    } else if (!calculations || (dataset?.status === "published" && !syntheticCalculations && !productionCalculations)) {
+      runBlockers.push(...(blockers.length ? blockers : [reason ?? "Check the API’s /health response for calculation readiness."]));
+    } else if (dataset?.status === "published" && !syntheticCalculations && dataset.production_eligible === false) {
+      runBlockers.push("This dataset does not meet production calculation requirements. Choose an eligible version in Vehicles.");
+    }
+    if (!dataset && catalog.data && !catalog.versionsError && !variants.length && !calculations) {
+      runBlockers.push("No calculation-ready vehicle dataset is available. Contact the dataset maintainer.");
+    }
+  }
+  if (fus.size > 1) runBlockers.push("Choose vehicles with the same functional unit (V13).");
+  if (variants.length) {
+    if (coverage.error) runBlockers.push(`Coverage could not be checked. ${coverage.error.message}`);
+    else if (!coverage.loading && gaps.length) {
+      runBlockers.push(`${gaps.length} input${gaps.length === 1 ? "" : "s"} in Missing data still need a source or permitted assumption.`);
+    }
+  }
+  const blockReason = runBlockers[0] ?? (!variants.length
+    ? "Choose a vehicle in Vehicles."
+    : coverage.loading || !coverage.data
+      ? "Checking coverage."
+      : null);
   const canRun = blockReason === null && !running;
   const canRerun = mode === "live" && calculations && Boolean(source.rerun) && state.runIds.length > 0 && !running;
   const runLabel = !variants.length ? "Choose vehicles" : stale || state.runIds.length ? "Re-run" : "Run scenario";
@@ -168,6 +202,7 @@ export function useSimulation() {
     paramChanges,
     resolvedAssumptions,
     blockReason,
+    runBlockers,
     canRun,
     canRerun,
     runLabel,

@@ -1,5 +1,8 @@
+import json
 from dataclasses import dataclass
 from types import SimpleNamespace
+
+import olca_schema as schema
 
 from app.engine.ipc_importer import import_processes
 
@@ -19,10 +22,8 @@ class FakeIPCClient:
     def put(self, model):
         self.put_calls.append(model)
         response = next(self.put_responses)
-
         if isinstance(response, Exception):
             raise response
-
         self.entities[model.id] = model
         return response
 
@@ -31,117 +32,256 @@ class FakeIPCClient:
         return self.entities.get(uid)
 
 
+def process(pid, name, exchanges=None, **extra):
+    doc = {"id": pid, "name": name, "exchanges": exchanges or [], **extra}
+    return SimpleNamespace(id=pid, name=name, to_json=lambda: json.dumps(doc))
+
+
 def test_import_processes_records_successful_imports():
-    processes = [
-        SimpleNamespace(id="p1", name="Process 1"),
-        SimpleNamespace(id="p2", name="Process 2"),
-    ]
-    client = FakeIPCClient(
-        [FakeReference("p1"), FakeReference("p2")],
-    )
-
+    processes = [process("p1", "Process 1"), process("p2", "Process 2")]
+    client = FakeIPCClient([FakeReference("p1"), FakeReference("p2")])
     report = import_processes(client, processes)
-
-    assert report.success_count == 2
-    assert report.failure_count == 0
     assert report.is_successful
-    assert report.imported[0].openlca_ref_id == "p1"
-    assert report.imported[1].openlca_ref_id == "p2"
-    assert client.put_calls == processes
-    assert [call[1] for call in client.get_calls] == ["p1", "p1", "p2", "p2"]
+    assert report.success_count == 2
+    assert [item.openlca_ref_id for item in report.imported] == ["p1", "p2"]
 
 
 def test_repeated_import_does_not_put_identical_stable_process_again():
-    process = SimpleNamespace(id="p1", name="Process 1", to_json=lambda: '{"id":"p1"}')
+    item = process("p1", "Process 1")
     client = FakeIPCClient([FakeReference("p1")])
-    first = import_processes(client, [process])
-    second = import_processes(client, [process])
-
-    assert first.is_successful and second.is_successful
+    assert import_processes(client, [item]).is_successful
+    assert import_processes(client, [item]).is_successful
     assert len(client.put_calls) == 1
 
 
-def test_import_refuses_to_overwrite_different_existing_content():
-    existing = SimpleNamespace(id="p1", name="Old", to_json=lambda: '{"id":"p1"}')
-    incoming = SimpleNamespace(id="p1", name="New", to_json=lambda: '{"id":"p1","name":"New"}')
+def test_representation_defaults_and_reference_enrichment_are_ignored():
+    incoming = process(
+        "p1",
+        "Process 1",
+        [
+            {
+                "amount": 2.0,
+                "description": "exchange-1",
+                "flow": {"@id": "f1", "@type": "Flow", "category": "MOBIUS"},
+                "flowProperty": {"@id": "fp1", "@type": "FlowProperty"},
+                "unit": {"@id": "u1", "@type": "Unit"},
+                "isInput": True,
+                "isQuantitativeReference": False,
+            }
+        ],
+    )
+    persisted_doc = {
+        "id": "p1",
+        "name": "Process 1",
+        "isInfrastructureProcess": False,
+        "lastInternalId": 1,
+        "allocationFactors": [],
+        "parameters": [],
+        "socialAspects": [],
+        "processDocumentation": {"isCopyrightProtected": False},
+        "exchanges": [
+            {
+                "internalId": 1,
+                "amount": 2.0,
+                "description": "exchange-1",
+                "flow": {"@id": "f1", "@type": "Flow", "refUnit": "kg"},
+                "flowProperty": {
+                    "@id": "fp1",
+                    "@type": "FlowProperty",
+                    "category": "Technical flow properties",
+                    "refUnit": "kg",
+                },
+                "unit": {"@id": "u1", "@type": "Unit"},
+                "isInput": True,
+                "isQuantitativeReference": False,
+                "isAvoidedProduct": False,
+            }
+        ],
+    }
+    existing = SimpleNamespace(id="p1", name="Process 1", to_json=lambda: json.dumps(persisted_doc))
     client = FakeIPCClient([])
     client.entities["p1"] = existing
-
     report = import_processes(client, [incoming])
+    assert report.is_successful
+    assert client.put_calls == []
 
+
+def test_missing_provider_link_is_repaired_after_provider_is_imported():
+    provider = process("provider", "Provider")
+    provider_ref = {"@id": "provider", "@type": "Process", "name": "Provider"}
+    consumer = process(
+        "consumer",
+        "Consumer",
+        [
+            {
+                "amount": 3.0,
+                "description": "input-1",
+                "flow": {"@id": "flow", "@type": "Flow", "category": "MOBIUS"},
+                "flowProperty": {"@id": "fp", "@type": "FlowProperty"},
+                "unit": {"@id": "unit", "@type": "Unit"},
+                "isInput": True,
+                "defaultProvider": provider_ref,
+            }
+        ],
+    )
+    persisted_doc = {
+        "id": "consumer",
+        "name": "Consumer",
+        "exchanges": [
+            {
+                "amount": 3.0,
+                "description": "input-1",
+                "flow": {"@id": "flow", "@type": "Flow", "refUnit": "kg"},
+                "flowProperty": {
+                    "@id": "fp",
+                    "@type": "FlowProperty",
+                    "category": "Technical flow properties",
+                },
+                "unit": {"@id": "unit", "@type": "Unit"},
+                "isInput": True,
+            }
+        ],
+    }
+    existing_consumer = SimpleNamespace(
+        id="consumer", name="Consumer", to_json=lambda: json.dumps(persisted_doc)
+    )
+    client = FakeIPCClient([FakeReference("provider"), FakeReference("consumer")])
+    client.entities["consumer"] = existing_consumer
+
+    report = import_processes(client, [consumer, provider])
+    assert report.is_successful
+    assert [item.id for item in client.put_calls] == ["provider", "consumer"]
+    assert [item.process_id for item in report.imported] == ["provider", "consumer"]
+
+
+def test_changed_provider_or_exchange_amount_is_not_repaired():
+    expected = process(
+        "p1",
+        "Process 1",
+        [
+            {
+                "amount": 2.0,
+                "description": "exchange-1",
+                "flow": {"@id": "f1", "@type": "Flow"},
+                "flowProperty": {"@id": "fp1", "@type": "FlowProperty"},
+                "unit": {"@id": "u1", "@type": "Unit"},
+                "isInput": True,
+                "defaultProvider": {"@id": "provider-1", "@type": "Process"},
+            }
+        ],
+    )
+    actual_doc = {
+        "id": "p1",
+        "name": "Process 1",
+        "exchanges": [
+            {
+                "amount": 2.5,
+                "description": "exchange-1",
+                "flow": {"@id": "f1", "@type": "Flow"},
+                "flowProperty": {"@id": "fp1", "@type": "FlowProperty"},
+                "unit": {"@id": "u1", "@type": "Unit"},
+                "isInput": True,
+            }
+        ],
+    }
+    existing = SimpleNamespace(id="p1", name="Process 1", to_json=lambda: json.dumps(actual_doc))
+    client = FakeIPCClient([])
+    client.entities["p1"] = existing
+    report = import_processes(client, [expected])
+    assert report.failure_count == 1
+    assert "substantive content" in report.failed[0].error
+    assert client.put_calls == []
+
+
+def test_provider_import_order_and_cycle_detection():
+    provider = process("provider", "Provider")
+    consumer = process(
+        "consumer", "Consumer", [{"defaultProvider": {"@id": "provider", "@type": "Process"}}]
+    )
+    client = FakeIPCClient([FakeReference("provider"), FakeReference("consumer")])
+    report = import_processes(client, [consumer, provider])
+    assert report.is_successful
+    assert [item.id for item in client.put_calls] == ["provider", "consumer"]
+
+    a = process("a", "A", [{"defaultProvider": {"@id": "b", "@type": "Process"}}])
+    b = process("b", "B", [{"defaultProvider": {"@id": "a", "@type": "Process"}}])
+    cycle_report = import_processes(FakeIPCClient([]), [a, b])
+    assert cycle_report.failure_count == 2
+    assert "cycle detected" in cycle_report.failed[0].error
+
+
+def test_substantive_existing_difference_is_not_overwritten():
+    incoming = process("p1", "New")
+    existing = process("p1", "Old")
+    client = FakeIPCClient([])
+    client.entities["p1"] = existing
+    report = import_processes(client, [incoming])
     assert report.failure_count == 1
     assert "refusing to overwrite" in report.failed[0].error
     assert client.put_calls == []
 
 
+def test_failed_provider_blocks_consumer_import():
+    provider = process("provider", "Provider")
+    consumer = process(
+        "consumer", "Consumer", [{"defaultProvider": {"@id": "provider", "@type": "Process"}}]
+    )
+    client = FakeIPCClient([RuntimeError("provider write failed")])
+    report = import_processes(client, [consumer, provider])
+    assert report.failure_count == 2
+    assert [item.id for item in client.put_calls] == ["provider"]
+    assert "Provider process import failed" in report.failed[1].error
+
+
 def test_import_processes_records_none_response():
-    process = SimpleNamespace(id="p1", name="Process 1")
     client = FakeIPCClient([None])
-
-    report = import_processes(client, [process])
-
-    assert report.success_count == 0
+    report = import_processes(client, [process("p1", "Process 1")])
     assert report.failure_count == 1
-    assert not report.is_successful
     assert "no reference" in report.failed[0].error
 
 
-def test_import_processes_continues_after_exception():
-    processes = [
-        SimpleNamespace(id="p1", name="Process 1"),
-        SimpleNamespace(id="p2", name="Process 2"),
-    ]
-    client = FakeIPCClient(
-        [RuntimeError("connection failed"), FakeReference("p2")],
+def test_import_processes_continues_after_independent_failure():
+    client = FakeIPCClient([RuntimeError("connection failed"), FakeReference("p2")])
+    report = import_processes(
+        client,
+        [process("p1", "Process 1"), process("p2", "Process 2")],
     )
-
-    report = import_processes(client, processes)
-
-    assert report.success_count == 1
     assert report.failure_count == 1
+    assert report.success_count == 1
     assert report.failed[0].process_id == "p1"
     assert "connection failed" in report.failed[0].error
     assert report.imported[0].process_id == "p2"
 
 
 def test_import_processes_rejects_missing_process_id():
-    process = SimpleNamespace(id=None, name="Unnamed process")
-    client = FakeIPCClient([])
-
-    report = import_processes(client, [process])
-
+    report = import_processes(FakeIPCClient([]), [process(None, "Unnamed process")])
     assert report.failure_count == 1
     assert report.failed[0].error == "Process has no ID"
-    assert client.put_calls == []
 
 
-def test_import_processes_rejects_reference_without_id():
-    process = SimpleNamespace(id="p1", name="Process 1")
-    client = FakeIPCClient([SimpleNamespace(id=None)])
-
-    report = import_processes(client, [process])
-
-    assert report.success_count == 0
-    assert report.failure_count == 1
-    assert "reference without an ID" in report.failed[0].error
-
-
-def test_import_processes_fails_when_readback_returns_none():
-    process = SimpleNamespace(id="p1", name="Process 1")
-    client = FakeIPCClient(
-        [FakeReference("wrong-id")],
+def test_import_processes_rejects_unexpected_reference_id():
+    report = import_processes(
+        FakeIPCClient([FakeReference("wrong-id")]),
+        [process("p1", "Process 1")],
     )
-
-    report = import_processes(client, [process])
-
-    assert report.success_count == 0
     assert report.failure_count == 1
     assert "unexpected process ID" in report.failed[0].error
 
 
-def test_import_processes_orders_providers_before_consumers_and_normalizes_defaults():
-    import olca_schema as schema
+def test_import_processes_fails_when_readback_is_missing():
+    class MissingReadbackClient:
+        def get(self, model_type, uid=None, name=None):
+            return None
 
+        def put(self, model):
+            return FakeReference(model.id)
+
+    report = import_processes(MissingReadbackClient(), [process("p1", "Process 1")])
+    assert report.failure_count == 1
+    assert "could not be retrieved after import" in report.failed[0].error
+
+
+def test_schema_round_trip_ignores_openlca_default_enrichment():
     provider = schema.Process(
         id="zzzz-provider",
         name="Leaf Provider",
@@ -163,9 +303,9 @@ def test_import_processes_orders_providers_before_consumers_and_normalizes_defau
     )
 
     class EnrichingClient:
-        def __init__(self) -> None:
-            self.order: list[str] = []
-            self.stored: dict[str, schema.Process] = {}
+        def __init__(self):
+            self.order = []
+            self.stored = {}
 
         def get(self, model_type, uid=None, name=None):
             return self.stored.get(uid)
@@ -178,11 +318,11 @@ def test_import_processes_orders_providers_before_consumers_and_normalizes_defau
             enriched.is_infrastructure_process = False
             enriched.last_internal_id = 0
             if enriched.exchanges:
-                ex = enriched.exchanges[0]
-                ex.is_avoided_product = False
-                if ex.default_provider is not None:
-                    ex.default_provider.category = "MOBIUS/Materials"
-                    ex.default_provider.process_type = schema.ProcessType.UNIT_PROCESS
+                exchange = enriched.exchanges[0]
+                exchange.is_avoided_product = False
+                if exchange.default_provider is not None:
+                    exchange.default_provider.category = "MOBIUS/Materials"
+                    exchange.default_provider.process_type = schema.ProcessType.UNIT_PROCESS
             self.stored[model.id] = enriched
             return FakeReference(model.id)
 

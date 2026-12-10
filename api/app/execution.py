@@ -10,13 +10,14 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from math import isfinite
 from threading import Lock
-from typing import Any, Literal, cast
+from typing import TYPE_CHECKING, Any, Literal, cast
 from uuid import UUID
 
 from fastapi import Request
 from sqlalchemy import Connection, Engine, create_engine, text
 
 from app import __version__
+from app.calc.fuel_boundary import resolve_fuel_boundary_contract
 from app.calc.quality import FIELDS as QUALITY_FIELDS
 from app.calc.quality import quality_shares
 from app.engine.base import STAGES
@@ -31,6 +32,7 @@ from app.errors import MobiusError
 from app.parameter_resolution import canonical_parameter
 from app.production_model import (
     BOUND_PARAMETERS,
+    FULL_CHAIN_BOUND_PARAMETERS,
     check_characterisation,
     load_product_system,
     model_content_hash,
@@ -41,9 +43,15 @@ from app.production_model import (
 from app.production_model import (
     load_research_characterisation as load_research_characterisation,
 )
+from app.production_model import (
+    select_characterisation_sets as select_characterisation_sets,
+)
 from app.provenance.snapshot import snapshot_hash
 from app.run_store import Claim, claim_next, fail, recover_stale, retry, succeed
 from app.schemas import RunResult, Scenario
+
+if TYPE_CHECKING:
+    from app.engine.hybrid_result import HybridMethodEquivalenceEvidence
 
 log = logging.getLogger(__name__)
 
@@ -642,6 +650,47 @@ def evaluate_pinned_variants(
     }
 
 
+def active_characterisation_sets(
+    *,
+    allow_internal_educational_use: bool,
+    allow_research_characterisation: bool,
+    adapter: Any | None = None,
+    research_loader: Any | None = None,
+) -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]]]:
+    """Resolve active (approved_sets, opt_in_research_sets) consistently across all callers.
+
+    Preserves strict approved-only production gating while respecting test monkeypatches
+    of ``execution.load_characterisation`` and ``health.load_research_characterisation``.
+    """
+    if getattr(adapter, "synthetic", False):
+        return {}, {}
+    approved_sets = load_characterisation()
+    adapter_research = getattr(adapter, "research_factor_sets", None)
+    research_opt_in = bool(
+        allow_internal_educational_use
+        and (
+            allow_research_characterisation
+            or (isinstance(adapter_research, dict) and adapter_research)
+        )
+    )
+    if not research_opt_in:
+        return approved_sets, {}
+
+    try:
+        all_with_proposed = load_characterisation(include_research=True)
+    except TypeError:
+        all_with_proposed = approved_sets
+    proposed_and_res = {
+        name: cfg for name, cfg in all_with_proposed.items() if name not in approved_sets
+    }
+    res_loader = research_loader if research_loader is not None else load_research_characterisation
+    explicit_research = res_loader()
+    research_sets: dict[str, dict[str, Any]] = {**proposed_and_res, **explicit_research}
+    if isinstance(adapter_research, dict):
+        research_sets.update(adapter_research)
+    return approved_sets, research_sets
+
+
 def resolve_snapshot(
     db: Connection,
     variant_id: UUID,
@@ -781,21 +830,13 @@ def resolve_snapshot(
             product_system,
             allow_internal_educational_use=allow_internal_educational_use,
         )
-        factor_sets = (
-            load_characterisation(include_research=True)
-            if allow_internal_educational_use
-            else load_characterisation()
+        factor_sets, research_sets = active_characterisation_sets(
+            allow_internal_educational_use=allow_internal_educational_use,
+            allow_research_characterisation=allow_research_characterisation,
+            adapter=adapter,
         )
         factor_set = factor_sets.get(row["characterisation"])
-        if (
-            factor_set is None
-            and allow_internal_educational_use
-            and row["status"] == "draft"
-            and (allow_research_characterisation or getattr(adapter, "research_factor_sets", None))
-        ):
-            research_sets = (
-                getattr(adapter, "research_factor_sets", None) or load_research_characterisation()
-            )
+        if factor_set is None and research_sets:
             factor_set = research_sets.get(row["characterisation"])
         check_characterisation(product_system, factor_set, row["characterisation"])
     boundary_problem = db.execute(
@@ -804,8 +845,6 @@ def resolve_snapshot(
     ).scalar_one_or_none()
     if boundary_problem is not None:
         raise MobiusError("BOUNDARY_MISMATCH", "Dataset has incompatible process boundaries", 409)
-    if scenario.full_chain:
-        raise MobiusError("BOUNDARY_MISMATCH", "Full-chain factors are not available", 422)
     if scenario.battery_replacement:
         raise MobiusError("SOURCE_REQUIRED", "Battery replacement inventory is unavailable", 409)
     if scenario.cell_country != "IN":
@@ -814,10 +853,6 @@ def resolve_snapshot(
         )
     if scenario.occupancy != 1:
         raise MobiusError("SOURCE_REQUIRED", "Occupancy scaling is unavailable", 409)
-    if not synthetic and row["powertrain_code"] == "ICE_PETROL" and scenario.blend != "E0":
-        raise MobiusError(
-            "SOURCE_REQUIRED", "Fuel-economy blend basis and E20 penalty are unverified", 409
-        )
     if scenario.grid_scenario in {"switch_to_renewables", "high_ambition"}:
         raise MobiusError(
             "SOURCE_REQUIRED", "Evidence-backed annual grid trajectory is unavailable", 409
@@ -928,6 +963,21 @@ def resolve_snapshot(
             )
         ).scalars()
     )
+    scenario_dict = scenario.model_dump(mode="json", exclude_none=True)
+    fb_mode, fb_consumed_codes, _ = resolve_fuel_boundary_contract(
+        powertrain_code=row["powertrain_code"],
+        scenario=scenario_dict,
+        indexed_parameters=indexed,
+        effective_parameters={code: float(item["base_value"]) for code, item in indexed.items()},
+        synthetic=synthetic,
+        allow_internal_research=allow_internal_educational_use,
+    )
+    dataset_indexed = dict(indexed)
+    active_bound_map = FULL_CHAIN_BOUND_PARAMETERS if fb_mode != "legacy_ttw" else BOUND_PARAMETERS
+    if fb_mode != "legacy_ttw":
+        pt_full_codes = set(active_bound_map.get(row["powertrain_code"], ()))
+        applicable_parameters |= fb_consumed_codes & pt_full_codes
+
     # Keep unrelated dataset factors out of the snapshot and permission check.
     # Record any dataset parameter known for this powertrain's synthetic/legacy profile that
     # the production model does not consume so tornado sensitivity can explain its exclusion.
@@ -937,7 +987,7 @@ def resolve_snapshot(
             if not synthetic and row["powertrain_code"] == "BEV"
             else set()
         )
-        - set(BOUND_PARAMETERS.get(row["powertrain_code"], ()))
+        - set(active_bound_map.get(row["powertrain_code"], ()))
     )
     # An explicit user assumption substitutes for the source value and its range.
     indexed = {
@@ -956,10 +1006,10 @@ def resolve_snapshot(
             "VALIDATION_ERROR", "Unknown parameter overrides", 422, {"codes": sorted(unknown)}
         )
     if not synthetic:
-        bound_for_powertrain = set(BOUND_PARAMETERS.get(row["powertrain_code"], ()))
+        bound_for_powertrain = set(active_bound_map.get(row["powertrain_code"], ()))
         other_powertrain_bound = {
             code
-            for pt, codes in BOUND_PARAMETERS.items()
+            for pt, codes in active_bound_map.items()
             if pt != row["powertrain_code"]
             for code in codes
         }
@@ -1315,14 +1365,14 @@ def resolve_snapshot(
             "use_profile": row["use_profile"],
             "kerb_weight_kg": row["kerb_weight_kg"],
         },
-        "scenario": scenario.model_dump(mode="json"),
+        "scenario": scenario_dict,
         "parameters": parameters,
         # Production runs list only what the calculation reads, so sensitivity never varies
         # a parameter that cannot move the result.
         "applicable_parameter_codes": sorted(
             applicable_parameters
             if synthetic
-            else applicable_parameters & set(BOUND_PARAMETERS.get(row["powertrain_code"], ()))
+            else applicable_parameters & set(active_bound_map.get(row["powertrain_code"], ()))
         ),
         "excluded_parameter_codes": unapplied_model_codes,
         "specifications": specifications,
@@ -1363,6 +1413,21 @@ def resolve_snapshot(
         snapshot["characterisation_set"] = factor_set
         if factor_set is not None:
             snapshot["characterisation_sha256"] = snapshot_hash(factor_set)
+    full_eff_params = {
+        **{code: float(item["base_value"]) for code, item in dataset_indexed.items()},
+        **parameters,
+    }
+    _, _, finalized_contract = resolve_fuel_boundary_contract(
+        powertrain_code=row["powertrain_code"],
+        scenario=scenario_dict,
+        indexed_parameters=dataset_indexed,
+        effective_parameters=full_eff_params,
+        product_system=snapshot.get("product_system"),
+        process_inputs=process_inputs,
+        synthetic=synthetic,
+        allow_internal_research=allow_internal_educational_use,
+    )
+    snapshot["fuel_boundary_contract"] = finalized_contract
     return row["dataset_version_id"], snapshot
 
 
@@ -1558,19 +1623,76 @@ def scenario_limitations_with_codes(
             f"processes, e.g. {', '.join(unique_foreign[:4])}).",
         )
 
-    if powertrain == "ICE_PETROL" and not scenario.get("full_chain") and not params.get("ef_wtt"):
+    fb_contract = snapshot.get("fuel_boundary_contract") or {}
+    fb_mode = fb_contract.get("mode", "legacy_ttw")
+    if fb_mode == "e0_full_chain_research":
         add_lim(
-            "FUEL_CYCLE_BOUNDARY_ASYMMETRY",
-            "Petrol use phase covers Tank-to-Wheel (TTW) combustion only (WTT applied only to "
-            "initial factory tank fill), whereas EV grid electricity is generation CO2 with T&D "
-            "losses; see full-chain WTW sensitivity.",
+            "FULL_CHAIN_RESEARCH_SCENARIO",
+            "Evaluated under E0 + India grid full-chain WTW research boundary (factory-fill fuel "
+            "deducted from annual WTT; T&D losses applied once).",
         )
-    if powertrain == "ICE_PETROL" and scenario.get("blend") == "E0":
         add_lim(
-            "E0_BASELINE_BENCHMARK",
-            "Petrol use phase is evaluated at E0 fossil gasoline benchmark pending verified Indian "
-            "sugarcane/grain ethanol WTT and ILUC lifecycle factors for E20.",
+            "MIXED_GWP_CHARACTERISATION",
+            "Full-chain scenario combines CO2-only, AR5 (Abdul-Manan 2022, Mallapragada 2018), and "
+            "AR6 (TERI 2026) factors; not formally AR6-harmonized.",
         )
+        if powertrain == "ICE_PETROL":
+            add_lim(
+                "E0_BASELINE_BENCHMARK",
+                "Petrol use phase is evaluated at E0 fossil gasoline benchmark pending verified "
+                "Indian sugarcane/grain ethanol WTT and ILUC lifecycle factors for E20.",
+            )
+    elif fb_mode == "e20_full_chain_research":
+        add_lim(
+            "FULL_CHAIN_RESEARCH_SCENARIO",
+            "Evaluated under volumetric E20 + India grid full-chain WTW research boundary "
+            f"(pathway: {fb_contract.get('ethanol_pathway')}).",
+        )
+        add_lim(
+            "MIXED_GWP_CHARACTERISATION",
+            "E20 full-chain scenario combines AR5, AR6, and CO2-only factors; not formally "
+            "AR6-harmonized.",
+        )
+        add_lim(
+            "E20_RESEARCH_PATHWAY",
+            "Volumetric 20% ethanol share (~13.7% energy share) with E20-calibrated fuel-economy "
+            "adjustment; research scenario only.",
+        )
+        add_lim(
+            "BIOGENIC_CO2_SEPARATELY_DISCLOSED",
+            "Biogenic ethanol tailpipe CO2 is disclosed separately under the IPCC net-zero "
+            "convention and omitted from fossil CO2e totals.",
+        )
+        if fb_contract.get("ethanol_iluc_excluded"):
+            add_lim(
+                "ILUC_EXCLUDED_DISCLOSURE",
+                "Ethanol indirect land-use change (ILUC) is set to 0 kg CO2e/L (excluded) and "
+                "must be evaluated as a configurable sensitivity.",
+            )
+        else:
+            add_lim(
+                "ILUC_STRESS_SENSITIVITY_ACTIVE",
+                f"Includes configurable ethanol ILUC sensitivity of "
+                f"{fb_contract.get('ethanol_iluc_kg_co2e_per_l')} kg CO2e/L.",
+            )
+    else:
+        if (
+            powertrain == "ICE_PETROL"
+            and not scenario.get("full_chain")
+            and not params.get("ef_wtt")
+        ):
+            add_lim(
+                "FUEL_CYCLE_BOUNDARY_ASYMMETRY",
+                "Petrol use phase covers Tank-to-Wheel (TTW) combustion only (WTT applied only to "
+                "initial factory tank fill), whereas EV grid electricity is generation CO2 with "
+                "T&D losses; see full-chain WTW sensitivity.",
+            )
+        if powertrain == "ICE_PETROL" and scenario.get("blend") == "E0":
+            add_lim(
+                "E0_BASELINE_BENCHMARK",
+                "Petrol use phase is evaluated at E0 fossil gasoline benchmark pending verified "
+                "Indian sugarcane/grain ethanol WTT and ILUC lifecycle factors for E20.",
+            )
 
     is_research = bool(
         scope == "internal_educational"
@@ -1746,6 +1868,117 @@ def merge_inventory_completeness(*items: dict[str, Any] | None) -> dict[str, Any
     }
 
 
+def build_scientific_suitability(
+    snapshot: dict[str, Any],
+    *,
+    completeness: dict[str, Any] | None = None,
+    fuel_boundary: dict[str, Any] | None = None,
+    hybrid_detail: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Classify mathematical comparability vs scientific, breakeven, and publication suitability."""
+    comp = completeness if completeness is not None else compute_inventory_completeness(snapshot)
+    comp_status = str((comp or {}).get("status") or "COMPLETE")
+    research_scenario, _classification, limitation_codes, limitations = (
+        scenario_limitations_with_codes(snapshot)
+    )
+    disclosure_scope = str(snapshot.get("disclosure_scope") or "public")
+    synthetic = bool(snapshot.get("synthetic"))
+    unharmonized = list((hybrid_detail or {}).get("unharmonized_exchanges") or [])
+
+    reasons: list[str] = []
+    mathematical_comparable = comp_status != "BLOCKED"
+    comparison_suitable = bool((comp or {}).get("comparison_suitable", True))
+    breakeven_suitable = bool((comp or {}).get("breakeven_suitable", True))
+
+    if comp_status == "BLOCKED":
+        reasons.append("Inventory contains blocking structural errors or missing flows")
+    elif comp_status == "PARTIAL":
+        reasons.append("Partial inventory excludes unresolved background cut-off flows")
+    if research_scenario:
+        comparison_suitable = False
+        breakeven_suitable = False
+        reasons.extend(limitations or ["Internal research draft with mixed/unharmonized inputs"])
+    if unharmonized:
+        comparison_suitable = False
+        breakeven_suitable = False
+        reasons.append(f"Hybrid calculation contains {len(unharmonized)} unharmonized exchanges")
+    if (
+        fuel_boundary
+        and not bool(fuel_boundary.get("wtt_boundary_complete", False))
+        and str(fuel_boundary.get("mode", "")) == "legacy_ttw"
+    ):
+        reasons.append("Legacy TTW boundary excludes upstream WTT fuel-cycle emissions")
+
+    publication_eligible = bool(
+        not synthetic
+        and not research_scenario
+        and disclosure_scope == "public"
+        and comp_status == "COMPLETE"
+        and not unharmonized
+        and "MODEL_CUTOFFS" not in limitation_codes
+    )
+
+    if comp_status == "BLOCKED":
+        status = "BLOCKED"
+    elif research_scenario:
+        status = "RESEARCH_ONLY"
+    elif not comparison_suitable:
+        status = "LIMITED_PARTIAL"
+    else:
+        status = "SUITABLE"
+
+    return {
+        "mathematical_comparable": mathematical_comparable,
+        "comparison_suitable": comparison_suitable,
+        "breakeven_suitable": breakeven_suitable,
+        "publication_eligible": publication_eligible,
+        "status": status,
+        "reasons": list(dict.fromkeys(reasons)),
+    }
+
+
+def merge_scientific_suitability(
+    ev_suit: dict[str, Any] | None,
+    ice_suit: dict[str, Any] | None,
+    *,
+    comparable: bool = True,
+    reasons: list[str] | tuple[str, ...] = (),
+) -> dict[str, Any]:
+    """Combine EV & ICE scientific suitability conservatively for a pairwise comparison."""
+    items = [x for x in (ev_suit, ice_suit) if isinstance(x, dict)]
+    all_reasons = list(reasons) + [r for item in items for r in (item.get("reasons") or [])]
+    if not comparable:
+        return {
+            "mathematical_comparable": False,
+            "comparison_suitable": False,
+            "breakeven_suitable": False,
+            "publication_eligible": False,
+            "status": "INCOMPATIBLE",
+            "reasons": list(dict.fromkeys(all_reasons)),
+        }
+    math_ok = all(bool(item.get("mathematical_comparable", True)) for item in items)
+    comp_ok = all(bool(item.get("comparison_suitable", True)) for item in items)
+    be_ok = all(bool(item.get("breakeven_suitable", True)) for item in items)
+    pub_ok = bool(items) and all(bool(item.get("publication_eligible", False)) for item in items)
+    statuses = {str(item.get("status") or "SUITABLE") for item in items}
+    if "BLOCKED" in statuses or not math_ok:
+        status = "BLOCKED"
+    elif "RESEARCH_ONLY" in statuses:
+        status = "RESEARCH_ONLY"
+    elif "LIMITED_PARTIAL" in statuses or not comp_ok:
+        status = "LIMITED_PARTIAL"
+    else:
+        status = "SUITABLE"
+    return {
+        "mathematical_comparable": math_ok,
+        "comparison_suitable": comp_ok,
+        "breakeven_suitable": be_ok,
+        "publication_eligible": pub_ok,
+        "status": status,
+        "reasons": list(dict.fromkeys(all_reasons)),
+    }
+
+
 def build_payload(claim: Claim, calculated: Calculated) -> dict[str, Any]:
     snapshot = claim.snapshot
     result = calculated.engine_result
@@ -1778,6 +2011,15 @@ def build_payload(claim: Claim, calculated: Calculated) -> dict[str, Any]:
     research_scenario, classification, limitation_codes, limitations = (
         scenario_limitations_with_codes(snapshot)
     )
+    completeness = compute_inventory_completeness(snapshot)
+    fuel_boundary = getattr(calculated, "fuel_boundary", None)
+    hybrid_detail = getattr(calculated, "hybrid_detail", None)
+    suitability = build_scientific_suitability(
+        snapshot,
+        completeness=completeness,
+        fuel_boundary=fuel_boundary,
+        hybrid_detail=hybrid_detail,
+    )
     payload = RunResult.model_validate(
         {
             "run_id": claim.id,
@@ -1792,7 +2034,8 @@ def build_payload(claim: Claim, calculated: Calculated) -> dict[str, Any]:
             "scenario_classification": classification,
             "limitations": limitations,
             "limitation_codes": limitation_codes,
-            "inventory_completeness": compute_inventory_completeness(snapshot),
+            "inventory_completeness": completeness,
+            "scientific_suitability": suitability,
             "functional_unit": snapshot["variant"]["functional_unit"],
             "lifetime_km": snapshot["scenario"]["lifetime_km"],
             "total_kg_co2e": result.total_kg_co2e,
@@ -1805,8 +2048,10 @@ def build_payload(claim: Claim, calculated: Calculated) -> dict[str, Any]:
             "scenario": snapshot["scenario"],
             "versions": snapshot["versions"],
             "annual_use_kg_co2e": calculated.annual_use_kg_co2e,
+            **({"fuel_boundary": fuel_boundary} if fuel_boundary is not None else {}),
+            **({"hybrid_detail": hybrid_detail} if hybrid_detail is not None else {}),
         }
-    ).model_dump(mode="json")
+    ).model_dump(mode="json", exclude_none=True)
     return payload
 
 
@@ -1832,21 +2077,95 @@ class ExecutionService:
         allow_internal_educational_use: bool = False,
         allow_research_characterisation: bool = False,
         internal_access_token: str | None = None,
+        hybrid_backend: Any = None,
+        hybrid_request_builder: Any = None,
+        openlca_url: str = "http://localhost:8080",
+        openlca_database: str | None = None,
+        openlca_server_version: str | None = None,
+        openlca_impact_method_id: str | None = None,
+        openlca_impact_method_name: str = "IPCC-AR6-GWP100",
+        openlca_impact_category_id: str | None = None,
+        hybrid_method_equivalence: "HybridMethodEquivalenceEvidence | None" = None,
+        hybrid_method_equivalence_path: str | None = None,
+        hybrid_desktop_parity_verified: bool = False,
+        engine_retries: int = 1,
     ) -> "ExecutionService":
-        if engine_kind not in {"openlca", "numpy"}:
+        if engine_kind not in {"openlca", "numpy", "hybrid"}:
             raise ValueError("unsupported engine setting")
         adapter: CalculationAdapter
+        factor_sets, research_factor_sets = active_characterisation_sets(
+            allow_internal_educational_use=allow_internal_educational_use,
+            allow_research_characterisation=allow_research_characterisation,
+        )
+        research_sets: dict[str, dict[str, Any]] | None = (
+            research_factor_sets if research_factor_sets else None
+        )
         if engine_kind == "numpy":
-            factor_sets = load_characterisation()
-            research_sets = (
-                load_research_characterisation()
-                if (allow_internal_educational_use and allow_research_characterisation)
-                else None
-            )
             adapter = ProductionNumpyAdapter(
                 approved_methods=tuple(factor_sets),
                 approved_factor_sets=factor_sets,
                 research_factor_sets=research_sets,
+            )
+        elif engine_kind == "hybrid":
+            from app.engine.hybrid_queue import Track3HybridQueueAdapter
+            from app.engine.hybrid_runtime import (
+                LiveOpenLcaHybridBackend,
+                build_hybrid_request_from_snapshot,
+                load_hybrid_method_equivalence,
+            )
+
+            resolved_eq = hybrid_method_equivalence
+            attested_db: str | None = None
+            attested_ver: str | None = None
+            if hybrid_method_equivalence_path and hybrid_method_equivalence_path.strip():
+                loaded_eq = load_hybrid_method_equivalence(
+                    hybrid_method_equivalence_path,
+                    expected_openlca_database=openlca_database,
+                    expected_desktop_version=openlca_server_version,
+                    expected_impact_method_id=openlca_impact_method_id,
+                    expected_impact_category_id=openlca_impact_category_id,
+                )
+                if loaded_eq is not None:
+                    resolved_eq, attested_db, attested_ver = loaded_eq
+            backend = (
+                hybrid_backend
+                if hybrid_backend is not None
+                else LiveOpenLcaHybridBackend(
+                    openlca_url=openlca_url,
+                    openlca_database=openlca_database,
+                    openlca_server_version=openlca_server_version,
+                    impact_method_id=openlca_impact_method_id,
+                    impact_method_name=openlca_impact_method_name,
+                    impact_category_id=openlca_impact_category_id,
+                    method_equivalence=resolved_eq,
+                    attested_openlca_database=attested_db,
+                    attested_desktop_version=attested_ver,
+                    desktop_parity_verified=hybrid_desktop_parity_verified,
+                    timeout_s=timeout_s,
+                    retries=engine_retries if engine_retries in {0, 1} else 1,
+                )
+            )
+            req_builder = (
+                hybrid_request_builder
+                if hybrid_request_builder is not None
+                else (
+                    lambda snap: build_hybrid_request_from_snapshot(
+                        snap,
+                        active_database_name=openlca_database,
+                        active_desktop_version=openlca_server_version,
+                        impact_method_id=openlca_impact_method_id,
+                        impact_method_name=openlca_impact_method_name,
+                        impact_category_id=openlca_impact_category_id,
+                    )
+                )
+            )
+            adapter = Track3HybridQueueAdapter(
+                approved_methods=tuple(factor_sets),
+                approved_factor_sets=factor_sets,
+                research_factor_sets=research_sets,
+                hybrid_backend=backend,
+                request_builder=req_builder,
+                desktop_parity_verified=hybrid_desktop_parity_verified,
             )
         else:
             adapter = ProductionAdapter(kind="openlca-ipc")
