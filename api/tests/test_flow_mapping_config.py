@@ -56,13 +56,22 @@ mapping_scope = "{mapping_scope}"
 
 
 def test_default_config_excludes_provisional_mapping() -> None:
+    assert (
+        load_verified_flow_mappings(
+            active_database_name="FLCAC_COMMONS_MERGED",
+            active_desktop_version="2.7.1",
+        )
+        == {}
+    )
     mappings = load_verified_flow_mappings(
         active_database_name="FLCAC_COMMONS_MERGED",
         active_desktop_version="2.7.1",
+        allow_research=True,
     )
 
     assert mappings
     assert all(mapping["status"] == "verified" for mapping in mappings.values())
+    assert all(mapping["mapping_scope"] == "research" for mapping in mappings.values())
     assert "ghg_co2e_air" not in mappings
 
 
@@ -80,6 +89,7 @@ def test_default_config_records_separate_desktop_and_library_attestations() -> N
     assert lock["libraries"] == {"olca-ipc": "2.7.0", "olca-schema": "2.7.0"}
     assert config["mappings"]
     assert all(mapping["status"] == "verified" for mapping in config["mappings"].values())
+    assert all(mapping["mapping_scope"] == "research" for mapping in config["mappings"].values())
 
 
 def test_test_only_mapping_never_enters_production_registry(tmp_path: Path) -> None:
@@ -87,6 +97,27 @@ def test_test_only_mapping_never_enters_production_registry(tmp_path: Path) -> N
     write_config(path, VALID_MAPPING)
 
     assert load_verified_flow_mappings(path) == {}
+
+
+def test_research_mapping_requires_explicit_opt_in(tmp_path: Path) -> None:
+    path = tmp_path / "flow_mappings.toml"
+    write_config(path, VALID_MAPPING, mapping_scope="research")
+
+    assert (
+        load_verified_flow_mappings(
+            path,
+            active_database_name="Synthetic test database",
+            active_desktop_version="2.7.1",
+        )
+        == {}
+    )
+    mappings = load_verified_flow_mappings(
+        path,
+        active_database_name="Synthetic test database",
+        active_desktop_version="2.7.1",
+        allow_research=True,
+    )
+    assert mappings["co2_fossil_air"]["mapping_scope"] == "research"
 
 
 def test_production_mapping_requires_matching_manual_database_attestation(

@@ -39,7 +39,9 @@ def test_user_attested_co2_descriptors_remain_unmapped() -> None:
     mappings = load_verified_flow_mappings(
         active_database_name="FLCAC_COMMONS_MERGED",
         active_desktop_version="2.7.1",
+        allow_research=True,
     )
+    assert mappings
     assert not any(
         flow["id"] in {item["flow_id"] for item in mappings.values()} for flow in catalog["flows"]
     )

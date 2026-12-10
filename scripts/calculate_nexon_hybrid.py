@@ -30,13 +30,12 @@ if str(API_ROOT) not in sys.path:
 from app.engine.flow_mapping_config import load_verified_flow_mappings
 from app.engine.hybrid_export_repository import build_nexon_hybrid_source_bundle
 from app.engine.hybrid_numpy import (
-    approved_hybrid_characterisation_factors,
     calculate_numpy_inventory,
     characterize_numpy_inventory,
+    research_hybrid_characterisation_factors,
 )
 from app.engine.hybrid_openlca import calculate_openlca_view
 from app.engine.hybrid_orchestrator import build_hybrid_execution_plan
-from app.engine.hybrid_result import combine_hybrid_impacts
 from app.engine.nexon_repository import resolve_nexon_product_system
 from app.engine.numpy_solver import NumpyEngine
 from app.engine.openlca_ipc import OpenLcaEngine
@@ -162,7 +161,8 @@ def _calculate_powertrain(
         source_bundle=source_bundle,
         openlca_flow_codes=set(mappings),
         verified_ar6_flow_codes={CO2_FLOW_CODE},
-        ar6_method_approved=True,
+        ar6_method_approved=False,
+        allow_research_ar6=True,
     )
 
     numpy_run = calculate_numpy_inventory(
@@ -180,7 +180,7 @@ def _calculate_powertrain(
             f"CO2 flow {expected_co2_id}; received {sorted(numpy_flow_ids)}."
         )
 
-    factors = approved_hybrid_characterisation_factors(
+    factors = research_hybrid_characterisation_factors(
         numpy_run,
         flow_mappings=mappings,
         method=AR6_METHOD,
@@ -204,8 +204,6 @@ def _calculate_powertrain(
         impact_category_id=AR6_CATEGORY_ID,
         timeout_s=120,
     )
-    combined = combine_hybrid_impacts(plan, numpy_run, openlca_run)
-
     return {
         "powertrain": powertrain,
         "demand": {
@@ -222,6 +220,8 @@ def _calculate_powertrain(
             "openlca_elementary_flows": len(openlca_run.elementary_flows),
         },
         "numpy": {
+            "research_only": True,
+            "characterisation_status": "proposed",
             "total_kg_co2e": numpy_run.impact.total_kg_co2e,
             "impact_by_flow_kg_co2e": dict(numpy_run.impact.impact_by_flow_kg_co2e),
             "factor_values": {
@@ -237,17 +237,23 @@ def _calculate_powertrain(
             "snapshot_sha256": openlca_run.snapshot_sha256,
         },
         "hybrid": {
-            "total_kg_co2e": combined.total_kg_co2e,
-            "numpy_kg_co2e": combined.numpy_kg_co2e,
-            "openlca_kg_co2e": combined.openlca_kg_co2e,
-            "method": combined.method,
-            "method_version": combined.method_version,
-            "impact_category_id": combined.impact_category_id,
-            "covered_stages": list(combined.covered_stages),
-            "missing_stages": list(combined.missing_stages),
-            "unharmonized_exchange_ids": list(combined.unharmonized_exchange_ids),
-            "numpy_snapshot_sha256": combined.numpy_snapshot_sha256,
-            "openlca_snapshot_sha256": combined.openlca_snapshot_sha256,
+            "research_only": True,
+            "research_only_reason": (
+                "Flow semantics are pending scientific review, and AR6 factor equivalence "
+                "between NumPy and the selected openLCA category has not been verified."
+            ),
+            "total_kg_co2e": None,
+            "numpy_kg_co2e": numpy_run.impact.total_kg_co2e,
+            "openlca_kg_co2e": openlca_run.selected_impact.amount,
+            "method": AR6_METHOD,
+            "method_version": AR6_METHOD_VERSION,
+            "impact_category_id": openlca_run.selected_impact.impact_category_id,
+            "covered_stages": list(openlca_run.plan.covered_stages),
+            "missing_stages": list(openlca_run.plan.missing_stages),
+            "unharmonized_exchange_ids": list(plan.unharmonized_exchange_ids),
+            "method_equivalence_verified": False,
+            "numpy_snapshot_sha256": numpy_run.impact.snapshot_sha256,
+            "openlca_snapshot_sha256": openlca_run.snapshot_sha256,
         },
         "impact_category_name": impact_category_name,
         "functional_unit_scope_note": (
@@ -309,6 +315,7 @@ def main(argv: list[str] | None = None) -> int:
         mappings_path,
         active_database_name=args.openlca_database,
         active_desktop_version=args.openlca_version,
+        allow_research=True,
     )
     if CO2_FLOW_CODE not in mappings:
         raise RuntimeError(f"Required verified NumPy flow mapping is missing: {CO2_FLOW_CODE}")
@@ -344,7 +351,8 @@ def main(argv: list[str] | None = None) -> int:
 
     report = {
         "schema_version": 1,
-        "status": "calculated",
+        "status": "research_calculated",
+        "research_only": True,
         "calculation_executed": True,
         "database": args.database,
         "dataset_version": DATASET,
@@ -361,6 +369,9 @@ def main(argv: list[str] | None = None) -> int:
         "characterisation": {
             "method": AR6_METHOD,
             "version": AR6_METHOD_VERSION,
+            "status": "proposed",
+            "scope": "research",
+            "openlca_factor_equivalence_verified": False,
             "source": "api/app/engine/characterisation.toml",
             "co2_factor": {
                 "value": results[0]["numpy"]["factor_values"][
@@ -370,10 +381,13 @@ def main(argv: list[str] | None = None) -> int:
             },
         },
         "mapping_configuration": str(mappings_path.relative_to(REPOSITORY_ROOT)),
+        "mapping_scope": "research",
         "powertrains": results,
         "warnings": [
             "A zero openLCA impact is reported as a partition result; inspect its elementary_flows.",
-            "The total is limited by each powertrain's covered stages and unharmonized exchanges.",
+            "Mapping source semantics are pending scientific review; results are research-only.",
+            "No combined total is reported because NumPy/openLCA AR6 factor equivalence is unverified.",
+            "The engine-specific results may omit unharmonized exchanges or lifecycle stages.",
         ],
     }
     _write_report(report, output)
@@ -387,7 +401,7 @@ def main(argv: list[str] | None = None) -> int:
                         "powertrain": item["powertrain"],
                         "numpy_kg_co2e": item["hybrid"]["numpy_kg_co2e"],
                         "openlca_kg_co2e": item["hybrid"]["openlca_kg_co2e"],
-                        "hybrid_total_kg_co2e": item["hybrid"]["total_kg_co2e"],
+                        "hybrid_total_kg_co2e": None,
                         "openlca_elementary_flow_count": item["counts"]["openlca_elementary_flows"],
                         "missing_stages": item["hybrid"]["missing_stages"],
                     }

@@ -43,6 +43,7 @@ class HybridPartition:
     cutoff_exchange_ids: tuple[str, ...]
     process_ids: tuple[str, ...]
     ar6_characterization_enabled: bool
+    research_only: bool
 
     def summary(self) -> dict[str, int]:
         return {
@@ -91,6 +92,7 @@ def partition_product_system(
     openlca_flow_codes: Iterable[str],
     verified_ar6_flow_codes: Iterable[str] = (),
     ar6_method_approved: bool = False,
+    allow_research_ar6: bool = False,
     ar6_gwp_set: str = "IPCC-AR6-GWP100",
 ) -> HybridPartition:
     """Classify every exchange in one already-resolved provider closure.
@@ -106,6 +108,10 @@ def partition_product_system(
     """
 
     selected_process_ids = {str(item) for item in process_ids}
+    if ar6_method_approved and allow_research_ar6:
+        raise HybridPartitionError(
+            "AR6 characterization cannot be both production-approved and research-only."
+        )
     if not selected_process_ids:
         raise HybridPartitionError("The selected product system is empty.")
 
@@ -239,7 +245,7 @@ def partition_product_system(
             flow_code in ar6_codes
             and gas_basis == "co2"
             and unit == "kg"
-            and ar6_method_approved
+            and (ar6_method_approved or allow_research_ar6)
             and gwp_set in {None, ar6_gwp_set}
         ):
             classification = ExchangePartition.NUMPY_AR6
@@ -298,7 +304,8 @@ def partition_product_system(
         unharmonized_exchange_ids=ids_for(ExchangePartition.UNHARMONIZED),
         cutoff_exchange_ids=ids_for(ExchangePartition.CUTOFF),
         process_ids=tuple(sorted(selected_process_ids)),
-        ar6_characterization_enabled=bool(ar6_method_approved),
+        ar6_characterization_enabled=bool(ar6_method_approved or allow_research_ar6),
+        research_only=bool(allow_research_ar6 and not ar6_method_approved),
     )
 
 
@@ -308,6 +315,7 @@ def partition_nexon_product_system(
     openlca_flow_codes: Iterable[str],
     verified_ar6_flow_codes: Iterable[str] = (),
     ar6_method_approved: bool = False,
+    allow_research_ar6: bool = False,
     ar6_gwp_set: str = "IPCC-AR6-GWP100",
 ) -> HybridPartition:
     """Partition the exact provider closure returned by the Nexon resolver."""
@@ -353,5 +361,6 @@ def partition_nexon_product_system(
         openlca_flow_codes=openlca_flow_codes,
         verified_ar6_flow_codes=verified_ar6_flow_codes,
         ar6_method_approved=ar6_method_approved,
+        allow_research_ar6=allow_research_ar6,
         ar6_gwp_set=ar6_gwp_set,
     )

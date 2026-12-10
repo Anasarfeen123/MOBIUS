@@ -9,7 +9,7 @@ verification_method = "manual_desktop"
 evidence = "Active database confirmed by operator; 256 MOBIUS foreground product flows imported and independently read back by UUID, name, flow type and reference flow property."
 
 
-# Provisional mappings generated from v3 catalogue; do not copy into the production registry yet.
+# IPC identities are read back, but all mappings remain research-only until scientific review.
 
 [mappings.abdul-manan-india-diesel-wtt]
 flow_id = "6cc6eb7e-b8d1-585a-af15-1e21b5807454"
@@ -26,7 +26,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 1000000.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.abdul-manan-india-gasoline-wtt]
@@ -44,7 +44,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 1000000.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.aluminium-primary-india]
@@ -62,7 +62,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1000.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.aluminium-restora-vedanta]
@@ -80,7 +80,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1000.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.aluminium-secondary-india]
@@ -98,7 +98,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1000.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.assembly-electricity-nexon-plant]
@@ -116,7 +116,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.assembly-thermal-nexon-plant]
@@ -134,7 +134,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 1000000.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.battery-cell-lfp-peiseler-2024-median]
@@ -152,7 +152,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.battery-cell-nmc811-peiseler-2024-median]
@@ -170,7 +170,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.battery-manufacturing-lfp-verma-india-2026]
@@ -188,7 +188,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.battery-manufacturing-nmc532-verma-india-2026]
@@ -206,7 +206,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.battery-pack-lfp-hao-china-2017]
@@ -224,7 +224,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.battery-pack-nmc111-dai-2019]
@@ -242,7 +242,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.copper-cathode-global]
@@ -260,7 +260,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1000.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.epa-eol-aluminum-cans-combusted-2025]
@@ -278,7 +278,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.epa-eol-aluminum-cans-landfilled-2025]
@@ -296,7 +296,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.epa-eol-aluminum-cans-recycled-2025]
@@ -314,7 +314,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.epa-eol-aluminum-ingot-combusted-2025]
@@ -332,7 +332,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.epa-eol-aluminum-ingot-landfilled-2025]
@@ -350,7 +350,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.epa-eol-aluminum-ingot-recycled-2025]
@@ -368,7 +368,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.epa-eol-copper-wire-combusted-2025]
@@ -386,7 +386,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.epa-eol-copper-wire-landfilled-2025]
@@ -404,7 +404,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.epa-eol-copper-wire-recycled-2025]
@@ -422,7 +422,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.epa-eol-flat-panel-displays-combusted-2025]
@@ -440,7 +440,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.epa-eol-flat-panel-displays-landfilled-2025]
@@ -458,7 +458,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.epa-eol-flat-panel-displays-recycled-2025]
@@ -476,7 +476,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.epa-eol-glass-combusted-2025]
@@ -494,7 +494,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.epa-eol-glass-landfilled-2025]
@@ -512,7 +512,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.epa-eol-glass-recycled-2025]
@@ -530,7 +530,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.epa-eol-hdpe-combusted-2025]
@@ -548,7 +548,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.epa-eol-hdpe-landfilled-2025]
@@ -566,7 +566,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.epa-eol-hdpe-recycled-2025]
@@ -584,7 +584,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.epa-eol-ldpe-combusted-2025]
@@ -602,7 +602,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.epa-eol-ldpe-landfilled-2025]
@@ -620,7 +620,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.epa-eol-lldpe-combusted-2025]
@@ -638,7 +638,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.epa-eol-lldpe-landfilled-2025]
@@ -656,7 +656,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.epa-eol-mixed-electronics-combusted-2025]
@@ -674,7 +674,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.epa-eol-mixed-electronics-landfilled-2025]
@@ -692,7 +692,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.epa-eol-mixed-electronics-recycled-2025]
@@ -710,7 +710,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.epa-eol-mixed-metals-combusted-2025]
@@ -728,7 +728,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.epa-eol-mixed-metals-landfilled-2025]
@@ -746,7 +746,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.epa-eol-mixed-metals-recycled-2025]
@@ -764,7 +764,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.epa-eol-mixed-plastics-combusted-2025]
@@ -782,7 +782,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.epa-eol-mixed-plastics-landfilled-2025]
@@ -800,7 +800,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.epa-eol-mixed-plastics-recycled-2025]
@@ -818,7 +818,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.epa-eol-pet-combusted-2025]
@@ -836,7 +836,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.epa-eol-pet-landfilled-2025]
@@ -854,7 +854,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.epa-eol-pet-recycled-2025]
@@ -872,7 +872,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.epa-eol-pp-combusted-2025]
@@ -890,7 +890,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.epa-eol-pp-landfilled-2025]
@@ -908,7 +908,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.epa-eol-pp-recycled-2025]
@@ -926,7 +926,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.epa-eol-ps-combusted-2025]
@@ -944,7 +944,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.epa-eol-ps-landfilled-2025]
@@ -962,7 +962,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.epa-eol-pvc-combusted-2025]
@@ -980,7 +980,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.epa-eol-pvc-landfilled-2025]
@@ -998,7 +998,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.epa-eol-steel-cans-combusted-2025]
@@ -1016,7 +1016,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.epa-eol-steel-cans-landfilled-2025]
@@ -1034,7 +1034,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.epa-eol-steel-cans-recycled-2025]
@@ -1052,7 +1052,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.epa-eol-structural-steel-landfilled-2025]
@@ -1070,7 +1070,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.epa-eol-structural-steel-recycled-2025]
@@ -1088,7 +1088,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.epa-eol-tires-combusted-2025]
@@ -1106,7 +1106,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.epa-eol-tires-landfilled-2025]
@@ -1124,7 +1124,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.epa-eol-tires-recycled-2025]
@@ -1142,7 +1142,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.epa-freight-aircraft-2025]
@@ -1160,7 +1160,7 @@ openlca_reference_unit = "t*km"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.epa-freight-medium-heavy-truck-2025]
@@ -1178,7 +1178,7 @@ openlca_reference_unit = "t*km"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.epa-freight-rail-2025]
@@ -1196,7 +1196,7 @@ openlca_reference_unit = "t*km"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.epa-freight-waterborne-2025]
@@ -1214,7 +1214,7 @@ openlca_reference_unit = "t*km"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.epa-fuel-biodiesel-b100-biogenic-2025]
@@ -1232,7 +1232,7 @@ openlca_reference_unit = "m3"
 mobius_reference_to_openlca_reference_factor = 0.001
 openlca_unit_factor = 0.001
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.epa-fuel-diesel-no2-2025]
@@ -1250,7 +1250,7 @@ openlca_reference_unit = "m3"
 mobius_reference_to_openlca_reference_factor = 0.001
 openlca_unit_factor = 0.001
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.epa-fuel-ethanol-e100-biogenic-2025]
@@ -1268,7 +1268,7 @@ openlca_reference_unit = "m3"
 mobius_reference_to_openlca_reference_factor = 0.001
 openlca_unit_factor = 0.001
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.epa-fuel-lpg-2025]
@@ -1286,7 +1286,7 @@ openlca_reference_unit = "m3"
 mobius_reference_to_openlca_reference_factor = 0.001
 openlca_unit_factor = 0.001
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.epa-fuel-lubricants-2025]
@@ -1304,7 +1304,7 @@ openlca_reference_unit = "m3"
 mobius_reference_to_openlca_reference_factor = 0.001
 openlca_unit_factor = 0.001
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.epa-fuel-motor-gasoline-2025]
@@ -1322,7 +1322,7 @@ openlca_reference_unit = "m3"
 mobius_reference_to_openlca_reference_factor = 0.001
 openlca_unit_factor = 0.001
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.epa-fuel-residual-oil-no6-2025]
@@ -1340,7 +1340,7 @@ openlca_reference_unit = "m3"
 mobius_reference_to_openlca_reference_factor = 0.001
 openlca_unit_factor = 0.001
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.ghgpi-fuel-atf-co2-ef]
@@ -1358,7 +1358,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 1000000.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.ghgpi-fuel-cng-co2-ef]
@@ -1376,7 +1376,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 1000000.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.ghgpi-fuel-diesel-co2-ef]
@@ -1394,7 +1394,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 1000000.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.ghgpi-fuel-kerosene-co2-ef]
@@ -1412,7 +1412,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 1000000.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.ghgpi-fuel-ldo-co2-ef]
@@ -1430,7 +1430,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 1000000.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.ghgpi-fuel-lpg-co2-ef]
@@ -1448,7 +1448,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 1000000.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.ghgpi-fuel-lshs-co2-ef]
@@ -1466,7 +1466,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 1000000.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.ghgpi-fuel-noncoking-coal-co2-ef]
@@ -1484,7 +1484,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 1000000.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.ghgpi-fuel-residual-oil-co2-ef]
@@ -1502,7 +1502,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 1000000.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.ghgpi-ippu-acrylonitrile-process-co2]
@@ -1520,7 +1520,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1000.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.ghgpi-ippu-aluminium-process-co2]
@@ -1538,7 +1538,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1000.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.ghgpi-ippu-ammonia-process-co2]
@@ -1556,7 +1556,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1000.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.ghgpi-ippu-calcium-carbide-process-co2]
@@ -1574,7 +1574,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1000.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.ghgpi-ippu-caprolactam-process-co2e]
@@ -1592,7 +1592,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1000.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.ghgpi-ippu-carbon-black-process-co2]
@@ -1610,7 +1610,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1000.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.ghgpi-ippu-cement-clinker-process-co2]
@@ -1628,7 +1628,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1000.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.ghgpi-ippu-edc-process-co2]
@@ -1646,7 +1646,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1000.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.ghgpi-ippu-ethylene-oxide-process-co2]
@@ -1664,7 +1664,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1000.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.ghgpi-ippu-ethylene-process-co2e]
@@ -1682,7 +1682,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1000.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.ghgpi-ippu-lead-process-co2]
@@ -1700,7 +1700,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1000.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.ghgpi-ippu-methanol-process-co2e]
@@ -1718,7 +1718,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1000.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.ghgpi-ippu-nitric-acid-process-co2e]
@@ -1736,7 +1736,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1000.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.ghgpi-ippu-soda-ash-process-co2]
@@ -1754,7 +1754,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1000.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.ghgpi-ippu-tio2-process-co2]
@@ -1772,7 +1772,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1000.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.ghgpi-ippu-vcm-process-co2e]
@@ -1790,7 +1790,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1000.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.ghgpi-ippu-zinc-process-co2]
@@ -1808,7 +1808,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1000.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.ghgpi-rail-diesel-co2e-ef]
@@ -1826,7 +1826,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 1000000.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.ghgpi-road-cng-co2e-ef]
@@ -1844,7 +1844,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 1000000.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.ghgpi-road-diesel-co2e-ef]
@@ -1862,7 +1862,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 1000000.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.ghgpi-road-gasoline-co2e-ef]
@@ -1880,7 +1880,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 1000000.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.ghgpi-road-lpg-co2e-ef]
@@ -1898,7 +1898,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 1000000.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.glass-float-planilux]
@@ -1916,7 +1916,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.glass-parsol-4mm-sg]
@@ -1934,7 +1934,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.glass-parsol-5mm-sg]
@@ -1952,7 +1952,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.glass-parsol-6mm-sg]
@@ -1970,7 +1970,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.gncap-2025-cast-iron-screening]
@@ -1988,7 +1988,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.gncap-2025-plastic-screening]
@@ -2006,7 +2006,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.gncap-2025-rubber-screening]
@@ -2024,7 +2024,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-cea-v20-fy2023-24]
@@ -2042,7 +2042,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-cea-v22-fy2016-17-excl-imports]
@@ -2060,7 +2060,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-cea-v22-fy2016-17-incl-imports]
@@ -2078,7 +2078,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-cea-v22-fy2017-18-excl-imports]
@@ -2096,7 +2096,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-cea-v22-fy2017-18-incl-imports]
@@ -2114,7 +2114,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-cea-v22-fy2018-19-excl-imports]
@@ -2132,7 +2132,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-cea-v22-fy2018-19-incl-imports]
@@ -2150,7 +2150,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-cea-v22-fy2019-20-excl-imports]
@@ -2168,7 +2168,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-cea-v22-fy2019-20-incl-imports]
@@ -2186,7 +2186,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-cea-v22-fy2020-21-excl-imports]
@@ -2204,7 +2204,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-cea-v22-fy2020-21-incl-imports]
@@ -2222,7 +2222,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-cea-v22-fy2021-22-excl-imports]
@@ -2240,7 +2240,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-cea-v22-fy2021-22-incl-imports]
@@ -2258,7 +2258,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-cea-v22-fy2022-23-excl-imports]
@@ -2276,7 +2276,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-cea-v22-fy2022-23-incl-imports]
@@ -2294,7 +2294,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-cea-v22-fy2023-24-excl-imports]
@@ -2312,7 +2312,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-cea-v22-fy2023-24-incl-imports]
@@ -2330,7 +2330,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-cea-v22-fy2024-25]
@@ -2348,7 +2348,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-cea-v22-fy2024-25-excl-imports]
@@ -2366,7 +2366,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-cea-v22-fy2025-26]
@@ -2384,7 +2384,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-cea-v22-fy2025-26-excl-imports]
@@ -2402,7 +2402,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2019-delhi]
@@ -2420,7 +2420,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2019-gujarat]
@@ -2438,7 +2438,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2019-haryana]
@@ -2456,7 +2456,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2019-karnataka]
@@ -2474,7 +2474,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2019-maharashtra]
@@ -2492,7 +2492,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2019-odisha]
@@ -2510,7 +2510,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2019-tamil-nadu]
@@ -2528,7 +2528,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2019-telangana]
@@ -2546,7 +2546,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2019-uttar-pradesh]
@@ -2564,7 +2564,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2019-west-bengal]
@@ -2582,7 +2582,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2021-delhi]
@@ -2600,7 +2600,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2021-gujarat]
@@ -2618,7 +2618,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2021-haryana]
@@ -2636,7 +2636,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2021-karnataka]
@@ -2654,7 +2654,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2021-maharashtra]
@@ -2672,7 +2672,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2021-odisha]
@@ -2690,7 +2690,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2021-tamil-nadu]
@@ -2708,7 +2708,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2021-telangana]
@@ -2726,7 +2726,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2021-uttar-pradesh]
@@ -2744,7 +2744,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2021-west-bengal]
@@ -2762,7 +2762,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2023-delhi]
@@ -2780,7 +2780,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2023-gujarat]
@@ -2798,7 +2798,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2023-haryana]
@@ -2816,7 +2816,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2023-karnataka]
@@ -2834,7 +2834,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2023-maharashtra]
@@ -2852,7 +2852,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2023-odisha]
@@ -2870,7 +2870,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2023-tamil-nadu]
@@ -2888,7 +2888,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2023-telangana]
@@ -2906,7 +2906,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2023-uttar-pradesh]
@@ -2924,7 +2924,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2023-west-bengal]
@@ -2942,7 +2942,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2024-andaman-and-nicobar]
@@ -2960,7 +2960,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2024-andhra-pradesh]
@@ -2978,7 +2978,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2024-arunachal-pradesh]
@@ -2996,7 +2996,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2024-assam]
@@ -3014,7 +3014,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2024-bihar]
@@ -3032,7 +3032,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2024-chandigarh]
@@ -3050,7 +3050,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2024-chhattisgarh]
@@ -3068,7 +3068,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2024-dadra-and-nagar-haveli-and-daman-and-diu]
@@ -3086,7 +3086,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2024-delhi]
@@ -3104,7 +3104,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2024-goa]
@@ -3122,7 +3122,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2024-gujarat]
@@ -3140,7 +3140,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2024-haryana]
@@ -3158,7 +3158,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2024-himachal-pradesh]
@@ -3176,7 +3176,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2024-india-total]
@@ -3194,7 +3194,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2024-jammu-and-kashmir]
@@ -3212,7 +3212,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2024-jharkhand]
@@ -3230,7 +3230,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2024-karnataka]
@@ -3248,7 +3248,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2024-kerala]
@@ -3266,7 +3266,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2024-ladakh]
@@ -3284,7 +3284,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2024-lakshadweep]
@@ -3302,7 +3302,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2024-madhya-pradesh]
@@ -3320,7 +3320,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2024-maharashtra]
@@ -3338,7 +3338,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2024-manipur]
@@ -3356,7 +3356,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2024-meghalaya]
@@ -3374,7 +3374,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2024-mizoram]
@@ -3392,7 +3392,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2024-nagaland]
@@ -3410,7 +3410,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2024-odisha]
@@ -3428,7 +3428,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2024-puducherry]
@@ -3446,7 +3446,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2024-punjab]
@@ -3464,7 +3464,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2024-rajasthan]
@@ -3482,7 +3482,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2024-sikkim]
@@ -3500,7 +3500,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2024-tamil-nadu]
@@ -3518,7 +3518,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2024-telangana]
@@ -3536,7 +3536,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2024-tripura]
@@ -3554,7 +3554,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2024-uttar-pradesh]
@@ -3572,7 +3572,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2024-uttarakhand]
@@ -3590,7 +3590,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-ember-2024-west-bengal]
@@ -3608,7 +3608,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3.6
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-epa-egrid2023-akgd]
@@ -3626,7 +3626,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3600.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-epa-egrid2023-akms]
@@ -3644,7 +3644,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3600.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-epa-egrid2023-aznm]
@@ -3662,7 +3662,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3600.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-epa-egrid2023-camx]
@@ -3680,7 +3680,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3600.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-epa-egrid2023-erct]
@@ -3698,7 +3698,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3600.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-epa-egrid2023-frcc]
@@ -3716,7 +3716,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3600.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-epa-egrid2023-hims]
@@ -3734,7 +3734,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3600.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-epa-egrid2023-hioa]
@@ -3752,7 +3752,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3600.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-epa-egrid2023-mroe]
@@ -3770,7 +3770,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3600.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-epa-egrid2023-mrow]
@@ -3788,7 +3788,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3600.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-epa-egrid2023-newe]
@@ -3806,7 +3806,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3600.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-epa-egrid2023-nwpp]
@@ -3824,7 +3824,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3600.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-epa-egrid2023-nycw]
@@ -3842,7 +3842,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3600.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-epa-egrid2023-nyli]
@@ -3860,7 +3860,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3600.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-epa-egrid2023-nyup]
@@ -3878,7 +3878,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3600.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-epa-egrid2023-prms]
@@ -3896,7 +3896,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3600.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-epa-egrid2023-rfce]
@@ -3914,7 +3914,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3600.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-epa-egrid2023-rfcm]
@@ -3932,7 +3932,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3600.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-epa-egrid2023-rfcw]
@@ -3950,7 +3950,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3600.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-epa-egrid2023-rmpa]
@@ -3968,7 +3968,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3600.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-epa-egrid2023-spno]
@@ -3986,7 +3986,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3600.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-epa-egrid2023-spso]
@@ -4004,7 +4004,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3600.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-epa-egrid2023-srmv]
@@ -4022,7 +4022,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3600.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-epa-egrid2023-srmw]
@@ -4040,7 +4040,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3600.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-epa-egrid2023-srso]
@@ -4058,7 +4058,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3600.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-epa-egrid2023-srtv]
@@ -4076,7 +4076,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3600.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-epa-egrid2023-srvc]
@@ -4094,7 +4094,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3600.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.grid-epa-egrid2023-us-average]
@@ -4112,7 +4112,7 @@ openlca_reference_unit = "MJ"
 mobius_reference_to_openlca_reference_factor = 3.6
 openlca_unit_factor = 3600.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.logistics-rail-freight-factor]
@@ -4130,7 +4130,7 @@ openlca_reference_unit = "t*km"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.logistics-road-freight-factor]
@@ -4148,7 +4148,7 @@ openlca_reference_unit = "t*km"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.maintenance-fluids]
@@ -4166,7 +4166,7 @@ openlca_reference_unit = "m3"
 mobius_reference_to_openlca_reference_factor = 0.001
 openlca_unit_factor = 0.001
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.maintenance-tyres]
@@ -4184,7 +4184,7 @@ openlca_reference_unit = "Item(s)"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.nexon-assembly-tata-pv-fy26]
@@ -4202,7 +4202,7 @@ openlca_reference_unit = "Item(s)"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.nexon-ev-eol-recycling-credit]
@@ -4220,7 +4220,7 @@ openlca_reference_unit = "Item(s)"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.nexon-ev-eol-treatment]
@@ -4238,7 +4238,7 @@ openlca_reference_unit = "Item(s)"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.nexon-ev-maintenance]
@@ -4256,7 +4256,7 @@ openlca_reference_unit = "m"
 mobius_reference_to_openlca_reference_factor = 1000.0
 openlca_unit_factor = 1000.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.nexon-ev-vehicle]
@@ -4274,7 +4274,7 @@ openlca_reference_unit = "Item(s)"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.nexon-petrol-eol-recycling-credit]
@@ -4292,7 +4292,7 @@ openlca_reference_unit = "Item(s)"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.nexon-petrol-eol-treatment]
@@ -4310,7 +4310,7 @@ openlca_reference_unit = "Item(s)"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.nexon-petrol-maintenance]
@@ -4328,7 +4328,7 @@ openlca_reference_unit = "m"
 mobius_reference_to_openlca_reference_factor = 1000.0
 openlca_unit_factor = 1000.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.nexon-petrol-vehicle]
@@ -4346,7 +4346,7 @@ openlca_reference_unit = "Item(s)"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.research-initial-fluids-proxy]
@@ -4364,7 +4364,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.research-other-materials-proxy]
@@ -4382,7 +4382,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.road-freight-diesel-12-16t-giz-2022]
@@ -4400,7 +4400,7 @@ openlca_reference_unit = "t*km"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.sphera-aux-battery-ila-improved-2022]
@@ -4418,7 +4418,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.sphera-aux-battery-ila-standard-2022]
@@ -4436,7 +4436,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.steel-crca-amns]
@@ -4454,7 +4454,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1000.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.steel-crca-jsw]
@@ -4472,7 +4472,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1000.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.steel-crca-tata]
@@ -4490,7 +4490,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1000.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.steel-gi-wire-tata]
@@ -4508,7 +4508,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1000.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.steel-hrc-amns]
@@ -4526,7 +4526,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1000.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.steel-hrc-jsw]
@@ -4544,7 +4544,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1000.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.steel-hrc-tata]
@@ -4562,7 +4562,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1000.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.steel-hrpo-amns]
@@ -4580,7 +4580,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1000.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.steel-slab-tata]
@@ -4598,7 +4598,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1000.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.steel-wire-rod-jsw-2021]
@@ -4616,7 +4616,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Generated from MOBIUS v3 catalogue and openLCA IPC unit-group descriptor readback; All 256 foreground Flow objects imported into FLCAC_COMMONS_MERGED and independently read back by UUID; peer review of source semantics remains required."
-mapping_scope = "production"
+mapping_scope = "research"
 status = "verified"
 
 [mappings.co2_fossil_air]
@@ -4634,7 +4634,7 @@ openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
 mapping_evidence = "Operator-approved modelling proxy: MOBIUS co2_fossil_air is mapped to the openLCA generic Carbon dioxide elementary flow emitted to air. The generic openLCA descriptor does not independently establish fossil origin; fossil specificity is an explicit project modelling assumption. The MOBIUS exchange unit is kg and its reference unit is kg."
-mapping_scope = "production"
+mapping_scope = "research"
 flow_compartment = "emission"
 flow_subcompartment = "air"
 status = "verified"

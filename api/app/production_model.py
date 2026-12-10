@@ -360,7 +360,7 @@ RESEARCH_METHOD_NAME = "RESEARCH-SCENARIO-MIXED-GWP100"
 
 
 def _load_characterisation_by_status(
-    path: Path, *, target_status: Literal["approved", "research"]
+    path: Path, *, target_status: Literal["approved", "proposed", "research"]
 ) -> dict[str, dict[str, Any]]:
     if not path.exists():
         return {}
@@ -379,6 +379,7 @@ def _load_characterisation_by_status(
             raise ValueError(f"Characterisation method {name} has no factors")
         entry: dict[str, Any] = {
             "method": name,
+            "status": status,
             "version": str(method["version"]),
             "accepts_co2e_gwp_sets": list(method.get("accepts_co2e_gwp_sets", [])),
             "factors": {
@@ -386,7 +387,7 @@ def _load_characterisation_by_status(
                 for flow, item in sorted(factors.items())
             },
         }
-        if target_status == "research":
+        if target_status in {"proposed", "research"}:
             entry["research_only"] = True
         out[name] = entry
     return out
@@ -395,11 +396,11 @@ def _load_characterisation_by_status(
 def load_characterisation(
     path: Path = CHARACTERISATION_FILE, *, include_research: bool = False
 ) -> dict[str, dict[str, Any]]:
-    """Return no production methods; internal workflows may explicitly opt in."""
-    if not include_research:
-        return {}
+    """Return approved production methods, optionally adding proposed/research methods."""
     approved = _load_characterisation_by_status(path, target_status="approved")
-    approved.update(_load_characterisation_by_status(path, target_status="research"))
+    if include_research:
+        approved.update(_load_characterisation_by_status(path, target_status="proposed"))
+        approved.update(_load_characterisation_by_status(path, target_status="research"))
     return approved
 
 
