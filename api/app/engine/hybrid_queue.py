@@ -318,9 +318,10 @@ class Track3HybridQueueAdapter:
                 stage_totals[str(stage_name)] += val_f
 
         non_use_sum = sum(stage_totals[s] for s in STAGES if s != "use")
-        # Default comparison uses cut-off allocation: keep supported gross EOL treatment
-        # burdens, but exclude avoided-product credits from the baseline. The openLCA
-        # total includes its negative credit contribution, so subtract it for reconciliation.
+        # The default comparison uses cut-off allocation: keep supported gross
+        # EOL treatment burdens, but remove avoided-product credits from the
+        # baseline. The openLCA total includes its negative credit contribution,
+        # so add that amount back only for gross-baseline reconciliation.
         openlca_cutoff_total = float(impact.openlca_kg_co2e) - eol_credit
         expected_non_use = numpy_impact_val + openlca_cutoff_total
         residual = expected_non_use - non_use_sum

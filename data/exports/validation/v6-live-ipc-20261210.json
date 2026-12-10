@@ -73,21 +73,24 @@
       "end_of_life": 0.0
     },
     "desktop_stage_sum_kg_co2e": 545.9845,
-    "desktop_result_id_visible": false
+    "desktop_result_id_visible": true
   },
   "schema_version": 1,
   "server_version_attested": "2.7.1",
   "status": "desktop_receipt_matches_recorded_live_ipc_and_numpy_within_0_1_percent",
   "zip_sha256": "41215e459420fa27aa9b855d57f7ed55db030df1ff0f6bda896e4ede06154aed",
   "desktop_receipt_path": "v6-desktop-receipt-20261210.json",
-  "desktop_evidence_kind": "operator-supplied structured Desktop receipt, supported by operator notes; screenshots/native result export were not included in ForCodex payload",
+  "desktop_evidence_kind": "operator-supplied structured receipt, ten Desktop screenshots, and native XLSX result export",
   "desktop_run_metadata": {
     "run_date": "2026-12-10",
-    "approximate_local_time_IST": "22:46-22:50",
-    "database": "FLCAC_MERGED_COMMONS",
-    "database_confirmed_by_operator": true,
-    "exact_run_timestamp_available": false,
+    "database_as_shown_in_desktop": "FLCAC_COMMONS_MERGED",
+    "database_name_source": "Desktop title bar and navigation pane screenshots",
+    "calculation_date_as_exported_local": "2026-12-10T23:32:19.313",
+    "result_last_change_as_shown_local": "2026-12-10T23:30:34",
+    "timezone": "Asia/Kolkata (IST, UTC+05:30)",
+    "exact_calculation_start_time_available": false,
     "product_system": "V6 Independent AR6 Elementary Reference System",
+    "product_system_id": "3ba5469d-0010-5d89-a097-32d7424fe9b7",
     "functional_unit": "1 Item(s), MOBIUS V6 Reference Vehicle",
     "impact_method": "IPCC AR6 GWP100 (MOBIUS V6 Reference)",
     "impact_method_version": "01.00.001",
@@ -95,15 +98,17 @@
     "impact_category_version": "01.00.001",
     "allocation": "As defined in processes",
     "calculation_type": "Lazy/On-demand",
-    "result_id": null
+    "result_id": "1d14b4ce-568d-47db-9a11-26ec91c344ed",
+    "evidence_directory": "v6-desktop-evidence/",
+    "evidence_manifest": "v6-desktop-evidence-manifest-20261210.json"
   },
   "ipc_availability_check": {
     "checked_at_utc_start": "2026-12-10T17:45:43Z",
     "checked_at_utc_end": "2026-12-10T17:45:45Z",
     "url": "http://localhost:8080",
     "result": "read-only ping succeeded",
-    "database": "FLCAC_MERGED_COMMONS",
+    "database": null,
     "calculation_executed": false
   },
-  "validation_note": "Desktop receipt was validated offline against the pinned package hashes and the existing recorded live IPC/NumPy run. The operator confirmed the Desktop run used FLCAC_MERGED_COMMONS. The exact Desktop calculation timestamp is not available. A subsequent read-only IPC availability ping succeeded; it did not execute a calculation."
+  "validation_note": "Desktop receipt was validated offline against the pinned package hashes and existing recorded live IPC/NumPy run. The Desktop screenshots show FLCAC_COMMONS_MERGED. The result UUID, product-system UUID, exported calculation date, and result last-change timestamp are recorded from the screenshots and XLSX export. The exact calculation start time is not separately available. The read-only IPC availability ping did not execute a calculation or identify the active database."
 }

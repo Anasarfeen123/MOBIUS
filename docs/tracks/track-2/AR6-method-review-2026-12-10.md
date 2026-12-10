@@ -2,7 +2,7 @@
 
 ## Decision
 
-**Keep `IPCC-AR6-GWP100` proposed. Do not create or load a production hybrid equivalence attestation.** The live category is named `AR6-100`, uses `kg CO2 eq`, and is linked to the selected `IPCC` method. Its live methane and N₂O factors do not match the IPCC’s 7 October 2025 correction to Table 7.15. The CO₂-only NumPy subset agrees at 1 kg CO₂e/kg, but this does not establish full method equivalence or approve the CO₂ flow mapping.
+**Preserve `IPCC-AR6-GWP100` as the historical 2021 identifier; keep `IPCC-AR6-GWP100-2021` and `IPCC-AR6-GWP100-ERRATA-2025` proposed. Do not create or load a production hybrid equivalence attestation.** The live category is named `AR6-100`, uses `kg CO2 eq`, and is linked to the selected `IPCC` method. Its live methane and N₂O factors do not match the explicit errata method `IPCC-AR6-GWP100-ERRATA-2025`. The CO₂-only NumPy subset agrees at 1 kg CO₂e/kg, but this does not establish full method equivalence or approve the CO₂ flow mapping.
 
 The IPCC errata replaces the AR6 Table 7.15 values with GWP100 factors of 28.1 for fossil CH₄, 25.3 for non-fossil CH₄, and 267 for N₂O; CO₂ remains 1.0. The IPCC explains that fossil methane includes the CO₂ formed from its fossil carbon. See the [official Chapter 7 errata](https://www.ipcc.ch/report/ar6/wg1/downloads/report/IPCC_AR6_WGI_Errata.pdf) and [Chapter 7 discussion](https://www.ipcc.ch/report/ar6/wg1/chapter/chapter-7/).
 
@@ -25,7 +25,7 @@ The category ID is the requested 100-year climate-change indicator. Its label an
 
 The live Nexon research runs map one elementary flow into NumPy: generic openLCA `Carbon dioxide`, UUID `b6f010fb-a764-3063-af2d-bcb8309a97b7`, emission to air, mass in kg, factor 1.0. The UUID occurs in the selected category with the same factor. The live flow descriptor says “Not a preferred flow”; its fossil synonym does not make its generic identity definitive. Keep fossil specificity as an explicit modeling assumption until Track 1 approves the mapping semantics.
 
-The hybrid NumPy factor-set hash for that one-flow subset is `cb0d5e5c2ebeb7a9e4f1facff1946d0300ffc5c3759a24ac99bd1471bde9a9de`. The openLCA hash above represents the complete live category, including the mismatched methane and N₂O factors. These hashes bind the observed factor sets; they do not themselves prove equivalence.
+The hybrid NumPy factor-set hash for that one-flow subset, now labeled `IPCC-AR6-GWP100-ERRATA-2025`, is `5944fb37fa49a197e674533b7e913f023a373e012d46c75b7ec7557821546d11`. The openLCA hash above represents the complete live category, including the mismatched methane and N₂O factors. These hashes bind the observed factor sets; they do not themselves prove equivalence.
 
 ## Approval and remaining evidence
 
@@ -53,11 +53,12 @@ configuration. Track 3 should qualify that historical dataset-builder
 metadata when preparing its successor dataset; this PR does not edit the
 Track 3 builder or source data.
 
-The edition choice remains open with the method owners. Until they decide
-whether the base case is the 2021 published values or the 2025 errata, keep
-the errata-based method proposed and identify any alternative edition
-explicitly if it is later used as a sensitivity. No method-equivalence
-attestation is justified before that decision and scientific review.
+The edition choice remains open with the method owners. The configuration now
+keeps `IPCC-AR6-GWP100` on its historical 2021 version, provides
+`IPCC-AR6-GWP100-2021` for the explicitly labeled published edition, and uses
+`IPCC-AR6-GWP100-ERRATA-2025` for corrected factors. Both edition-specific
+methods remain proposed. No method-equivalence attestation is justified before
+the owner decision and scientific review.
 
 Track 1 v6 also confirms the SFC India May 2025 freight source: HCV 12-20 t
 diesel reports WTT 0.0209, TTW 0.0692, and WTW 0.0902 kg CO2e/tkm. Its TTW
