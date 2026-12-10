@@ -97,9 +97,16 @@ GRANT SELECT ON ALL SEQUENCES IN SCHEMA mobius_private TO mobius_private_reader;
 -- ---------------------------------------------------------------------------
 REVOKE ALL ON SCHEMA mobius, mobius_private FROM mobius_curator;
 REVOKE ALL ON ALL TABLES IN SCHEMA mobius, mobius_private FROM mobius_curator;
-GRANT USAGE ON SCHEMA mobius, mobius_private TO mobius_curator;
+GRANT USAGE ON SCHEMA mobius TO mobius_curator;
 REVOKE CREATE ON SCHEMA mobius, mobius_private FROM mobius_curator;
-GRANT SELECT ON ALL TABLES IN SCHEMA mobius, mobius_private TO mobius_curator;
+GRANT SELECT ON ALL TABLES IN SCHEMA mobius TO mobius_curator;
+DO $$
+BEGIN
+    IF to_regclass('mobius_private.quarantined_dataset') IS NULL THEN
+        GRANT USAGE ON SCHEMA mobius_private TO mobius_curator;
+        GRANT SELECT ON ALL TABLES IN SCHEMA mobius_private TO mobius_curator;
+    END IF;
+END $$;
 GRANT SELECT, INSERT, UPDATE, DELETE ON
     mobius.dataset_version,
     mobius.licence,
