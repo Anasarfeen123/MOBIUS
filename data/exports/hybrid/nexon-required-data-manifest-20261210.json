@@ -279,7 +279,7 @@
       },
       {
         "disposition": "EXCLUDE_FROM_AR6_UNTIL_SOURCE_RECONCILIATION",
-        "gwp_set": "mixed source bases; SFC TTW is 2021 AR6 Table 7.SM.7, while WTT basis is unverified",
+        "gwp_set": "mixed-source records requiring source-specific GWP review",
         "occurrences_by_powertrain": {
           "BEV": 7,
           "ICE_PETROL": 7
@@ -366,7 +366,8 @@
             "source_url": "https://www.ila-lead.org/"
           }
         ],
-        "unique_exchange_count": 10
+        "unique_exchange_count": 10,
+        "note": "This group contains records whose GWP basis or characterization method remains unresolved; source-specific confirmed bases are split into their own groups."
       },
       {
         "disposition": "EXCLUDE_FROM_STRICT_ERRATA_AR6_UNTIL_WTT_BASIS_REVIEW",
