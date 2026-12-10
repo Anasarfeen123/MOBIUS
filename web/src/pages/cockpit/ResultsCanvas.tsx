@@ -30,7 +30,12 @@ const TABS: { value: Tab; label: string }[] = [
   { value: "assumptions", label: "Assumptions" },
 ];
 
-const ENGINE_LABEL: Record<string, string> = { "openlca-ipc": "openLCA (IPC)", "numpy-fallback": "NumPy fallback", "illustrative-model": "Illustrative model" };
+const ENGINE_LABEL: Record<string, string> = {
+  "openlca-ipc": "openLCA (IPC)",
+  "numpy-fallback": "NumPy fallback",
+  hybrid: "Hybrid (NumPy AR6 + openLCA 2.7.1)",
+  "illustrative-model": "Illustrative model",
+};
 
 // ------------------------------------------------------------------ result hero
 /** Opens the run's reproducibility record (run id, snapshot hash, versions) in the Source Inspector. */
@@ -65,6 +70,18 @@ function ResultHero({ b, stale, onEdit, onRerun, canRerun, running }: { b: RunBu
       (r) => r.inventory_completeness?.status === "PARTIAL" || r.limitation_codes?.includes("MODEL_CUTOFFS"),
     ) || c?.inventory_completeness?.status === "PARTIAL";
   const completeness = c?.inventory_completeness ?? b.results.find((r) => r.inventory_completeness)?.inventory_completeness;
+  const suitability = c?.scientific_suitability ?? b.results.find((r) => r.scientific_suitability)?.scientific_suitability;
+  const unharmonizedHybrid = b.results.some(
+    (r) =>
+      (r.hybrid_detail?.unharmonized_exchanges?.length ?? 0) > 0 ||
+      (r.hybrid_detail?.missing_stages?.length ?? 0) > 0,
+  );
+  const rankingRestricted =
+    partialInventory ||
+    researchScenario ||
+    illustrative ||
+    unharmonizedHybrid ||
+    (suitability ? !suitability.comparison_suitable : false);
   const limitations = Array.from(
     new Set([...b.results.flatMap((r) => r.limitations ?? []), ...(c?.limitations ?? [])]),
   );
@@ -82,17 +99,17 @@ function ResultHero({ b, stale, onEdit, onRerun, canRerun, running }: { b: RunBu
         The {b.names[r0.variant_id]} emits <span className="num">{tonnes(r0.total_kg_co2e)} t CO2e</span> over its lifetime.
       </>
     );
-  } else if (!c || !c.comparable || !ev || !ice) {
-    headline = <>These two vehicles cannot be compared directly.</>;
+  } else if (!c || !c.comparable || !ev || !ice || suitability?.status === "INCOMPATIBLE" || suitability?.status === "BLOCKED") {
+    headline = <>These two vehicles cannot be definitively ranked in this state.</>;
   } else {
     const d = c.difference_kg_co2e;
     const lower = d < 0 ? ev : ice;
       headline =
         Math.abs(d) < 1 ? (
-          <>The {b.names[ev.id]} and the {b.names[ice.id]} emit about the same{partialInventory ? " (partial inventory)" : ""}.</>
-        ) : partialInventory ? (
+          <>The {b.names[ev.id]} and the {b.names[ice.id]} emit about the same{rankingRestricted ? " (exploratory / not definitive)" : ""}.</>
+        ) : rankingRestricted ? (
           <>
-            The {b.names[lower.id]} shows <span className="num hero-delta">{tonnes(Math.abs(d))} t CO2e lower</span> modeled emissions (partial inventory).
+            The {b.names[lower.id]} shows <span className="num hero-delta">{tonnes(Math.abs(d))} t CO2e lower</span> modeled emissions ({partialInventory ? "partial inventory" : "not comparison-suitable"}).
           </>
         ) : (
           <>
@@ -143,9 +160,14 @@ function ResultHero({ b, stale, onEdit, onRerun, canRerun, running }: { b: RunBu
           </InfoTip>
         )}
       </p>
-      {((c && !c.comparable && c.reasons.length > 0) || illustrative || researchScenario || partialInventory) && (
+      {((c && !c.comparable && c.reasons.length > 0) || illustrative || researchScenario || partialInventory || (suitability && !suitability.comparison_suitable)) && (
         <div className="hero-note">
           {c && !c.comparable && c.reasons.length > 0 && <>{c.reasons.join(" ")} </>}
+          {suitability && !suitability.comparison_suitable && !partialInventory && (
+            <Banner tone="warning" title={`Comparison suitability restricted (${suitability.status})`}>
+              Scientific comparison suitability is disabled ({suitability.reasons.join("; ") || "incomplete or unharmonized scope"}). Do not interpret as a definitive ranking.
+            </Banner>
+          )}
           {partialInventory && (
             <Banner tone="warning" title="Partial inventory — unresolved background inputs excluded.">
               Partial inventory — lifecycle emissions exclude unresolved background inputs. Results are not suitable for definitive environmental comparisons.
@@ -444,8 +466,20 @@ function BreakevenTab({ b }: { b: RunBundle }) {
         </Empty>
       </Panel>
     );
+  const breakevenRestricted =
+    b.comparison.scientific_suitability?.breakeven_suitable === false ||
+    b.comparison.inventory_completeness?.breakeven_suitable === false ||
+    b.results.some((r) => r.scientific_suitability?.breakeven_suitable === false);
   return (
     <div className="chart-grid">
+      {breakevenRestricted && (
+        <div className="span-2">
+          <Banner tone="warning" title="Exploratory breakeven only — not suitable for definitive comparison.">
+            {b.comparison.scientific_suitability?.reasons?.join("; ") ||
+              "Unresolved inventory cutoffs, mixed-GWP factors, or proxy specifications prevent definitive breakeven claims."}
+          </Banner>
+        </div>
+      )}
       <div className="span-2">
         <Breakeven data={b.comparison} names={b.names} colors={b.colors} lifetimeKm={b.results[0].lifetime_km} years={b.results[0].scenario.years} />
       </div>

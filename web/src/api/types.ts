@@ -5,7 +5,7 @@
 export type Tier = "A" | "B" | "C";
 export type FunctionalUnit = "vehicle_km" | "passenger_km" | "tonne_km";
 export type DataMode = "live" | "cached" | "illustrative";
-export type EngineKind = "openlca-ipc" | "numpy-fallback" | "illustrative-model";
+export type EngineKind = "openlca-ipc" | "numpy-fallback" | "hybrid" | "illustrative-model";
 
 export const STAGES = [
   "materials",
@@ -261,6 +261,15 @@ export interface InventoryCompleteness {
   warning?: string | null;
 }
 
+export interface ScientificSuitability {
+  mathematical_comparable: boolean;
+  comparison_suitable: boolean;
+  breakeven_suitable: boolean;
+  publication_eligible: boolean;
+  status: "SUITABLE" | "LIMITED_PARTIAL" | "RESEARCH_ONLY" | "BLOCKED" | "INCOMPATIBLE";
+  reasons: string[];
+}
+
 export interface RunResult {
   run_id: string;
   variant_id: string;
@@ -274,6 +283,12 @@ export interface RunResult {
   limitations?: string[];
   limitation_codes?: string[];
   inventory_completeness?: InventoryCompleteness | null;
+  scientific_suitability?: ScientificSuitability | null;
+  hybrid_detail?: {
+    unharmonized_exchanges?: string[];
+    missing_stages?: string[];
+    [key: string]: unknown;
+  } | null;
   functional_unit: FunctionalUnit;
   lifetime_km: number;
   total_kg_co2e: number;
@@ -314,6 +329,7 @@ export interface Comparison {
   limitations?: string[];
   limitation_codes?: string[];
   inventory_completeness?: InventoryCompleteness | null;
+  scientific_suitability?: ScientificSuitability | null;
 }
 
 export interface TornadoBar {

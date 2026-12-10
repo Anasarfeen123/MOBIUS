@@ -185,6 +185,17 @@ def test_hybrid_queue_refuses_missing_openlca_ipc_and_maps_payload_when_attested
 
     fake_backend = MagicMock()
     fake_backend.readiness.return_value = EngineReadiness(True, True, True, True, True, False, ())
+
+    def ar6_plan_bundle(label: str, sha: str) -> SimpleNamespace:
+        return SimpleNamespace(manifest={"sha256": sha, "hybrid_engine_view": label})
+
+    fake_plan = SimpleNamespace(
+        dataset_version="nexon-test-v1",
+        plan_sha256="a" * 64,
+        numpy_bundle=ar6_plan_bundle("numpy_ar6", "b" * 64),
+        openlca_bundle=ar6_plan_bundle("openlca", "c" * 64),
+        unharmonized_exchange_ids=(),
+    )
     fake_backend.calculate.return_value = HybridCalculationResult(
         impact=HybridImpactResult(
             total_kg_co2e=5000.0,
@@ -205,8 +216,43 @@ def test_hybrid_queue_refuses_missing_openlca_ipc_and_maps_payload_when_attested
             missing_stages=("distribution", "maintenance", "end_of_life"),
             unharmonized_exchange_ids=(),
         ),
-        numpy_run=SimpleNamespace(impact=SimpleNamespace(total_kg_co2e=1200.0)),  # type: ignore[arg-type]
+        numpy_run=SimpleNamespace(
+            inventory=SimpleNamespace(
+                demand_flow_id="nexon-ev-vehicle",
+                demand_amount=1.0,
+                functional_unit="1 vehicle over 150000 km",
+                export_manifest_sha256="b" * 64,
+            ),
+            impact=SimpleNamespace(
+                total_kg_co2e=1200.0,
+                method="IPCC-AR6-GWP100",
+                method_version="AR6 WG1 (2021), Chapter 7, Table 7.15",
+                snapshot_sha256="b" * 64,
+                stage_contributions_kg_co2e={"materials": 1200.0},
+                characterization_factors={
+                    "f-co2": {
+                        "method": "IPCC-AR6-GWP100",
+                        "method_version": "AR6 WG1 (2021), Chapter 7, Table 7.15",
+                    }
+                },
+            ),
+        ),  # type: ignore[arg-type]
         openlca_run=SimpleNamespace(
+            impact_method_id="m-ar6",
+            impact_method_name="IPCC-AR6-GWP100",
+            demand_flow_id="nexon-ev-vehicle",
+            demand_amount=1.0,
+            functional_unit="1 vehicle over 150000 km",
+            export_sha256="c" * 64,
+            snapshot_sha256="c" * 64,
+            plan=fake_plan,
+            selected_impact=SimpleNamespace(
+                impact_category_id="a6206006-65bc-395c-8dc9-f12262f45a04",
+                impact_category_name="Climate change (GWP100)",
+                amount=3800.0,
+                unit="kg CO2e",
+            ),
+            elementary_flows=(),
             contributions=ContributionSummary(
                 process_contributions={},
                 stage_contributions={
@@ -216,7 +262,7 @@ def test_hybrid_queue_refuses_missing_openlca_ipc_and_maps_payload_when_attested
                 },
                 eol_credit_kg_co2e=0.0,
                 total_kg_co2e=3800.0,
-            )
+            ),
         ),  # type: ignore[arg-type]
         engine_versions={"numpy": "numpy-1", "openlca": "2.7.1"},
     )
@@ -229,11 +275,15 @@ def test_hybrid_queue_refuses_missing_openlca_ipc_and_maps_payload_when_attested
         desktop_parity_verified=True,
     )
     calculated = wired.calculate(snap)
-    assert calculated.engine_result.engine == "openlca-ipc"
+    assert calculated.engine_result.engine == "hybrid"
     assert calculated.engine_result.stages["materials"] == pytest.approx(4200.0)
     assert calculated.engine_result.stages["components"] == pytest.approx(500.0)
     assert calculated.engine_result.stages["assembly"] == pytest.approx(300.0)
     assert calculated.engine_result.stages["use"] > 0.0
+    assert calculated.hybrid_detail is not None
+    assert calculated.hybrid_detail["engine_kind"] == "hybrid"
+    assert calculated.hybrid_detail["numpy_kg_co2e"] == pytest.approx(1200.0)
+    assert calculated.hybrid_detail["openlca_kg_co2e"] == pytest.approx(3800.0)
 
     claim = Claim(
         id=uuid4(),
@@ -242,5 +292,139 @@ def test_hybrid_queue_refuses_missing_openlca_ipc_and_maps_payload_when_attested
         snapshot=snap,
     )
     payload = build_payload(claim, calculated)
+    assert payload["engine"] == "hybrid"
     assert payload["inventory_completeness"]["status"] == "PARTIAL"
     assert payload["inventory_completeness"]["comparison_suitable"] is False
+    assert payload["scientific_suitability"]["comparison_suitable"] is False
+    assert payload["hybrid_detail"]["execution_plan_sha256"] == "a" * 64
+
+
+def test_hybrid_queue_refuses_unexplained_residual_allocation_to_materials() -> None:
+    snap, ar6_set = _make_snapshot(
+        Track3HybridQueueAdapter.version,
+        method_name="IPCC-AR6-GWP100",
+        disclosure_scope="internal_educational",
+        with_cutoff=True,
+    )
+    bad_backend = MagicMock()
+    bad_backend.readiness.return_value = EngineReadiness(True, True, True, True, True, False, ())
+    bad_backend.calculate.return_value = HybridCalculationResult(
+        impact=HybridImpactResult(
+            total_kg_co2e=5000.0,
+            numpy_kg_co2e=1200.0,
+            openlca_kg_co2e=3800.0,
+            method="IPCC-AR6-GWP100",
+            method_version="AR6 WG1 (2021), Chapter 7, Table 7.15",
+            impact_category_id="cat-1",
+            demand_flow_id="nexon-ev-vehicle",
+            demand_amount=1.0,
+            functional_unit="1 vehicle over 150000 km",
+            dataset_version="nexon-test-v1",
+            plan_sha256="a" * 64,
+            numpy_snapshot_sha256="b" * 64,
+            openlca_snapshot_sha256="c" * 64,
+            openlca_elementary_flows=(),
+            covered_stages=("materials",),
+            missing_stages=(),
+            unharmonized_exchange_ids=(),
+        ),
+        numpy_run=SimpleNamespace(
+            impact=SimpleNamespace(
+                total_kg_co2e=1200.0,
+                stage_contributions_kg_co2e={"materials": 900.0},  # 300 kg unexplained residual
+            )
+        ),  # type: ignore[arg-type]
+        openlca_run=SimpleNamespace(
+            contributions=ContributionSummary(
+                process_contributions={},
+                stage_contributions={"materials": 3800.0},
+                eol_credit_kg_co2e=0.0,
+                total_kg_co2e=3800.0,
+            )
+        ),  # type: ignore[arg-type]
+        engine_versions={"numpy": "numpy-1", "openlca": "2.7.1"},
+    )
+    adapter = Track3HybridQueueAdapter(
+        approved_methods=("IPCC-AR6-GWP100",),
+        approved_factor_sets={"IPCC-AR6-GWP100": ar6_set},
+        hybrid_backend=bad_backend,
+        request_builder=lambda s: MagicMock(dataset_version=s["dataset_version"]),
+        openlca_ipc_reachable=True,
+        desktop_parity_verified=True,
+    )
+    with pytest.raises(CalculationError, match="refusing to assign residual to materials"):
+        adapter.calculate(snap)
+
+
+def test_combine_hybrid_impacts_enforces_ar6_and_stage_equivalence() -> None:
+    from app.engine.hybrid_result import HybridResultError, combine_hybrid_impacts
+
+    def bundle(view: str, sha: str) -> SimpleNamespace:
+        return SimpleNamespace(manifest={"sha256": sha, "hybrid_engine_view": view})
+
+    plan = SimpleNamespace(
+        dataset_version="nexon-test-v1",
+        plan_sha256="p" * 64,
+        numpy_bundle=bundle("numpy_ar6", "n" * 64),
+        openlca_bundle=bundle("openlca", "o" * 64),
+        unharmonized_exchange_ids=(),
+    )
+    numpy_run = SimpleNamespace(
+        inventory=SimpleNamespace(
+            demand_flow_id="nexon-ev-vehicle",
+            demand_amount=1.0,
+            functional_unit="vehicle_km",
+            export_manifest_sha256="n" * 64,
+        ),
+        impact=SimpleNamespace(
+            total_kg_co2e=100.0,
+            method="IPCC-AR6-GWP100",
+            method_version="AR6 WG1 (2021), Chapter 7, Table 7.15",
+            snapshot_sha256="n" * 64,
+            stage_contributions_kg_co2e={"materials": 100.0},
+            characterization_factors={},
+        ),
+    )
+    bad_olca = SimpleNamespace(
+        impact_method_id="m-ar5",
+        impact_method_name="EF 3.0 (IPCC 2013 / AR5)",
+        demand_flow_id="nexon-ev-vehicle",
+        demand_amount=1.0,
+        functional_unit="vehicle_km",
+        export_sha256="o" * 64,
+        snapshot_sha256="o" * 64,
+        plan=SimpleNamespace(covered_stages=("materials",), missing_stages=()),
+        selected_impact=SimpleNamespace(
+            impact_category_id="cat",
+            impact_category_name="Climate change",
+            amount=500.0,
+            unit="kg CO2e",
+        ),
+        elementary_flows=(),
+        contributions=ContributionSummary(
+            process_contributions={},
+            stage_contributions={"materials": 500.0},
+            eol_credit_kg_co2e=0.0,
+            total_kg_co2e=500.0,
+        ),
+    )
+    with pytest.raises(HybridResultError, match="disallowed non-AR6 basis"):
+        combine_hybrid_impacts(plan, numpy_run, bad_olca)  # type: ignore[arg-type]
+
+
+def test_execution_production_hybrid_wires_live_backend_on_explicit_port() -> None:
+    from app.engine.hybrid_runtime import LiveOpenLcaHybridBackend
+
+    svc = ExecutionService.production(
+        "postgresql+psycopg://user:pass@localhost:55441/mobius_test",
+        engine_kind="hybrid",
+        openlca_url="http://127.0.0.1:8090",
+        openlca_server_version="2.7.1",
+        openlca_database="MOBIUS_LCA",
+    )
+    assert svc.adapter.kind == "hybrid"
+    assert isinstance(getattr(svc.adapter, "hybrid_backend", None), LiveOpenLcaHybridBackend)
+    assert callable(getattr(svc.adapter, "request_builder", None))
+    ready = svc.adapter.readiness()
+    assert ready.production_executable is False
+    assert ready.transport_reachable is False

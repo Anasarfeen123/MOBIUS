@@ -68,7 +68,10 @@ export function GapPanel({ b }: { b: RunBundle }) {
         Net, the EV is <strong className="num">{tSigned(total)}</strong> {total > 0 ? "above" : "below"} the petrol car in this scenario
         {ev.inventory_completeness?.status === "PARTIAL" || ice.inventory_completeness?.status === "PARTIAL"
           ? " (partial inventory; unresolved background cut-offs excluded)."
-          : "."}
+          : ev.scientific_suitability?.comparison_suitable === false ||
+              ice.scientific_suitability?.comparison_suitable === false
+            ? " (exploratory/restricted model; not suitable for definitive ranking)."
+            : "."}
       </p>
       <div className="gap-chart" role="table" aria-label="Difference by stage, EV minus petrol">
         <div className="gap-axis" aria-hidden="true">

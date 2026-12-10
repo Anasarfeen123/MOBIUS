@@ -38,6 +38,27 @@ BOUND_PARAMETERS = {
     "ICE_PETROL": ("fe_test", "k_rw", "ef_fuel", "ncv", "density", "lifetime_km"),
 }
 
+FULL_CHAIN_BOUND_PARAMETERS = {
+    "BEV": (
+        *BOUND_PARAMETERS["BEV"],
+        "coal_mining_ch4_per_mwh",
+        "coal_transport_per_mwh",
+        "grid_coal_share",
+        "grid_ch4_per_kwh",
+        "grid_n2o_per_kwh",
+    ),
+    "ICE_PETROL": (
+        *BOUND_PARAMETERS["ICE_PETROL"],
+        "gasoline_wtt_g_co2e_per_mj",
+        "e20_ethanol_share",
+        "e20_fe_penalty_e20_tuned",
+        "ethanol_wtt_g_co2e_per_mj",
+        "ethanol_lhv_mj_per_l",
+        "ethanol_density_kg_per_l",
+        "ethanol_iluc_kg_co2e_per_l",
+    ),
+}
+
 _QUALITY_FIELDS = (
     "source_type",
     "verification",

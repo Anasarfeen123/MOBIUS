@@ -176,6 +176,68 @@ def succeed(
             """),
             {"result": result_id, "stage": stage, "value": result.stages[stage]},
         )
+    if result.engine == "hybrid":
+        detail = payload.get("hybrid_detail")
+        if not isinstance(detail, dict):
+            raise ValueError("hybrid engine run requires hybrid_detail payload")
+        db.execute(
+            text("""
+                INSERT INTO mobius.hybrid_result_detail (
+                    result_id, engine_kind, hybrid_engine_version, component_versions,
+                    numpy_kg_co2e, openlca_kg_co2e, execution_plan_sha256, export_hashes,
+                    characterisation_sha256, characterisation_method, dataset_version_id,
+                    functional_unit, demand, stage_contributions, unharmonized_exchanges,
+                    missing_stages, inventory_completeness, scientific_suitability
+                ) VALUES (
+                    :result_id, CAST(:engine_kind AS mobius.engine_kind), :hybrid_ver,
+                    CAST(:comp_ver AS jsonb), :numpy_kg, :openlca_kg, :plan_sha,
+                    CAST(:export_hashes AS jsonb), :char_sha, :char_method,
+                    CAST(:dv_id AS uuid), :fu, CAST(:demand AS jsonb),
+                    CAST(:stages AS jsonb), CAST(:unharmonized AS jsonb),
+                    CAST(:missing AS jsonb), CAST(:completeness AS jsonb),
+                    CAST(:suitability AS jsonb)
+                )
+            """),
+            {
+                "result_id": result_id,
+                "engine_kind": detail["engine_kind"],
+                "hybrid_ver": detail["hybrid_engine_version"],
+                "comp_ver": canonical_json(detail["component_versions"]),
+                "numpy_kg": float(detail["numpy_kg_co2e"]),
+                "openlca_kg": float(detail["openlca_kg_co2e"]),
+                "plan_sha": detail["execution_plan_sha256"],
+                "export_hashes": canonical_json(detail["export_hashes"]),
+                "char_sha": detail["characterisation_sha256"],
+                "char_method": detail["characterisation_method"],
+                "dv_id": detail["dataset_version_id"],
+                "fu": detail["functional_unit"],
+                "demand": canonical_json(detail["demand"]),
+                "stages": canonical_json(detail["stage_contributions"]),
+                "unharmonized": canonical_json(detail.get("unharmonized_exchanges") or []),
+                "missing": canonical_json(detail.get("missing_stages") or []),
+                "completeness": canonical_json(
+                    payload.get("inventory_completeness")
+                    or {
+                        "status": "COMPLETE",
+                        "connected_flows": 0,
+                        "cutoff_flows": 0,
+                        "recovered_coproduct_flows": 0,
+                        "total_flows": 0,
+                    }
+                ),
+                "suitability": canonical_json(
+                    payload.get("scientific_suitability")
+                    or {
+                        "mathematical_comparable": True,
+                        "comparison_suitable": True,
+                        "breakeven_suitable": True,
+                        "publication_eligible": False,
+                        "status": "SUITABLE",
+                        "reasons": [],
+                    }
+                ),
+            },
+        )
     db.execute(
         text("""UPDATE mobius.calc_run SET status = 'succeeded', finished_at = now()
                 WHERE id = :id AND worker_token = :token"""),

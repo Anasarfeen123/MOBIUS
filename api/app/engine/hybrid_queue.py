@@ -6,6 +6,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Literal
 
+from app.calc.fuel_boundary import compute_annual_use_phase_with_contract
 from app.engine.base import STAGES, EngineResult
 from app.engine.hybrid_adapter import (
     HybridCalculationRequest,
@@ -17,7 +18,6 @@ from app.engine_adapter import (
     Calculated,
     CalculationError,
     EngineReadiness,
-    annual_use_phase,
 )
 from app.production_model import model_content_hash
 from app.provenance.snapshot import snapshot_hash
@@ -54,31 +54,55 @@ class Track3HybridQueueAdapter:
     request_builder: Callable[[dict[str, Any]], HybridCalculationRequest] | None = None
     openlca_ipc_reachable: bool = False
     desktop_parity_verified: bool = False
-    kind: Literal["openlca-ipc", "numpy-fallback"] = "openlca-ipc"
+    kind: Literal["hybrid"] = "hybrid"
     version: str = f"hybrid:{NumpyEngine().version}"
     synthetic: bool = False
 
     def readiness(self) -> EngineReadiness:
         has_approved = bool(self.approved_methods) or bool(self.approved_factor_sets)
         backend_ok = self.hybrid_backend is not None and self.request_builder is not None
-        prod_ready = (
-            has_approved
-            and backend_ok
-            and self.openlca_ipc_reachable
-            and self.desktop_parity_verified
-        )
         blockers: list[str] = []
         if not has_approved:
             blockers.append("No approved harmonised method in api/app/engine/characterisation.toml")
-        if not self.openlca_ipc_reachable or not backend_ok:
-            blockers.append("openLCA 2.7.1 IPC backend is not connected for hybrid queue execution")
-        if not self.desktop_parity_verified:
-            blockers.append("Independent openLCA Desktop + IPC parity has not been attested")
+        transport_ok = self.openlca_ipc_reachable
+        adapter_ok = backend_ok
+        ver_ok = backend_ok
+        ps_ok = has_approved
+        parity_ok = self.desktop_parity_verified
+        if self.hybrid_backend is not None:
+            b_ready = self.hybrid_backend.readiness()
+            transport_ok = b_ready.transport_reachable
+            adapter_ok = b_ready.adapter_available and self.request_builder is not None
+            ver_ok = b_ready.version_compatible
+            ps_ok = has_approved and b_ready.product_system_available
+            parity_ok = b_ready.production_executable or self.desktop_parity_verified
+            for msg in b_ready.blockers:
+                if msg not in blockers:
+                    blockers.append(msg)
+            if self.request_builder is None:
+                blockers.append("Hybrid snapshot request builder is not configured")
+        else:
+            if not transport_ok or not backend_ok:
+                blockers.append(
+                    "openLCA 2.7.1 IPC backend is not connected for hybrid queue execution"
+                )
+            if not parity_ok:
+                blockers.append("Independent openLCA Desktop + IPC parity has not been attested")
+
+        prod_ready = bool(
+            has_approved
+            and adapter_ok
+            and ver_ok
+            and ps_ok
+            and transport_ok
+            and parity_ok
+            and not blockers
+        )
         return EngineReadiness(
-            transport_reachable=self.openlca_ipc_reachable,
-            adapter_available=backend_ok,
-            version_compatible=backend_ok,
-            product_system_available=has_approved,
+            transport_reachable=transport_ok,
+            adapter_available=adapter_ok,
+            version_compatible=ver_ok,
+            product_system_available=ps_ok,
             production_executable=prod_ready,
             synthetic_executable=False,
             blockers=tuple(blockers),
@@ -206,27 +230,77 @@ class Track3HybridQueueAdapter:
             )
 
         distance = float(snapshot["scenario"]["lifetime_km"])
-        annual_use = annual_use_phase(snapshot)
+        if snapshot["variant"]["powertrain_code"] == "BEV" and snapshot["scenario"][
+            "grid_scenario"
+        ] not in {"constant", "user_defined"}:
+            raise CalculationError("SOURCE_REQUIRED", "Annual grid trajectory is unavailable")
+        try:
+            annual_use, fuel_boundary_detail = compute_annual_use_phase_with_contract(snapshot)
+        except ValueError as exc:
+            raise CalculationError("VALIDATION_ERROR", str(exc)) from exc
         use_total = sum(annual_use)
 
         stage_totals = {stage: 0.0 for stage in STAGES}
         olca_contribs = hybrid_result.openlca_run.contributions
-        eol_credit = float(olca_contribs.eol_credit_kg_co2e) if olca_contribs is not None else 0.0
-        if olca_contribs is not None:
-            for stage_name, val in olca_contribs.stage_contributions.items():
-                if stage_name in stage_totals:
-                    stage_totals[str(stage_name)] += float(val)
+        if olca_contribs is None:
+            raise CalculationError(
+                "ENGINE_ERROR",
+                "Hybrid openLCA run lacks stage contributions; refusing unallocated total.",
+            )
+        eol_credit = float(olca_contribs.eol_credit_kg_co2e)
+        if abs(float(olca_contribs.stage_contributions.get("use", 0.0))) > 1e-9:
+            raise CalculationError(
+                "ENGINE_ERROR",
+                "openLCA stage contributions include use phase; refusing double count.",
+            )
+        for stage_name, val in olca_contribs.stage_contributions.items():
+            if stage_name not in stage_totals:
+                raise CalculationError(
+                    "ENGINE_ERROR",
+                    f"Unknown openLCA stage {stage_name!r}; refusing unallocated residual.",
+                )
+            if stage_name != "use":
+                stage_totals[str(stage_name)] += float(val)
 
-        # Split any pure NumPy characterized non-use remainder into materials if unallocated
+        numpy_impact = hybrid_result.numpy_run.impact
         numpy_impact_val = (
-            float(hybrid_result.numpy_run.impact.total_kg_co2e)
-            if hybrid_result.numpy_run.impact is not None
+            float(numpy_impact.total_kg_co2e)
+            if numpy_impact is not None
             else float(impact.numpy_kg_co2e)
         )
+        numpy_stages = getattr(numpy_impact, "stage_contributions_kg_co2e", None)
+        if numpy_stages is None or (
+            not isinstance(numpy_stages, dict) and not hasattr(numpy_stages, "items")
+        ):
+            raise CalculationError(
+                "ENGINE_ERROR",
+                "NumPy hybrid run lacks stage_contributions_kg_co2e; "
+                "refusing to allocate residual emissions to materials.",
+            )
+        if abs(float(numpy_stages.get("use", 0.0))) > 1e-9:
+            raise CalculationError(
+                "ENGINE_ERROR",
+                "NumPy stage contributions include use phase; refusing double count.",
+            )
+        for stage_name, val in numpy_stages.items():
+            if stage_name not in stage_totals:
+                raise CalculationError(
+                    "ENGINE_ERROR",
+                    f"Unknown NumPy stage {stage_name!r}; refusing unallocated residual.",
+                )
+            if stage_name != "use":
+                stage_totals[str(stage_name)] += float(val)
+
         non_use_sum = sum(stage_totals[s] for s in STAGES if s != "use")
-        residual = (numpy_impact_val + float(impact.openlca_kg_co2e)) - non_use_sum
-        if abs(residual) > 1e-9:
-            stage_totals["materials"] += residual
+        expected_non_use = numpy_impact_val + float(impact.openlca_kg_co2e)
+        residual = expected_non_use - non_use_sum
+        tol = max(1e-6, (abs(numpy_impact_val) + abs(float(impact.openlca_kg_co2e))) * 1e-6)
+        if abs(residual) > tol:
+            raise CalculationError(
+                "ENGINE_ERROR",
+                f"Unexplained hybrid stage residual ({residual:.6g} kg CO2e) exceeds tolerance "
+                f"{tol:.6g}; refusing to assign residual to materials.",
+            )
         stage_totals["use"] = use_total
 
         total = sum(stage_totals[s] for s in STAGES)
@@ -265,6 +339,35 @@ class Track3HybridQueueAdapter:
             for stage in STAGES
         ]
 
+        hybrid_detail = {
+            "engine_kind": self.kind,
+            "hybrid_engine_version": self.version,
+            "component_versions": dict(hybrid_result.engine_versions),
+            "numpy_kg_co2e": float(impact.numpy_kg_co2e),
+            "openlca_kg_co2e": float(impact.openlca_kg_co2e),
+            "execution_plan_sha256": impact.plan_sha256,
+            "export_hashes": {
+                "numpy_snapshot_sha256": impact.numpy_snapshot_sha256,
+                "openlca_snapshot_sha256": impact.openlca_snapshot_sha256,
+            },
+            "characterisation_sha256": str(snapshot["characterisation_sha256"]),
+            "characterisation_method": impact.method,
+            "characterisation_method_version": impact.method_version,
+            "impact_category_id": impact.impact_category_id,
+            "dataset_version_id": str(snapshot["dataset_version_id"]),
+            "dataset_version": impact.dataset_version,
+            "functional_unit": impact.functional_unit,
+            "demand": {
+                "flow_id": impact.demand_flow_id,
+                "amount": float(impact.demand_amount),
+                "functional_unit": impact.functional_unit,
+            },
+            "stage_contributions": dict(stage_totals),
+            "unharmonized_exchanges": list(impact.unharmonized_exchange_ids),
+            "missing_stages": list(impact.missing_stages),
+            "covered_stages": list(impact.covered_stages),
+        }
+
         return Calculated(
             engine_result=EngineResult(
                 self.kind,
@@ -277,4 +380,6 @@ class Track3HybridQueueAdapter:
             per_km_kg_co2e=per_km,
             inputs=inputs,
             annual_use_kg_co2e=annual_use,
+            fuel_boundary=fuel_boundary_detail,
+            hybrid_detail=hybrid_detail,
         )

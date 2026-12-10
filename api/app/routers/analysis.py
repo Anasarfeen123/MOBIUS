@@ -18,11 +18,13 @@ from app.errors import MobiusError
 from app.execution import (
     QUALITY_ATTRIBUTION_VERSION,
     ExecutionService,
+    build_scientific_suitability,
     calculate_isolated,
     compute_inventory_completeness,
     enforce_internal_auth_state,
     get_execution,
     merge_inventory_completeness,
+    merge_scientific_suitability,
     require_run_disclosure,
     scenario_limitations_with_codes,
 )
@@ -200,6 +202,35 @@ def stored_result(
     research_scenario, classification, limitation_codes, limitations = (
         scenario_limitations_with_codes(run["snapshot"])
     )
+    completeness = row["payload"].get("inventory_completeness") or compute_inventory_completeness(
+        run["snapshot"]
+    )
+    hybrid_detail = row["payload"].get("hybrid_detail")
+    if run["engine"] == "hybrid" and hybrid_detail is None:
+        hrow = (
+            db.execute(
+                text("""
+                    SELECT engine_kind::text AS engine_kind, hybrid_engine_version,
+                           component_versions, numpy_kg_co2e, openlca_kg_co2e,
+                           execution_plan_sha256, export_hashes, characterisation_sha256,
+                           characterisation_method, dataset_version_id::text AS dataset_version_id,
+                           functional_unit, demand, stage_contributions,
+                           unharmonized_exchanges, missing_stages
+                    FROM mobius.hybrid_result_detail WHERE result_id = :rid
+                """),
+                {"rid": row["id"]},
+            )
+            .mappings()
+            .first()
+        )
+        if hrow is not None:
+            hybrid_detail = dict(hrow)
+    suitability = row["payload"].get("scientific_suitability") or build_scientific_suitability(
+        run["snapshot"],
+        completeness=completeness,
+        fuel_boundary=row["payload"].get("fuel_boundary"),
+        hybrid_detail=hybrid_detail,
+    )
     payload = {
         **row["payload"],
         "disclosure_scope": row["payload"].get(
@@ -212,8 +243,9 @@ def stored_result(
             "limitation_codes",
             limitation_codes if "limitations" not in row["payload"] else [],
         ),
-        "inventory_completeness": row["payload"].get("inventory_completeness")
-        or compute_inventory_completeness(run["snapshot"]),
+        "inventory_completeness": completeness,
+        "scientific_suitability": suitability,
+        **({"hybrid_detail": hybrid_detail} if hybrid_detail is not None else {}),
     }
     try:
         validated = RunResult.model_validate(payload)
@@ -454,6 +486,10 @@ def _pair(
     ):
         if a["scenario"][field] != b["scenario"][field]:
             reasons.append(f"scenario.{field} differs")
+    a_fb = (a.get("fuel_boundary_contract") or {}).get("mode", "legacy_ttw")
+    b_fb = (b.get("fuel_boundary_contract") or {}).get("mode", "legacy_ttw")
+    if a_fb != b_fb:
+        reasons.append("fuel_boundary_contract.mode differs")
     if reasons:
         raise MobiusError("NOT_COMPARABLE", "Runs cannot be compared", 409, {"reasons": reasons})
     # Database V13 guard supplies an additional independent taxonomy check.
@@ -585,6 +621,11 @@ def comparison(
         "inventory_completeness": merge_inventory_completeness(
             ev_result.get("inventory_completeness"),
             ice_result.get("inventory_completeness"),
+        ),
+        "scientific_suitability": merge_scientific_suitability(
+            ev_result.get("scientific_suitability"),
+            ice_result.get("scientific_suitability"),
+            comparable=True,
         ),
     }
 

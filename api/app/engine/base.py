@@ -3,7 +3,7 @@
 from dataclasses import dataclass, field
 from typing import Literal, Protocol
 
-EngineKind = Literal["openlca-ipc", "numpy-fallback"]
+EngineKind = Literal["openlca-ipc", "numpy-fallback", "hybrid"]
 
 PROCESS_STAGES = (
     "materials",

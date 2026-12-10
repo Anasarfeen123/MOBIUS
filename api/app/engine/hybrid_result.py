@@ -57,11 +57,74 @@ def combine_hybrid_impacts(
         raise HybridResultError("openLCA has no explicitly selected impact result.")
     if numpy_impact.method != AR6_METHOD or numpy_impact.method_version != AR6_VERSION:
         raise HybridResultError("NumPy impact does not use the pinned AR6 GWP100 method.")
+
+    olca_method_upper = openlca_run.impact_method_name.strip().upper()
+    olca_cat_upper = olca_impact.impact_category_name.strip().upper()
+    for legacy_tag in ("AR4", "AR5", "EF 3.0", "EF3.0", "2013"):
+        if legacy_tag in olca_method_upper or legacy_tag in olca_cat_upper:
+            raise HybridResultError(
+                f"openLCA characterization {openlca_run.impact_method_name!r} uses disallowed "
+                f"non-AR6 basis ({legacy_tag}); cannot combine with NumPy AR6."
+            )
+    if (
+        openlca_run.impact_method_name != AR6_METHOD
+        and "AR6" not in olca_method_upper
+        and "IPCC 2021" not in olca_method_upper
+    ):
+        raise HybridResultError(
+            "openLCA impact method is not explicitly verified as IPCC AR6 / IPCC 2021 equivalence."
+        )
+    if (
+        olca_impact.impact_category_name
+        and "CLIMATE" not in olca_cat_upper
+        and "GWP" not in olca_cat_upper
+    ):
+        raise HybridResultError(
+            f"openLCA selected indicator {olca_impact.impact_category_name!r} "
+            "is not Climate Change / GWP."
+        )
     if olca_impact.unit.strip().lower() not in {
         "kg co2e",
         "kg co2 eq",
+        "kg co₂e",
     }:
         raise HybridResultError("openLCA impact is not expressed in kg CO2e.")
+
+    char_factors = getattr(numpy_impact, "characterization_factors", None) or {}
+    for flow_id, meta in char_factors.items():
+        if meta.get("method") != AR6_METHOD or meta.get("method_version") != AR6_VERSION:
+            raise HybridResultError(
+                f"NumPy characterization factor for {flow_id} diverges from pinned AR6 method."
+            )
+
+    if openlca_run.contributions is None:
+        raise HybridResultError(
+            "openLCA stage contributions are required for hybrid reconciliation."
+        )
+    olca_stage_contribs = openlca_run.contributions.stage_contributions
+    olca_stage_sum = sum(float(v) for v in olca_stage_contribs.values())
+    if abs(olca_stage_sum - float(olca_impact.amount)) > max(
+        1e-6, abs(float(olca_impact.amount)) * 1e-6
+    ):
+        raise HybridResultError("openLCA stage contributions do not reconcile to selected total.")
+    if float(openlca_run.contributions.eol_credit_kg_co2e) > 1e-12:
+        raise HybridResultError("openLCA EoL credit must be non-positive.")
+    if abs(float(olca_stage_contribs.get("use", 0.0))) > 1e-9:
+        raise HybridResultError(
+            "openLCA partition must not include use-phase emissions when modeled separately."
+        )
+
+    numpy_stage_contribs = getattr(numpy_impact, "stage_contributions_kg_co2e", None) or {}
+    if numpy_stage_contribs:
+        if abs(float(numpy_stage_contribs.get("use", 0.0))) > 1e-9:
+            raise HybridResultError(
+                "NumPy partition must not include use-phase emissions when modeled separately."
+            )
+        numpy_stage_sum = sum(float(v) for v in numpy_stage_contribs.values())
+        if abs(numpy_stage_sum - float(numpy_impact.total_kg_co2e)) > max(
+            1e-6, abs(float(numpy_impact.total_kg_co2e)) * 1e-6
+        ):
+            raise HybridResultError("NumPy stage contributions do not reconcile to NumPy total.")
 
     if (
         inventory.demand_flow_id != openlca_run.demand_flow_id

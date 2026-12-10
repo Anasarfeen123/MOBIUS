@@ -11,9 +11,14 @@ class Settings(BaseSettings):
 
     env: Literal["dev", "test", "demo", "prod"] = "dev"
     database_url: str = "postgresql+psycopg://mobius:mobius@localhost:5432/mobius"
-    engine: Literal["openlca", "numpy"] = "openlca"
+    engine: Literal["openlca", "numpy", "hybrid"] = "openlca"
     openlca_url: str = "http://localhost:8080"
+    openlca_database: str | None = None
     openlca_server_version: str | None = None
+    openlca_impact_method_id: str | None = None
+    openlca_impact_method_name: str = "IPCC-AR6-GWP100"
+    openlca_impact_category_id: str | None = None
+    hybrid_desktop_parity_verified: bool = False
     engine_timeout_s: float = 120.0
     engine_retries: int = 1
     cors_origins: list[str] = ["http://localhost:5173"]

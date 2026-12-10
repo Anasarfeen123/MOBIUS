@@ -37,6 +37,11 @@ class Scenario(BaseModel):
     occupancy: float = Field(gt=0, allow_inf_nan=False)
     battery_replacement: int = Field(ge=0, le=1)
     cell_country: str = Field(pattern=r"^(IN|CN)$")
+    fuel_boundary_mode: (
+        Literal["legacy_ttw", "e0_full_chain_research", "e20_full_chain_research"] | None
+    ) = None
+    ethanol_pathway: str | None = None
+    iluc_kg_co2e_per_l_ethanol: float | None = Field(default=None, ge=0, allow_inf_nan=False)
     overrides: dict[str, float] = Field(default_factory=dict)
     user_assumptions: list[str] = Field(default_factory=list)
 
@@ -55,10 +60,40 @@ class Scenario(BaseModel):
                 raise ValueError(f"{code} must be within (0, 1]")
             if code == "lambda_td" and not 0 <= value < 1:
                 raise ValueError("lambda_td must be within [0, 1)")
-            if code in {"grid_ef", "battery_ef", "battery_kwh"} and value < 0:
+            if (
+                code
+                in {
+                    "grid_ef",
+                    "battery_ef",
+                    "battery_kwh",
+                    "gasoline_wtt_g_co2e_per_mj",
+                    "ethanol_wtt_g_co2e_per_mj",
+                    "ethanol_iluc_kg_co2e_per_l",
+                    "coal_mining_ch4_per_mwh",
+                    "coal_transport_per_mwh",
+                    "grid_ch4_per_kwh",
+                    "grid_n2o_per_kwh",
+                }
+                and value < 0
+            ):
                 raise ValueError(f"{code} cannot be negative")
-            if code in {"eta_batt", "fe_test", "ncv", "density"} and value <= 0:
+            if (
+                code
+                in {
+                    "eta_batt",
+                    "fe_test",
+                    "ncv",
+                    "density",
+                    "ethanol_lhv_mj_per_l",
+                    "ethanol_density_kg_per_l",
+                }
+                and value <= 0
+            ):
                 raise ValueError(f"{code} must be positive")
+            if code in {"grid_coal_share", "e20_ethanol_share"} and not 0 <= value <= 1:
+                raise ValueError(f"{code} must be within [0, 1]")
+            if code == "e20_fe_penalty_e20_tuned" and not 0 <= value < 1:
+                raise ValueError(f"{code} must be within [0, 1)")
         return self
 
 
@@ -85,7 +120,7 @@ class Run(BaseModel):
     status: Literal["queued", "running", "succeeded", "failed"]
     snapshot_hash: str
     dataset_version: str
-    engine: Literal["openlca-ipc", "numpy-fallback"]
+    engine: Literal["openlca-ipc", "numpy-fallback", "hybrid"]
     mode: Literal["live"] = "live"
     created_at: datetime
     finished_at: datetime | None
@@ -167,6 +202,21 @@ class InventoryCompleteness(BaseModel):
     warning: str | None = None
 
 
+class ScientificSuitability(BaseModel):
+    mathematical_comparable: bool
+    comparison_suitable: bool
+    breakeven_suitable: bool
+    publication_eligible: bool
+    status: Literal[
+        "SUITABLE",
+        "LIMITED_PARTIAL",
+        "RESEARCH_ONLY",
+        "BLOCKED",
+        "INCOMPATIBLE",
+    ]
+    reasons: list[str] = Field(default_factory=list)
+
+
 class InputUse(BaseModel):
     code: str
     label: str
@@ -188,7 +238,7 @@ class RunResult(BaseModel):
     variant_id: UUID
     snapshot_hash: str
     dataset_version: str
-    engine: Literal["openlca-ipc", "numpy-fallback"]
+    engine: Literal["openlca-ipc", "numpy-fallback", "hybrid"]
     mode: Literal["live"] = "live"
     illustrative: bool = False
     disclosure_scope: Literal["public", "internal_educational"] = "public"
@@ -201,6 +251,8 @@ class RunResult(BaseModel):
     limitations: list[str] = Field(default_factory=list)
     limitation_codes: list[str] = Field(default_factory=list)
     inventory_completeness: InventoryCompleteness | None = None
+    scientific_suitability: ScientificSuitability | None = None
+    hybrid_detail: dict[str, Any] | None = None
     functional_unit: Literal["vehicle_km", "passenger_km", "tonne_km"]
     lifetime_km: float = Field(gt=0, allow_inf_nan=False)
     total_kg_co2e: float = Field(allow_inf_nan=False)
@@ -213,6 +265,7 @@ class RunResult(BaseModel):
     annual_use_kg_co2e: list[float]
     scenario: Scenario
     versions: dict[str, str]
+    fuel_boundary: dict[str, Any] | None = None
 
     @model_validator(mode="after")
     def check_totals(self) -> "RunResult":
@@ -270,6 +323,7 @@ class Comparison(BaseModel):
     limitations: list[str] = Field(default_factory=list)
     limitation_codes: list[str] = Field(default_factory=list)
     inventory_completeness: InventoryCompleteness | None = None
+    scientific_suitability: ScientificSuitability | None = None
 
 
 class TornadoBarResult(BaseModel):
