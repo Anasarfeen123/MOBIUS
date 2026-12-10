@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 from contextlib import contextmanager
 from pathlib import Path
+from typing import Any
 from unittest.mock import patch
 
 import psycopg
@@ -570,6 +571,8 @@ def test_quarantine_rls_and_equal_team_roles_on_disposable_db() -> None:
                      '2026-04-india-v0.1', 'draft', false, false),
                     ('9d24caba-83ca-486c-9206-8238abc919c7',
                      'research-reference-253-20261207', 'draft', false, true),
+                    ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa02',
+                     'nexon-research-scenario-20261210-cutoff-v2', 'draft', false, false),
                     (%s, 'mobius-unified-20261210-v1', 'draft', false, false)
                 """,
                 (UNIFIED_ID,),
@@ -582,6 +585,9 @@ def test_quarantine_rls_and_equal_team_roles_on_disposable_db() -> None:
                 ) VALUES
                     ('22222222-2222-4222-8222-222222222221', '5edb0431-bc5e-504f-a463-87e48811dee4',
                      'steel_r', 'Steel R', 'materials', 'cradle_to_gate',
+                     'co2e', 'AR6', 'IN', 'peer_reviewed', 'india', 'measured'),
+                    ('22222222-2222-4222-8222-222222222223', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa02',
+                     'steel_c2', 'Steel C2', 'materials', 'cradle_to_gate',
                      'co2e', 'AR6', 'IN', 'peer_reviewed', 'india', 'measured'),
                     ('22222222-2222-4222-8222-222222222222', %s,
                      'steel_o', 'Steel O', 'materials', 'cradle_to_gate',
@@ -597,10 +603,58 @@ def test_quarantine_rls_and_equal_team_roles_on_disposable_db() -> None:
                 ) VALUES
                     ('66666666-6666-4666-8666-666666666661', '5edb0431-bc5e-504f-a463-87e48811dee4',
                      'compact_suv', 'BEV', 'ModelR', 'TrimR', 2026, 1500.0),
+                    ('66666666-6666-4666-8666-666666666663', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa02',
+                     'compact_suv', 'BEV', 'ModelC2', 'TrimC2', 2026, 1585.0),
                     ('66666666-6666-4666-8666-666666666662', %s,
                      'compact_suv', 'BEV', 'ModelO', 'TrimO', 2026, 1500.0)
                 """,
                 (UNIFIED_ID,),
+            )
+            conn.execute(
+                """
+                INSERT INTO mobius.vehicle_product_system (
+                    variant_id, engine, engine_version, model_ref,
+                    boundary, characterisation, synthetic
+                ) VALUES
+                    ('66666666-6666-4666-8666-666666666663', 'openlca-ipc', '2.0',
+                     'cutoff-v2-model', 'cradle_to_grave', 'IPCC-AR6-GWP100', false),
+                    ('66666666-6666-4666-8666-666666666662', 'openlca-ipc', '2.0',
+                     'unified-model', 'cradle_to_grave', 'IPCC-AR6-GWP100', false)
+                """
+            )
+            conn.execute(
+                """
+                INSERT INTO mobius.calc_run (
+                    id, variant_id, dataset_version_id, snapshot, snapshot_hash,
+                    engine, status
+                ) VALUES
+                    ('99999999-9999-4999-8999-999999999991', '66666666-6666-4666-8666-666666666663',
+                     'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa02', '{"tier":"internal"}'::jsonb,
+                     repeat('a', 64), 'openlca-ipc', 'succeeded'),
+                    ('99999999-9999-4999-8999-999999999992', '66666666-6666-4666-8666-666666666662',
+                     %s, '{"tier":"public"}'::jsonb,
+                     repeat('b', 64), 'openlca-ipc', 'succeeded')
+                """,
+                (UNIFIED_ID,),
+            )
+            conn.execute(
+                """
+                INSERT INTO mobius.parameter (
+                    id, dataset_version_id, code, description, unit_symbol,
+                    base_value, assumption_note, estimation_basis
+                ) VALUES
+                    ('33333333-3333-4333-8333-333333333331', '9d24caba-83ca-486c-9206-8238abc919c7',
+                     'priv_param', 'Quarantined parameter', 'kg', 1.23, 'internal note', 'measured')
+                """
+            )
+            conn.execute(
+                """
+                INSERT INTO mobius.audit_log (actor, operation, table_name, row_id, outcome, detail)
+                VALUES (
+                    'test', 'update', 'mobius.parameter',
+                    '33333333-3333-4333-8333-333333333331', 'ok', '{"note":"quarantined"}'::jsonb
+                )
+                """
             )
             conn.execute(
                 """
@@ -651,6 +705,31 @@ def test_quarantine_rls_and_equal_team_roles_on_disposable_db() -> None:
             conn.execute(_strip_tx(roles_sql))
             conn.execute(_strip_tx(quar_sql))
 
+            # Insert a brand-new unknown/future successor dataset AFTER quarantine SQL has
+            # already run (without re-applying RLS SQL) to verify strict fail-closed behavior.
+            conn.execute(
+                """
+                INSERT INTO mobius.dataset_version (
+                    id, label, status, is_synthetic, research_reference_only
+                ) VALUES (
+                    'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+                    'unknown-future-dataset-v9', 'draft', false, false
+                )
+                """
+            )
+            conn.execute(
+                """
+                INSERT INTO mobius.vehicle_variant (
+                    id, dataset_version_id, subcategory_code, powertrain_code,
+                    model, variant, model_year, kerb_weight_kg
+                ) VALUES (
+                    '66666666-6666-4666-8666-666666666664',
+                    'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+                    'compact_suv', 'BEV', 'ModelFuture', 'TrimFuture', 2027, 1600.0
+                )
+                """
+            )
+
             total_bal = conn.execute(
                 "SELECT count(*) AS c FROM mobius.v_composition_balance"
             ).fetchone()["c"]
@@ -670,7 +749,7 @@ def test_quarantine_rls_and_equal_team_roles_on_disposable_db() -> None:
             assert not has_pub_future
 
             # Verify runtime stays public-tier while equal human roles access
-            # internal research & private tables read-only
+            # internal research & private tables read-only (blocking cutoff-v2 & unknown)
             q_res = verify_quarantine_rls(conn, role_to_test="mobius_runtime")
             assert q_res["quarantine_isolated"] is True
             assert q_res["quarantined_calc_runs_visible"] == 0
@@ -679,9 +758,11 @@ def test_quarantine_rls_and_equal_team_roles_on_disposable_db() -> None:
             rt_labels = {
                 r["label"] for r in conn.execute("SELECT label FROM mobius.dataset_version")
             }
-            assert "2026-04-india-v0.1" not in rt_labels
-            assert "research-reference-253-20261207" not in rt_labels
-            assert "mobius-unified-20261210-v1" in rt_labels
+            assert rt_labels == {"mobius-unified-20261210-v1"}
+            assert "nexon-research-scenario-20261210-cutoff-v2" not in rt_labels
+            assert "unknown-future-dataset-v9" not in rt_labels
+            assert conn.execute("SELECT count(*) AS c FROM mobius.calc_run").fetchone()["c"] == 1
+            assert conn.execute("SELECT count(*) AS c FROM mobius.audit_log").fetchone()["c"] == 0
             assert (
                 conn.execute("SELECT count(*) AS c FROM mobius.v_composition_balance").fetchone()[
                     "c"
@@ -698,15 +779,26 @@ def test_quarantine_rls_and_equal_team_roles_on_disposable_db() -> None:
                 ]
                 == 1
             )
-            with pytest.raises(psycopg.errors.InsufficientPrivilege):
-                conn.execute("SAVEPOINT sp_priv")
-                try:
-                    conn.execute("SELECT count(*) FROM mobius_private.vehicle_fact").fetchone()
-                finally:
-                    conn.execute("ROLLBACK TO SAVEPOINT sp_priv")
+            for priv_table in (
+                "mobius_private.vehicle_fact",
+                "mobius_private.public_runtime_dataset_allowlist",
+            ):
+                with pytest.raises(psycopg.errors.InsufficientPrivilege):
+                    conn.execute("SAVEPOINT sp_priv")
+                    try:
+                        conn.execute(f"SELECT count(*) FROM {priv_table}").fetchone()
+                    finally:
+                        conn.execute("ROLLBACK TO SAVEPOINT sp_priv")
             conn.execute("RESET ROLE")
 
-            for role in ("susnata_mobius", "anas_mobius"):
+            human_snapshots: list[tuple[set[str], int, int]] = []
+            for role in (
+                "udarsh_mobius",
+                "susnata_mobius",
+                "adnan_mobius",
+                "anas_mobius",
+                "siddharth_mobius",
+            ):
                 conn.execute(f"SET LOCAL ROLE {role}")
                 labels = {
                     r["label"] for r in conn.execute("SELECT label FROM mobius.dataset_version")
@@ -714,8 +806,15 @@ def test_quarantine_rls_and_equal_team_roles_on_disposable_db() -> None:
                 assert {
                     "2026-04-india-v0.1",
                     "research-reference-253-20261207",
+                    "nexon-research-scenario-20261210-cutoff-v2",
+                    "unknown-future-dataset-v9",
                     "mobius-unified-20261210-v1",
                 }.issubset(labels)
+                runs_c = conn.execute("SELECT count(*) AS c FROM mobius.calc_run").fetchone()["c"]
+                assert runs_c == 2
+                audit_c = conn.execute("SELECT count(*) AS c FROM mobius.audit_log").fetchone()["c"]
+                assert audit_c == 1
+                human_snapshots.append((labels, runs_c, audit_c))
                 assert (
                     conn.execute(
                         "SELECT count(*) AS c FROM mobius.v_composition_balance"
@@ -727,6 +826,8 @@ def test_quarantine_rls_and_equal_team_roles_on_disposable_db() -> None:
                 }
                 assert future_view_labels == {
                     "2026-04-india-v0.1",
+                    "nexon-research-scenario-20261210-cutoff-v2",
+                    "unknown-future-dataset-v9",
                     "mobius-unified-20261210-v1",
                 }
                 assert (
@@ -749,6 +850,7 @@ def test_quarantine_rls_and_equal_team_roles_on_disposable_db() -> None:
                     finally:
                         conn.execute("ROLLBACK TO SAVEPOINT sp_priv_ins")
                 conn.execute("RESET ROLE")
+            assert all(snap == human_snapshots[0] for snap in human_snapshots)
     finally:
         with psycopg.connect(cfg.dsn("postgres"), autocommit=True) as admin:
             admin.execute(f'DROP DATABASE IF EXISTS "{test_db}"')
@@ -811,3 +913,71 @@ def test_remote_conn_retry_backoff_and_auth_fail_fast(
         pass
     assert attempts["n"] == 1
     assert sleeps == []
+
+
+def test_fail_closed_dataset_classification_and_dynamic_sync_counts() -> None:
+    """New/unknown datasets classify fail-closed and dynamic sync counts track inventory."""
+    from scripts.consolidation import sync_engine
+
+    assert (
+        "nexon-research-scenario-20261210-cutoff-v2" in sync_engine.INTERNAL_RESEARCH_DATASET_LABELS
+    )
+    assert "nexon-research-scenario-20261210-cutoff-v2" not in sync_engine.PUBLIC_CATALOG_LABELS
+    assert (
+        sync_engine.classify_dataset_tier("nexon-research-scenario-20261210-cutoff-v2")
+        == "INTERNAL_TEAM_RESEARCH_RLS"
+    )
+    assert (
+        sync_engine.classify_dataset_tier("unknown-future-dataset-v99")
+        == "INTERNAL_TEAM_RESEARCH_RLS"
+    )
+    assert (
+        sync_engine.classify_dataset_tier("nexon-research-scenario-20261210-cutoff-v3")
+        == "INTERNAL_TEAM_RESEARCH_RLS"
+    )
+    assert (
+        sync_engine.classify_dataset_tier("mobius-unified-20261210-v1") == "PUBLIC_OR_OPEN_CATALOG"
+    )
+
+    class _DummyCur:
+        def __init__(self, rows: list[dict[str, Any]]) -> None:
+            self._rows = rows
+
+        def __iter__(self) -> Any:
+            return iter(self._rows)
+
+        def fetchall(self) -> list[dict[str, Any]]:
+            return self._rows
+
+        def fetchone(self) -> dict[str, Any] | None:
+            return self._rows[0] if self._rows else None
+
+    class _DummyConn:
+        def execute(self, sql: str, _params: Any = None) -> _DummyCur:
+            if "FROM mobius.dataset_version" in sql:
+                return _DummyCur(
+                    [
+                        {"label": "mobius-unified-20261210-v1"},
+                        {"label": "nexon-research-scenario-20261210-cutoff-v2"},
+                        {"label": "seed-v0.1"},
+                        {"label": "unclassified-future-ds"},
+                    ]
+                )
+            if "WHERE d.label = ANY" in sql:
+                return _DummyCur([{"c": 4}])
+            if "FROM mobius.calc_run" in sql:
+                return _DummyCur([{"c": 88}])
+            if "FROM mobius_private.evidence_observation" in sql:
+                return _DummyCur([{"c": 329}])
+            return _DummyCur([])
+
+    inv = sync_engine._expected_sync_inventory_counts(_DummyConn())  # type: ignore[arg-type]
+    assert inv["total_datasets"] == 4
+    assert inv["public_dataset_labels"] == ["mobius-unified-20261210-v1", "seed-v0.1"]
+    assert inv["quarantined_dataset_labels"] == [
+        "nexon-research-scenario-20261210-cutoff-v2",
+        "unclassified-future-ds",
+    ]
+    assert inv["total_runs"] == 88
+    assert inv["runtime_runs"] == 4
+    assert inv["private_evidence_obs"] == 329

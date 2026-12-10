@@ -45,7 +45,15 @@ CREATE TABLE IF NOT EXISTS mobius_private.quarantined_dataset (
     quarantined_at timestamptz NOT NULL DEFAULT now()
 );
 
+CREATE TABLE IF NOT EXISTS mobius_private.public_runtime_dataset_allowlist (
+    dataset_version_id uuid PRIMARY KEY REFERENCES mobius.dataset_version(id) ON DELETE CASCADE,
+    label text NOT NULL UNIQUE,
+    tier_reason text NOT NULL,
+    approved_at timestamptz NOT NULL DEFAULT now()
+);
+
 REVOKE ALL ON TABLE mobius_private.quarantined_dataset FROM PUBLIC;
+REVOKE ALL ON TABLE mobius_private.public_runtime_dataset_allowlist FROM PUBLIC;
 DO $$
 DECLARE r text;
 BEGIN
@@ -55,15 +63,68 @@ BEGIN
     ] LOOP
         IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = r) THEN
             EXECUTE format('REVOKE ALL ON TABLE mobius_private.quarantined_dataset FROM %I', r);
+            EXECUTE format('REVOKE ALL ON TABLE mobius_private.public_runtime_dataset_allowlist FROM %I', r);
         END IF;
     END LOOP;
     IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'mobius_private_reader') THEN
         GRANT SELECT ON TABLE mobius_private.quarantined_dataset TO mobius_private_reader;
+        GRANT SELECT ON TABLE mobius_private.public_runtime_dataset_allowlist TO mobius_private_reader;
     END IF;
 END $$;
 
--- Quarantine all non-public internal-research datasets from public/application runtime (`mobius_app`).
--- Teammates holding `mobius_team_researcher` retain authorized internal research visibility.
+-- Fail-closed public/runtime allowlist: only explicitly verified public/runtime-safe
+-- datasets (and isolated synthetic fixture label) are readable via runtime roles.
+-- Any new, successor, or unclassified dataset automatically fails closed (quarantined)
+-- unless explicitly added to this curated allowlist.
+DELETE FROM mobius_private.public_runtime_dataset_allowlist
+WHERE label NOT IN (
+    'seed-v0.1',
+    'seed-v0.2',
+    'india-2020-literature-vehicle-reference-v1',
+    'track13-scientific-20261207',
+    'nexon-pair-candidate-20261208',
+    'mobius-unified-20261210-v1',
+    'synthetic-track3-c7600b5f-6cb0-4dec-bb6c-9d8bc46a77ad'
+);
+
+INSERT INTO mobius_private.public_runtime_dataset_allowlist (dataset_version_id, label, tier_reason)
+SELECT d.id, d.label,
+       CASE
+           WHEN d.label = 'mobius-unified-20261210-v1'
+               THEN 'Open-licensed unified draft scientific catalog (0 licence blockers)'
+           WHEN d.label = 'synthetic-track3-c7600b5f-6cb0-4dec-bb6c-9d8bc46a77ad'
+               THEN 'Isolated synthetic verification fixture (excluded from default catalog endpoints by label/policy)'
+           WHEN d.label = 'seed-v0.1'
+               THEN 'Published baseline reference catalog'
+           ELSE 'Verified public/runtime-allowlisted historical reference catalog'
+       END
+FROM mobius.dataset_version d
+WHERE d.label IN (
+    'seed-v0.1',
+    'seed-v0.2',
+    'india-2020-literature-vehicle-reference-v1',
+    'track13-scientific-20261207',
+    'nexon-pair-candidate-20261208',
+    'mobius-unified-20261210-v1',
+    'synthetic-track3-c7600b5f-6cb0-4dec-bb6c-9d8bc46a77ad'
+)
+ON CONFLICT (dataset_version_id) DO UPDATE
+    SET label = EXCLUDED.label,
+        tier_reason = EXCLUDED.tier_reason;
+
+-- Synchronize explicit quarantine ledger: EVERY dataset outside the verified public allowlist
+-- (including cutoff-v2 and any future internal research successor) is recorded as quarantined.
+DELETE FROM mobius_private.quarantined_dataset
+WHERE label IN (
+    'seed-v0.1',
+    'seed-v0.2',
+    'india-2020-literature-vehicle-reference-v1',
+    'track13-scientific-20261207',
+    'nexon-pair-candidate-20261208',
+    'mobius-unified-20261210-v1',
+    'synthetic-track3-c7600b5f-6cb0-4dec-bb6c-9d8bc46a77ad'
+);
+
 INSERT INTO mobius_private.quarantined_dataset (dataset_version_id, label, reason)
 SELECT d.id, d.label,
        CASE
@@ -73,24 +134,17 @@ SELECT d.id, d.label,
                THEN 'Internal reference-only factual parameter ledger (may_transform_values=false, 253 params)'
            WHEN d.label = 'seed-library-20261209-v1'
                THEN 'Historical empty seed-library baseline version (internal archive only)'
-           ELSE 'Internal research scenario (non-redistributable research assumptions & proxy factors; team-research only)'
+           ELSE 'Internal research / unclassified dataset (fail-closed quarantine; team-research only)'
        END
 FROM mobius.dataset_version d
-WHERE d.label IN (
-    '2026-04-india-v0.1',
-    'research-reference-253-20261207',
-    'seed-library-20261209-v1',
-    'nexon-research-scenario-20261208',
-    'nexon-research-scenario-20261208-v2',
-    'nexon-research-scenario-20261208-v3',
-    'nexon-research-scenario-20261208-v4',
-    'nexon-research-scenario-20261209-open-v2',
-    'nexon-research-scenario-20261209-open-v3',
-    'nexon-research-scenario-20261209-open-v4',
-    'nexon-research-scenario-20261209-closure-v1',
-    'nexon-research-scenario-20261210-closure-v2',
-    'nexon-research-scenario-20261210-closure-v3',
-    'nexon-research-scenario-20261210-cutoff-v1'
+WHERE d.label NOT IN (
+    'seed-v0.1',
+    'seed-v0.2',
+    'india-2020-literature-vehicle-reference-v1',
+    'track13-scientific-20261207',
+    'nexon-pair-candidate-20261208',
+    'mobius-unified-20261210-v1',
+    'synthetic-track3-c7600b5f-6cb0-4dec-bb6c-9d8bc46a77ad'
 )
 ON CONFLICT (dataset_version_id) DO UPDATE
     SET label = EXCLUDED.label,
@@ -103,11 +157,20 @@ STABLE
 SECURITY DEFINER
 SET search_path = mobius_private, mobius, pg_catalog
 AS $$
-    SELECT dv_id IS NOT NULL AND EXISTS (
-        SELECT 1
-        FROM mobius_private.quarantined_dataset q
-        WHERE q.dataset_version_id = dv_id
-    );
+    SELECT dv_id IS NULL
+        OR EXISTS (
+            SELECT 1
+            FROM mobius_private.quarantined_dataset q
+            WHERE q.dataset_version_id = dv_id
+        )
+        OR NOT EXISTS (
+            SELECT 1
+            FROM mobius_private.public_runtime_dataset_allowlist p
+            JOIN mobius.dataset_version d
+              ON d.id = p.dataset_version_id
+             AND d.label = p.label
+            WHERE p.dataset_version_id = dv_id
+        );
 $$;
 
 REVOKE ALL ON FUNCTION mobius.is_dataset_quarantined(uuid) FROM PUBLIC;
@@ -123,7 +186,7 @@ END $$;
 GRANT EXECUTE ON FUNCTION mobius.is_dataset_quarantined(uuid)
     TO mobius_app, mobius_curator, mobius_auditor, mobius_exporter, mobius_migrator, mobius_team_researcher;
 
--- Helper for audit_log rows pointing at quarantined datasets.
+-- Helper for audit_log rows pointing at quarantined or non-allowlisted datasets (or child rows).
 CREATE OR REPLACE FUNCTION mobius.is_audit_row_quarantined(r_id text)
 RETURNS boolean
 LANGUAGE sql
@@ -131,10 +194,42 @@ STABLE
 SECURITY DEFINER
 SET search_path = mobius_private, mobius, pg_catalog
 AS $$
-    SELECT r_id IS NOT NULL AND EXISTS (
-        SELECT 1
-        FROM mobius_private.quarantined_dataset q
-        WHERE q.dataset_version_id::text = r_id
+    SELECT r_id IS NOT NULL AND (
+        EXISTS (
+            SELECT 1
+            FROM mobius_private.quarantined_dataset q
+            WHERE q.dataset_version_id::text = r_id
+        )
+        OR EXISTS (
+            SELECT 1
+            FROM mobius.dataset_version d
+            WHERE d.id::text = r_id
+              AND mobius.is_dataset_quarantined(d.id)
+        )
+        OR EXISTS (
+            SELECT 1
+            FROM mobius.parameter p
+            WHERE p.id::text = r_id
+              AND mobius.is_dataset_quarantined(p.dataset_version_id)
+        )
+        OR EXISTS (
+            SELECT 1
+            FROM mobius.process pr
+            WHERE pr.id::text = r_id
+              AND mobius.is_dataset_quarantined(pr.dataset_version_id)
+        )
+        OR EXISTS (
+            SELECT 1
+            FROM mobius.vehicle_variant vv
+            WHERE vv.id::text = r_id
+              AND mobius.is_dataset_quarantined(vv.dataset_version_id)
+        )
+        OR EXISTS (
+            SELECT 1
+            FROM mobius.calc_run cr
+            WHERE cr.id::text = r_id
+              AND mobius.is_dataset_quarantined(cr.dataset_version_id)
+        )
     );
 $$;
 

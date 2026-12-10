@@ -68,6 +68,7 @@ INTERNAL_RESEARCH_DATASET_LABELS: tuple[str, ...] = (
     "nexon-research-scenario-20261210-closure-v2",
     "nexon-research-scenario-20261210-closure-v3",
     "nexon-research-scenario-20261210-cutoff-v1",
+    "nexon-research-scenario-20261210-cutoff-v2",
 )
 
 PUBLIC_CATALOG_LABELS: tuple[str, ...] = (
@@ -79,6 +80,61 @@ PUBLIC_CATALOG_LABELS: tuple[str, ...] = (
     "mobius-unified-20261210-v1",
     "synthetic-track3-c7600b5f-6cb0-4dec-bb6c-9d8bc46a77ad",
 )
+
+
+def classify_dataset_tier(label: str) -> str:
+    """Fail-closed dataset tier classification: only curated allowlisted labels are public/runtime-safe."""
+    if label in PUBLIC_CATALOG_LABELS:
+        return "PUBLIC_OR_OPEN_CATALOG"
+    return "INTERNAL_TEAM_RESEARCH_RLS"
+
+
+def _expected_sync_inventory_counts(
+    conn: psycopg.Connection[dict[str, Any]],
+) -> dict[str, Any]:
+    """Derive dynamic dataset, calc_run, and private-evidence expectations from live DB."""
+    all_labels = sorted(
+        str(r["label"])
+        for r in conn.execute("SELECT label FROM mobius.dataset_version ORDER BY label")
+    )
+    public_labels = [lbl for lbl in all_labels if lbl in PUBLIC_CATALOG_LABELS]
+    quarantined_labels = [lbl for lbl in all_labels if lbl not in PUBLIC_CATALOG_LABELS]
+    total_runs = int(
+        (conn.execute("SELECT count(*) AS c FROM mobius.calc_run").fetchone() or {})[
+            "c"
+        ]
+    )
+    runtime_runs = int(
+        (
+            conn.execute(
+                """
+                SELECT count(*) AS c
+                FROM mobius.calc_run c
+                JOIN mobius.dataset_version d ON d.id = c.dataset_version_id
+                WHERE d.label = ANY(%s)
+                """,
+                (public_labels,),
+            ).fetchone()
+            or {}
+        )["c"]
+    )
+    priv_obs = int(
+        (
+            conn.execute(
+                "SELECT count(*) AS c FROM mobius_private.evidence_observation"
+            ).fetchone()
+            or {}
+        )["c"]
+    )
+    return {
+        "all_dataset_labels": all_labels,
+        "public_dataset_labels": public_labels,
+        "quarantined_dataset_labels": quarantined_labels,
+        "total_datasets": len(all_labels),
+        "total_runs": total_runs,
+        "runtime_runs": runtime_runs,
+        "private_evidence_obs": priv_obs,
+    }
 
 ALL_SYNCED_MOBIUS_TABLES: tuple[str, ...] = (
     "dataset_version",
@@ -530,8 +586,7 @@ def compute_sync_diff(
         }
         for dv in l_dvs:
             lbl = str(dv["label"])
-            in_pub = lbl in PUBLIC_CATALOG_LABELS
-            tier = "PUBLIC_OR_OPEN_CATALOG" if in_pub else "INTERNAL_TEAM_RESEARCH_RLS"
+            tier = classify_dataset_tier(lbl)
             if lbl not in r_dv_labels:
                 manifest_rows.append(
                     {
@@ -1802,6 +1857,19 @@ def verify_sync_parity_and_security(
         l_sch_fp = compute_schema_fingerprint(lconn.cursor())
         l_rec_fp = compute_record_fingerprint(lconn.cursor())
 
+        expected_inv = _expected_sync_inventory_counts(lconn)
+        remote_allowlist = sorted(
+            str(r["label"])
+            for r in rconn.execute(
+                "SELECT label FROM mobius_private.public_runtime_dataset_allowlist"
+            )
+        )
+        remote_quarantined = sorted(
+            str(r["label"])
+            for r in rconn.execute(
+                "SELECT label FROM mobius_private.quarantined_dataset"
+            )
+        )
         views_bad = rconn.execute(
             """
             SELECT c.relname FROM pg_class c
@@ -1900,21 +1968,28 @@ def verify_sync_parity_and_security(
         human_reports = [accounts_report[m["role"]] for m in TEAM_HUMAN_ROLES]
         all_humans_equal = all(r == human_reports[0] for r in human_reports)
         runtime_rep = accounts_report[RUNTIME_LOGIN_ROLE]
-        expected_total_datasets = len(INTERNAL_RESEARCH_DATASET_LABELS) + len(
-            PUBLIC_CATALOG_LABELS
+        allowlist_exact = (
+            remote_allowlist == expected_inv["public_dataset_labels"]
+            and remote_quarantined == expected_inv["quarantined_dataset_labels"]
+            and not (set(remote_allowlist) & set(remote_quarantined))
         )
         two_tier_verified = (
             all_humans_equal
-            and human_reports[0]["dataset_count"] == expected_total_datasets
-            and human_reports[0]["calc_run_count"] == 88
-            and human_reports[0]["mobius_private_evidence_obs_rows"] == 329
-            and runtime_rep["dataset_count"] == len(PUBLIC_CATALOG_LABELS)
-            and runtime_rep["calc_run_count"] == 4
+            and allowlist_exact
+            and human_reports[0]["dataset_labels"] == expected_inv["all_dataset_labels"]
+            and human_reports[0]["calc_run_count"] == expected_inv["total_runs"]
+            and human_reports[0]["mobius_private_evidence_obs_rows"]
+            == expected_inv["private_evidence_obs"]
+            and runtime_rep["dataset_labels"] == expected_inv["public_dataset_labels"]
+            and runtime_rep["calc_run_count"] == expected_inv["runtime_runs"]
             and runtime_rep["private_schema_denied"] is True
         )
     else:
         all_humans_equal = True
-        two_tier_verified = True
+        two_tier_verified = (
+            remote_allowlist == expected_inv["public_dataset_labels"]
+            and remote_quarantined == expected_inv["quarantined_dataset_labels"]
+        )
 
     post_fp = {
         "verified_at": utc_now_iso(),
@@ -2119,20 +2194,21 @@ def rehearse_sync_pg17(
         if rehearse_ckpt.exists():
             rehearse_ckpt.unlink()
 
-        expected_total_datasets = len(INTERNAL_RESEARCH_DATASET_LABELS) + len(
-            PUBLIC_CATALOG_LABELS
-        )
+        with local_conn(local_cfg, "mobius", readonly=True) as lconn:
+            expected_inv = _expected_sync_inventory_counts(lconn)
+
         return {
             "pg17_rehearsal_ok": bool(
                 ver["post_sync_fingerprints"]["all_synced_tables_match"]
+                and ver["team_internal_access"]["two_tier_public_vs_internal_verified"]
                 and ver["post_sync_fingerprints"]["workstation_path_leaks"] == 0
                 and not ver["post_sync_fingerprints"]["views_missing_security_invoker"]
-                and len(rt_dvs) == len(PUBLIC_CATALOG_LABELS)
-                and rt_runs == 4
+                and sorted(rt_dvs) == expected_inv["public_dataset_labels"]
+                and rt_runs == expected_inv["runtime_runs"]
                 and rt_priv
-                and len(hm_dvs) == expected_total_datasets
-                and hm_runs == 88
-                and hm_obs == 329
+                and sorted(hm_dvs) == expected_inv["all_dataset_labels"]
+                and hm_runs == expected_inv["total_runs"]
+                and hm_obs == expected_inv["private_evidence_obs"]
             ),
             "dry_run_tables": len(dry["diff_summary"]["table_summary"]),
             "applied_datasets": len(applied["datasets_copied"]),
@@ -2146,6 +2222,11 @@ def rehearse_sync_pg17(
             "pg17_human_datasets": len(hm_dvs),
             "pg17_human_runs": hm_runs,
             "pg17_human_private_obs": hm_obs,
+            "pg17_expected_total_datasets": expected_inv["total_datasets"],
+            "pg17_expected_runtime_datasets": len(expected_inv["public_dataset_labels"]),
+            "pg17_expected_quarantined_datasets": len(
+                expected_inv["quarantined_dataset_labels"]
+            ),
         }
     finally:
         run_cmd(["docker", "rm", "-f", pg17_name], check=False)

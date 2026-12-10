@@ -120,7 +120,8 @@ REVOKE CREATE ON SCHEMA mobius, mobius_private FROM mobius_curator;
 GRANT SELECT ON ALL TABLES IN SCHEMA mobius TO mobius_curator;
 DO $$
 BEGIN
-    IF to_regclass('mobius_private.quarantined_dataset') IS NULL THEN
+    IF to_regclass('mobius_private.quarantined_dataset') IS NULL
+       AND to_regclass('mobius_private.public_runtime_dataset_allowlist') IS NULL THEN
         GRANT USAGE ON SCHEMA mobius_private TO mobius_curator;
         GRANT SELECT ON ALL TABLES IN SCHEMA mobius_private TO mobius_curator;
     END IF;
