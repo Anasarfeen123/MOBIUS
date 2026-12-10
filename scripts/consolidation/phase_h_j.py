@@ -27,6 +27,7 @@ from scripts.consolidation.db_utils import (
     run_cmd,
     sha256_file,
     utc_now_iso,
+    validate_pg_ident,
 )
 from scripts.consolidation.phase_d_e_f import (
     REHEARSAL_LOCAL_DB,
@@ -1151,6 +1152,7 @@ def run_cleanup(
     if not allowlist_dbs:
         raise RuntimeError("Specify explicit --allowlist-db names to drop.")
     for db in allowlist_dbs:
+        validate_pg_ident(db)
         if db in PROTECTED_FINAL_DBS or db.startswith("mobius_pre_consolidation_bak_"):
             raise RuntimeError(f"Refusing protected database deletion: {db}")
 

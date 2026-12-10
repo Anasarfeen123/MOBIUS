@@ -17,6 +17,7 @@ from scripts.consolidation.db_utils import (
     LocalPgConfig,
     run_cmd,
     utc_now_iso,
+    validate_pg_ident,
 )
 from scripts.consolidation.phase_d_e_f import REHEARSAL_LOCAL_DB, UNIFIED_LABEL
 
@@ -24,13 +25,16 @@ from scripts.consolidation.phase_d_e_f import REHEARSAL_LOCAL_DB, UNIFIED_LABEL
 def _clone_rehearsal_for_validation(
     local_cfg: LocalPgConfig, src_db: str, dst_db: str
 ) -> None:
+    src_db = validate_pg_ident(src_db)
+    dst_db = validate_pg_ident(dst_db)
+    pg_user = validate_pg_ident(local_cfg.user)
     for sql_cmd in (
         (
             f"SELECT pg_terminate_backend(pid) FROM pg_stat_activity "
             f"WHERE datname IN ('{src_db}', '{dst_db}') AND pid <> pg_backend_pid();"
         ),
         f'DROP DATABASE IF EXISTS "{dst_db}";',
-        f'CREATE DATABASE "{dst_db}" WITH TEMPLATE "{src_db}" OWNER {local_cfg.user};',
+        f'CREATE DATABASE "{dst_db}" WITH TEMPLATE "{src_db}" OWNER "{pg_user}";',
     ):
         run_cmd(
             [
@@ -39,7 +43,7 @@ def _clone_rehearsal_for_validation(
                 local_cfg.container,
                 "psql",
                 "-U",
-                local_cfg.user,
+                pg_user,
                 "-d",
                 "postgres",
                 "-v",
@@ -53,6 +57,9 @@ def _clone_rehearsal_for_validation(
 def _ensure_validation_runtime_role(
     local_cfg: LocalPgConfig, db: str, role_name: str, role_pw: str
 ) -> None:
+    db = validate_pg_ident(db)
+    role_name = validate_pg_ident(role_name)
+    validate_pg_ident(local_cfg.user)
     sql = f"""
     DO $$
     BEGIN

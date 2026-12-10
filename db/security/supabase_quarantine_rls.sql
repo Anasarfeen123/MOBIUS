@@ -19,6 +19,8 @@ BEGIN
     ] LOOP
         IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = g) THEN
             EXECUTE format('REVOKE ALL ON ALL TABLES IN SCHEMA mobius_private FROM %I', g);
+            EXECUTE format('REVOKE ALL ON ALL SEQUENCES IN SCHEMA mobius_private FROM %I', g);
+            EXECUTE format('REVOKE ALL ON ALL FUNCTIONS IN SCHEMA mobius_private FROM %I', g);
             EXECUTE format('REVOKE ALL ON SCHEMA mobius_private FROM %I', g);
         END IF;
     END LOOP;
@@ -339,14 +341,48 @@ CREATE POLICY mobius_quarantine_guard ON mobius.correction
         AND NOT mobius.is_dataset_quarantined(new_dataset_version_id)
     );
 
--- Ensure reporting views enforce the caller's RLS rather than the view owner's BYPASSRLS.
+-- Automatically enforce caller RLS on all views in schema mobius (including future migrations)
+-- and auto-enable quarantine guard RLS on any base table in mobius carrying dataset_version_id.
 DO $$
+DECLARE
+    v_rec record;
+    t_rec record;
+    has_guard boolean;
 BEGIN
-    IF to_regclass('mobius.v_composition_balance') IS NOT NULL THEN
-        ALTER VIEW mobius.v_composition_balance SET (security_invoker = true);
-    END IF;
-    IF to_regclass('mobius.v_licence_audit') IS NOT NULL THEN
-        ALTER VIEW mobius.v_licence_audit SET (security_invoker = true);
-    END IF;
+    FOR v_rec IN
+        SELECT schemaname, viewname
+        FROM pg_views
+        WHERE schemaname = 'mobius'
+    LOOP
+        EXECUTE format('ALTER VIEW %I.%I SET (security_invoker = true)', v_rec.schemaname, v_rec.viewname);
+    END LOOP;
+
+    FOR t_rec IN
+        SELECT c.relname AS tbl_name
+        FROM pg_class c
+        JOIN pg_namespace n ON n.oid = c.relnamespace
+        JOIN information_schema.columns col
+          ON col.table_schema = n.nspname AND col.table_name = c.relname
+        WHERE n.nspname = 'mobius'
+          AND c.relkind IN ('r', 'p')
+          AND col.column_name = 'dataset_version_id'
+    LOOP
+        EXECUTE format('ALTER TABLE mobius.%I ENABLE ROW LEVEL SECURITY', t_rec.tbl_name);
+        SELECT EXISTS (
+            SELECT 1 FROM pg_policies
+            WHERE schemaname = 'mobius'
+              AND tablename = t_rec.tbl_name
+              AND policyname = 'mobius_quarantine_guard'
+        ) INTO has_guard;
+        IF NOT has_guard THEN
+            EXECUTE format(
+                'CREATE POLICY mobius_quarantine_guard ON mobius.%I FOR ALL '
+                'TO mobius_app, mobius_curator, mobius_auditor, mobius_exporter, mobius_migrator '
+                'USING (NOT mobius.is_dataset_quarantined(dataset_version_id)) '
+                'WITH CHECK (NOT mobius.is_dataset_quarantined(dataset_version_id))',
+                t_rec.tbl_name
+            );
+        END IF;
+    END LOOP;
 END $$;
 

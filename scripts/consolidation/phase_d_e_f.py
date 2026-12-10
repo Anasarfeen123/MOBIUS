@@ -5,15 +5,18 @@ schema upgrades (0022-0024), and least-privilege role verification.
 from __future__ import annotations
 
 import json
+import ntpath
 import os
 import re
 import time
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Any
 from uuid import NAMESPACE_URL, UUID, uuid5
 
 import psycopg
 import yaml
+from psycopg import sql as psql
+from psycopg.pq import TransactionStatus
 from psycopg.rows import dict_row
 
 from scripts.consolidation.db_utils import (
@@ -24,18 +27,24 @@ from scripts.consolidation.db_utils import (
     compute_schema_fingerprint,
     run_cmd,
     utc_now_iso,
+    validate_pg_ident,
 )
 from scripts.consolidation.team_access import provision_team_and_runtime_roles
 
 UNIFIED_LABEL = "mobius-unified-20261210-v1"
 UNIFIED_ID = uuid5(NAMESPACE_URL, f"mobius:dataset:{UNIFIED_LABEL}")
 REHEARSAL_LOCAL_DB = "mobius_rehearsal_canonical"
-LOCAL_PATH_RE = re.compile(r"(/home/|/mnt/|/Users/|[A-Za-z]:\\|data/private/)")
+LOCAL_PATH_RE = re.compile(
+    r"(^~/|^\\\\\\\\|^[A-Za-z]:\\|/home/|/mnt/|/Users/|data/private/|data/sources/)"
+)
 
 
 def _strip_tx(sql_text: str) -> str:
     return re.sub(
-        r"^\s*(BEGIN|COMMIT)\s*;\s*$", "", sql_text, flags=re.IGNORECASE | re.MULTILINE
+        r"^\s*(BEGIN(\s+(WORK|TRANSACTION))?|START\s+TRANSACTION|COMMIT(\s+(WORK|TRANSACTION))?)\s*;.*$",
+        "",
+        sql_text,
+        flags=re.IGNORECASE | re.MULTILINE,
     )
 
 
@@ -43,7 +52,11 @@ def _sanitize_storage_path(path_val: str | None) -> str | None:
     if path_val is None:
         return None
     if LOCAL_PATH_RE.search(path_val):
-        return f"sanitized://{Path(path_val).name}"
+        if "\\" in path_val or re.match(r"^[A-Za-z]:", path_val):
+            leaf = PureWindowsPath(path_val).name or ntpath.basename(path_val)
+        else:
+            leaf = Path(path_val).name
+        return f"sanitized://{leaf}"
     return path_val
 
 
@@ -66,6 +79,8 @@ def _wait_pg_ready(container: str, user: str = "postgres") -> None:
 def _recreate_pg16_db_from_dump(
     local_cfg: LocalPgConfig, target_db: str, dump_path: Path
 ) -> None:
+    target_db = validate_pg_ident(target_db)
+    pg_user = validate_pg_ident(local_cfg.user)
     run_cmd(
         [
             "docker",
@@ -73,7 +88,7 @@ def _recreate_pg16_db_from_dump(
             local_cfg.container,
             "psql",
             "-U",
-            local_cfg.user,
+            pg_user,
             "-d",
             "postgres",
             "-v",
@@ -92,7 +107,7 @@ def _recreate_pg16_db_from_dump(
             local_cfg.container,
             "psql",
             "-U",
-            local_cfg.user,
+            pg_user,
             "-d",
             "postgres",
             "-v",
@@ -108,13 +123,13 @@ def _recreate_pg16_db_from_dump(
             local_cfg.container,
             "psql",
             "-U",
-            local_cfg.user,
+            pg_user,
             "-d",
             "postgres",
             "-v",
             "ON_ERROR_STOP=1",
             "-c",
-            f'CREATE DATABASE "{target_db}" OWNER {local_cfg.user};',
+            f'CREATE DATABASE "{target_db}" OWNER "{pg_user}";',
         ]
     )
     with dump_path.open("rb") as fh:
@@ -657,10 +672,8 @@ def _copy_dataset_records(
         code = str(pm["code"])
         if code in dst_param_by_code:
             continue
-        if (
-            only_redistributable
-            and pm["source_id"] is not None
-            and not (pm["may_store"] and pm["may_redist"])
+        if only_redistributable and (
+            pm["source_id"] is None or not (pm["may_store"] and pm["may_redist"])
         ):
             continue
         new_id = (
@@ -1796,13 +1809,29 @@ def _verify_role_privileges(
                     SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
                     WHERE n.nspname = 'mobius' AND c.relkind IN ('r', 'p')
                       AND (has_table_privilege('mobius_auditor', c.oid, 'INSERT')
-                           OR has_table_privilege('mobius_auditor', c.oid, 'UPDATE'))
+                           OR has_table_privilege('mobius_auditor', c.oid, 'UPDATE')
+                           OR has_table_privilege('mobius_auditor', c.oid, 'DELETE')
+                           OR has_table_privilege('mobius_auditor', c.oid, 'TRUNCATE'))
                 ) AS ok
                 """
             ).fetchone()
             or {}
         )["ok"]
     )
+    if is_supa:
+        priv_leaks = conn.execute(
+            """
+            SELECT count(*) AS c
+            FROM pg_roles r
+            CROSS JOIN pg_class c
+            JOIN pg_namespace n ON n.oid = c.relnamespace
+            WHERE r.rolname IN ('mobius_curator', 'mobius_auditor', 'mobius_exporter')
+              AND n.nspname = 'mobius_private'
+              AND c.relkind IN ('r', 'p')
+              AND has_table_privilege(r.oid, c.oid, 'SELECT')
+            """
+        ).fetchone()
+        checks["team_group_roles_zero_private"] = int((priv_leaks or {})["c"]) == 0
     return checks
 
 
@@ -1813,20 +1842,23 @@ def verify_quarantine_rls(
     already_logged_in: bool = False,
 ) -> dict[str, Any]:
     """Verify non-BYPASSRLS roles see 0 rows for quarantined datasets while unified is readable."""
+    role_to_test = validate_pg_ident(role_to_test)
     if not already_logged_in:
-        conn.execute(f"SET LOCAL ROLE {role_to_test}")
+        conn.execute(
+            psql.SQL("SET LOCAL ROLE {}").format(psql.Identifier(role_to_test))
+        )
     visible_dvs = [
         str(r["label"])
         for r in conn.execute("SELECT label FROM mobius.dataset_version ORDER BY label")
     ]
-    q_labels = {
+    q_labels = [
         "2026-04-india-v0.1",
         "research-reference-253-20261207",
         "nexon-research-scenario-20261208",
         "nexon-research-scenario-20261208-v2",
         "nexon-research-scenario-20261208-v3",
-    }
-    q_visible = sorted(set(visible_dvs) & q_labels)
+    ]
+    q_visible = sorted(set(visible_dvs) & set(q_labels))
     q_runs = int(
         (
             conn.execute(
@@ -1836,6 +1868,19 @@ def verify_quarantine_rls(
                     SELECT 1 FROM mobius.dataset_version d WHERE d.id = c.dataset_version_id
                 )
                 """
+            ).fetchone()
+            or {}
+        )["c"]
+    )
+    q_quarantined_runs = int(
+        (
+            conn.execute(
+                """
+                SELECT count(*) AS c FROM mobius.calc_run c
+                JOIN mobius.dataset_version d ON d.id = c.dataset_version_id
+                WHERE d.label = ANY(%s)
+                """,
+                (q_labels,),
             ).fetchone()
             or {}
         )["c"]
@@ -1881,13 +1926,18 @@ def verify_quarantine_rls(
         conn.execute("ROLLBACK TO SAVEPOINT sp_priv_test")
         private_denied = True
     finally:
-        if not already_logged_in:
+        if (
+            not already_logged_in
+            and conn.info.transaction_status != TransactionStatus.INERROR
+        ):
             conn.execute("RESET ROLE")
 
     return {
         "tested_role": role_to_test,
         "quarantined_labels_visible": q_visible,
+        "quarantined_calc_runs_visible": q_quarantined_runs,
         "quarantine_isolated": len(q_visible) == 0
+        and q_quarantined_runs == 0
         and q_ref253_params == 0
         and private_denied,
         "visible_dataset_labels": visible_dvs,

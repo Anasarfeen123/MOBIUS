@@ -103,6 +103,7 @@ def _functions(cur: psycopg.Cursor[Any]) -> dict[str, str]:
         FROM pg_proc p
         JOIN pg_namespace n ON n.oid = p.pronamespace
         WHERE n.nspname IN ('mobius', 'mobius_private')
+          AND p.prokind IN ('f', 'p')
         ORDER BY 1
         """
     )
@@ -216,7 +217,7 @@ def _build_schema_diff(
             )
             pb_def = str((rcur.fetchone() or {})["d"])
             has_0022_note = "model_family_range" in pb_def
-    has_0023 = "mobius.trg_exchange_source_doc_ownership()" in r_funcs
+    has_0023 = "mobius.trg_exchange_source_document_owner_guard()" in r_funcs
     has_0024 = (
         "mobius.source_document_link" in r_types
         and "mobius.hybrid_result_detail" in r_types
@@ -1032,8 +1033,8 @@ def _audit_rights_and_blockers(
         for r in mc.execute(
             """
             SELECT r.id::text AS id, d.label, r.snapshot_hash,
-                   (r.snapshot::text ~ '(/home/|/mnt/|mobius_private|ANL-BATPAC-PRIVATE|RESEARCH-SCENARIO-INTERNAL|SPHERA-ILA|SHARMA-PANDEY|GREEN-NCAP)') AS snap_leak,
-                   (res.payload IS NOT NULL AND res.payload::text ~ '(/home/|/mnt/|mobius_private|ANL-BATPAC-PRIVATE|RESEARCH-SCENARIO-INTERNAL|SPHERA-ILA|SHARMA-PANDEY|GREEN-NCAP)') AS payload_leak
+                   (r.snapshot::text ~ '(/home/|/mnt/|/Users/|[A-Za-z]:\\\\|data/private/|mobius_private|ANL-BATPAC-PRIVATE|RESEARCH-SCENARIO-INTERNAL|SPHERA-ILA|SHARMA-PANDEY|GREEN-NCAP|BPCL-AR-PRIVATE-CANDIDATE|LOCAL-REFERENCE-FACTS)') AS snap_leak,
+                   (res.payload IS NOT NULL AND (res.payload::text || coalesce(res.process_contributions::text, '')) ~ '(/home/|/mnt/|/Users/|[A-Za-z]:\\\\|data/private/|mobius_private|ANL-BATPAC-PRIVATE|RESEARCH-SCENARIO-INTERNAL|SPHERA-ILA|SHARMA-PANDEY|GREEN-NCAP|BPCL-AR-PRIVATE-CANDIDATE|LOCAL-REFERENCE-FACTS)') AS payload_leak
             FROM mobius.calc_run r
             JOIN mobius.dataset_version d ON d.id=r.dataset_version_id
             LEFT JOIN mobius.result res ON res.run_id=r.id

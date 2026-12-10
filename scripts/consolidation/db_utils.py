@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 from collections.abc import Iterator
@@ -45,7 +46,17 @@ __all__ = [
     "run_cmd",
     "sha256_file",
     "utc_now_iso",
+    "validate_pg_ident",
 ]
+
+_SAFE_PG_IDENT_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_$-]{0,62}$")
+
+
+def validate_pg_ident(ident: str) -> str:
+    """Validate a PostgreSQL database or role identifier before CLI/SQL interpolation."""
+    if not _SAFE_PG_IDENT_RE.fullmatch(ident):
+        raise ValueError(f"Unsafe PostgreSQL identifier: {ident!r}")
+    return ident
 
 
 def utc_now_iso() -> str:

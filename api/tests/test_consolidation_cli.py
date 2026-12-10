@@ -325,21 +325,46 @@ def test_interrupted_deploy_resumes_from_substep_checkpoints(tmp_path: Path) -> 
         assert "supa_quarantine" in ckpt.data["deploy_steps"]
 
 
-def test_quarantine_rls_and_equal_team_roles_on_disposable_db() -> None:
-    """Verify RLS quarantine blocks restricted drafts for runtime & human accounts."""
-    import re
+def test_security_helpers_reject_unsafe_inputs() -> None:
+    """Verify identifier validation, transaction stripping, and path sanitization."""
+    from scripts.consolidation.db_utils import validate_pg_ident
+    from scripts.consolidation.phase_d_e_f import _sanitize_storage_path, _strip_tx
 
+    assert validate_pg_ident("mobius_test") == "mobius_test"
+    for bad in ("mobius; DROP DATABASE postgres", 'bad"ident', "a b", "123_bad"):
+        with pytest.raises(ValueError, match="Unsafe PostgreSQL identifier"):
+            validate_pg_ident(bad)
+
+    assert _sanitize_storage_path(r"C:\Users\alice\secret.pdf") == "sanitized://secret.pdf"
+    assert _sanitize_storage_path("~/mobius-private/doc.pdf") == "sanitized://doc.pdf"
+    assert _sanitize_storage_path("https://example.org/spec.pdf") == "https://example.org/spec.pdf"
+
+    stripped = _strip_tx(
+        "BEGIN WORK; -- start\n"
+        "CREATE FUNCTION f() RETURNS void AS $$\n"
+        "BEGIN\n  NULL;\nEND;\n$$;\n"
+        "COMMIT TRANSACTION; -- end\n"
+    )
+    assert "BEGIN WORK" not in stripped
+    assert "COMMIT TRANSACTION" not in stripped
+    assert "\nBEGIN\n" in stripped
+
+
+def test_quarantine_rls_and_equal_team_roles_on_disposable_db() -> None:
+    """Verify RLS quarantine, security_invoker views, and future-migration replay."""
+    from scripts.consolidation.phase_d_e_f import UNIFIED_ID, _strip_tx, verify_quarantine_rls
     from scripts.consolidation.team_access import provision_team_and_runtime_roles
 
     cfg = LocalPgConfig()
     test_db = "test_consolidation_quarantine_rls"
     repo_root = Path(__file__).resolve().parents[2]
+    # Bootstrap cleanly from an empty database (avoids shared template locks on mobius_test).
     try:
         with psycopg.connect(cfg.dsn("postgres"), autocommit=True) as admin:
             admin.execute(f'DROP DATABASE IF EXISTS "{test_db}"')
-            admin.execute(f'CREATE DATABASE "{test_db}" TEMPLATE mobius_test')
+            admin.execute(f'CREATE DATABASE "{test_db}" OWNER mobius')
     except Exception as exc:
-        pytest.skip(f"Local postgres template clone unavailable: {exc}")
+        pytest.skip(f"Local postgres server unavailable: {exc}")
 
     created_test_roles = [
         "mobius_runtime",
@@ -349,65 +374,138 @@ def test_quarantine_rls_and_equal_team_roles_on_disposable_db() -> None:
         "anas_mobius",
         "siddharth_mobius",
     ]
-    tx_re = re.compile(r"^\s*(BEGIN|COMMIT)\s*;\s*$", re.IGNORECASE | re.MULTILINE)
     try:
         with psycopg.connect(cfg.dsn(test_db), row_factory=dict_row) as conn:
+            for mig_path in sorted((repo_root / "db/migrations").glob("*.sql")):
+                conn.execute(_strip_tx(mig_path.read_text(encoding="utf-8")))
+
+            conn.execute(
+                """
+                INSERT INTO mobius.segment (code, name, regulatory_codes, tier, sort_order)
+                VALUES ('CAR', 'Passenger Cars', ARRAY['M1'], 'A', 1);
+                INSERT INTO mobius.subcategory (
+                    code, segment_code, name, functional_unit, is_leaf
+                ) VALUES ('compact_suv', 'CAR', 'Compact SUV', 'vehicle_km', true);
+                INSERT INTO mobius.powertrain (code, name, sort_order)
+                VALUES ('BEV', 'Battery Electric', 1);
+                INSERT INTO mobius.category_powertrain (subcategory_code, powertrain_code, tier)
+                VALUES ('compact_suv', 'BEV', 'A');
+                """
+            )
             conn.execute(
                 """
                 INSERT INTO mobius.dataset_version (
                     id, label, status, is_synthetic, research_reference_only
-                )
-                VALUES
+                ) VALUES
                     ('5edb0431-bc5e-504f-a463-87e48811dee4',
                      '2026-04-india-v0.1', 'draft', false, false),
                     ('9d24caba-83ca-486c-9206-8238abc919c7',
                      'research-reference-253-20261207', 'draft', false, true),
-                    ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1',
-                     'mobius-unified-20261210-v1', 'draft', false, false)
-                ON CONFLICT (id) DO NOTHING
+                    (%s, 'mobius-unified-20261210-v1', 'draft', false, false)
+                """,
+                (UNIFIED_ID,),
+            )
+            conn.execute(
+                """
+                INSERT INTO mobius.process (
+                    id, dataset_version_id, code, name, stage, boundary,
+                    gas_basis, gwp_set, geography, source_type, origin, estimation_basis
+                ) VALUES
+                    ('22222222-2222-4222-8222-222222222221', '5edb0431-bc5e-504f-a463-87e48811dee4',
+                     'steel_r', 'Steel R', 'materials', 'cradle_to_gate',
+                     'co2e', 'AR6', 'IN', 'peer_reviewed', 'india', 'measured'),
+                    ('22222222-2222-4222-8222-222222222222', %s,
+                     'steel_o', 'Steel O', 'materials', 'cradle_to_gate',
+                     'co2e', 'AR6', 'IN', 'peer_reviewed', 'india', 'measured')
+                """,
+                (UNIFIED_ID,),
+            )
+            conn.execute(
+                """
+                INSERT INTO mobius.vehicle_variant (
+                    id, dataset_version_id, subcategory_code, powertrain_code,
+                    model, variant, model_year, kerb_weight_kg
+                ) VALUES
+                    ('66666666-6666-4666-8666-666666666661', '5edb0431-bc5e-504f-a463-87e48811dee4',
+                     'compact_suv', 'BEV', 'ModelR', 'TrimR', 2026, 1500.0),
+                    ('66666666-6666-4666-8666-666666666662', %s,
+                     'compact_suv', 'BEV', 'ModelO', 'TrimO', 2026, 1500.0)
+                """,
+                (UNIFIED_ID,),
+            )
+            conn.execute(
+                """
+                INSERT INTO mobius.vehicle_composition (
+                    id, variant_id, material_process_id, component, mass_kg, basis, origin
+                ) VALUES
+                    ('77777777-7777-4777-8777-777777777771', '66666666-6666-4666-8666-666666666661',
+                     '22222222-2222-4222-8222-222222222221', 'body', 500.0, 'measured', 'india'),
+                    ('77777777-7777-4777-8777-777777777772', '66666666-6666-4666-8666-666666666662',
+                     '22222222-2222-4222-8222-222222222222', 'body', 500.0, 'measured', 'india')
                 """
             )
+
             roles_sql = (repo_root / "db/security/least_privilege_roles.sql").read_text(
                 encoding="utf-8"
             )
             quar_sql = (repo_root / "db/security/supabase_quarantine_rls.sql").read_text(
                 encoding="utf-8"
             )
-            conn.execute(tx_re.sub("", roles_sql))
-            conn.execute(tx_re.sub("", quar_sql))
-            # Also quarantine one dataset in mobius_test that has v_composition_balance rows
-            q_bal_row = conn.execute(
+            conn.execute(_strip_tx(roles_sql))
+            conn.execute(_strip_tx(quar_sql))
+
+            # Simulate a future migration creating a new view and a new dataset-scoped table,
+            # followed by re-applying least_privilege_roles.sql and supabase_quarantine_rls.sql.
+            conn.execute(
                 """
-                SELECT d.id, d.label
+                CREATE TABLE mobius.future_dataset_metric (
+                    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+                    dataset_version_id uuid NOT NULL REFERENCES mobius.dataset_version(id)
+                )
+                """
+            )
+            conn.execute(
+                """
+                INSERT INTO mobius.future_dataset_metric (dataset_version_id)
+                VALUES ('5edb0431-bc5e-504f-a463-87e48811dee4'), (%s)
+                """,
+                (UNIFIED_ID,),
+            )
+            conn.execute(
+                """
+                CREATE VIEW mobius.v_future_test_view AS
+                SELECT d.label, v.model
                 FROM mobius.dataset_version d
                 JOIN mobius.vehicle_variant v ON v.dataset_version_id = d.id
-                JOIN mobius.vehicle_composition c ON c.variant_id = v.id
-                LIMIT 1
                 """
-            ).fetchone()
+            )
+            conn.execute(_strip_tx(roles_sql))
+            conn.execute(_strip_tx(quar_sql))
+
             total_bal = conn.execute(
                 "SELECT count(*) AS c FROM mobius.v_composition_balance"
             ).fetchone()["c"]
-            if q_bal_row is not None:
-                conn.execute(
-                    """
-                    INSERT INTO mobius_private.quarantined_dataset (
-                        dataset_version_id, label, reason
-                    ) VALUES (%s, %s, 'view leak regression check')
-                    ON CONFLICT (dataset_version_id) DO NOTHING
-                    """,
-                    (q_bal_row["id"], q_bal_row["label"]),
-                )
-            # Re-applying least_privilege_roles post-quarantine must NOT restore mobius_private
-            conn.execute(tx_re.sub("", roles_sql))
+            assert total_bal == 2
 
             parity = provision_team_and_runtime_roles(conn, cred_dir=None)
             assert parity["human_roles_present"] == 5
             assert parity["human_privilege_parity"] is True
             assert parity["runtime_login_isolated"] is True
+            has_pub_future = conn.execute(
+                """
+                SELECT has_table_privilege(
+                    'public', 'mobius.future_dataset_metric', 'SELECT'
+                ) AS p
+                """
+            ).fetchone()["p"]
+            assert not has_pub_future
 
-            # Verify runtime & human roles cannot see restricted drafts or views
+            # Verify runtime & human roles cannot see restricted drafts, views, or future tables
             for role in ("mobius_runtime", "susnata_mobius", "anas_mobius"):
+                q_res = verify_quarantine_rls(conn, role_to_test=role)
+                assert q_res["quarantine_isolated"] is True
+                assert q_res["quarantined_calc_runs_visible"] == 0
+
                 conn.execute(f"SET LOCAL ROLE {role}")
                 labels = {
                     r["label"] for r in conn.execute("SELECT label FROM mobius.dataset_version")
@@ -415,11 +513,22 @@ def test_quarantine_rls_and_equal_team_roles_on_disposable_db() -> None:
                 assert "2026-04-india-v0.1" not in labels
                 assert "research-reference-253-20261207" not in labels
                 assert "mobius-unified-20261210-v1" in labels
-                v_cnt = conn.execute(
-                    "SELECT count(*) AS c FROM mobius.v_composition_balance"
-                ).fetchone()["c"]
-                if q_bal_row is not None:
-                    assert v_cnt < total_bal
+                assert (
+                    conn.execute(
+                        "SELECT count(*) AS c FROM mobius.v_composition_balance"
+                    ).fetchone()["c"]
+                    == 1
+                )
+                future_view_labels = {
+                    r["label"] for r in conn.execute("SELECT label FROM mobius.v_future_test_view")
+                }
+                assert future_view_labels == {"mobius-unified-20261210-v1"}
+                assert (
+                    conn.execute(
+                        "SELECT count(*) AS c FROM mobius.future_dataset_metric"
+                    ).fetchone()["c"]
+                    == 1
+                )
                 with pytest.raises(psycopg.errors.InsufficientPrivilege):
                     conn.execute("SAVEPOINT sp_priv")
                     try:
