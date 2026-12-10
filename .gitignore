@@ -44,3 +44,4 @@ playwright-report/
 .impeccable/review/
 .impeccable/mocks/
 .impeccable/config.local.json
+.aider*

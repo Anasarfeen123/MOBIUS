@@ -85,6 +85,8 @@ make validate    # run the V1–V18 acceptance suite and print its status
 
 `make demo` boots the whole stack offline for the finale (see [docs/runbook-demo.md](docs/runbook-demo.md)).
 
+See the [Nexon dataset handoff](docs/integration/nexon-research-local.md) for the authorized backup and build inputs.
+
 ## Documentation
 
 | Doc | What it covers |
