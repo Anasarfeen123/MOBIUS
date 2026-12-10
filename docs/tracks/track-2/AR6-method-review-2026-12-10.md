@@ -37,3 +37,37 @@ Before approval:
 2. Compare all characterized gases, flow identities, direction, unit, and biogenic/fossil treatment within the actual vehicle inventories.
 3. Resolve the CO₂ proxy assumption and document source compatibility and boundaries for accepted pre-characterized CO₂e records.
 4. Record Track 1, Track 2, and scientific approval; only then generate the schema-v1 attestation described in `docs/hybrid-equivalence-config.md`.
+
+## Track 1 compatibility report v6 addendum
+
+The updated Track 1 source compatibility report adds an important distinction
+between two IPCC tables. The 7 October 2025 errata corrects Table 7.SM.7's
+methane value that excludes the fossil-carbon term from 27.9 to 26.2, and its
+N2O value from 273 to 267. The same errata corrects the core Table 7.15
+GWP100 factors used by this research candidate: fossil CH4 28.1, non-fossil
+CH4 25.3, and N2O 267. Do not substitute 26.2 for either Table 7.15 methane
+factor. The engine's proposed factor candidate uses the Table 7.15 values;
+the separate 27.9 reference is in Track 3's `scripts/build_nexon_v4.py`
+source description for SFC freight, not in the engine characterization
+configuration. Track 3 should qualify that historical dataset-builder
+metadata when preparing its successor dataset; this PR does not edit the
+Track 3 builder or source data.
+
+The edition choice remains open with the method owners. Until they decide
+whether the base case is the 2021 published values or the 2025 errata, keep
+the errata-based method proposed and identify any alternative edition
+explicitly if it is later used as a sensitivity. No method-equivalence
+attestation is justified before that decision and scientific review.
+
+Track 1 v6 also confirms the SFC India May 2025 freight source: HCV 12-20 t
+diesel reports WTT 0.0209, TTW 0.0692, and WTW 0.0902 kg CO2e/tkm. Its TTW
+calculation uses 27.9 for CH4 and 273 for N2O (Table 7.SM.7 edition); using
+the errata values changes the reported diesel TTW factor by about -0.04%.
+However, its WTT uplift uses European GLEC v3.1 ratios and has no verified GWP
+basis. Therefore this is usable as a source-labeled research factor only; do
+not label the combined WTW result as fully errata-aligned AR6 or as equivalent
+to the proposed method. The mapping in `flow_mappings.toml` identifies the
+freight product flow and does not itself validate a characterization factor.
+
+Sources: [IPCC AR6 WGI errata, 7 October 2025](https://www.ipcc.ch/report/ar6/wg1/downloads/report/IPCC_AR6_WGI_Errata.pdf)
+and [SFC India Default GHG Emission Values, V1.0 May 2025](https://smart-freight-centre-media.s3.amazonaws.com/documents/India_Default_GHG_Emission_Values_V1_SFC_INDIA_latest.pdf).

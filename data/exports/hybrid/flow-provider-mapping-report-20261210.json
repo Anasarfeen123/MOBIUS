@@ -79,5 +79,10 @@
       "N2O": 273.0
     }
   },
-  "status": "live_identity_check_complete_research_scope_only"
+  "status": "live_identity_check_complete_research_scope_only",
+  "source_compatibility_note": {
+    "freight_product_mapping": "The logistics-road-freight-factor openLCA mapping identifies a product flow only; it does not establish characterization-factor validity or GWP edition.",
+    "sfc_india_disposition": "May be retained as an explicitly source- and edition-labeled research factor; WTT GWP basis is unverified and the combined WTW value is not strict errata-aligned AR6.",
+    "ar6_edition_decision": "Pending method-owner decision; proposed status and blocked equivalence remain unchanged."
+  }
 }

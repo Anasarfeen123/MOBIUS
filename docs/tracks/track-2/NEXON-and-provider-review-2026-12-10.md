@@ -49,4 +49,19 @@ The selected v3 provider closures contain 27 processes/78 exchanges for BEV and 
 
 The standalone LFP physical inventory identifies PVDF binder and sulfuric-acid leaching reagent as missing providers. An unintegrated successor script proposes open NREL USLCI sulfuric acid/sulfur records adapted to Indian electricity/freight; it is a candidate requiring Track 1/Track 3 compatibility review, not an approved mapping. PVDF foreground stoichiometry is available from BAT4EVER, but the upstream fluorochemical process currently depends on restricted ecoinvent data; no suitable open Commons provider was identified. Keep both as explicit cutoffs until the source and boundary are resolved. Five hazardous end-of-life residues also remain unresolved in the separate LFP inventory.
 
+### SFC freight source compatibility (Track 1 report v6)
+
+The SFC India May 2025 source reports the HCV 12-20 t diesel WTW factor as
+0.0902 kg CO2e/tkm, composed of WTT 0.0209 and TTW 0.0692. The source's TTW
+factor follows the 2021 Table 7.SM.7 methane/N2O values (27.9/273); Track 1
+reports that recalculating TTW with the 7 October 2025 errata changes it by
+about -0.04%. Its WTT component uses European GLEC v3.1 ratios, whose GWP basis
+is not verified. Keep this as a source- and edition-labeled research input,
+outside any strict errata-aligned AR6 total, until its complete basis is
+verified and the method owners choose an edition. The configured openLCA
+mapping is only for the freight product flow; it is not a CF approval. The
+Track 3 dataset-builder reference to 27.9 is recorded in the AR6 review for
+Track 3 to qualify in its successor dataset; no loader or dataset source was
+changed here.
+
 The live flow/provider audit is summarized in `data/exports/hybrid/flow-provider-mapping-report-20261210.json`. No PostgreSQL/Supabase changes were made.

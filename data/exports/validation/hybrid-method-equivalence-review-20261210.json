@@ -3,7 +3,8 @@
   "blockers": [
     "The live openLCA category does not match the 7 October 2025 IPCC Table 7.15 errata for methane and N2O.",
     "The mapped CO2 flow is described by the live database as not a preferred flow; fossil specificity remains an explicit modeling assumption.",
-    "No Track 1/Track 2 reviewer attestation or Susnata scientific approval is recorded."
+    "No Track 1/Track 2 reviewer attestation or Susnata scientific approval is recorded.",
+    "The method owners have not selected the 2021 published edition or 7 October 2025 errata as the MOBIUS base case; the errata candidate remains proposed."
   ],
   "desktop_version": "2.7.1",
   "do_not_configure_as_MOBIUS_HYBRID_METHOD_EQUIVALENCE_PATH": true,
@@ -58,5 +59,30 @@
     "track2": "pending"
   },
   "schema_version": 1,
-  "status": "blocked_pending_factor_alignment_and_scientific_signoff"
+  "status": "blocked_pending_factor_alignment_and_scientific_signoff",
+  "track1_source_compatibility_report": "Track 1 AR6 source compatibility report v6 (received 2026-12-10; supplied as a local reference and not committed)",
+  "source_compatibility_findings": {
+    "ipcc_errata_2025": {
+      "table_7_SM_7": {
+        "CH4_without_fossil_carbon_term": 26.2,
+        "N2O": 267.0
+      },
+      "table_7_15": {
+        "CH4_fossil": 28.1,
+        "CH4_nonfossil": 25.3,
+        "N2O": 267.0
+      },
+      "note": "Do not substitute Table 7.SM.7 CH4=26.2 for either Table 7.15 methane factor."
+    },
+    "sfc_india_may_2025_hcv_12_20t_diesel": {
+      "WTT_kg_CO2e_per_tkm": 0.0209,
+      "TTW_kg_CO2e_per_tkm": 0.0692,
+      "WTW_kg_CO2e_per_tkm": 0.0902,
+      "reported_TTW_basis": "2021 Table 7.SM.7 CH4=27.9 and N2O=273",
+      "errata_recalculated_TTW_change_percent": -0.04,
+      "WTT_GWP_basis": "unverified; uses European GLEC v3.1 ratios",
+      "disposition": "source-labeled research only; not strict errata-aligned AR6 and not method-equivalence evidence"
+    },
+    "edition_decision": "pending method-owner decision; no attestation authorized"
+  }
 }

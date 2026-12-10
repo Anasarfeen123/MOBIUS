@@ -379,5 +379,33 @@
     "occurrences_across_vehicle_runs": 39,
     "rule": "Do not convert aggregate AR4/AR5/unknown CO2e to AR6. Obtain original per-gas inventories or compatible, documented factors and review boundaries/licences.",
     "unique_exchange_count_across_both_vehicles": 23
+  },
+  "ar6_source_compatibility_follow_up": {
+    "track1_report": "AR6_SOURCE_COMPATIBILITY_REPORT v6 (local ForCodex reference; not committed)",
+    "edition_decision": "Pending method-owner decision between 2021 published values and 7 October 2025 errata; retain proposed status.",
+    "table_7_SM_7_errata": {
+      "CH4_without_fossil_carbon_term": 26.2,
+      "N2O": 267.0
+    },
+    "table_7_15_errata": {
+      "CH4_fossil": 28.1,
+      "CH4_nonfossil": 25.3,
+      "N2O": 267.0
+    },
+    "do_not_conflate": "Table 7.SM.7 CH4=26.2 is not a substitute for Table 7.15 fossil/non-fossil CH4 factors.",
+    "sfc_india_freight": {
+      "source_edition": "V1.0, May 2025",
+      "vehicle_class": "HCV 12-20 t diesel",
+      "reported_factors_kg_CO2e_per_tkm": {
+        "WTT": 0.0209,
+        "TTW": 0.0692,
+        "WTW": 0.0902
+      },
+      "TTW_basis": "2021 Table 7.SM.7 CH4=27.9 and N2O=273; errata recalculation changes TTW about -0.04%.",
+      "WTT_basis": "European GLEC v3.1 uplift ratios; GWP basis unverified.",
+      "disposition": "Research source only; do not claim full WTW is errata-aligned AR6 or method-equivalent.",
+      "source": "https://smart-freight-centre-media.s3.amazonaws.com/documents/India_Default_GHG_Emission_Values_V1_SFC_INDIA_latest.pdf"
+    },
+    "track3_action": "Qualify historical 27.9 source metadata in the successor dataset builder; Track 2 did not edit Track 3 dataset builders or source data."
   }
 }
