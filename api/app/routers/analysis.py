@@ -16,10 +16,13 @@ from app.calc.sensitivity import ParameterRange, tornado
 from app.engine_adapter import CalculationError
 from app.errors import MobiusError
 from app.execution import (
+    QUALITY_ATTRIBUTION_VERSION,
     ExecutionService,
     calculate_isolated,
+    compute_inventory_completeness,
     enforce_internal_auth_state,
     get_execution,
+    merge_inventory_completeness,
     require_run_disclosure,
     scenario_limitations_with_codes,
 )
@@ -209,6 +212,8 @@ def stored_result(
             "limitation_codes",
             limitation_codes if "limitations" not in row["payload"] else [],
         ),
+        "inventory_completeness": row["payload"].get("inventory_completeness")
+        or compute_inventory_completeness(run["snapshot"]),
     }
     try:
         validated = RunResult.model_validate(payload)
@@ -301,6 +306,30 @@ def rerun(run_id: UUID, request: Request, execution: Execution) -> dict[str, Any
             snapshot.get("versions", {}).get("engine") != execution.adapter.version
         ):
             raise MobiusError("VERSION_MISMATCH", "Historical engine version unavailable", 409)
+        snapshot_qa = snapshot.get("versions", {}).get("quality_attribution")
+        if snapshot_qa is not None and snapshot_qa != QUALITY_ATTRIBUTION_VERSION:
+            raise MobiusError(
+                "VERSION_MISMATCH",
+                "Historical quality-attribution semantics incompatible",
+                409,
+            )
+        if snapshot_qa is None:
+            orig_qs = db.execute(
+                text("SELECT quality_shares FROM mobius.result WHERE run_id = :id"),
+                {"id": run_id},
+            ).scalar_one_or_none()
+            if (
+                not isinstance(orig_qs, dict)
+                or orig_qs.get("attribution_basis")
+                not in {"positive_contributions", "absolute_negative_contributions"}
+                or "positive_total_kg_co2e" not in orig_qs
+            ):
+                raise MobiusError(
+                    "VERSION_MISMATCH",
+                    "Historical pre-positive-contribution quality attribution semantics "
+                    "cannot be reproduced unambiguously; stored result remains intact",
+                    409,
+                )
         if bool(snapshot.get("synthetic")) != execution.adapter.synthetic:
             raise MobiusError("VERSION_MISMATCH", "Historical engine mode unavailable", 409)
         if not snapshot.get("synthetic"):
@@ -553,6 +582,10 @@ def comparison(
         "scenario_classification": classification,
         "limitations": limitations,
         "limitation_codes": limitation_codes,
+        "inventory_completeness": merge_inventory_completeness(
+            ev_result.get("inventory_completeness"),
+            ice_result.get("inventory_completeness"),
+        ),
     }
 
 
@@ -729,5 +762,9 @@ def _tornado(
         "scenario_classification": classification,
         "limitations": limitations,
         "limitation_codes": limitation_codes,
+        "inventory_completeness": merge_inventory_completeness(
+            ev[1].get("inventory_completeness"),
+            ice[1].get("inventory_completeness"),
+        ),
         "excluded": excluded,
     }

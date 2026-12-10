@@ -68,7 +68,7 @@ def _validate_mapping(code: str, mapping: dict[str, Any]) -> None:
         raise FlowMappingConfigError(
             f"Mapping '{code}' has unsupported flow_type '{mapping['flow_type']}'."
         )
-    if mapping["mapping_scope"] not in {"production", "test_only"}:
+    if mapping["mapping_scope"] not in {"production", "research", "test_only"}:
         raise FlowMappingConfigError(
             f"Mapping '{code}' has unsupported mapping_scope '{mapping['mapping_scope']}'."
         )
@@ -110,6 +110,7 @@ def load_verified_flow_mappings(
     *,
     active_database_name: str | None = None,
     active_desktop_version: str | None = None,
+    allow_research: bool = False,
 ) -> dict[str, dict[str, Any]]:
     config_path = Path(path) if path is not None else Path(__file__).with_name("flow_mappings.toml")
 
@@ -134,7 +135,7 @@ def load_verified_flow_mappings(
     has_verified_entries = any(
         isinstance(mapping, dict)
         and mapping.get("status") == "verified"
-        and mapping.get("mapping_scope") == "production"
+        and mapping.get("mapping_scope") in {"production", "research"}
         for mapping in entries.values()
     )
 
@@ -190,7 +191,9 @@ def load_verified_flow_mappings(
         if status not in {"verified", "provisional"}:
             raise FlowMappingConfigError(f"Mapping '{code}' has unsupported status '{status}'.")
 
-        if status == "verified" and mapping.get("mapping_scope") == "production":
+        is_production = mapping.get("mapping_scope") == "production"
+        is_research = mapping.get("mapping_scope") == "research"
+        if status == "verified" and (is_production or (allow_research and is_research)):
             verified[code] = dict(mapping)
             verified[code].pop("mapping_note", None)
 

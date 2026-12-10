@@ -153,11 +153,37 @@ def run(db, facts, available, apply):
         elif quality.get("verification") == "unverified":
             decisions["verified" if apply else "eligible"] += 1
             quality["verification"] = "verified"
+            ev_cls = r["evidence_class"]
+            if ev_cls == "manufacturer_declared":
+                obs_status = "source_observation_verified"
+                deriv_status = "not_derived"
+                ev_grade = "exact_oem_declared"
+                quality["spec_grade"] = "exact_oem_declared"
+                quality["is_exact_oem_spec"] = True
+            elif ev_cls == "model_family_range":
+                obs_status = "source_observation_verified"
+                deriv_status = "not_derived"
+                ev_grade = "model_family_range"
+                quality["spec_grade"] = "model_family_range"
+                quality["is_exact_oem_spec"] = False
+            else:
+                obs_status = "source_observation_verified"
+                deriv_status = "derivation_unverified"
+                ev_grade = "engineering_estimate"
+                quality["is_exact_oem_spec"] = False
+            quality["source_observation_status"] = obs_status
+            quality["derivation_status"] = deriv_status
             if apply:
                 q(
-                    """UPDATE mobius.vehicle_specification SET quality=CAST(:quality AS jsonb),
-                       assumption_note=:note WHERE id=:id""",
+                    """UPDATE mobius.vehicle_specification
+                       SET quality=CAST(:quality AS jsonb),
+                           assumption_note=:note,
+                           source_observation_status=:obs,
+                           derivation_status=:deriv,
+                           evidence_grade=:grade
+                       WHERE id=:id""",
                     quality=json.dumps(quality), note=r["assumption_note"]+" | "+REVIEW,
+                    obs=obs_status, deriv=deriv_status, grade=ev_grade,
                     id=r["id"],
                 )
         else:

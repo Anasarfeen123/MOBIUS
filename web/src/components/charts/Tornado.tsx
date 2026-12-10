@@ -71,6 +71,7 @@ export function Tornado({ data }: { data: TornadoData }) {
       }
       illustrative={data.illustrative}
       researchScenario={Boolean(data.research_scenario || data.scenario_classification === "internal_research_scenario")}
+      partialInventory={data.inventory_completeness?.status === "PARTIAL"}
       table={table}
     >
       {data.bars.length === 0 ? (

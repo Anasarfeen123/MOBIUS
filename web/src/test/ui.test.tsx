@@ -142,6 +142,37 @@ describe("LifecycleRibbon", () => {
     expect(screen.getByText("Research scenario")).toBeInTheDocument();
     expect(screen.queryByText("Illustrative")).not.toBeInTheDocument();
   });
+
+  it("shows Partial inventory badge when inventory_completeness status is PARTIAL", () => {
+    const partialRun: RunResult = {
+      ...fakeRun("r-partial", -500),
+      engine: "numpy-fallback",
+      mode: "live",
+      illustrative: false,
+      limitation_codes: ["MODEL_CUTOFFS"],
+      inventory_completeness: {
+        status: "PARTIAL",
+        connected_flows: 15,
+        cutoff_flows: 7,
+        recovered_coproduct_flows: 5,
+        total_flows: 27,
+        cutoff_codes: ["lfp-mfg-cell-pvdf", "lfp-hydrometallurgy-input-sulfuric-acid"],
+        stage_coverage: { components: { connected: 10, cutoff: 1, recovered_coproduct: 0 } },
+        breakeven_suitable: false,
+        comparison_suitable: false,
+        warning:
+          "Partial inventory — lifecycle emissions exclude unresolved background inputs. Results are not suitable for definitive environmental comparisons.",
+      },
+    };
+    render(
+      <InspectorProvider>
+        <StageLensProvider>
+          <LifecycleRibbon series={[{ run: partialRun, name: "Nexon EV", color: "var(--series-ev)" }]} />
+        </StageLensProvider>
+      </InspectorProvider>,
+    );
+    expect(screen.getByText("Partial inventory")).toBeInTheDocument();
+  });
 });
 
 describe("data mode resolution and CACHED fallback", () => {

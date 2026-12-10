@@ -38,7 +38,7 @@ INSERT INTO licence (code, original_licence, may_store_values, may_transform_val
 VALUES ('FIXTURE-SYNTHETIC', 'Synthetic test values created by the MOBIUS team', true, true,
         true, true, 'MOBIUS team (synthetic test data)', DATE '2026-12-04',
         'Fixture only; never used in a published dataset.'),
-       ('GOI-PUBLICATION', 'Government of India publication (cea.nic.in, "All Rights Reserved")',
+       ('FIXTURE-GOI-PUBLICATION', 'Government of India publication (cea.nic.in, "All Rights Reserved")',
         false, false, false, false,
         'Central Electricity Authority, CO2 Baseline Database for the Indian Power Sector',
         DATE '2026-12-04',
@@ -50,10 +50,10 @@ INSERT INTO source (citation_key, title, publisher, source_type, edition, url, l
 VALUES ('fixture-synthetic', 'MOBIUS exporter test fixture (synthetic values)', 'MOBIUS team',
         'team', 'fixture-exporter-v0', NULL,
         (SELECT id FROM licence WHERE code = 'FIXTURE-SYNTHETIC'), DATE '2026-12-04'),
-       ('cea-co2-v22', 'CO2 Baseline Database for the Indian Power Sector, User Guide, Version 22.0',
+       ('fixture-cea-co2-v22', 'CO2 Baseline Database for the Indian Power Sector, User Guide, Version 22.0',
         'Central Electricity Authority (CEA), Ministry of Power, Government of India', 'government',
         'Version 22.0, August 2026', 'https://cea.nic.in/api/cdm-report-version/view-pdf/en/82',
-        (SELECT id FROM licence WHERE code = 'GOI-PUBLICATION'), DATE '2026-12-04')
+        (SELECT id FROM licence WHERE code = 'FIXTURE-GOI-PUBLICATION'), DATE '2026-12-04')
 ON CONFLICT (citation_key) DO NOTHING;
 
 -- Dataset version and units ------------------------------------------------------
@@ -123,7 +123,7 @@ INSERT INTO exchange_source (exchange_id, source_id, role, locator, reported_val
 SELECT x.id,
        (SELECT id FROM source WHERE citation_key =
             CASE WHEN p.code = 'fixture-grid-cea-v22' AND x.flow_code = 'co2_fossil_air'
-                 THEN 'cea-co2-v22' ELSE 'fixture-synthetic' END),
+                 THEN 'fixture-cea-co2-v22' ELSE 'fixture-synthetic' END),
        'primary',
        CASE WHEN p.code = 'fixture-grid-cea-v22' AND x.flow_code = 'co2_fossil_air'
             THEN 'Appendix C, Table B, row "Weighted Average Emission Rate Incl RES (2)", column 2025-26*; printed p.28 (PDF p.33)'

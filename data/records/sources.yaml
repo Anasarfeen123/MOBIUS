@@ -612,3 +612,127 @@
   pages: 40
   sha256: 5dd25e65c4b66d440be509631c1166ae6197e2b14fcdcafd186e5f205e9fb8d0
   licence: TATA-OWNERS-MANUAL
+
+# Track 1 entries, 9 Dec 2026 (Track 1 · Susnata Mandal). Each sha256 is of the file downloaded
+# from the URL below and read by the curator on 9 Dec 2026.
+- citation_key: ghgpi-phase3-energy-2019
+  title: "Methodology Note, National & State Level Greenhouse Gas Estimates 2005 to 2015, Energy Sector"
+  publisher: "GHG Platform India; Center for Study of Science, Technology and Policy (CSTEP)"
+  source_type: industry
+  edition: "Version 3.0, September 2019"
+  url: "https://cstep.in/drupal/sites/default/files/2020-05/GHGPI-PhaseIII-Methodology%20Note-Energy-Sep%202019.pdf"
+  accessed_on: 2026-12-09
+  file: "GHGPI-PhaseIII-Methodology Note-Energy-Sep 2019.pdf"
+  pages: 54
+  sha256: 70e9f5fdd2eee3e10bceba9b710399929682d56754411a64fc5e07c5a0bc34ee
+  licence: GHGPI-USAGE-POLICY
+
+- citation_key: abdul-manan-2022-natcomms
+  title: "Electrifying passenger road transport in India requires near-term electricity grid decarbonisation"
+  publisher: "Nature Communications 13:2095"
+  source_type: peer_reviewed
+  edition: "2022; doi:10.1038/s41467-022-29620-x"
+  url: "https://doi.org/10.1038/s41467-022-29620-x"
+  accessed_on: 2026-12-09
+  file: "s41467-022-29620-x.pdf"
+  pages: 13
+  sha256: 83d7f69a72e0354c03a71822fc47d14db009197981bc6a091f6c941a38672aa4
+  licence: NATCOMMS-CC-BY-4.0
+
+- citation_key: itf-lca-tool-india-v1-xlsx
+  title: "ITF Transport Life-cycle Assessment Tool for India, v1.0 (Excel workbook)"
+  publisher: "International Transport Forum (OECD)"
+  source_type: government
+  edition: "v1.0, August 2023"
+  url: "https://www.itf-oecd.org/node/28271"
+  accessed_on: 2026-12-09
+  file: "itf_transport_life-cycle_assessment_tool_for_india_v1.0.xlsx"
+  pages: null
+  sha256: ef957906a47c107353d6c5a21c4217f19f042e0c6965338bf632861589ee8120
+  licence: ITF-OECD-PUBLICATION
+
+- citation_key: itf-lca-tool-india-v1-manual
+  title: "User Manual: ITF Transport Life-cycle Assessment Tool for India (v1.0)"
+  publisher: "International Transport Forum (OECD); ITF Policy Papers No. 121"
+  source_type: government
+  edition: "August 2023"
+  url: "https://itf-oecd.org/sites/default/files/repositories/user-manual-itf-transport-life-cycle-assessment-tool-india-v1.0.pdf"
+  accessed_on: 2026-12-09
+  file: "user-manual-itf-transport-life-cycle-assessment-tool-india-v1.0.pdf"
+  pages: 27
+  sha256: 437aaef2b468d5125ee17d70db51379e900b41bddc525b6492316d32c18bf108
+  licence: ITF-OECD-PUBLICATION
+
+- citation_key: itf-lca-tool-india-freight-v2beta-xlsx
+  title: "ITF Transport Life-cycle Assessment Tool for India, v2.0 BETA with freight (Excel workbook)"
+  publisher: "International Transport Forum (OECD)"
+  source_type: government
+  edition: "v2.0 BETA, June 2024"
+  url: "https://www.itf-oecd.org/node/28271"
+  accessed_on: 2026-12-09
+  file: "life-cycle_assessment_tool_for_india_freight_v2.0beta1.xlsx"
+  pages: null
+  sha256: e8db568f7eb049d93aebc4abea0f86454dc611e8a169d6982d1324f006ad9944
+  licence: ITF-OECD-PUBLICATION
+
+- citation_key: itf-lca-tool-india-v2beta-manual
+  title: "ITF Transport Life-cycle Assessment Tool for India, Version 2.0 BETA: User Manual"
+  publisher: "International Transport Forum (OECD)"
+  source_type: government
+  edition: "June 2024 (Annex A freight survey by IIT (ISM) Dhanbad)"
+  url: "https://itf-oecd.org/sites/default/files/repositories/user-manual-itf-transport-life-cycle-assessment-tool-india-v2.0-beta.pdf"
+  accessed_on: 2026-12-09
+  file: "lca_manual_v2.0beta_v2_finalv2.pdf"
+  pages: 37
+  sha256: c03c4f473adb97f1f99a1485b0fbf14db91cbd7769dc1ac462dcf5b752f2d456
+  licence: ITF-OECD-PUBLICATION
+
+- citation_key: anl-gpra-2026-ev-battery-cost
+  title: "Estimated Cost of EV Batteries: 2019-2026"
+  publisher: "Argonne National Laboratory, Chemical Sciences and Engineering Division"
+  source_type: government
+  edition: "19 August 2026 (Knehr, Kubal, Effat, Ahmed); BatPaC 6.0"
+  url: "https://www.anl.gov/sites/www/files/2026-09/GPRA2026%202026-08-19.pdf"
+  accessed_on: 2026-12-09
+  file: "GPRA2026 2026-08-19.pdf"
+  pages: 33
+  sha256: c16438ae5777212d873e93d98341db5e1d9e8ff2061157146abe9877bea7358e
+  licence: ANL-PUBLICATION
+
+- citation_key: epd-jk-tyre-ux-royale-215-55r18
+  title: "Environmental Product Declaration, 215/55R18 UX Royale (EPD-IES-0025021:003)"
+  publisher: "JK Tyre Limited; The International EPD System (licensee EPD India)"
+  source_type: manufacturer
+  edition: "Version 2025-08-05, revised 2026-04-28, valid to 2030-08-04; PCR UL 10006 v3.05"
+  url: "https://ps.prod.environdec.com/library/epd25021"
+  accessed_on: 2026-12-09
+  file: "EPD_document_EPD-IES-0025021_003_en.pdf"
+  pages: 11
+  sha256: 235548b4e8ed9f45ea8e836f87c1013f78273ba8d68ce453bcae2a41b62fe635
+  licence: EPD-INTERNATIONAL
+
+# Secondary web sources for the 17.44 km/L Nexon petrol figure (Track 3, 9 Dec 2026). Web pages;
+# no file preserved, so no sha256. Licence: values cited as reported facts only.
+- citation_key: autocarindia-nexon-mileage-web
+  title: "Tata Nexon mileage (web page)"
+  publisher: "Autocar India"
+  source_type: industry
+  edition: "web page, as accessed"
+  url: "https://www.autocarindia.com/cars/tata/nexon/mileage"
+  accessed_on: 2026-12-09
+  file: null
+  pages: null
+  sha256: null
+  licence: WEB-SECONDARY-REPORT
+
+- citation_key: cardekho-nexon-pure-plus-web
+  title: "Tata Nexon Pure Plus overview (web page)"
+  publisher: "CarDekho"
+  source_type: industry
+  edition: "web page, as accessed"
+  url: "https://www.cardekho.com/overview/Tata_Nexon/Tata_Nexon_Pure_Plus.htm"
+  accessed_on: 2026-12-09
+  file: null
+  pages: null
+  sha256: null
+  licence: WEB-SECONDARY-REPORT

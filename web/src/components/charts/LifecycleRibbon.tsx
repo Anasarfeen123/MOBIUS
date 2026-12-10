@@ -37,6 +37,9 @@ export function LifecycleRibbon({ series, stale = false }: { series: RibbonSerie
   const researchScenario = series.some(
     (s) => Boolean(s.run.research_scenario || s.run.scenario_classification === "internal_research_scenario"),
   );
+  const partialInventory = series.some(
+    (s) => s.run.inventory_completeness?.status === "PARTIAL" || s.run.limitation_codes?.includes("MODEL_CUTOFFS"),
+  );
 
   return (
     <ChartFrame
@@ -51,6 +54,7 @@ export function LifecycleRibbon({ series, stale = false }: { series: RibbonSerie
       }
       illustrative={illustrative}
       researchScenario={researchScenario}
+      partialInventory={partialInventory}
       table={<StageTable series={series} perKm={perKm} />}
       actions={
         <div className="unit-toggle" role="radiogroup" aria-label="Units">

@@ -151,6 +151,22 @@ class QualityShares(BaseModel):
         return self
 
 
+InventoryCompletenessStatus = Literal["COMPLETE", "PARTIAL", "RESEARCH_PROXY", "BLOCKED"]
+
+
+class InventoryCompleteness(BaseModel):
+    status: InventoryCompletenessStatus
+    connected_flows: int = Field(ge=0)
+    cutoff_flows: int = Field(ge=0)
+    recovered_coproduct_flows: int = Field(ge=0)
+    total_flows: int = Field(ge=0)
+    cutoff_codes: list[str] = Field(default_factory=list)
+    stage_coverage: dict[str, dict[str, int]] = Field(default_factory=dict)
+    breakeven_suitable: bool = True
+    comparison_suitable: bool = True
+    warning: str | None = None
+
+
 class InputUse(BaseModel):
     code: str
     label: str
@@ -184,6 +200,7 @@ class RunResult(BaseModel):
     ] = "validated_production"
     limitations: list[str] = Field(default_factory=list)
     limitation_codes: list[str] = Field(default_factory=list)
+    inventory_completeness: InventoryCompleteness | None = None
     functional_unit: Literal["vehicle_km", "passenger_km", "tonne_km"]
     lifetime_km: float = Field(gt=0, allow_inf_nan=False)
     total_kg_co2e: float = Field(allow_inf_nan=False)
@@ -252,6 +269,7 @@ class Comparison(BaseModel):
     ] = "validated_production"
     limitations: list[str] = Field(default_factory=list)
     limitation_codes: list[str] = Field(default_factory=list)
+    inventory_completeness: InventoryCompleteness | None = None
 
 
 class TornadoBarResult(BaseModel):
@@ -276,4 +294,5 @@ class Tornado(BaseModel):
     ] = "validated_production"
     limitations: list[str] = Field(default_factory=list)
     limitation_codes: list[str] = Field(default_factory=list)
+    inventory_completeness: InventoryCompleteness | None = None
     excluded: list[dict[str, str]] = Field(default_factory=list)

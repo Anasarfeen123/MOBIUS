@@ -66,7 +66,7 @@ test("live research scenario enforces auth, logout, immutable rerun ids and seve
   expect((await unauthSess.json()).authorized).toBe(false);
 
   const unauthDraftVariants = await page.request.get(
-    "/api/v1/variants?dataset_version=nexon-research-scenario-20261208-v2",
+    "/api/v1/variants?dataset_version=nexon-research-scenario-20261208-v3",
   );
 
   // 2. Visit /app?data=live unauthenticated, verify login form appears, then sign in via UI form (HttpOnly cookie)
@@ -110,15 +110,21 @@ test("live research scenario enforces auth, logout, immutable rerun ids and seve
   expect(unauthDraftVariants.status()).toBe(403);
   expect(authHealth.internal_calculation_executable, authHealth.internal_blockers.join("\n")).toBe(true);
 
-  // Verify reference-only dataset displays browse-only banner and then switch to nexon-research-scenario-20261208-v2
+  // Verify reference-only & blocked pre-0020 v2 datasets stay honestly non-eligible, then select v3
   const dvSelect = page.getByRole("combobox", { name: /Dataset version/ });
   await expect(dvSelect).toBeVisible();
+  await expect(dvSelect.locator('option[value="nexon-research-scenario-20261208-v2"]')).toContainText(
+    "Draft (incomplete)",
+  );
+  await expect(dvSelect.locator('option[value="nexon-research-scenario-20261208-v3"]')).toContainText(
+    "Internal research scenario (non-production)",
+  );
   await dvSelect.selectOption("research-reference-253-20261207");
   await expect(page.getByText(/Reference-only dataset: browse only/)).toBeVisible();
 
-  await dvSelect.selectOption("nexon-research-scenario-20261208-v2");
+  await dvSelect.selectOption("nexon-research-scenario-20261208-v3");
   await expect(page.getByTitle("Dataset version these runs use")).toContainText(
-    "nexon-research-scenario-20261208-v2",
+    "nexon-research-scenario-20261208-v3",
   );
 
   // Segment & Subcategory
@@ -243,7 +249,7 @@ test("live research scenario enforces auth, logout, immutable rerun ids and seve
   expect((await postLogoutSess.json()).authorized).toBe(false);
 
   const postLogoutVariants = await page.request.get(
-    "/api/v1/variants?dataset_version=nexon-research-scenario-20261208-v2",
+    "/api/v1/variants?dataset_version=nexon-research-scenario-20261208-v3",
   );
   expect(postLogoutVariants.status()).toBe(403);
 

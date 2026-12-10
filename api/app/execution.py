@@ -5,7 +5,7 @@ import hashlib
 import hmac
 import logging
 import multiprocessing as mp
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from math import isfinite
@@ -33,10 +33,14 @@ from app.production_model import (
     BOUND_PARAMETERS,
     check_characterisation,
     load_product_system,
-    load_research_characterisation,
     model_content_hash,
 )
-from app.production_model import load_characterisation as load_characterisation
+from app.production_model import (
+    load_characterisation as load_characterisation,
+)
+from app.production_model import (
+    load_research_characterisation as load_research_characterisation,
+)
 from app.provenance.snapshot import snapshot_hash
 from app.run_store import Claim, claim_next, fail, recover_stale, retry, succeed
 from app.schemas import RunResult, Scenario
@@ -47,6 +51,66 @@ log = logging.getLogger(__name__)
 _INTERNAL_AUTH_MSG = (
     "Internal educational dataset requires local loopback or valid X-Mobius-Internal-Token"
 )
+QUALITY_ATTRIBUTION_VERSION = "stage-parameter-v2"
+
+
+_QUALITY_RANK = {
+    "verification": {"verified": 0, "unverified": 1},
+    "origin": {"india": 0, "foreign_or_generic": 1},
+    "transformation": {"none": 0, "derived": 1, "adapted": 2},
+    "estimation_basis": {"measured": 0, "declared": 1, "estimated": 2},
+    "publication_status": {"published": 0, "reviewed": 1, "draft": 2, "placeholder": 3},
+}
+
+
+def _aggregate_use_phase_quality(
+    indexed: Mapping[str, Mapping[str, Any]],
+    powertrain_code: str,
+    user_assumptions: set[str],
+) -> dict[str, str] | None:
+    """Aggregate use-stage quality strictly from use-stage parameters, never chassis specs."""
+    use_codes = BOUND_PARAMETERS.get(powertrain_code, ())
+    qualities: list[dict[str, str]] = []
+    primary_code = "grid_ef" if powertrain_code == "BEV" else "ef_fuel"
+    primary_source_type: str | None = None
+    for code in use_codes:
+        if code in user_assumptions:
+            qualities.append(
+                {
+                    "source_type": "team",
+                    "verification": "unverified",
+                    "origin": "india",
+                    "transformation": "none",
+                    "estimation_basis": "estimated",
+                    "publication_status": "draft",
+                }
+            )
+            continue
+        item = indexed.get(code)
+        if not item:
+            continue
+        q = {
+            k: str(item[k])
+            for k in QUALITY_FIELDS
+            if item.get(k) is not None and str(item[k]).strip() != ""
+        }
+        if len(q) != len(QUALITY_FIELDS):
+            return None
+        if code == primary_code:
+            primary_source_type = q["source_type"]
+        qualities.append(q)
+    if not qualities:
+        return None
+    agg: dict[str, str] = {}
+    for q_field, ranks in _QUALITY_RANK.items():
+        agg[q_field] = max((q[q_field] for q in qualities), key=lambda v: ranks.get(v, 99))
+    if any(q["source_type"] == "team" for q in qualities):
+        agg["source_type"] = "team"
+    elif primary_source_type is not None:
+        agg["source_type"] = primary_source_type
+    else:
+        agg["source_type"] = qualities[0]["source_type"]
+    return agg
 
 
 def _enforce_product_system_licences(
@@ -240,6 +304,344 @@ def calculate_isolated(
         parent.close()
 
 
+def check_variant_required_specs(
+    db: Connection,
+    *,
+    variant_id: UUID,
+    dataset_version_id: UUID,
+    subcategory_code: str,
+    powertrain_code: str,
+    kerb_weight_kg: float | None,
+    dataset_status: str,
+    internal_mode: bool,
+) -> tuple[str | None, str | None]:
+    """Return `(error_reason, spec_code)` if mandatory specs are missing or ineligible."""
+    if not internal_mode:
+        missing_spec = db.execute(
+            text(
+                "SELECT code FROM mobius.missing_required_vehicle_specs(:version) "
+                "WHERE variant_id = :variant LIMIT 1"
+            ),
+            {"version": dataset_version_id, "variant": variant_id},
+        ).scalar_one_or_none()
+        if missing_spec is not None:
+            return f"Required vehicle evidence missing: {missing_spec}", str(missing_spec)
+        return None, None
+
+    req_specs = db.execute(
+        text(
+            "SELECT required_specifications FROM mobius.category_profile_production "
+            "WHERE subcategory_code = :sub AND powertrain_code = :pt"
+        ),
+        {"sub": subcategory_code, "pt": powertrain_code},
+    ).scalar_one_or_none()
+    if req_specs is None:
+        return "Category parameter profile is missing", None
+
+    missing_internal = db.execute(
+        text("""
+            SELECT req.code
+            FROM unnest(CAST(:reqs AS text[])) AS req(code)
+            LEFT JOIN mobius.vehicle_specification s
+              ON s.variant_id = :variant AND s.code = req.code
+            LEFT JOIN mobius.source src ON src.id = s.source_id
+            LEFT JOIN mobius.licence l ON l.id = src.licence_id
+            WHERE s.id IS NULL
+               OR s.source_id IS NULL OR nullif(s.locator, '') IS NULL
+               OR l.may_store_values IS DISTINCT FROM true
+               OR l.may_transform_values IS DISTINCT FROM true
+               OR NOT mobius.is_permitted_internal_research_spec(
+                   :dataset_status,
+                   s.quality,
+                   s.assumption_note,
+                   s.evidence_class,
+                   s.source_observation_status,
+                   s.derivation_status,
+                   s.evidence_grade,
+                   s.legacy_classification_exempt
+               )
+               OR (req.code = 'kerb_weight_kg'
+                   AND (:kerb IS NULL OR :kerb <> s.value))
+            LIMIT 1
+        """),
+        {
+            "reqs": req_specs,
+            "variant": variant_id,
+            "kerb": kerb_weight_kg,
+            "dataset_status": dataset_status,
+        },
+    ).scalar_one_or_none()
+    if missing_internal is not None:
+        return f"Required vehicle evidence missing: {missing_internal}", str(missing_internal)
+    return None, None
+
+
+def fetch_variant_specifications(
+    db: Connection, *, variant_id: UUID, dataset_status: str
+) -> list[Any]:
+    """Load variant specifications with exact-OEM and internal-research predicate flags."""
+    return list(
+        db.execute(
+            text("""
+                SELECT v.code, v.value, v.unit_symbol, v.quality, v.source_id, v.locator,
+                       v.assumption_note, v.evidence_class, v.source_observation_status,
+                       v.derivation_status, v.evidence_grade,
+                       mobius.is_exact_verified_vehicle_spec(
+                           v.quality, v.evidence_class, v.source_observation_status,
+                           v.derivation_status, v.evidence_grade, v.legacy_classification_exempt
+                       ) AS is_exact_oem_verified,
+                       mobius.is_permitted_internal_research_spec(
+                           :dataset_status, v.quality, v.assumption_note, v.evidence_class,
+                           v.source_observation_status, v.derivation_status,
+                           v.evidence_grade, v.legacy_classification_exempt
+                       ) AS is_internal_permitted,
+                       s.citation_key, s.title, s.publisher, s.edition,
+                       l.code AS licence_code, l.may_store_values, l.may_transform_values,
+                       l.may_redistribute_values
+                FROM mobius.vehicle_specification v
+                LEFT JOIN mobius.source s ON s.id = v.source_id
+                LEFT JOIN mobius.licence l ON l.id = s.licence_id
+                WHERE v.variant_id = :id
+            """),
+            {"id": variant_id, "dataset_status": dataset_status},
+        )
+        .mappings()
+        .all()
+    )
+
+
+def check_variant_all_specs(
+    specs: list[Any], *, allow_internal: bool, synthetic: bool = False
+) -> str | None:
+    """Return error reason if any attached specification fails provenance or evidence gates."""
+    if not specs:
+        return "Vehicle specifications are missing"
+    if synthetic:
+        return None
+    for spec_row in specs:
+        q: dict[str, Any] = spec_row["quality"] if isinstance(spec_row["quality"], dict) else {}
+        if spec_row["source_id"] is None or not spec_row["locator"] or not q:
+            return "Vehicle specifications need verified sources"
+        if spec_row["may_store_values"] is not True or spec_row["may_transform_values"] is not True:
+            return (
+                f"Vehicle specification {spec_row['code']} source forbids storage or transformation"
+            )
+        is_exact_oem = bool(spec_row["is_exact_oem_verified"])
+        is_permitted_research_est = bool(allow_internal and spec_row["is_internal_permitted"])
+        if not is_exact_oem and not is_permitted_research_est:
+            return f"Vehicle specification {spec_row['code']} requires exact verified OEM evidence"
+    return None
+
+
+def variant_readiness_blocker(db: Connection, *, row: Any, allow_internal: bool) -> str | None:
+    """Verify non-synthetic variant sources, specs, mass balance, and boundaries."""
+    dataset_status = str(row["dataset_status"])
+    internal_mode = allow_internal and dataset_status == "draft"
+    if (
+        row["vehicle_source_id"] is None
+        or row["vehicle_store"] is not True
+        or row["vehicle_transform"] is not True
+    ):
+        return "Vehicle source does not permit internal storage and transformation"
+    if not internal_mode and row["vehicle_value_disclosure"] is not True:
+        return "Vehicle source does not permit numerical disclosure"
+
+    req_err, _ = check_variant_required_specs(
+        db,
+        variant_id=row["variant_id"],
+        dataset_version_id=row["dataset_version_id"],
+        subcategory_code=str(row["subcategory_code"]),
+        powertrain_code=str(row["powertrain_code"]),
+        kerb_weight_kg=row["kerb_weight_kg"],
+        dataset_status=dataset_status,
+        internal_mode=internal_mode,
+    )
+    if req_err is not None:
+        return req_err
+
+    specs = fetch_variant_specifications(
+        db, variant_id=row["variant_id"], dataset_status=dataset_status
+    )
+    spec_err = check_variant_all_specs(specs, allow_internal=allow_internal, synthetic=False)
+    if spec_err is not None:
+        return spec_err
+
+    kerb = row["kerb_weight_kg"]
+    comp_stats = (
+        db.execute(
+            text(
+                "SELECT count(*) AS cnt, sum(mass_kg) AS total_mass "
+                "FROM mobius.vehicle_composition WHERE variant_id = :id"
+            ),
+            {"id": row["variant_id"]},
+        )
+        .mappings()
+        .one()
+    )
+    comp_mass = comp_stats["total_mass"]
+    if (
+        comp_stats["cnt"] == 0
+        or kerb is None
+        or comp_mass is None
+        or abs(float(comp_mass) - float(kerb)) > 0.03 * float(kerb)
+    ):
+        return "Vehicle composition fails mass balance"
+
+    bad_comp = db.execute(
+        text(
+            "SELECT count(*) FROM mobius.vehicle_composition c "
+            "LEFT JOIN mobius.source s ON s.id = c.source_id "
+            "LEFT JOIN mobius.licence l ON l.id = s.licence_id "
+            "WHERE c.variant_id = :id AND ("
+            "  c.source_id IS NULL OR nullif(c.locator, '') IS NULL "
+            "  OR l.may_store_values IS DISTINCT FROM true "
+            "  OR l.may_transform_values IS DISTINCT FROM true "
+            "  OR (NOT :internal_mode AND l.may_redistribute_values IS DISTINCT FROM true)"
+            ")"
+        ),
+        {"id": row["variant_id"], "internal_mode": internal_mode},
+    ).scalar_one()
+    if bad_comp:
+        return "Vehicle composition needs permitted source links"
+
+    boundary_problem = db.execute(
+        text("SELECT problem FROM mobius.boundary_violations(:version) LIMIT 1"),
+        {"version": row["dataset_version_id"]},
+    ).scalar_one_or_none()
+    if boundary_problem is not None:
+        return "Dataset has incompatible process boundaries"
+    return None
+
+
+def evaluate_pinned_variants(
+    db: Connection,
+    *,
+    engine_kind: str,
+    engine_version: str,
+    approved_sets: dict[str, dict[str, Any]],
+    research_sets: dict[str, dict[str, Any]],
+    include_internal: bool,
+    dataset_version_id: UUID | None = None,
+) -> dict[str, Any]:
+    """Validate pinned product systems and variant spec/source/mass readiness."""
+    rows = (
+        db.execute(
+            text("""
+                SELECT ps.variant_id, ps.model_ref, ps.model_content_sha256,
+                       ps.characterisation, v.dataset_version_id,
+                       d.status AS dataset_status,
+                       v.subcategory_code, v.powertrain_code, v.kerb_weight_kg,
+                       v.source_id AS vehicle_source_id,
+                       vl.may_store_values AS vehicle_store,
+                       vl.may_transform_values AS vehicle_transform,
+                       vl.may_redistribute_values AS vehicle_value_disclosure
+                FROM mobius.vehicle_product_system ps
+                JOIN mobius.vehicle_variant v ON v.id = ps.variant_id
+                JOIN mobius.dataset_version d ON d.id = v.dataset_version_id
+                LEFT JOIN mobius.source vs ON vs.id = v.source_id
+                LEFT JOIN mobius.licence vl ON vl.id = vs.licence_id
+                WHERE (d.status = 'published' OR (:include_internal AND d.status = 'draft'))
+                  AND NOT d.is_synthetic
+                  AND NOT d.research_reference_only AND NOT ps.synthetic
+                  AND ps.engine::text = :engine AND ps.engine_version = :version
+                  AND ps.model_content_sha256 IS NOT NULL
+                  AND (CAST(:dataset_version_id AS uuid) IS NULL
+                       OR v.dataset_version_id = CAST(:dataset_version_id AS uuid))
+            """),
+            {
+                "engine": engine_kind,
+                "version": engine_version,
+                "include_internal": include_internal,
+                "dataset_version_id": dataset_version_id,
+            },
+        )
+        .mappings()
+        .all()
+    )
+    valid_published_datasets: set[UUID] = set()
+    valid_internal_datasets: set[UUID] = set()
+    valid_published = 0
+    valid_internal = 0
+    pub_validation_errors: list[str] = []
+    int_validation_errors: list[str] = []
+    for row in rows:
+        try:
+            loaded = load_product_system(db, row["dataset_version_id"], row["model_ref"])
+            if model_content_hash(loaded) != row["model_content_sha256"]:
+                raise MobiusError(
+                    "VERSION_MISMATCH",
+                    f"Pinned hash mismatch for {row['model_ref']}",
+                    409,
+                )
+            prov = loaded.get("closure_provenance") or {}
+            if (
+                prov.get("placeholder_processes")
+                or prov.get("unverified_processes")
+                or prov.get("unsourced_elementary")
+            ):
+                raise MobiusError(
+                    "SOURCE_REQUIRED",
+                    f"Product system {row['model_ref']} has unverified or placeholder provenance",
+                    409,
+                )
+            for perm in (prov.get("source_permissions") or {}).values():
+                if not perm.get("store") or not perm.get("transform"):
+                    raise MobiusError(
+                        "SOURCE_REQUIRED",
+                        f"Product system {row['model_ref']} source forbids storage "
+                        "or transformation",
+                        409,
+                    )
+                if row["dataset_status"] == "published" and not perm.get("redistribute"):
+                    raise MobiusError(
+                        "SOURCE_REQUIRED",
+                        f"Product system {row['model_ref']} source forbids public redistribution",
+                        409,
+                    )
+            method_name = row["characterisation"]
+            if row["dataset_status"] == "published":
+                if approved_sets:
+                    check_characterisation(loaded, approved_sets.get(method_name), method_name)
+                pub_blocker = variant_readiness_blocker(db, row=row, allow_internal=False)
+                if pub_blocker is not None:
+                    raise MobiusError("SOURCE_REQUIRED", pub_blocker, 409)
+                valid_published += 1
+                valid_published_datasets.add(row["dataset_version_id"])
+            if include_internal:
+                usable_sets = {**research_sets, **approved_sets}
+                if usable_sets:
+                    check_characterisation(loaded, usable_sets.get(method_name), method_name)
+                else:
+                    raise MobiusError(
+                        "SOURCE_REQUIRED",
+                        f"No enabled characterisation method matches {method_name}",
+                        409,
+                    )
+                int_blocker = variant_readiness_blocker(db, row=row, allow_internal=True)
+                if int_blocker is not None:
+                    raise MobiusError("SOURCE_REQUIRED", int_blocker, 409)
+                valid_internal += 1
+                valid_internal_datasets.add(row["dataset_version_id"])
+        except Exception as exc:
+            msg = (
+                exc.message
+                if isinstance(exc, MobiusError)
+                else f"Invalid product system {row['model_ref']}: {exc}"
+            )
+            if include_internal:
+                int_validation_errors.append(msg)
+            if row["dataset_status"] == "published":
+                pub_validation_errors.append(msg)
+    return {
+        "valid_published": valid_published,
+        "valid_internal": valid_internal,
+        "valid_published_datasets": valid_published_datasets,
+        "valid_internal_datasets": valid_internal_datasets,
+        "pub_validation_errors": pub_validation_errors,
+        "int_validation_errors": int_validation_errors,
+    }
+
+
 def resolve_snapshot(
     db: Connection,
     variant_id: UUID,
@@ -303,65 +705,18 @@ def resolve_snapshot(
     ):
         raise MobiusError("SOURCE_REQUIRED", "Dataset is not eligible for this engine", 409)
     if not synthetic:
-        if not allow_internal_educational_use:
-            missing_spec = db.execute(
-                text(
-                    "SELECT code FROM mobius.missing_required_vehicle_specs(:version) "
-                    "WHERE variant_id = :variant LIMIT 1"
-                ),
-                {"version": row["dataset_version_id"], "variant": variant_id},
-            ).scalar_one_or_none()
-            if missing_spec is not None:
-                raise MobiusError(
-                    "SOURCE_REQUIRED", f"Required vehicle evidence missing: {missing_spec}", 409
-                )
-        else:
-            req_specs = db.execute(
-                text(
-                    "SELECT required_specifications FROM mobius.category_profile_production "
-                    "WHERE subcategory_code = :sub AND powertrain_code = :pt"
-                ),
-                {"sub": row["subcategory_code"], "pt": row["powertrain_code"]},
-            ).scalar_one_or_none()
-            if req_specs is None:
-                raise MobiusError("SOURCE_REQUIRED", "Category parameter profile is missing", 409)
-            missing_internal = db.execute(
-                text("""
-                    SELECT req.code
-                    FROM unnest(CAST(:reqs AS text[])) AS req(code)
-                    LEFT JOIN mobius.vehicle_specification s
-                      ON s.variant_id = :variant AND s.code = req.code
-                    LEFT JOIN mobius.source src ON src.id = s.source_id
-                    LEFT JOIN mobius.licence l ON l.id = src.licence_id
-                    WHERE s.id IS NULL
-                       OR s.source_id IS NULL OR nullif(s.locator, '') IS NULL
-                       OR l.may_store_values IS DISTINCT FROM true
-                       OR l.may_transform_values IS DISTINCT FROM true
-                       OR NOT mobius.is_permitted_internal_research_spec(
-                           :dataset_status,
-                           s.quality,
-                           s.assumption_note,
-                           s.evidence_class,
-                           s.source_observation_status,
-                           s.derivation_status,
-                           s.evidence_grade,
-                           s.legacy_classification_exempt
-                       )
-                       OR (req.code = 'kerb_weight_kg'
-                           AND (:kerb IS NULL OR :kerb <> s.value))
-                    LIMIT 1
-                """),
-                {
-                    "reqs": req_specs,
-                    "variant": variant_id,
-                    "kerb": row["kerb_weight_kg"],
-                    "dataset_status": str(row["status"]),
-                },
-            ).scalar_one_or_none()
-            if missing_internal is not None:
-                raise MobiusError(
-                    "SOURCE_REQUIRED", f"Required vehicle evidence missing: {missing_internal}", 409
-                )
+        req_err, _ = check_variant_required_specs(
+            db,
+            variant_id=variant_id,
+            dataset_version_id=row["dataset_version_id"],
+            subcategory_code=str(row["subcategory_code"]),
+            powertrain_code=str(row["powertrain_code"]),
+            kerb_weight_kg=row["kerb_weight_kg"],
+            dataset_status=str(row["status"]),
+            internal_mode=bool(allow_internal_educational_use),
+        )
+        if req_err is not None:
+            raise MobiusError("SOURCE_REQUIRED", req_err, 409)
     if not synthetic and (
         row["vehicle_source_id"] is None
         or row["vehicle_store"] is not True
@@ -499,6 +854,7 @@ def resolve_snapshot(
             SELECT p.code, p.description, p.unit_symbol, p.base_value,
                    p.low_value, p.high_value, p.source_id, p.locator,
                    p.reference_period, p.verification, p.publication_status,
+                   p.source_type, p.origin, p.transformation, p.estimation_basis,
                    s.citation_key, s.title, s.publisher, s.edition,
                    l.code AS licence_code, l.may_store_values,
                    l.may_transform_values, l.may_redistribute_values
@@ -525,6 +881,8 @@ def resolve_snapshot(
                 text("""
                     SELECT e.amount AS base_value, u.symbol AS mass_unit,
                            ref_unit.symbol AS energy_unit, p.reference_period,
+                           p.source_type, p.verification, p.origin,
+                           p.transformation, p.estimation_basis, p.publication_status,
                            es.source_id, es.locator, sd.sha256 AS document_sha256,
                            s.citation_key, s.title, s.publisher, s.edition,
                            l.code AS licence_code, l.may_store_values,
@@ -653,33 +1011,8 @@ def resolve_snapshot(
             raise MobiusError(
                 "VALIDATION_ERROR", "Invalid effective parameter", 422, {"code": code}
             )
-    specs = (
-        db.execute(
-            text("""
-            SELECT v.code, v.value, v.unit_symbol, v.quality, v.source_id, v.locator,
-                   v.assumption_note, v.evidence_class, v.source_observation_status,
-                   v.derivation_status, v.evidence_grade,
-                   mobius.is_exact_verified_vehicle_spec(
-                       v.quality, v.evidence_class, v.source_observation_status,
-                       v.derivation_status, v.evidence_grade, v.legacy_classification_exempt
-                   ) AS is_exact_oem_verified,
-                   mobius.is_permitted_internal_research_spec(
-                       :dataset_status, v.quality, v.assumption_note, v.evidence_class,
-                       v.source_observation_status, v.derivation_status,
-                       v.evidence_grade, v.legacy_classification_exempt
-                   ) AS is_internal_permitted,
-                   s.citation_key, s.title, s.publisher, s.edition,
-                   l.code AS licence_code, l.may_store_values, l.may_transform_values,
-                   l.may_redistribute_values
-            FROM mobius.vehicle_specification v
-            LEFT JOIN mobius.source s ON s.id = v.source_id
-            LEFT JOIN mobius.licence l ON l.id = s.licence_id
-            WHERE v.variant_id = :id
-        """),
-            {"id": variant_id, "dataset_status": str(row["status"])},
-        )
-        .mappings()
-        .all()
+    specs = fetch_variant_specifications(
+        db, variant_id=variant_id, dataset_status=str(row["status"])
     )
     specifications = {item["code"]: float(item["value"]) for item in specs}
     if any(not isfinite(value) for value in specifications.values()):
@@ -913,6 +1246,12 @@ def resolve_snapshot(
         for stage, code in stage_spec_codes.items()
         if code in spec_index
     }
+    if "use" not in quality_by_stage:
+        use_quality = _aggregate_use_phase_quality(
+            indexed, row["powertrain_code"], set(scenario.user_assumptions)
+        )
+        if use_quality is not None:
+            quality_by_stage["use"] = use_quality
     parameter_defs = {
         code: {
             "low": item["low_value"],
@@ -1010,7 +1349,11 @@ def resolve_snapshot(
             if (synthetic or (row["status"] == "published" and not any_nonredistributable))
             else "internal_educational"
         ),
-        "versions": {"mobius-api": __version__, "engine": adapter.version},
+        "versions": {
+            "mobius-api": __version__,
+            "engine": adapter.version,
+            "quality_attribution": QUALITY_ATTRIBUTION_VERSION,
+        },
     }
     if product_system is not None:
         snapshot["product_system"] = {
@@ -1262,6 +1605,147 @@ def scenario_classification_for_snapshot(
     return research_scenario, classification, limitations
 
 
+def compute_inventory_completeness(snapshot: dict[str, Any]) -> dict[str, Any]:
+    """Compute structured inventory completeness and disclosure metadata from a run snapshot."""
+    ps = snapshot.get("product_system") or {}
+    processes = ps.get("processes") or []
+    process_inputs = snapshot.get("process_inputs") or []
+    stage_coverage: dict[str, dict[str, int]] = {}
+    connected_flows = 0
+    cutoff_flows = 0
+    recovered_coproduct_flows = 0
+    cutoff_codes: list[str] = []
+    foreign_proxies = 0
+
+    def _bump(stage: str, key: str) -> None:
+        bucket = stage_coverage.setdefault(
+            stage, {"connected": 0, "cutoff": 0, "recovered_coproduct": 0}
+        )
+        bucket[key] += 1
+
+    if processes:
+        for proc in processes:
+            pcode = str(proc.get("code") or "")
+            stage = str(proc.get("stage") or "unknown")
+            if (proc.get("quality") or {}).get("origin") == "foreign_or_generic":
+                foreign_proxies += 1
+            for item in proc.get("inputs") or []:
+                if item.get("cutoff"):
+                    if pcode == "lfp-eol-recovered-materials-verma-2026":
+                        recovered_coproduct_flows += 1
+                        _bump(stage, "recovered_coproduct")
+                    else:
+                        cutoff_flows += 1
+                        _bump(stage, "cutoff")
+                        cutoff_codes.append(
+                            str(item.get("flow") or item.get("process") or "cutoff")
+                        )
+                else:
+                    connected_flows += 1
+                    _bump(stage, "connected")
+    else:
+        for pi in process_inputs:
+            stage = str(pi.get("stage") or "unknown")
+            if pi.get("origin") == "foreign_or_generic":
+                foreign_proxies += 1
+            if pi.get("is_cutoff"):
+                pcode = str(pi.get("process_code") or "")
+                if pcode == "lfp-eol-recovered-materials-verma-2026":
+                    recovered_coproduct_flows += 1
+                    _bump(stage, "recovered_coproduct")
+                else:
+                    cutoff_flows += 1
+                    _bump(stage, "cutoff")
+                    if pi.get("flow_code"):
+                        cutoff_codes.append(str(pi["flow_code"]))
+            else:
+                connected_flows += 1
+                _bump(stage, "connected")
+
+    total_flows = connected_flows + cutoff_flows + recovered_coproduct_flows
+    research_scenario, _classification, _codes, _limitations = scenario_limitations_with_codes(
+        snapshot
+    )
+    if cutoff_flows > 0:
+        status = "PARTIAL"
+    elif research_scenario or foreign_proxies > 0 or bool(snapshot.get("synthetic")):
+        status = "RESEARCH_PROXY"
+    else:
+        status = "COMPLETE"
+
+    warning = (
+        "Partial inventory — lifecycle emissions exclude unresolved background inputs. "
+        "Results are not suitable for definitive environmental comparisons."
+        if status == "PARTIAL"
+        else None
+    )
+    return {
+        "status": status,
+        "connected_flows": connected_flows,
+        "cutoff_flows": cutoff_flows,
+        "recovered_coproduct_flows": recovered_coproduct_flows,
+        "total_flows": total_flows,
+        "cutoff_codes": sorted(set(cutoff_codes)),
+        "stage_coverage": stage_coverage,
+        "breakeven_suitable": status not in ("PARTIAL", "BLOCKED"),
+        "comparison_suitable": status not in ("PARTIAL", "BLOCKED"),
+        "warning": warning,
+    }
+
+
+def merge_inventory_completeness(*items: dict[str, Any] | None) -> dict[str, Any] | None:
+    """Merge EV & ICE completeness blocks conservatively for comparisons and sensitivity."""
+    valid = [item for item in items if item is not None]
+    if not valid:
+        return None
+    statuses = [str(item.get("status") or "COMPLETE") for item in valid]
+    if "BLOCKED" in statuses:
+        status = "BLOCKED"
+    elif "PARTIAL" in statuses:
+        status = "PARTIAL"
+    elif "RESEARCH_PROXY" in statuses:
+        status = "RESEARCH_PROXY"
+    else:
+        status = "COMPLETE"
+
+    merged_stages: dict[str, dict[str, int]] = {}
+    cutoff_codes: list[str] = []
+    connected = 0
+    cutoffs = 0
+    recovered = 0
+    for item in valid:
+        connected += int(item.get("connected_flows") or 0)
+        cutoffs += int(item.get("cutoff_flows") or 0)
+        recovered += int(item.get("recovered_coproduct_flows") or 0)
+        cutoff_codes.extend(str(c) for c in (item.get("cutoff_codes") or []))
+        for stg, counts in (item.get("stage_coverage") or {}).items():
+            dst = merged_stages.setdefault(
+                stg, {"connected": 0, "cutoff": 0, "recovered_coproduct": 0}
+            )
+            dst["connected"] += int(counts.get("connected") or 0)
+            dst["cutoff"] += int(counts.get("cutoff") or 0)
+            dst["recovered_coproduct"] += int(counts.get("recovered_coproduct") or 0)
+
+    warning = (
+        "Partial inventory — lifecycle emissions exclude unresolved background inputs. "
+        "Results are not suitable for definitive environmental comparisons."
+        if status == "PARTIAL"
+        else None
+    )
+    return {
+        "status": status,
+        "connected_flows": connected,
+        "cutoff_flows": cutoffs,
+        "recovered_coproduct_flows": recovered,
+        "total_flows": connected + cutoffs + recovered,
+        "cutoff_codes": sorted(set(cutoff_codes)),
+        "stage_coverage": merged_stages,
+        "breakeven_suitable": status not in ("PARTIAL", "BLOCKED"),
+        "comparison_suitable": status not in ("PARTIAL", "BLOCKED"),
+        "warning": warning,
+    }
+
+
 def build_payload(claim: Claim, calculated: Calculated) -> dict[str, Any]:
     snapshot = claim.snapshot
     result = calculated.engine_result
@@ -1308,6 +1792,7 @@ def build_payload(claim: Claim, calculated: Calculated) -> dict[str, Any]:
             "scenario_classification": classification,
             "limitations": limitations,
             "limitation_codes": limitation_codes,
+            "inventory_completeness": compute_inventory_completeness(snapshot),
             "functional_unit": snapshot["variant"]["functional_unit"],
             "lifetime_km": snapshot["scenario"]["lifetime_km"],
             "total_kg_co2e": result.total_kg_co2e,
@@ -1420,6 +1905,12 @@ class ExecutionService:
                 raise CalculationError("VERSION_MISMATCH", "Pinned engine mode unavailable")
             if claim.snapshot["versions"]["engine"] != self.adapter.version:
                 raise CalculationError("VERSION_MISMATCH", "Pinned engine version unavailable")
+            snapshot_qa = claim.snapshot.get("versions", {}).get("quality_attribution")
+            if snapshot_qa is not None and snapshot_qa != QUALITY_ATTRIBUTION_VERSION:
+                raise CalculationError(
+                    "VERSION_MISMATCH",
+                    "Pinned quality-attribution semantics unavailable",
+                )
             calculated = calculate_isolated(self.adapter, claim.snapshot, self.timeout_s)
             payload = build_payload(claim, calculated)
             with self.engine.begin() as db:

@@ -10,14 +10,8 @@ from sqlalchemy import Engine, create_engine, text
 from app import __version__
 from app import execution as execution_module
 from app.config import get_settings
-from app.errors import MobiusError
 from app.execution import ExecutionService, get_execution, internal_access_authorized
-from app.production_model import (
-    check_characterisation,
-    load_product_system,
-    load_research_characterisation,
-    model_content_hash,
-)
+from app.production_model import load_research_characterisation
 
 router = APIRouter(tags=["health"])
 
@@ -87,90 +81,18 @@ def _data_status(
                     "AND NOT research_reference_only"
                 )
             ).scalar_one()
-            rows = (
-                conn.execute(
-                    text("""
-                        SELECT ps.variant_id, ps.model_ref, ps.model_content_sha256,
-                               ps.characterisation, v.dataset_version_id,
-                               d.status AS dataset_status
-                        FROM mobius.vehicle_product_system ps
-                        JOIN mobius.vehicle_variant v ON v.id = ps.variant_id
-                        JOIN mobius.dataset_version d ON d.id = v.dataset_version_id
-                        WHERE (d.status = 'published' OR (:include_internal AND d.status = 'draft'))
-                          AND NOT d.is_synthetic
-                          AND NOT d.research_reference_only AND NOT ps.synthetic
-                          AND ps.engine::text = :engine AND ps.engine_version = :version
-                          AND ps.model_content_sha256 IS NOT NULL
-                    """),
-                    {"engine": engine, "version": version, "include_internal": include_internal},
-                )
-                .mappings()
-                .all()
+            summary = execution_module.evaluate_pinned_variants(
+                conn,
+                engine_kind=engine,
+                engine_version=version,
+                approved_sets=approved_sets,
+                research_sets=research_sets,
+                include_internal=include_internal,
             )
-            valid_published = 0
-            valid_internal = 0
-            pub_validation_errors: list[str] = []
-            int_validation_errors: list[str] = []
-            for row in rows:
-                try:
-                    loaded = load_product_system(conn, row["dataset_version_id"], row["model_ref"])
-                    if model_content_hash(loaded) != row["model_content_sha256"]:
-                        raise MobiusError(
-                            "VERSION_MISMATCH",
-                            f"Pinned hash mismatch for {row['model_ref']}",
-                            409,
-                        )
-                    prov = loaded.get("closure_provenance") or {}
-                    if (
-                        prov.get("placeholder_processes")
-                        or prov.get("unverified_processes")
-                        or prov.get("unsourced_elementary")
-                    ):
-                        raise MobiusError(
-                            "SOURCE_REQUIRED",
-                            f"Product system {row['model_ref']} has unverified or "
-                            "placeholder provenance",
-                            409,
-                        )
-                    for perm in (prov.get("source_permissions") or {}).values():
-                        if not perm.get("store") or not perm.get("transform"):
-                            raise MobiusError(
-                                "SOURCE_REQUIRED",
-                                f"Product system {row['model_ref']} source forbids storage "
-                                "or transformation",
-                                409,
-                            )
-                        if row["dataset_status"] == "published" and not perm.get("redistribute"):
-                            raise MobiusError(
-                                "SOURCE_REQUIRED",
-                                f"Product system {row['model_ref']} source forbids public "
-                                "redistribution",
-                                409,
-                            )
-                    method_name = row["characterisation"]
-                    if row["dataset_status"] == "published":
-                        if approved_sets:
-                            check_characterisation(
-                                loaded, approved_sets.get(method_name), method_name
-                            )
-                        valid_published += 1
-                    if include_internal:
-                        usable_sets = {**research_sets, **approved_sets}
-                        if usable_sets:
-                            check_characterisation(
-                                loaded, usable_sets.get(method_name), method_name
-                            )
-                        valid_internal += 1
-                except Exception as exc:
-                    msg = (
-                        exc.message
-                        if isinstance(exc, MobiusError)
-                        else f"Invalid product system {row['model_ref']}: {exc}"
-                    )
-                    if include_internal:
-                        int_validation_errors.append(msg)
-                    if row["dataset_status"] == "published":
-                        pub_validation_errors.append(msg)
+            valid_published = summary["valid_published"]
+            valid_internal = summary["valid_internal"]
+            pub_validation_errors = summary["pub_validation_errors"]
+            int_validation_errors = summary["int_validation_errors"]
     except Exception:
         db_err = ["The database cannot be read"]
         return False, False, False, db_err, (db_err if include_internal else [])

@@ -1,0 +1,149 @@
+{
+  "schema_version": 1,
+  "system_id": "nexon-petrol-12mt-2026",
+  "vehicle": {
+    "variant_code": "tata-nexon-petrol-12mt-2026",
+    "variant_uuid": "06571303-4a0b-5a79-b751-efb1aad853b2",
+    "make": "Tata Motors",
+    "model": "Nexon",
+    "variant": "1.2L Revotron 6MT",
+    "model_year": 2026,
+    "powertrain": "ICE_PETROL",
+    "dataset_version": "2026-04-india-v0.1",
+    "synthetic": false
+  },
+  "functional_unit": {
+    "amount": 1,
+    "unit": "vehicle",
+    "lifetime_distance_km": null
+  },
+  "root_process": {
+    "process_code": null,
+    "reference_product": null,
+    "status": "awaiting_verified_inventory"
+  },
+  "linked_process_graph": {
+    "required_stages": [
+      "materials",
+      "components",
+      "assembly",
+      "distribution",
+      "maintenance",
+      "end_of_life"
+    ],
+    "stages": [
+      {
+        "stage": "materials",
+        "status": "awaiting_verified_inventory",
+        "process_codes": [],
+        "provider_links": [],
+        "required_inputs": [
+          "kerb_weight_kg",
+          "mass_balanced_material_composition",
+          "verified_material_provider_processes"
+        ]
+      },
+      {
+        "stage": "components",
+        "status": "awaiting_verified_inventory",
+        "process_codes": [],
+        "provider_links": [],
+        "required_inputs": [
+          "variant_specific_component_inventory",
+          "verified_component_provider_processes"
+        ]
+      },
+      {
+        "stage": "assembly",
+        "status": "awaiting_verified_inventory",
+        "process_codes": [],
+        "provider_links": [],
+        "required_inputs": [
+          "Tata_FY2025-26_company_average_electricity_and_fuel",
+          "explicitly_not_plant_specific"
+        ]
+      },
+      {
+        "stage": "distribution",
+        "status": "awaiting_verified_inventory",
+        "process_codes": [],
+        "provider_links": [],
+        "required_inputs": [
+          "transport_route",
+          "transport_distance",
+          "explicit_freight_assumptions",
+          "separate_diesel_combustion_and_production_GWP_bases",
+          "no_full_India_well_to_wheel_claim_without_sourced_factor"
+        ]
+      },
+      {
+        "stage": "maintenance",
+        "status": "awaiting_verified_inventory",
+        "process_codes": [],
+        "provider_links": [],
+        "required_inputs": [
+          "per_km_fluids_and_tyres",
+          "two_tyre_sets_base_case",
+          "three_tyre_sets_sensitivity_only_if_sourced"
+        ]
+      },
+      {
+        "stage": "end_of_life",
+        "status": "awaiting_verified_inventory",
+        "process_codes": [],
+        "provider_links": [],
+        "required_inputs": [
+          "material_mass_by_category",
+          "recovery_and_disposal_routes",
+          "foreign_GREET_proxy_explicitly_labelled_if_used",
+          "legal_recycling_targets_are_not_emission_factors"
+        ]
+      }
+    ],
+    "use_stage_must_not_be_linked": true
+  },
+  "use_phase": {
+    "calculation": "separate_from_linked_process_graph",
+    "required_parameters": [
+      "fe_test",
+      "k_rw",
+      "ef_fuel",
+      "ncv",
+      "density",
+      "lifetime_km"
+    ],
+    "formula_reference": "docs/methodology.md equations (2)-(3)"
+  },
+  "boundary_rules": {
+    "provider_links_must_be_explicit": true,
+    "provider_must_supply_consumed_reference_product": true,
+    "providers_must_be_in_same_dataset_version": true,
+    "maintenance_root_input": {
+      "required": true,
+      "unit": "km",
+      "amount_per_maintenance_process": 1
+    },
+    "use_phase_calculated_separately": true,
+    "negative_contributions_allowed_only_in": [
+      "end_of_life"
+    ],
+    "end_of_life_credits_reported_separately": true,
+    "no_inferred_providers": true
+  },
+  "characterisation": {
+    "primary_method": "IPCC-AR6-GWP100",
+    "strict_ar6_only": true,
+    "unconfirmed_gwp_basis_records": "must_be_flagged_and_excluded_from_strict_total"
+  },
+  "readiness": {
+    "calculation_ready": false,
+    "status": "blocked_missing_verified_vehicle_inventory",
+    "known_variant_status": "metadata_only_rights_hold",
+    "blockers": [
+      "root process and reference product not yet defined",
+      "verified stage process records and provider links not yet assigned",
+      "vehicle-specific quantities and source evidence are incomplete",
+      "use-phase parameters and lifetime distance are not yet pinned"
+    ]
+  }
+}

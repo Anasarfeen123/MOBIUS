@@ -21,7 +21,7 @@ class Quality(BaseModel):
     verification: Literal["verified", "unverified"]
     origin: Literal["india", "foreign_or_generic"]
     transformation: Literal["none", "derived", "adapted"]
-    estimation_basis: Literal["measured", "estimated"]
+    estimation_basis: Literal["measured", "estimated", "declared"]
     publication_status: Literal["draft", "reviewed", "published", "placeholder"]
 
 
@@ -74,11 +74,24 @@ class Specification(BaseModel):
     def provenance(self) -> "Specification":
         if (self.source_id is None or not self.locator) and not self.assumption_note:
             raise ValueError("specification needs source and locator or an assumption note")
+        if self.quality.estimation_basis == "declared" and (
+            self.quality.source_type not in {"manufacturer", "government"}
+            or self.quality.transformation != "none"
+        ):
+            raise ValueError(
+                "declared estimation_basis requires primary un-derived official source"
+            )
         exact_classes = {"manufacturer_declared", "certified_test", "measured"}
         exact_grades = {"exact_oem_measurement", "exact_oem_declared", "certified_test"}
         is_exact_candidate = (
             self.quality.verification == "verified"
-            and self.quality.estimation_basis == "measured"
+            and (
+                self.quality.estimation_basis == "measured"
+                or (
+                    self.quality.estimation_basis == "declared"
+                    and self.quality.source_type in {"manufacturer", "government"}
+                )
+            )
             and self.quality.transformation == "none"
             and self.quality.publication_status != "placeholder"
         )

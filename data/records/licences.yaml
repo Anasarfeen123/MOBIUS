@@ -171,3 +171,67 @@
   attribution: "Tata Motors, Nexon / Nexon.ev owner's manual or brochure, page as cited"
   reviewed_on: 2026-12-07
   notes: "Same policy as the team decisions of 5 and 7 Dec 2026: isolated factual specifications with source and page citation; the PDFs are not redistributed."
+
+# Track 1 additions, 9 Dec 2026 (distribution, maintenance fluids, end-of-life, battery pack mass).
+# Same policy as the team decisions of 5 and 7 Dec 2026: isolated values with source and page
+# citation; PDFs and workbooks stay in the gitignored data/sources/ and are not redistributed.
+- code: NATCOMMS-CC-BY-4.0
+  original_licence: "Creative Commons Attribution 4.0 International, stated on Abdul-Manan et al. (2022), Nature Communications 13:2095, PDF p. 13 (Open Access note)."
+  may_store_values: true
+  may_transform_values: true
+  may_redistribute_values: true
+  may_redistribute_documents: true
+  attribution: "Abdul-Manan, Gordillo Zavaleta, Agarwal, Kalghatgi and Amer (2022), Nature Communications 13:2095, doi:10.1038/s41467-022-29620-x, CC BY 4.0"
+  reviewed_on: 2026-12-09
+  notes: "CC BY 4.0 allows sharing the article; the team still keeps source files in data/sources/ only."
+
+- code: ITF-OECD-PUBLICATION
+  original_licence: "OECD Terms and Conditions (updated 1 July 2024, https://www.oecd.org/en/about/terms-conditions.html), which cover ITF publications: written content published before 1 July 2024 may be used, copied and distributed with citation (section on written content), and OECD Data may be extracted, copied and distributed for any purpose with credit (section on data). The ITF India tool v1.0 (Aug 2023) and v2.0 BETA (Jun 2024) predate 1 July 2024. The files themselves carry only an OECD/ITF copyright and disclaimer."
+  may_store_values: true
+  may_transform_values: true
+  may_redistribute_values: true      # basis: OECD Terms and Conditions above, with citation; ITF's own values only
+  may_redistribute_documents: false   # team policy keeps the files in data/sources/
+  attribution: "ITF (2023/2024), ITF Transport Life-cycle Assessment Tool for India, v1.0 / v2.0 BETA, sheet and cell or page as cited"
+  reviewed_on: 2026-12-09
+  notes: "The OECD terms say the OECD does not warrant that it owns all rights in its content. Values the workbook takes from GREET 2018 (third-party) are NOT covered here: they use GREET-VIA-ITF-THIRD-PARTY."
+
+- code: GREET-VIA-ITF-THIRD-PARTY
+  original_licence: "Argonne GREET 2018 default values reproduced inside the ITF India tool workbooks (e.g. MFG_inputs, Vehi_Inputs sheets). Third-party content: the OECD terms do not grant reuse of it, and no GREET reuse licence was checked."
+  may_store_values: true
+  may_transform_values: true
+  may_redistribute_values: false     # restricted until GREET reuse terms are confirmed (team decision 9 Dec 2026)
+  may_redistribute_documents: false
+  attribution: "Argonne National Laboratory GREET 2018, as reproduced in ITF (2023), ITF Transport Life-cycle Assessment Tool for India v1.0, sheet and cell as cited"
+  reviewed_on: 2026-12-09
+  notes: "Team decision 9 Dec 2026 (review of PR #76): GREET-derived values are withheld from the public records (same policy as Track 3, value_detail withheld_non_redistributable); they stay in the curator's private files only. No public record uses this code."
+
+- code: GHGPI-USAGE-POLICY
+  original_licence: "GHG Platform India usage policy, Phase III Energy methodology note, PDF p. 2: re-production or re-distribution must carry citation and acknowledgment to CSTEP and GHG Platform India."
+  may_store_values: true
+  may_transform_values: true
+  may_redistribute_values: true      # with the citation and acknowledgment the policy asks for
+  may_redistribute_documents: false   # team policy keeps PDFs private even where reuse is allowed
+  attribution: "Mohan, Dharmala, Ananthakumar, Kumar and Bose (2019), GHG Platform India Report - CSTEP; acknowledgment to CSTEP and GHG Platform India"
+  reviewed_on: 2026-12-09
+  notes: "The usage policy names the website material; the PDF is kept private by team policy."
+
+- code: ANL-PUBLICATION
+  original_licence: "Argonne National Laboratory presentation 'Estimated Cost of EV Batteries: 2019-2026' (19 Aug 2026). No reuse terms stated in the file; the ANL website disclaimer covers only the US Government and those acting on its behalf."
+  may_store_values: true
+  may_transform_values: true
+  may_redistribute_values: false     # no reuse terms found; restricted (team decision 9 Dec 2026)
+  may_redistribute_documents: false
+  attribution: "Knehr, Kubal, Effat and Ahmed (2026), Estimated Cost of EV Batteries: 2019-2026, Argonne National Laboratory, p. 19"
+  reviewed_on: 2026-12-09
+  notes: "Same restriction as Track 3 (ANL-BATPAC-PRIVATE-REFERENCE). No ANL value or ANL-derived value is in the public records (review of PR #76, 9 Dec 2026); the Nexon.ev pack-mass proxy is held in Track 3's private research database. Source and licence kept as metadata only."
+
+- code: WEB-SECONDARY-REPORT
+  original_licence: "Commercial web page (automotive media / listings). No reuse licence checked; only a single reported fact (a claimed type-approval figure) is cited, not page content."
+  may_store_values: true
+  may_transform_values: true
+  may_redistribute_values: false     # restricted: no reuse terms checked
+  may_redistribute_documents: false
+  attribution: "Publisher and URL as cited, accessed 9 Dec 2026"
+  reviewed_on: 2026-12-09
+  notes: "Secondary-reported evidence only; never a primary source for a value."
+

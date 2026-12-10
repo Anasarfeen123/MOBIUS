@@ -44,7 +44,7 @@ def default_private_dir() -> Path:
 
 def resolve_spec_pdf_path(raw_path: Path | str, private_dir: Path | None = None) -> Path:
     pdir = private_dir or default_private_dir()
-    s = str(raw_path)
+    s = str(raw_path).replace("\\\\", "/").replace("\\", "/")
     for prefix in ("private://", "private:/"):
         if s.startswith(prefix):
             return pdir / s.removeprefix(prefix)
