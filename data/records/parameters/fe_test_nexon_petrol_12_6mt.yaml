@@ -1,0 +1,49 @@
+# Track 1 parameter, 9 Dec 2026, revised after review of PR #76: base aligned with Track 3
+# (17.857 km/L, peer-reviewed); 17.44 km/L kept as secondary-reported evidence.
+code: fe_test_nexon_petrol_12_6mt
+name: Type-approval (ARAI, MIDC) fuel economy, Nexon 1.2 turbo petrol manual (FY2018-19 test value used as a PROXY for the 2026 Pure+ 6MT)
+group: parameters
+value: 17.857
+unit: km/L
+reference_period: FY2018-19
+source:
+  citation_key: abdul-manan-2022-natcomms
+  locator: >-
+    Table 1, PDF p. 3: Tata Nexon, Gasoline 1.2 L, ARAI-certified (MIDC) fuel consumption
+    5.6 L/100 km (vehicles sold in FY2018-19; data from manufacturers' websites, 2020).
+  document_sha256: 83d7f69a72e0354c03a71822fc47d14db009197981bc6a091f6c941a38672aa4
+  licence: NATCOMMS-CC-BY-4.0
+quality:
+  source_type: peer_reviewed
+  verification: verified               # 5.6 L/100 km read at Table 1 by the curator on 9 Dec 2026
+  origin: india
+  origin_geography: IN
+  origin_year: 2022
+  transformation: derived
+  transformation_note: "100 / 5.6 L/100 km = 17.857 km/L"
+  estimation_basis: measured           # the historical observation itself is a type-approval test result; its use for 2026 is a proxy (see estimation_method)
+  estimation_method: >-
+    PROXY: the historical ARAI test observation for the pre-2023-facelift Nexon (FY2018-19 cohort),
+    kept unchanged as reported, applied to the 2026 Pure+ 6MT because no primary figure for the
+    2026 variant is preserved. Team decision 9 Dec 2026 (review of PR #76): same base as the
+    Track 3 implementation (fe base 17.857143).
+  publication_status: draft
+range: { low: 17.44, high: 17.857, distribution: null }
+alternatives:
+  - citation_key: autocarindia-nexon-mileage-web
+    value: 17.44
+    unit: km/L
+    reason: >-
+      SECONDARY-REPORTED, UNVERIFIED (sensitivity low): 1.2 turbo petrol manual mileage as stated on
+      the Autocar India Nexon mileage page; the same figure is on CarDekho (Pure Plus,
+      citation cardekho-nexon-pure-plus-web) and V3Cars (Track 3, 9 Dec 2026). Matches the
+      post-2023 facelift. Not a test measurement by the team and not read from an ARAI or Tata document.
+curated_by: "Track 1 · Susnata Mandal"
+reviewed_by: "Track 1 · Susnata Mandal"
+reviewed_at: 2026-12-09
+notes: >-
+  The base is the pre-2023-facelift Nexon (FY2018-19); the 2026 Pure+ 6MT may differ. Primary
+  source still missing: ARAI type-approval certificate, Form 22 or a Tata declared figure for the
+  2026 variant; neither the May 2026 brochure nor the owner's manual states ARAI mileage. If one is
+  found, it replaces both values. Test-cycle value: the real-world factor (k_rw) is applied
+  separately in the use phase. Earlier version of PR #76 had 17.44 as base marked measured; corrected.
