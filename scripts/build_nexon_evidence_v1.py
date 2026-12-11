@@ -141,6 +141,7 @@ def _compute_sensitivity_outputs(
             for label, share in (
                 ("0pct_primary_default", 0.0),
                 ("50pct_exploratory", 0.5),
+                ("80pct_sector_proxy", 0.8),
                 ("100pct_secondary", 1.0),
             ):
                 sc = Scenario(
