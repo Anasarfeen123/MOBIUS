@@ -55,6 +55,15 @@ GWP_use,ICE = L / (FE_test · k_rw) · (EF_tailpipe + EF_WTT)                   
 
 In the **full-chain scenario** EF_WTT, tailpipe CH4/N2O, an electricity-upstream adder and power-plant CH4/N2O are switched on **for both vehicles at once**. If an Indian upstream electricity factor cannot be sourced, the full-chain scenario is not reported.
 
+**Current execution scope:** the internal research full-chain contract supports E0 use for BEV,
+petrol ICE, HEV, FFV and PHEV. E20 full-chain fuel use is supported only for petrol ICE (a BEV may
+use the paired E20 scenario as its electric comparator). Diesel, LPG, CNG and FCEV full-chain runs
+remain blocked until fuel-specific upstream factors and compatible boundaries are sourced. CNG
+fuel economy is mass-based (`km/kg`); FCEV fuel economy and hydrogen WTT intensity are also
+mass-based (`km/kg H2` and `kg CO2e/kg H2`). An FCEV run requires an explicit sourced hydrogen WTT
+factor; a missing factor is never treated as zero. These pathways remain research-only and do not
+approve a characterization method or production result.
+
 ### 2.3 Breakeven distance
 
 Split each vehicle into fixed emissions **F** (materials, components incl. battery, assembly, distribution, EoL burdens) and distance-dependent emissions **v** (use + maintenance).
