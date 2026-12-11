@@ -98,3 +98,38 @@ def test_icct_refrigerant_scenario_vectors() -> None:
         charge_kg=Decimal("0.56"), edition="AR6_ERRATA_2025", scale_by_charge=True
     )
     assert abs(Decimal(bev_scaled["total_co2e"]) - Decimal("3292.8")) < Decimal("1e-9")
+
+
+def test_nexon_sensitivity_integration_summary_and_cast_al_80pct() -> None:
+    import pytest
+
+    from app.calc.evidence_sensitivities import nexon_sensitivity_integration_summary
+    from app.production_model import apply_cast_al_recycled_share
+
+    summary = nexon_sensitivity_integration_summary(cast_al_recycled_share=0.80)
+    assert summary["status"] == "RESEARCH_SENSITIVITY_ONLY"
+    assert summary["e20_fuel_economy_penalties"]["e20_calibrated_penalty"] == 0.015
+    assert summary["e20_fuel_economy_penalties"]["e10_uncalibrated_penalty"] == 0.065
+    assert summary["cast_aluminium"]["primary_al_tonnes"] == pytest.approx(0.056)
+    assert summary["cast_aluminium"]["secondary_al_tonnes"] == pytest.approx(0.064)
+    assert summary["refrigerant_r134a"]["bev_2021"]["gwp100"] == "1526"
+    assert summary["refrigerant_r134a"]["bev_errata_2025"]["gwp100"] == "1470"
+
+    ps = {
+        "root": "nexon-ice",
+        "processes": [
+            {
+                "code": "nexon-ice",
+                "inputs": [
+                    {"provider": "aluminium-primary-india", "amount": 0.12, "unit": "t"},
+                    {"provider": "aluminium-secondary-india", "amount": 0.0, "unit": "t"},
+                ],
+            }
+        ],
+    }
+    adjusted = apply_cast_al_recycled_share(
+        ps, 0.80, wrought_al_tonnes=0.04, cast_al_tonnes=0.08
+    )
+    inputs = adjusted["processes"][0]["inputs"]
+    assert inputs[0]["amount"] == pytest.approx(0.056)
+    assert inputs[1]["amount"] == pytest.approx(0.064)
