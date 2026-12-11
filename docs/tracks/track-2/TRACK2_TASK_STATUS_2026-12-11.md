@@ -1,6 +1,6 @@
-# Adnan task status — 11 Dec 2026
+# Track 2 task status — 11 Dec 2026
 
-Reviewed against the task list in `ForCodex/adnan_tasks.txt`, the current PR branch, merged PR #88, repository evidence, and focused engine tests.
+Reviewed against the [Track 2 task list](TRACK2_TASK_LIST_2026-12-11.md), the current PR branch, merged PR #88, repository evidence, and focused engine tests.
 
 **12 of 19 tasks are complete. Seven remain blocked by upstream evidence, approval, or a successor dataset. A04 and A12 were completed for the team's selected errata edition in pinned research scope; production approval remains gated.**
 
@@ -18,13 +18,13 @@ Reviewed against the task list in `ForCodex/adnan_tasks.txt`, the current PR bra
 | A10 | Complete | Mixed-basis rejection, partition/equivalence checks, EOL cut-off behavior, and credit exclusion are covered by focused tests. |
 | A11 | Complete | The 119 CO2 fossil-origin groups were audited and exported with source references; the review reports zero groups lacking source evidence. |
 | A12 | Complete (research mapping only) | The A11 audit source-confirms all 119 fossil CO2 exchange groups. The pinned errata candidate characterizes `Carbon dioxide, fossil` at 1.0 kg CO2e/kg; the mapping targets that flow only in research scope. No live database change or production approval. |
-| A13 | Partially complete (classification; harmonization blocked) | The 23 aggregate CO2e rows have a classification review and a no-relabel/no-fossil-CO2 disposition. EF 3.1 rows use published AR6 2021 factors, not the team's 2025 errata choice; AR5 and unknown-basis rows lack gas inventories. See [A13 review](A13-aggregate-co2e-harmonisation-review-2026-12-11.md). Row-level reconciliation against the hosted Supabase database remains outstanding because read-only access is currently rejected by its pooler. |
+| A13 | Partially complete (classification; harmonization blocked) | Track 1 attributes 23 aggregate CO2e and 25 fossil CO2 rows to the local `seed-v0.2` snapshot in `mobius_dev_20261211.dump`; the hosted Supabase database was not the source of these counts. EF 3.1 totals remain labelled AR6 2021 and excluded from strict errata-2025 subtotals. See [A13 review](A13-aggregate-co2e-harmonisation-review-2026-12-11.md). |
 | A14 | Blocked | The primary Shet & Moholkar source needed by dependency S09 is not in the reviewed evidence. CEA v22 is explicitly a CO2 baseline; TERI's 1.15 g CH4/kWh is an adapted secondary factor whose coal-mine scope cannot be verified from the available record. |
 | A15 | Blocked | A14's source boundary is unresolved. The code keeps the potential coal-mining overlap disclosed and offers an exclusion sensitivity; it does not assert that overlap is absent. |
 | A16 | Blocked | Requires an approved method and a successor dataset with compatible use-stage and upstream evidence. Current v3 is partial and lacks the use stage in the hybrid run. |
 | A17 | Blocked | Depends on U19/final candidate data and the successor dataset; the current v3 aggregate EOL exchanges are unharmonized. |
 | A18 | Blocked | Depends on A17's final seven-stage results. No complete, harmonized vehicle comparison or breakeven conclusion is available. |
-| A19 | Blocked | No joint method choice or scientific approval exists, and full factor/flow/unit/basis equivalence is not established. No attestation was issued. |
+| A19 | Blocked | The team selected the 2025 errata edition, but scientific approval and full factor/flow/unit/basis equivalence are not established. No attestation was issued. |
 
 ## Verification performed for this status
 

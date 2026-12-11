@@ -248,6 +248,67 @@ def _fetch_openlca_entity(client: Any, model_type: Any, type_name: str, uid: str
     return obj
 
 
+def _elementary_flow_ids(bundle: ExportBundle) -> set[str]:
+    """Return elementary flow references used by an exported openLCA bundle."""
+    flow_ids: set[str] = set()
+    for process in bundle.processes:
+        for exchange in process.exchanges or []:
+            flow = exchange.flow
+            flow_type = getattr(flow, "flow_type", None)
+            flow_type_value = str(getattr(flow_type, "value", flow_type) or "").lower()
+            if flow_type == schema.FlowType.ELEMENTARY_FLOW or flow_type_value in {
+                "elementary",
+                "elementary_flow",
+            }:
+                flow_id = str(getattr(flow, "id", None) or "")
+                if flow_id:
+                    flow_ids.add(flow_id)
+    return flow_ids
+
+
+def _require_elementary_flow_factors(
+    client: Any,
+    bundle: ExportBundle,
+    impact_category_id: str,
+) -> None:
+    """Refuse a calculation when its selected category omits a used elementary flow."""
+    flow_ids = _elementary_flow_ids(bundle)
+    if not flow_ids:
+        return
+
+    category = _fetch_openlca_entity(
+        client, schema.ImpactCategory, "ImpactCategory", impact_category_id
+    )
+    if category is None:
+        raise OpenLcaRunError(
+            f"Selected openLCA ImpactCategory {impact_category_id} could not be retrieved "
+            "to validate elementary-flow characterization."
+        )
+
+    if isinstance(category, dict):
+        raw_factors = category.get("impactFactors") or category.get("impact_factors") or []
+    else:
+        raw_factors = getattr(category, "impact_factors", None) or []
+
+    factor_flow_ids: set[str] = set()
+    for factor in raw_factors:
+        flow = factor.get("flow") if isinstance(factor, dict) else getattr(factor, "flow", None)
+        flow_id = (
+            flow.get("@id") or flow.get("id")
+            if isinstance(flow, dict)
+            else getattr(flow, "id", None)
+        )
+        if flow_id:
+            factor_flow_ids.add(str(flow_id))
+
+    missing = sorted(flow_ids - factor_flow_ids)
+    if missing:
+        raise OpenLcaRunError(
+            f"Selected openLCA ImpactCategory {impact_category_id} has no characterization "
+            f"factor for mapped elementary flow(s): {', '.join(missing)}; calculation refused."
+        )
+
+
 def calculate_bundle(
     client: Any,
     engine: OpenLcaEngine,
@@ -277,6 +338,9 @@ def calculate_bundle(
 
     check_library_versions()
     desktop_version = check_server_version(engine.server_version)
+
+    if impact_category_id is not None:
+        _require_elementary_flow_factors(client, bundle, impact_category_id)
 
     plan = build_product_system_plan(
         bundle,

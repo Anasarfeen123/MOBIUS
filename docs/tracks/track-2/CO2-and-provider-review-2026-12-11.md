@@ -19,7 +19,7 @@ Live IPC inspection of `FLCAC_COMMONS_MERGED` (`AR6-100`, `a6206006-65bc-395c-8d
 - `b6f010fb-a764-3063-af2d-bcb8309a97b7` (`Carbon dioxide`) **is** present in `AR6-100` (`1.0 kg CO2e/kg`).
 - `349b29d1-3e58-4c66-98b9-9d1a076efd2e` (`Carbon dioxide, fossil`) is **not** present in `FLCAC_COMMONS_MERGED` `AR6-100` `impactFactors`.
 
-Therefore, `flow_mappings.toml` must retain `b6f010fb-a764-3063-af2d-bcb8309a97b7` when executing against `FLCAC_COMMONS_MERGED` `AR6-100`; switching to `349b29d1-3e58-4c66-98b9-9d1a076efd2e` requires a pinned MOBIUS `ImpactCategory` (built by `api/app/engine/ar6_method_equivalence.py`) that characterizes `349b29d1-...` at `1.0 kg CO2e/kg`.
+The generic CO2 flow is characterized by the live `AR6-100`; the fossil-specific flow is not. The research mapping in `flow_mappings.toml` targets the fossil-specific flow, so it requires the pinned research `ImpactCategory` from `api/app/engine/ar6_method_equivalence.py`, which characterizes that flow at `1.0 kg CO2e/kg`. The shared openLCA runner now checks the selected category against every mapped elementary flow in the bundle and refuses calculation if any factor is missing. Therefore, running this research mapping against the unchanged live `AR6-100` fails before calculation instead of silently returning a zero fossil-CO2 impact.
 
 ## 2. PVDF and sulfuric acid providers (`A08`)
 
@@ -29,4 +29,4 @@ Live IPC search of `FLCAC_COMMONS_MERGED` (2,559 processes, 74,797 flows):
 
 ### Follow-up after the team edition decision (11 Dec 2026)
 
-The team selected `IPCC-AR6-GWP100-ERRATA-2025`. A04 now provides a distinct, pinned openLCA method/category package that adds the source-confirmed fossil CO2 flow at `1.0 kg CO2e/kg` and corrects the 17 factors that differ from the live source category. A12 therefore maps the A11 source-confirmed fossil CO2 groups to `Carbon dioxide, fossil` in **research scope only**. The original live `FLCAC_COMMONS_MERGED` `AR6-100` remains unchanged and still requires the generic CO2 mapping; this research candidate is not production approved and creates no equivalence attestation.
+Track 4 confirmed the team selection of `IPCC-AR6-GWP100-ERRATA-2025`. A04 now provides a distinct, pinned openLCA method/category package that adds the source-confirmed fossil CO2 flow at `1.0 kg CO2e/kg` and corrects the 17 factors that differ from the live source category. A12 therefore maps the A11 source-confirmed fossil CO2 groups to `Carbon dioxide, fossil` in **research scope only**. The original live `FLCAC_COMMONS_MERGED` `AR6-100` remains unchanged; the selected-category check prevents the research mapping from running against that category without the fossil-flow factor. This research candidate is not production approved and creates no equivalence attestation.

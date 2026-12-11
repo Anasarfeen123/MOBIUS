@@ -1,23 +1,19 @@
-# Susnata AR6 follow-up: verifiable answers
+# Track 1 AR6 follow-up: verifiable answers
 
 Prepared 10 Dec 2026 from the Track 1 source compatibility report v6, the
 committed Nexon evidence, local Commons inspection records, and read-only
 source review. The requested MOBIUS PostgreSQL database was not accessed.
 
-## 1. AR6 edition decision
+## 1. AR6 edition decision as of 10 Dec 2026
 
-**Unresolved.** Track 2 cannot choose the MOBIUS base-case edition for the
-method owners. The 2025 errata candidate remains proposed, and the other
-edition should be run as a clearly labeled sensitivity once the owners select
-the base case.
+**Unresolved at the time of this report.** Track 2 could not choose the MOBIUS base-case edition for the method owners. The 2025 errata candidate remained proposed, and the other edition was to be run as a clearly labeled sensitivity once the owners selected the base case. On 11 Dec 2026, Track 4 confirmed the team choice of `IPCC-AR6-GWP100-ERRATA-2025` in team chat; see the durable decision record in [the AR6 method review](AR6-method-review-2026-12-10.md). That choice does not itself approve a production method.
 
 `characterisation.toml` now preserves `IPCC-AR6-GWP100` as the historical
 2021 identifier and defines separate `IPCC-AR6-GWP100-2021` and
 `IPCC-AR6-GWP100-ERRATA-2025` methods. All remain `proposed`, not approved
 production methods. The errata method accepts only its explicitly labeled
 aggregate basis and does not accept unadjusted EF 3.1 / 2021 aggregate CO2e.
-No owner decision has been provided, so this report does not select either
-edition as the MOBIUS base case or approve a method.
+The team choice is recorded above; it does not by itself approve a production method.
 
 ## 2. SFC India freight basis
 
@@ -81,7 +77,7 @@ The live read-only IPC check to the operator-attested `FLCAC_COMMONS_MERGED`
 database (Desktop 2.7.1, port 8080) resolves the current generic mapping to
 UUID `b6f010fb-a764-3063-af2d-bcb8309a97b7`, name `Carbon dioxide`, CAS
 124-38-9, formula CO2, Mass/kg, category `Elementary flows/emission/air`.
-Its descriptor explicitly says “Not a preferred flow”; the generic identity
+Its descriptor explicitly says â€œNot a preferred flowâ€; the generic identity
 does not prove fossil origin.
 
 FLCAC also has fossil-specific elementary flows in Mass/kg. The closest

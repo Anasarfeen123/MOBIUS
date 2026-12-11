@@ -4,7 +4,6 @@
   "factor_count": 135,
   "fossil_co2_factor_kg_co2e_per_kg": 1.0,
   "fossil_co2_flow_id": "349b29d1-3e58-4c66-98b9-9d1a076efd2e",
-  "generated_on": "2026-12-11",
   "impact_category_id": "708760f4-2907-5d00-8056-aa0d2c194979",
   "impact_category_name": "Climate change - IPCC-AR6-GWP100-ERRATA-2025",
   "impact_category_version": "01.00.000",
@@ -35,6 +34,6 @@
   "source_method_version": "01.04.000",
   "source_mismatch_count": 17,
   "status": "pinned_research_candidate_not_production_approved",
-  "team_edition_decision": "Selected by the team on 2026-12-11",
+  "team_edition_decision": "Confirmed by Track 4 in team chat on 2026-12-11",
   "updated_errata_factor_count": 17
 }

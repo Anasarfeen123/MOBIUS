@@ -6,7 +6,6 @@ import argparse
 import json
 import os
 import sys
-from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -111,7 +110,7 @@ def export_pinned_method(
         "schema_version": 1,
         "status": "pinned_research_candidate_not_production_approved",
         "edition": "IPCC-AR6-GWP100-ERRATA-2025",
-        "team_edition_decision": "Selected by the team on 2026-12-11",
+        "team_edition_decision": "Confirmed by Track 4 in team chat on 2026-12-11",
         "ipcc_source": "IPCC AR6 WGI Chapter 7 Table 7.15, errata version 7 October 2025",
         "openlca_schema_version": 2,
         "source_database": "FLCAC_COMMONS_MERGED",
@@ -138,7 +137,6 @@ def export_pinned_method(
         "pinned_candidate_mismatch_count": comparison_after["mismatch_count"],
         "openlca_factor_set_sha256": package["openlca_factor_set_sha256"],
         "archive_sha256": package["archive_sha256"],
-        "generated_on": date.today().isoformat(),
         "live_database_modified": False,
         "production_method_attestation_created": False,
         "notes": [

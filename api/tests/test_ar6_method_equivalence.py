@@ -168,6 +168,7 @@ def test_committed_errata_package_matches_its_manifest() -> None:
     assert hashlib.sha256(package_bytes).hexdigest() == manifest["archive_sha256"]
     assert manifest["edition"] == "IPCC-AR6-GWP100-ERRATA-2025"
     assert manifest["factor_count"] == 135
+    assert "generated_on" not in manifest
     with zipfile.ZipFile(BytesIO(package_bytes)) as archive:
         category_path = f"impact_categories/{manifest['impact_category_id']}.json"
         method_path = f"impact_methods/{manifest['impact_method_id']}.json"
