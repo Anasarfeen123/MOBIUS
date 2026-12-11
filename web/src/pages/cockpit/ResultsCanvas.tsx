@@ -16,7 +16,7 @@ import { scientificRestriction } from "../results/suitability";
 import { useInspector } from "../../context/InspectorContext";
 import { useStageLens } from "../../context/StageLens";
 import { km, num, pct, shortHash, tonnes } from "../../lib/format";
-import { GRID_LABEL, STAGE_LABEL } from "../../lib/labels";
+import { AR6_EDITION_LABEL, FUEL_BOUNDARY_LABEL, GRID_LABEL, STAGE_LABEL, UNRESOLVED_MASS_FLOW } from "../../lib/labels";
 import { FIELD_LABEL, VALUE_LABEL, labelsFor } from "../../lib/quality";
 import { downloadText, toCsv } from "../../lib/csv";
 import { useRunBundle, type RunBundle } from "../results/useRunBundle";
@@ -73,6 +73,11 @@ function ResultHero({ b, stale, onEdit, onRerun, canRerun, running }: { b: RunBu
       (r) => r.inventory_completeness?.status === "PARTIAL" || r.limitation_codes?.includes("MODEL_CUTOFFS"),
     ) || c?.inventory_completeness?.status === "PARTIAL";
   const completeness = c?.inventory_completeness ?? b.results.find((r) => r.inventory_completeness)?.inventory_completeness;
+  const unresolvedVehicles = b.results.filter((r) => r.inventory_completeness?.cutoff_codes.includes(UNRESOLVED_MASS_FLOW));
+  const mixedGwp = b.results.some((r) => r.fuel_boundary?.mixed_gwp_disclosed ||
+    r.limitation_codes?.some((code) => code.includes("MIXED_GWP")) ||
+    /MIXED.GWP/i.test(r.hybrid_detail?.characterisation_method ?? r.versions?.method ?? ""));
+  const editions = [...new Set(b.results.flatMap((r) => r.fuel_boundary?.ar6_edition ? [r.fuel_boundary.ar6_edition] : []))];
   const suitability = c?.scientific_suitability ?? b.results.find((r) => r.scientific_suitability)?.scientific_suitability;
   const rankingRestricted = scientificRestriction(b.results, c, "comparison");
   const breakevenRestricted = rankingRestricted || scientificRestriction(b.results, c, "breakeven");
@@ -132,6 +137,7 @@ function ResultHero({ b, stale, onEdit, onRerun, canRerun, running }: { b: RunBu
             <i /> Internal research scenario
           </span>
         )}
+        {mixedGwp && <span className="badge badge-adapted"><i /> Mixed GWP bases</span>}
         {partialInventory && (
           <span
             className="badge badge-user"
@@ -150,6 +156,7 @@ function ResultHero({ b, stale, onEdit, onRerun, canRerun, running }: { b: RunBu
           </InfoTip>
         )}
       </p>
+      {editions.length > 0 && <p className="hero-sub">Grid gas factors · {editions.map((edition) => AR6_EDITION_LABEL[edition]).join(" / ")}</p>}
       {((c && !c.comparable && c.reasons.length > 0) || illustrative || researchScenario || partialInventory || (suitability && !suitability.comparison_suitable)) && (
         <div className="hero-note">
           {c && !c.comparable && c.reasons.length > 0 && <>{c.reasons.join(" ")} </>}
@@ -161,6 +168,7 @@ function ResultHero({ b, stale, onEdit, onRerun, canRerun, running }: { b: RunBu
           {partialInventory && (
             <Banner tone="warning" title="Partial inventory — unresolved background inputs excluded.">
               Partial inventory — lifecycle emissions exclude unresolved background inputs. Results are not suitable for definitive environmental comparisons.
+              {unresolvedVehicles.length > 0 && <p>Unresolved composition mass was cut off for {unresolvedVehicles.map((r) => b.names[r.variant_id]).join(" and ")}. Its associated emissions are excluded. See the vehicle process in Processes &amp; observations for inventory evidence.</p>}
               {completeness && completeness.cutoff_codes.length > 0
                 ? ` Unresolved cut-offs (${completeness.cutoff_flows}): ${completeness.cutoff_codes.slice(0, 8).join(", ")}${completeness.cutoff_codes.length > 8 ? "…" : ""}.`
                 : ""}
@@ -303,8 +311,9 @@ function ResultHero({ b, stale, onEdit, onRerun, canRerun, running }: { b: RunBu
         </span>
         <span className="hero-ctx">
           <span>{GRID_LABEL[s.grid_scenario]} grid</span>
-          <span>{s.blend}</span>
-          <span>Full chain {s.full_chain ? "on" : "off"}</span>
+          {r0.fuel_boundary?.mode && !illustrative ? <span>{FUEL_BOUNDARY_LABEL[r0.fuel_boundary.mode]}</span> : <>
+            <span>{s.blend}</span><span>Full chain {s.full_chain ? "on" : "off"}</span>
+          </>}
           <span>{s.battery_replacement ? "One battery replacement" : "No battery replacement"}</span>
           <span className="hash">
             <Term k="dataset_version">{r0.dataset_version}</Term>
@@ -655,12 +664,15 @@ function Assumptions({ b }: { b: RunBundle }) {
           Grid: GRID_LABEL[s.grid_scenario],
           "Fuel blend": s.blend,
           "Full chain requested": s.full_chain ? "Yes" : "No",
+          ...(run.fuel_boundary?.mode && !run.illustrative ? { "Applied fuel boundary": FUEL_BOUNDARY_LABEL[run.fuel_boundary.mode] } : {}),
+          ...(run.fuel_boundary?.ar6_edition ? { "Applied grid gas factors": AR6_EDITION_LABEL[run.fuel_boundary.ar6_edition] } : {}),
           "Battery replacements": s.battery_replacement,
           "Cell country": s.cell_country,
           Occupancy: s.occupancy,
           ...Object.fromEntries(Object.entries(s.overrides).map(([code, value]) => [
-            `${code} · ${s.user_assumptions.includes(code) ? "User assumption" : "Override"}`,
-            num(value),
+            code === "cast_al_recycled_share" ? "Cast-aluminium secondary share · sensitivity"
+              : `${code} · ${s.user_assumptions.includes(code) ? "User assumption" : "Override"}`,
+            code === "cast_al_recycled_share" ? pct(value, 0) : num(value),
           ])),
         }} />
         <p>See Data &amp; sources for the evidence attached to this result.</p>

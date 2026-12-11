@@ -12,11 +12,11 @@ export interface ScenarioFix {
 }
 
 const FIXES: { match: RegExp; fix: ScenarioFix }[] = [
-  { match: /^Full-chain factors/i, fix: { label: "Full chain", action: "Turn full chain off", patch: { full_chain: false } } },
+  { match: /^Full-chain (factors|parameter)/i, fix: { label: "Full chain", action: "Turn full chain off", patch: { blend: "E0", full_chain: false, fuel_boundary_mode: undefined, ar6_edition: undefined } } },
   { match: /^Battery replacement/i, fix: { label: "Battery replacement", action: "Remove the replacement", patch: { battery_replacement: 0 } } },
   { match: /^Cell manufacturing country/i, fix: { label: "Cell manufacturing country", action: "Use cells made in India", patch: { cell_country: "IN" } } },
   { match: /^Occupancy scaling/i, fix: { label: "Occupancy", action: "Set occupancy to 1", patch: { occupancy: 1 } } },
-  { match: /blend basis|E20 penalty/i, fix: { label: "Fuel blend", action: "Use E0 petrol", patch: { blend: "E0" } } },
+  { match: /blend basis|E20 penalty/i, fix: { label: "Fuel blend", action: "Use E0 petrol", patch: { blend: "E0", full_chain: false, fuel_boundary_mode: undefined, ar6_edition: undefined } } },
   { match: /grid trajectory/i, fix: { label: "Grid scenario", action: "Use the constant grid", patch: { grid_scenario: "constant" } } },
 ];
 

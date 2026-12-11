@@ -3,7 +3,7 @@ import { InfoTip, Term } from "../../components/Tip";
 import { BlendGauge, GridTrend, Occupants } from "./visuals";
 import { motion } from "motion/react";
 import { AutoHeight } from "../../components/animate/primitives";
-import type { GridScenario, ParameterDef } from "../../api/types";
+import type { Ar6Edition, GridScenario, ParameterDef } from "../../api/types";
 import { Icon, type IconName } from "../../components/Icon";
 import { ListSkeleton, SkeletonRegion, TableSkeleton } from "../../components/Skeleton";
 import { Banner, ErrorState, Range, Switch } from "../../components/ui";
@@ -11,7 +11,7 @@ import { DEFAULT_SCENARIO, useAssessment } from "../../context/AssessmentContext
 import { Bone } from "../../components/Skeleton";
 
 const StateMap = lazy(() => import("./StateMap"));
-import { GRID_LABEL } from "../../lib/labels";
+import { AR6_EDITION_LABEL, FUEL_BOUNDARY_LABEL, GRID_LABEL } from "../../lib/labels";
 import { GROUPS, uniqueGaps, useBaselineGaps } from "./params";
 import { GapRow, ParamRow } from "./rows";
 import type { Simulation } from "./useSimulation";
@@ -90,7 +90,7 @@ function ChoiceCard({ on, title, text, onClick, icon, visual, tag, hue }: { on: 
 }
 
 /** One decision: a short heading, a tip with the detail, and the control. */
-function Decision({ title, tip, tipLabel, sub, children }: { title: ReactNode; tip?: ReactNode; tipLabel?: string; sub?: ReactNode; children: ReactNode }) {
+function Decision({ title, tip, tipLabel, sub, children }: { title: ReactNode; tip?: ReactNode; tipLabel?: string; sub?: ReactNode; children?: ReactNode }) {
   return (
     <div className="decision">
       <div className="decision-label">
@@ -109,6 +109,10 @@ export function ScenarioTab({ sim }: { sim: Simulation }) {
   const { state, updateScenario, pts } = sim;
   const { state: assessment, setRegion } = useAssessment();
   const s = state.scenario;
+  const cast = sim.researchScenario && sim.catalog.data?.parameters.find((p) => p.code === "cast_al_recycled_share" && p.status === "sourced");
+  const castOverride = s.overrides.cast_al_recycled_share;
+  const fuelMode = s.fuel_boundary_mode ?? "legacy_ttw";
+  const scenarioChanges = sim.switchChanges + Number(castOverride !== undefined);
   return (
     <section className="tab-panel" aria-label="Scenario">
       <TabHead
@@ -119,12 +123,16 @@ export function ScenarioTab({ sim }: { sim: Simulation }) {
           </>
         }
         aside={
-          sim.switchChanges > 0 ? (
+          scenarioChanges > 0 ? (
             <div className="tab-head-aside">
               <span className="small ink-3 num">
-                {sim.switchChanges} change{sim.switchChanges === 1 ? "" : "s"} from base
+                {scenarioChanges} change{scenarioChanges === 1 ? "" : "s"} from base
               </span>
-              <button className="btn btn-ghost btn-sm" onClick={() => updateScenario({ grid_scenario: DEFAULT_SCENARIO.grid_scenario, blend: DEFAULT_SCENARIO.blend, full_chain: false, battery_replacement: 0, occupancy: 1 })}>
+              <button className="btn btn-ghost btn-sm" onClick={() => {
+                updateScenario({ grid_scenario: DEFAULT_SCENARIO.grid_scenario, blend: sim.defaultBlend, full_chain: false,
+                  fuel_boundary_mode: undefined, ar6_edition: undefined, battery_replacement: 0, occupancy: 1 });
+                sim.setOverride("cast_al_recycled_share", null);
+              }}>
                 <Icon name="refresh" /> Back to base case
               </button>
             </div>
@@ -174,7 +182,32 @@ export function ScenarioTab({ sim }: { sim: Simulation }) {
           <StateMap value={assessment.region} onChange={setRegion} gridScenario={s.grid_scenario} />
         </Suspense>
       </Decision>
-      {pts.has("ICE_PETROL") && (
+      {sim.researchScenario ? (
+        <Decision title="Fuel and electricity boundary" sub="Use the same boundary for both vehicles in a comparison.">
+          <div className="stack">
+            <div className="choice-grid" role="radiogroup" aria-label="Fuel and electricity boundary">
+              {([
+                ["legacy_ttw", "Petrol at the tailpipe and electricity generation for the EV."],
+                ["e0_full_chain_research", "Fossil petrol and the electricity supply chain."],
+                ["e20_full_chain_research", "Ethanol-blended petrol and the electricity supply chain."],
+              ] as const).map(([value, description]) => (
+                <ChoiceCard key={value} icon="fuel" hue="fuel" on={fuelMode === value}
+                  title={FUEL_BOUNDARY_LABEL[value]} text={description}
+                  onClick={() => updateScenario({ fuel_boundary_mode: value,
+                    blend: value === "e20_full_chain_research" ? "E20" : "E0",
+                    full_chain: value !== "legacy_ttw", ar6_edition: value === "legacy_ttw" ? undefined : (s.ar6_edition ?? "2021") })} />
+              ))}
+            </div>
+            {s.full_chain && <>
+              <label>AR6 edition for grid gases{" "}<select className="input" value={s.ar6_edition ?? "2021"}
+                onChange={(e) => updateScenario({ ar6_edition: e.target.value as Ar6Edition })}>
+                {Object.entries(AR6_EDITION_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              </select></label>
+              <p className="small ink-3">Full-chain research uses mixed GWP bases. This choice applies to specific grid gas factors.</p>
+            </>}
+          </div>
+        </Decision>
+      ) : sim.illustrativeScenario && pts.has("ICE_PETROL") ? (
         <Decision
           title={<Term k="ethanol_blend">Ethanol blend</Term>}
           sub={<>Only fossil carbon counts at the tailpipe.</>}
@@ -197,10 +230,24 @@ export function ScenarioTab({ sim }: { sim: Simulation }) {
             ))}
           </div>
         </Decision>
+      ) : pts.has("ICE_PETROL") && (
+        <Decision title="Fuel boundary" sub="E0 operational benchmark. E0 and E20 full-chain options require an eligible research dataset." />
       )}
-      <Decision title="Boundary and battery" sub="Both switches apply to both vehicles.">
+      {cast && <Decision title="Cast-aluminium recycled share" sub="Sensitivity for cast aluminium only. The factor GWP basis is unconfirmed.">
+        <div className="stack">
+          <label>Secondary cast aluminium{" "}<select className="input" value={castOverride ?? ""}
+            onChange={(e) => sim.setOverride(cast.code, e.target.value === "" ? null : Number(e.target.value))}>
+            <option value="">Dataset baseline{cast.base == null ? "" : ` (${cast.base * 100}% secondary)`}</option>
+            <option value={0}>0% secondary · 100% primary</option>
+            <option value={0.5}>50% secondary · 50% primary</option>
+            <option value={0.8}>80% secondary · 20% primary</option>
+            <option value={1}>100% secondary · 0% primary</option>
+          </select></label>
+        </div>
+      </Decision>}
+      {(sim.illustrativeScenario || pts.has("BEV")) && <Decision title={sim.illustrativeScenario ? "Boundary and battery" : "Battery"}>
         <div className="toggle-list">
-          <div className="toggle-row">
+          {sim.illustrativeScenario && <div className="toggle-row">
             <div>
               <strong>
                 <Term k="full_chain">Full chain</Term>
@@ -216,7 +263,7 @@ export function ScenarioTab({ sim }: { sim: Simulation }) {
               )}
             </div>
             <Switch checked={s.full_chain} onChange={(v) => updateScenario({ full_chain: v })} label={<span className="sr-only">Full chain, both vehicles</span>} />
-          </div>
+          </div>}
           {pts.has("BEV") && (
             <div className="toggle-row">
               <div>
@@ -229,7 +276,7 @@ export function ScenarioTab({ sim }: { sim: Simulation }) {
             </div>
           )}
         </div>
-      </Decision>
+      </Decision>}
       <Decision title={<Term k="occupancy">Occupancy</Term>} sub="1 (driver only) gives the per-vehicle-km result.">
         <div className="occupancy">
           <Occupants n={s.occupancy} />

@@ -264,6 +264,17 @@ def test_track4_catalog_processes_observations_sources_and_variants(
         draft = _hardening_mod.TestTrack3DatabaseHardening._clone_draft(
             db, pub_label, draft_label, redistributable=True
         )
+        db.execute(
+            text("""
+                UPDATE mobius.vehicle_variant AS draft
+                SET make = original.make, model = original.model, variant = original.variant
+                FROM mobius.vehicle_variant original
+                JOIN mobius.dataset_version v ON v.id = original.dataset_version_id
+                WHERE draft.id = :draft_id AND v.label = :published_label
+                  AND original.powertrain_code = 'BEV'
+            """),
+            {"draft_id": draft["variant_id"], "published_label": pub_label},
+        )
         unit_kg = db.execute(
             text("SELECT id FROM mobius.unit WHERE dataset_version_id = :d LIMIT 1"),
             {"d": draft["dataset_id"]},
@@ -353,10 +364,23 @@ def test_track4_catalog_processes_observations_sources_and_variants(
             db.execute(
                 text(
                     "INSERT INTO mobius.exchange_source (exchange_id, source_id, role, "
-                    "attribution_weight, locator) VALUES (:eid, :sid, 'primary', 1.0, :loc)"
+                    "attribution_weight, locator) VALUES (:eid, :sid, :role, 1.0, :loc)"
                 ),
-                {"eid": eid, "sid": sid, "loc": loc},
+                {
+                    "eid": eid,
+                    "sid": sid,
+                    "loc": loc,
+                    "role": "supporting" if eid == unusable_ex_id else "primary",
+                },
             )
+        db.execute(
+            text("""
+                INSERT INTO mobius.exchange_source (exchange_id, source_id, role, locator)
+                SELECT :exchange_id, id, 'primary', 'Public fixture locator'
+                FROM mobius.source WHERE citation_key = :citation_key
+            """),
+            {"exchange_id": unusable_ex_id, "citation_key": f"draft-src-{draft_label}"},
+        )
 
     adapter = ProductionNumpyAdapter(
         approved_methods=(METHOD,),
@@ -395,6 +419,16 @@ def test_track4_catalog_processes_observations_sources_and_variants(
                     "unknown",
                 }
                 assert isinstance(v["coverage_reasons"], list)
+            draft_variants = int_client.get(
+                "/api/v1/variants", params={"dataset_version": draft_label}
+            )
+            assert draft_variants.status_code == 200
+            (draft_vehicle,) = draft_variants.json()
+            published_ev = next(v for v in variants if v["powertrain_code"] == "BEV")
+            assert draft_vehicle["dataset_version"] == draft_label
+            assert published_ev["dataset_version"] == pub_label
+            assert draft_vehicle["id"] != published_ev["id"]
+            assert draft_vehicle["vehicle_identity_id"] == published_ev["vehicle_identity_id"]
 
             assert (
                 pub_client.get(
@@ -447,6 +481,7 @@ def test_track4_catalog_processes_observations_sources_and_variants(
             lo = obs_locked.json()["items"][0]
             assert lo["value"] is None
             assert lo["withheld"] is not None
+            assert lo["may_redistribute_values"] is False
             assert lo["source"]["locator"] == ""
             assert {
                 "source_type",
@@ -474,6 +509,7 @@ def test_track4_catalog_processes_observations_sources_and_variants(
             io0 = obs_int.json()["items"][0]
             assert io0["value"] == pytest.approx(12.345)
             assert io0["withheld"] is None
+            assert io0["may_redistribute_values"] is False
             assert io0["source"]["locator"] == "INTERNAL-PAGE-7"
 
             # Sources/{id} redacts non-redistributable publicly & discloses internally
