@@ -10,7 +10,7 @@ import hashlib
 import json
 from typing import Any
 
-from psycopg import Connection
+from psycopg import Connection, sql
 
 TABLES = ("mobius.licence", "mobius.source")
 DEPENDENCIES = {"mobius.source": (("licence_id", "mobius.licence"),)}
@@ -135,7 +135,18 @@ def transfer(
                     if selected_table != table or _row(target, table, key) is not None:
                         continue
                     columns = tuple(row)
-                    sql = f"INSERT INTO {table} ({', '.join(columns)}) VALUES ({', '.join(['%s'] * len(columns))})"
-                    target.execute(sql, tuple(row.values()))
+                    query = sql.SQL("INSERT INTO {} ({}) VALUES ({})").format(
+                        sql.Identifier(*table.split(".")),
+                        sql.SQL(", ").join(map(sql.Identifier, columns)),
+                        sql.SQL(", ").join(sql.Placeholder() for _ in columns),
+                    )
+                    target.execute(query, tuple(row.values()))
                     inserted += 1
+            # Compare actual target rows (including trigger effects) with the approved hashes.
+            for (table, key), row in selected.items():
+                actual = _row(target, table, key)
+                if actual is None or digest(actual) != digest(row):
+                    raise ValueError("Inserted destination row differs from approval")
+            if manifest["source_fingerprint"] != fingerprint(source):
+                raise ValueError("Source changed during transfer")
     return {"selected": len(selected), "inserted": inserted, "plan_sha256": plan_hash}

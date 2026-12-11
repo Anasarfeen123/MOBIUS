@@ -1311,6 +1311,10 @@ def execute_sync_push(
         )
 
     if approval_manifest is not None:
+        if remote_dsn_override and not dry_run:
+            raise RuntimeError(
+                "Selective production writes require configured destination, not DSN override"
+            )
         from scripts.consolidation.selective_sync import transfer
 
         manifest = json.loads(approval_manifest.read_text(encoding="utf-8"))

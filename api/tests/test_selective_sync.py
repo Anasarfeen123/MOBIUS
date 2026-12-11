@@ -2,24 +2,38 @@
 
 from __future__ import annotations
 
+import os
 from uuid import uuid4
 
 import psycopg
 import pytest
 from psycopg.rows import dict_row
 from scripts.consolidation.selective_sync import digest, fingerprint, scoped_parity, transfer
+from sqlalchemy.engine import make_url
 
-ADMIN = "postgresql://mobius:mobius@127.0.0.1:55441/postgres"
+
+def admin_url() -> str:
+    raw = os.environ.get("MOBIUS_TEST_DATABASE_URL")
+    if not raw:
+        pytest.skip("set MOBIUS_TEST_DATABASE_URL for disposable DB tests")
+    url = make_url(raw)
+    assert url.get_backend_name() == "postgresql"
+    assert url.database and (url.database.startswith("test_") or "_test" in url.database)
+    return url.set(drivername="postgresql", database="postgres").render_as_string(
+        hide_password=False
+    )
 
 
-def test_approved_graph_transfers_and_unapproved_row_stays_local() -> None:
+@pytest.mark.parametrize("tamper", [False, True])
+def test_approved_graph_transfers_and_unapproved_row_stays_local(tamper: bool) -> None:
+    admin_dsn = admin_url()
     names = [f"mobius_selective_{uuid4().hex[:12]}" for _ in range(2)]
     try:
-        with psycopg.connect(ADMIN, autocommit=True) as admin:
+        with psycopg.connect(admin_dsn, autocommit=True) as admin:
             for name in names:
                 admin.execute(f"CREATE DATABASE {name}")
         conns = [
-            psycopg.connect(ADMIN.replace("/postgres", f"/{name}"), row_factory=dict_row)
+            psycopg.connect(admin_dsn.replace("/postgres", f"/{name}"), row_factory=dict_row)
             for name in names
         ]
         try:
@@ -72,6 +86,32 @@ def test_approved_graph_transfers_and_unapproved_row_stays_local() -> None:
             assert plan["selected"] == 2 and plan["inserted"] == 0
             with pytest.raises(ValueError, match="Wrong destination"):
                 transfer(source, target, manifest, destination="other")
+            if tamper:
+                target.execute("""
+                    CREATE FUNCTION mobius.alter_source() RETURNS trigger LANGUAGE plpgsql AS $$
+                    BEGIN NEW.citation_key := 'changed'; RETURN NEW; END $$
+                """)
+                target.execute("""
+                    CREATE TRIGGER change_source BEFORE INSERT ON mobius.source
+                    FOR EACH ROW EXECUTE FUNCTION mobius.alter_source()
+                """)
+                target.commit()
+                with pytest.raises(ValueError, match="differs from approval"):
+                    transfer(
+                        source,
+                        target,
+                        manifest,
+                        destination="isolated-fixture",
+                        execute=True,
+                        authorized_digest=plan["plan_sha256"],
+                    )
+                assert (
+                    target.execute("SELECT count(*) AS n FROM mobius.source").fetchone()["n"] == 0
+                )
+                assert (
+                    target.execute("SELECT count(*) AS n FROM mobius.licence").fetchone()["n"] == 0
+                )
+                return
             result = transfer(
                 source,
                 target,
@@ -92,6 +132,6 @@ def test_approved_graph_transfers_and_unapproved_row_stays_local() -> None:
             for conn in conns:
                 conn.close()
     finally:
-        with psycopg.connect(ADMIN, autocommit=True) as admin:
+        with psycopg.connect(admin_dsn, autocommit=True) as admin:
             for name in names:
                 admin.execute(f"DROP DATABASE IF EXISTS {name} WITH (FORCE)")

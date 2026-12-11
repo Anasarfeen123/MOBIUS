@@ -18,6 +18,8 @@ if TYPE_CHECKING:
     from app.schemas import Scenario
 
 DATASET = "itf-india-non-car-aggregate-research-v1"
+DATASET_EXPANSION = "itf-india-non-car-aggregate-research-v2-expanded"
+ITF_DATASETS = frozenset({DATASET, DATASET_EXPANSION})
 MODEL_PREFIX = "itf-aggregate-v1:"
 METHOD = "ITF-India-workbook-characterized-research-v1"
 SOURCE_SHA256 = "ef957906a47c107353d6c5a21c4217f19f042e0c6965338bf632861589ee8120"
@@ -34,7 +36,7 @@ def validate_model(model: dict[str, Any], expected_pin: str) -> dict[str, float]
     """Validate a graph of stage-specific impact providers in kg CO2e per lifetime."""
     if (
         snapshot_hash(model) != expected_pin
-        or model.get("dataset") != DATASET
+        or model.get("dataset") not in ITF_DATASETS
         or model.get("method") != METHOD
         or model.get("source_sha256") != SOURCE_SHA256
         or model.get("kind") != "aggregate_characterized_impacts"
@@ -72,7 +74,7 @@ def resolve_aggregate_snapshot(
             "SOURCE_REQUIRED", "ITF aggregate models require internal draft access", 409
         )
     if (
-        row["label"] != DATASET
+        row["label"] not in ITF_DATASETS
         or row["characterisation"] != METHOD
         or engine_kind != "numpy-fallback"
         or row["engine"] != engine_kind
@@ -93,7 +95,7 @@ def resolve_aggregate_snapshot(
             "source": row["vehicle_source_id"],
             "citation_key": SOURCE_KEY,
             "sha256": SOURCE_SHA256,
-            "bundle": DATASET,
+            "bundle": row["label"],
             "model": row["model_ref"],
             "variant": str(variant_id),
         },
@@ -103,6 +105,8 @@ def resolve_aggregate_snapshot(
     try:
         model = json.loads(result)
         validate_model(model, row["model_content_sha256"])
+        if model.get("dataset") != row["label"]:
+            raise ValueError("ITF aggregate dataset binding differs")
         if model["variant_id"] != str(variant_id) or model["taxonomy"] != {
             field: str(row[field])
             for field in ("subcategory_code", "powertrain_code", "functional_unit")
@@ -119,7 +123,7 @@ def resolve_aggregate_snapshot(
         ) from exc
     return row["dataset_version_id"], {
         "dataset_version_id": str(row["dataset_version_id"]),
-        "dataset_version": DATASET,
+        "dataset_version": row["label"],
         "variant_id": str(variant_id),
         "variant": {
             field: row[field]

@@ -15,8 +15,11 @@ from psycopg.rows import dict_row
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "api")]
 
+from decimal import localcontext
+
 from app.aggregate_research import (
     DATASET,
+    DATASET_EXPANSION,
     METHOD,
     MODEL_PREFIX,
     SOURCE_KEY,
@@ -26,7 +29,13 @@ from app.engine_adapter import ProductionNumpyAdapter
 from app.provenance.snapshot import snapshot_hash
 from app.schemas import Scenario
 
-from scripts.run_itf_india_representative import CASES, digest, load_cells
+from scripts.run_itf_india_representative import (
+    CASES,
+    EXPANSION_CASES,
+    digest,
+    evaluate,
+    load_cells,
+)
 
 TARGET = "mobius_evidence_v2_isolated"
 BOUNDARY = "ITF vehicle attribution; infrastructure and operational services excluded"
@@ -42,6 +51,19 @@ TAXONOMY = {
     "N": ("BUS_CITY", "ICE_DIESEL", "12m-city-bus-ac"),
     "R": ("BUS_CITY", "BEV", "12m-city-bus-ac"),
 }
+EXPANSION_TAXONOMY = {
+    "G": ("2W_SCOOTER", "ICE_PETROL", "shared-scooter"),
+    "H": ("2W_SCOOTER", "BEV", "shared-scooter"),
+    "I": ("2W_MOTORCYCLE", "ICE_PETROL", "shared-motorcycle"),
+    "J": ("2W_MOTORCYCLE", "BEV", "shared-motorcycle"),
+    "O": ("BUS_CITY", "ICE_DIESEL", "9m-city-bus-non-ac"),
+    "S": ("BUS_CITY", "BEV", "9m-city-bus-non-ac"),
+    "P": ("BUS_CITY", "ICE_DIESEL", "12m-city-bus-non-ac"),
+    "T": ("BUS_CITY", "BEV", "12m-city-bus-non-ac"),
+    "U": ("BUS_COACH", "ICE_DIESEL", "12m-coach-bus-ac"),
+    "V": ("BUS_COACH", "BEV", "12m-coach-bus-ac"),
+}
+
 LOCATORS = {
     "materials": ("Vehicle manufacturing", 117),
     "components": ("Vehicle manufacturing", 123),
@@ -53,7 +75,12 @@ LOCATORS = {
 }
 
 
-def register(conninfo: str, receipt: Path, workbook: Path) -> dict:
+def register(
+    conninfo: str, receipt: Path, workbook: Path, *, expansion: bool = False
+) -> dict:
+    dataset_label = DATASET_EXPANSION if expansion else DATASET
+    cases = EXPANSION_CASES if expansion else CASES
+    taxonomies = EXPANSION_TAXONOMY if expansion else TAXONOMY
     config = conninfo_to_dict(conninfo)
     if (config.get("host"), config.get("port"), config.get("dbname")) != (
         "127.0.0.1",
@@ -63,13 +90,23 @@ def register(conninfo: str, receipt: Path, workbook: Path) -> dict:
         raise ValueError("ITF research import requires its dedicated loopback database")
     cells = load_cells(workbook)
     models = json.loads(receipt.read_text(encoding="utf-8"))["models"]
-    if [row["graph"]["source_column"] for row in models] != list(CASES):
+    if [row["graph"]["source_column"] for row in models] != list(cases):
         raise ValueError("Unexpected ITF receipt case set")
-    dataset_id = uuid5(NAMESPACE_URL, DATASET)
+    # Bind every receipt field to a fresh calculation, not just graph stage totals.
+    with localcontext() as context:
+        context.prec = 45
+        expected = json.loads(
+            json.dumps([evaluate(cells, col) for col in cases], default=str)
+        )
+    if models != expected:
+        raise ValueError(
+            "Receipt does not match independently recomputed workbook records"
+        )
+    dataset_id = uuid5(NAMESPACE_URL, dataset_label)
     with psycopg.connect(conninfo, row_factory=dict_row) as db:
         if db.execute("SELECT current_database() AS name").fetchone()["name"] != TARGET:
             raise ValueError("Wrong isolated database")
-        db.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (DATASET,))
+        db.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (dataset_label,))
         source = db.execute(
             """
             SELECT s.id FROM mobius.source s JOIN mobius.licence l ON l.id=s.licence_id
@@ -88,13 +125,17 @@ def register(conninfo: str, receipt: Path, workbook: Path) -> dict:
             VALUES (%s,%s,'draft',false,'ITF characterized impact graphs. Isolated local research only.')
             ON CONFLICT (id) DO NOTHING
         """,
-            (dataset_id, DATASET),
+            (dataset_id, dataset_label),
         ).rowcount
         dataset = db.execute(
             "SELECT label,status,is_synthetic FROM mobius.dataset_version WHERE id=%s",
             (dataset_id,),
         ).fetchone()
-        if dataset != {"label": DATASET, "status": "draft", "is_synthetic": False}:
+        if dataset != {
+            "label": dataset_label,
+            "status": "draft",
+            "is_synthetic": False,
+        }:
             raise ValueError("Existing ITF dataset does not match the draft binding")
         bundle = json.dumps(
             {"local_private_only": True, "no_cloud_or_baseline_activation": True}
@@ -104,7 +145,7 @@ def register(conninfo: str, receipt: Path, workbook: Path) -> dict:
             INSERT INTO mobius_private.research_bundle (bundle_id,payload) VALUES (%s,%s)
             ON CONFLICT (bundle_id) DO NOTHING
         """,
-            (DATASET, bundle),
+            (dataset_label, bundle),
         )
         out = []
         for record in models:
@@ -113,10 +154,10 @@ def register(conninfo: str, receipt: Path, workbook: Path) -> dict:
             if (
                 digest(graph) != record["graph_sha256"]
                 or graph["source_sha256"] != SOURCE_SHA256
-                or graph["case"] != CASES[col]
+                or graph["case"] != cases[col]
             ):
                 raise ValueError("The reviewed ITF work product was modified")
-            sub, powertrain, group = TAXONOMY[col]
+            sub, powertrain, group = taxonomies[col]
             taxonomy = db.execute(
                 """
                 SELECT s.functional_unit FROM mobius.subcategory s
@@ -127,13 +168,13 @@ def register(conninfo: str, receipt: Path, workbook: Path) -> dict:
             ).fetchone()
             if taxonomy is None:
                 raise ValueError(f"Unsupported taxonomy pair {sub}/{powertrain}")
-            variant = uuid5(NAMESPACE_URL, f"{DATASET}:{col}")
+            variant = uuid5(NAMESPACE_URL, f"{dataset_label}:{col}")
             ref = MODEL_PREFIX + str(variant)
             mass = float(record["as_shipped_mass_kg"])
             years = cells["Use"][f"{col}11"]
             scenario = Scenario.model_validate(
                 {
-                    "dataset_version": DATASET,
+                    "dataset_version": dataset_label,
                     "lifetime_km": float(record["lifetime_reporting_vkm"]),
                     "years": years,
                     "grid_scenario": "constant",
@@ -163,7 +204,7 @@ def register(conninfo: str, receipt: Path, workbook: Path) -> dict:
                 ):
                     raise ValueError(f"Stage control differs in {col}/{stage}")
             model = {
-                "dataset": DATASET,
+                "dataset": dataset_label,
                 "variant_id": str(variant),
                 "kind": "aggregate_characterized_impacts",
                 "method": METHOD,
@@ -233,7 +274,7 @@ def register(conninfo: str, receipt: Path, workbook: Path) -> dict:
                   (bundle_id,scenario_id,variant_id,kerb_mass_kg,payload) VALUES (%s,%s,%s,%s,%s)
                 ON CONFLICT (bundle_id,scenario_id) DO NOTHING
             """,
-                (DATASET, ref, str(variant), mass, raw),
+                (dataset_label, ref, str(variant), mass, raw),
             )
             stored = db.execute(
                 """
@@ -241,13 +282,13 @@ def register(conninfo: str, receipt: Path, workbook: Path) -> dict:
                 JOIN mobius_private.research_scenario r ON r.scenario_id=p.model_ref AND r.bundle_id=%s
                 WHERE p.variant_id=%s
             """,
-                (DATASET, variant),
+                (dataset_label, variant),
             ).fetchone()
             if stored != {"pin": pin, "payload": raw}:
                 raise ValueError(f"Existing ITF research model differs for {col}")
             out.append(
                 {
-                    "case": CASES[col],
+                    "case": cases[col],
                     "variant_id": str(variant),
                     "model_ref": ref,
                     "model_pin": pin,
@@ -256,7 +297,7 @@ def register(conninfo: str, receipt: Path, workbook: Path) -> dict:
                 }
             )
     return {
-        "dataset": DATASET,
+        "dataset": dataset_label,
         "dataset_id": str(dataset_id),
         "created": bool(inserted),
         "models": out,
@@ -269,7 +310,13 @@ if __name__ == "__main__":
     parser.add_argument("--receipt", type=Path, required=True)
     parser.add_argument("--workbook", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--expansion", action="store_true")
     args = parser.parse_args()
     args.output.write_text(
-        json.dumps(register(args.conninfo, args.receipt, args.workbook), indent=2)
+        json.dumps(
+            register(
+                args.conninfo, args.receipt, args.workbook, expansion=args.expansion
+            ),
+            indent=2,
+        )
     )

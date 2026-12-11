@@ -28,6 +28,19 @@ CASES = {
     "N": "city-bus-12m-ac-ice",
     "R": "city-bus-12m-ac-bev",
 }
+EXPANSION_CASES = {
+    "G": "shared-scooter-petrol",
+    "H": "shared-scooter-bev",
+    "I": "shared-motorcycle-petrol",
+    "J": "shared-motorcycle-bev",
+    "O": "city-bus-9m-non-ac-ice",
+    "P": "city-bus-12m-non-ac-ice",
+    "S": "city-bus-9m-non-ac-bev",
+    "T": "city-bus-12m-non-ac-bev",
+    "U": "coach-bus-12m-ac-ice",
+    "V": "coach-bus-12m-ac-bev",
+}
+
 SHEETS = {
     "Vehicle manufacturing": 6,
     "Transport": 7,
@@ -180,7 +193,7 @@ def evaluate(cells: dict, col: str) -> dict:
         raise ValueError(
             f"Recalculated ITF total differs from workbook in {col}: {error} g"
         )
-    case = CASES[col]
+    case = (CASES | EXPANSION_CASES)[col]
     reporting_vkm = read(b, 23)
     occupancy = read(b, 21)
     graph = {
@@ -227,11 +240,17 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("workbook", type=Path)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--expansion", action="store_true")
     args = parser.parse_args()
     with localcontext() as context:
         context.prec = 45
         cells = load_cells(args.workbook)
-        report = {"models": [evaluate(cells, col) for col in CASES]}
+        report = {
+            "models": [
+                evaluate(cells, col)
+                for col in (EXPANSION_CASES if args.expansion else CASES)
+            ]
+        }
     args.output.write_text(
         json.dumps(report, indent=2, default=str) + "\n", encoding="utf-8"
     )
