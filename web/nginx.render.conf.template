@@ -1,0 +1,92 @@
+# MOBIUS web: nginx config template. The nginx image replaces ${PORT} and
+# ${API_UPSTREAM} when the container starts. Nothing else is substituted.
+
+server {
+    listen ${PORT};
+    server_name _;
+    root /usr/share/nginx/html;
+    index index.html;
+    server_tokens off;
+
+    # Re-resolve the API host every 30 s so a changed address does not break the proxy.
+    resolver 1.1.1.1 8.8.8.8 valid=30s ipv6=off;
+
+    gzip on;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+
+    # Render terminates HTTPS in front of this container.
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+
+    # Render's health check. Static, so it answers even while the API sleeps.
+    location = /healthz {
+        access_log off;
+        default_type text/plain;
+        return 200 "ok\n";
+    }
+
+    # API calls are proxied to the hosted API. A missing or sleeping API returns
+    # JSON, never an HTML page the app would fail to parse.
+    location /api/ {
+        set $api_upstream "${API_UPSTREAM}";
+        proxy_pass $api_upstream;
+        proxy_ssl_server_name on;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $http_x_forwarded_proto;
+        proxy_connect_timeout 30s;
+        proxy_read_timeout 120s;
+        proxy_intercept_errors on;
+        proxy_cookie_flags ~ secure httponly samesite=lax;
+        error_page 502 503 504 @api_down;
+    }
+
+    location = /health {
+        set $api_upstream "${API_UPSTREAM}";
+        proxy_pass $api_upstream;
+        proxy_ssl_server_name on;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_connect_timeout 30s;
+        proxy_read_timeout 120s;
+        proxy_intercept_errors on;
+        error_page 502 503 504 @api_down;
+    }
+
+    location @api_down {
+        default_type application/json;
+        return 503 '{"detail":"The API is unavailable or still starting. Try again in a minute."}';
+    }
+
+    # Built, hashed files can be cached for a year.
+    location /assets/ {
+        expires 1y;
+        try_files $uri =404;
+    }
+
+    # No cache snapshots ship in this image. A missing file is a 404, not the app page.
+    location /cache/ {
+        try_files $uri =404;
+    }
+
+    # Missing files with a file extension are a real 404 (never the SPA page).
+    location ~* \.(?:js|mjs|css|map|json|png|jpg|jpeg|webp|svg|ico|woff2?|ttf|txt|pdf)$ {
+        expires 1h;
+        try_files $uri =404;
+    }
+
+    location ~ /\. {
+        return 404;
+    }
+
+    # Single-page app: any other path (for example /app/database after a
+    # browser refresh) returns index.html, and the app's router takes over.
+    location / {
+        expires -1;
+        try_files $uri $uri/ /index.html;
+    }
+}
