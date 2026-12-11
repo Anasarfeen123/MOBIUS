@@ -11,50 +11,47 @@ Team **KillCode** (TM-E2A8A7A3CD8) · VIT Chennai
 
 ---
 
-Every source-derived input in MOBIUS traces back to its original source page, licence, dataset version and quality fields. Every calculated result links to its full input set and an immutable, hashed run snapshot.
+MOBIUS records source locators, licence permissions, dataset versions and quality fields for sourced inputs. Calculated results link to a hashed run snapshot. Missing or restricted evidence is identified in the catalog.
 
-Published Indian vehicle LCAs disagree, from "EVs are worse than petrol" to "EVs are up to 38% lower per km". The disagreement comes from parameters (grid factor, real-world efficiency, battery production, system boundary) that usually sit unstated in methodology sections. MOBIUS keeps those parameters explicit, sourced and adjustable.
+Indian vehicle lifecycle studies use different grid factors, efficiency assumptions, battery inventories and system boundaries. MOBIUS exposes those choices alongside their evidence and lets analysts vary the supported inputs.
 
-## What MOBIUS is (and is not)
+## What MOBIUS does
 
-| MOBIUS does | MOBIUS does not |
-|---|---|
-| Follow the ISO 14040/14044 four-phase structure, cradle-to-grave, seven stages | Claim ISO conformity beyond following the structure |
-| Report one indicator: climate change, GWP100 (IPCC AR6), kg CO2e | Report other impact categories (yet) |
-| Run every calculation on an **unmodified openLCA engine** via `olca-ipc` | Modify the engine or add ML to the calculation |
-| Enforce provenance, licences, boundary tags and immutability **in the database** | Rely on conventions the team must remember |
-| Report how much of each result rests on PROXY / ADAPTED / ESTIMATED inputs | Present a single "EV wins" verdict |
+- Models climate impact across seven cradle-to-grave stages using the ISO 14040/14044 phase structure and a GWP100 indicator.
+- Stores provenance, licence permissions, boundaries, dataset versions and immutable run snapshots in PostgreSQL.
+- Supports a hybrid workflow with NumPy calculations and openLCA IPC where the pinned plan routes inputs to it. The dashboard identifies the engine, method and evidence limits for each run.
+- Exposes the effect of grid assumptions, fuel boundaries and material proxies. Retirement credits are reported separately.
 
 ## Scope
 
 - **Framework:** 6 vehicle segments × 9 powertrain categories, valid combinations only ([taxonomy](docs/taxonomy.md)).
-- **Tier A (planned MVP):** Tata Nexon petrol vs Tata Nexon.ev 45 kWh (LFP) over 150,000 km.
+- **Tier A (research case):** Tata Nexon petrol vs Tata Nexon.ev 45 kWh (LFP) over 150,000 km.
 - **Tier B (stretch):** petrol vs battery-electric scooter, attempted only after Tier A passes its gate.
 - **Tier C:** every other valid segment–powertrain pair: framework ready, data pending.
 
 ## Architecture at a glance
 
 ```
- curators ──► PostgreSQL (source of truth: licences, sources, dataset versions, processes, runs)
-                 │  publish → immutable dataset_version
-                 ▼
-           JSON-LD exporter ──► openLCA IPC server (unmodified)   ┐
-                                    │                             ├─ engine label on every result
-                                    └── NumPy matrix fallback ────┘
-                 ▼
-           FastAPI /api/v1  ── SHA-256 run snapshots, sensitivity, breakeven
-                 ▼
-           React + TypeScript dashboard  ── Scenario Setup · Comparison · Source Inspector · Curator Review
+ Curated records → PostgreSQL → FastAPI resolves and hashes the run snapshot
+                                     │
+                                     ▼
+              Pinned execution plan → NumPy + openLCA IPC where configured
+                                     │
+                                     ▼
+              Stored results → stage totals, sensitivity, breakeven and evidence
+                                     │
+                                     ▼
+              React dashboard → simulation, catalog, Source Inspector and reports
 ```
 
-See [docs/architecture.md](docs/architecture.md) for the details.
+See the [hybrid queue integration](api/app/engine/hybrid_runtime.py), [method equivalence requirements](docs/hybrid-equivalence-config.md), and [Nexon dataset handoff](docs/integration/nexon-research-local.md).
 
 ## Repository layout
 
 | Path | Contents | Track owner |
 |---|---|---|
 | [`db/`](db/) | PostgreSQL 15+ migrations, triggers, seeds | Track 1 · Data Core & Provenance |
-| [`api/app/engine/`](api/app/engine/) | openLCA IPC client, JSON-LD exporter, NumPy fallback | Track 2 · LCA Engine & Exporter |
+| [`api/app/engine/`](api/app/engine/) | Hybrid planner, openLCA IPC client, JSON-LD exporter, NumPy solver | Track 2 · LCA Engine & Exporter |
 | [`api/`](api/) | FastAPI service, snapshots, sensitivity, breakeven | Track 3 · Backend API & Sensitivity |
 | [`web/`](web/) | React + TypeScript dashboard | Track 4 · Analytics & Simulation UI |
 | [`tools/extraction/`](tools/extraction/), `docker-compose.yml`, `Makefile` | AI-assisted extraction, packaging | Track 5 · Source Inspector, AI & DevOps |
@@ -108,11 +105,13 @@ See the [Nexon dataset handoff](docs/integration/nexon-research-local.md) for th
 ## Status
 
 Round 1 submitted. Build window: **30 November – 16 December 2026**. Grand Finale: 16–18 December 2026.
-No comparison has been calculated or validated yet. Until the calculation protocol ([methodology §7.4](docs/methodology.md#74-calculation-protocol)) runs on pinned inputs, **no lifecycle total, saving or percentage is quoted.**
+The team has calculated and preserved internal Nexon petrol and Nexon.ev research scenarios. The E0 operational benchmark is reproducible from its pinned inputs. E0 and E20 full-chain cases and cast-aluminium recycled-share changes are research sensitivities where supported by the selected draft. Mixed GWP bases, incomplete inventory and unresolved composition cut-offs limit interpretation. [Research accounting notes](docs/NEXON_RESEARCH_SCENARIO_NOTES.md)
+
+Published production comparison remains gated on method approval, exact variant evidence, modelling completeness and redistribution rights. Public demonstrations use labelled illustrative data or an approved public snapshot. [Judge walkthrough](docs/tracks/track-4/JUDGE_DEMO.md)
 
 ## Contributing
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a PR. Data records need a licence record and a second-member review before they can be marked VERIFIED.
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a PR. Data records need a licence record and a curator’s primary-source review before they can be marked VERIFIED.
 
 ## Licence
 

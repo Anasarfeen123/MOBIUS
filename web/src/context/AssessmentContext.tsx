@@ -83,9 +83,10 @@ const Ctx = createContext<Api | null>(null);
  * `scope` keeps one saved comparison per dataset: vehicle and run IDs belong to the API that made them,
  * so the demo dataset's comparison is stored apart from the real one's.
  */
-export function AssessmentProvider({ children, initial, scope, persist = true }: { children: ReactNode; initial?: Partial<AssessmentState>; scope?: string; persist?: boolean }) {
+export function AssessmentProvider({ children, initial, scope, persist = true, defaultBlend = DEFAULT_SCENARIO.blend }: { children: ReactNode; initial?: Partial<AssessmentState>; scope?: string; persist?: boolean; defaultBlend?: Scenario["blend"] }) {
   const key = scope ? `${ASSESSMENT_STORAGE_KEY}:${scope}` : ASSESSMENT_STORAGE_KEY;
-  const [state, setState] = useState<AssessmentState>(() => ({ ...(persist ? load(key) : INITIAL), ...initial }));
+  const defaultState = useMemo(() => ({ ...INITIAL, scenario: { ...DEFAULT_SCENARIO, blend: defaultBlend } }), [defaultBlend]);
+  const [state, setState] = useState<AssessmentState>(() => ({ ...(persist ? load(key) : defaultState), ...initial }));
 
   useEffect(() => {
     if (!persist) return;
@@ -149,7 +150,7 @@ export function AssessmentProvider({ children, initial, scope, persist = true }:
     [],
   );
   const setRegion = useCallback((name: string | null) => setState((s) => (s.region === name ? s : { ...s, region: name })), []);
-  const reset = useCallback(() => setState(INITIAL), []);
+  const reset = useCallback(() => setState(defaultState), [defaultState]);
   const keepVariants = useCallback((ids: string[]) => setState((s) => ({ ...s, variantIds: ids, runIds: [], ranWith: null })), []);
   const loadExample = useCallback(
     (e: ExampleAssessment) =>

@@ -98,11 +98,13 @@ export function AppRoutes() {
 
 /** Everything that holds data from one API: remounted when the dataset switches, so nothing carries over. */
 function DatasetScope() {
-  const { dataset, internalAuthorized, mode } = useData();
-  const scopeKey = `${dataset}:${internalAuthorized}`;
+  const { dataset, internalAuthorized, mode, syntheticCalculations } = useData();
+  const illustrative = mode === "illustrative" || (!mode && requestedMode() === "illustrative");
+  const defaultBlend = illustrative || dataset === "demo" || syntheticCalculations ? "E20" : "E0";
+  const scopeKey = `${dataset}:${internalAuthorized}:${defaultBlend}`;
   return (
     <CatalogProvider key={scopeKey}>
-      <AssessmentProvider key={scopeKey} scope={dataset === "demo" ? "demo" : undefined} persist={mode === "illustrative" || (!mode && requestedMode() === "illustrative")}>
+      <AssessmentProvider scope={dataset === "demo" ? "demo" : undefined} persist={illustrative} defaultBlend={defaultBlend}>
         <InspectorProvider>
           <AmbientField />
           <AppRoutes />
