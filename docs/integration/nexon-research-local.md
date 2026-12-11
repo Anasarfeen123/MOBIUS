@@ -88,8 +88,9 @@ nexon_compose up -d --wait postgres api
 
 Open [the simulation](http://127.0.0.1:5173/app?data=live) and select
 `nexon-research-scenario-20261208-v3` with the 1.2L Revotron 6MT and 45 kWh LFP variants.
-Choose **Use E0 petrol** for the reproducible benchmark. The default E20 scenario requires
-evidence for the fuel-economy blend basis and penalty.
+The real simulation opens on the **E0 operational benchmark**. Choose an eligible research
+dataset to try E0 or E20 full-chain scenarios. Coverage checks verify the required fuel-cycle
+evidence before enabling a run.
 
 To run the opt-in browser test, keep auto-proxy token injection off so the test can verify
 sign-in and sign-out. Load the local token from the environment file without printing it.

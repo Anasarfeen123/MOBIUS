@@ -1,0 +1,2927 @@
+{
+  "schema_version": 1,
+  "dataset_version": "nexon-research-scenario-20261208-v3",
+  "database": "mobius_recovery_20261208",
+  "redacted_values": true,
+  "summary": {
+    "total_groups": 121,
+    "co2_fossil_air_groups": 119,
+    "co2_biogenic_air_groups": 2,
+    "unverified_missing_source_groups": 0
+  },
+  "openlca_mapping_finding": {
+    "active_flow_id": "b6f010fb-a764-3063-af2d-bcb8309a97b7",
+    "active_flow_name": "Carbon dioxide",
+    "in_flcac_ar6_100_category": true,
+    "fossil_candidate_flow_id": "349b29d1-3e58-4c66-98b9-9d1a076efd2e",
+    "fossil_candidate_flow_name": "Carbon dioxide, fossil",
+    "fossil_candidate_in_flcac_ar6_100_category": false,
+    "disposition": "All 119 co2_fossil_air groups in v3 are backed by fossil-combustion, grid, or IPPU carbonate sources. Keep active mapping on b6f010fb-... when running against FLCAC_COMMONS_MERGED AR6-100 because 349b29d1-... is absent from FLCAC AR6-100 impactFactors; switch to 349b29d1-... only with a pinned MOBIUS method that characterizes it at 1.0 kg CO2e/kg."
+  },
+  "groups": [
+    {
+      "process_code": "epa-fuel-biodiesel-b100-biogenic-2025",
+      "process_name": "Biodiesel (100%) biogenic combustion CO2 factor (US EPA 2025)",
+      "stage": "use",
+      "flow_code": "co2_biogenic_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "biogenic_nonfossil_verified",
+      "citation_keys": [
+        "epa-ghg-hub-2025"
+      ],
+      "sources": [
+        {
+          "title": "US EPA GHG Emission Factors Hub (January 2025 Release)",
+          "locator": "Table 1 / Table 2, Biodiesel (100%): 9.45 kg biogenic CO2/gal, converted with 3.785411784 L/gal",
+          "publisher": "U.S. Environmental Protection Agency",
+          "citation_key": "epa-ghg-hub-2025",
+          "licence_code": "US-EPA-PUBLIC-DOMAIN-CC0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "epa-fuel-ethanol-e100-biogenic-2025",
+      "process_name": "Ethanol (100%) biogenic combustion CO2 factor (US EPA 2025)",
+      "stage": "use",
+      "flow_code": "co2_biogenic_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "biogenic_nonfossil_verified",
+      "citation_keys": [
+        "epa-ghg-hub-2025"
+      ],
+      "sources": [
+        {
+          "title": "US EPA GHG Emission Factors Hub (January 2025 Release)",
+          "locator": "Table 1 / Table 2, Ethanol (100%): 5.75 kg biogenic CO2/gal, converted with 3.785411784 L/gal",
+          "publisher": "U.S. Environmental Protection Agency",
+          "citation_key": "epa-ghg-hub-2025",
+          "licence_code": "US-EPA-PUBLIC-DOMAIN-CC0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "ghgpi-ippu-acrylonitrile-process-co2",
+      "process_name": "Acrylonitrile production process CO2 factor, India GHGPI",
+      "stage": "materials",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ghgpi-ippu-2016"
+      ],
+      "sources": [
+        {
+          "title": "GHG Platform India Phase I: Industry - IPPU Emission Estimates",
+          "locator": "GHGPI IPPU Nov2016 workbook, Tab 5.1 (2B8e): 1.0 tCO2/t",
+          "publisher": "GHG Platform India / CEEW",
+          "citation_key": "ghgpi-ippu-2016",
+          "licence_code": "GHGPI-OPEN-ATTRIBUTION",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "ghgpi-ippu-aluminium-process-co2",
+      "process_name": "Aluminium smelting process-only CO2 emission factor, India GHGPI",
+      "stage": "materials",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ghgpi-ippu-2016"
+      ],
+      "sources": [
+        {
+          "title": "GHG Platform India Phase I: Industry - IPPU Emission Estimates",
+          "locator": "GHGPI IPPU Nov2016 workbook, Tab 6: 1.65 tCO2/t metal (anode/process only, excl electricity)",
+          "publisher": "GHG Platform India / CEEW",
+          "citation_key": "ghgpi-ippu-2016",
+          "licence_code": "GHGPI-OPEN-ATTRIBUTION",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "ghgpi-ippu-ammonia-process-co2",
+      "process_name": "Ammonia production process CO2 emission factor, India GHGPI",
+      "stage": "materials",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ghgpi-ippu-2016"
+      ],
+      "sources": [
+        {
+          "title": "GHG Platform India Phase I: Industry - IPPU Emission Estimates",
+          "locator": "GHGPI IPPU Nov2016 workbook, Tab 5.1 (2B1): 1.76715 tCO2/t",
+          "publisher": "GHG Platform India / CEEW",
+          "citation_key": "ghgpi-ippu-2016",
+          "licence_code": "GHGPI-OPEN-ATTRIBUTION",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "ghgpi-ippu-calcium-carbide-process-co2",
+      "process_name": "Calcium carbide production process CO2 factor, India GHGPI",
+      "stage": "materials",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ghgpi-ippu-2016"
+      ],
+      "sources": [
+        {
+          "title": "GHG Platform India Phase I: Industry - IPPU Emission Estimates",
+          "locator": "GHGPI IPPU Nov2016 workbook, Tab 5.1 (2B5): 1.1 tCO2/t",
+          "publisher": "GHG Platform India / CEEW",
+          "citation_key": "ghgpi-ippu-2016",
+          "licence_code": "GHGPI-OPEN-ATTRIBUTION",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "ghgpi-ippu-carbon-black-process-co2",
+      "process_name": "Carbon black production process CO2 emission factor, India GHGPI",
+      "stage": "materials",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ghgpi-ippu-2016"
+      ],
+      "sources": [
+        {
+          "title": "GHG Platform India Phase I: Industry - IPPU Emission Estimates",
+          "locator": "GHGPI IPPU Nov2016 workbook, Tab 5.1 (2B8f): 2.62 tCO2/t",
+          "publisher": "GHG Platform India / CEEW",
+          "citation_key": "ghgpi-ippu-2016",
+          "licence_code": "GHGPI-OPEN-ATTRIBUTION",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "ghgpi-ippu-cement-clinker-process-co2",
+      "process_name": "Cement clinker production process CO2 factor, India GHGPI",
+      "stage": "materials",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ghgpi-ippu-2016"
+      ],
+      "sources": [
+        {
+          "title": "GHG Platform India Phase I: Industry - IPPU Emission Estimates",
+          "locator": "GHGPI IPPU Nov2016 workbook, Tab 4: 0.537 tCO2/t clinker",
+          "publisher": "GHG Platform India / CEEW",
+          "citation_key": "ghgpi-ippu-2016",
+          "licence_code": "GHGPI-OPEN-ATTRIBUTION",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "ghgpi-ippu-edc-process-co2",
+      "process_name": "Ethylene dichloride (EDC) process CO2 factor, India GHGPI",
+      "stage": "materials",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ghgpi-ippu-2016"
+      ],
+      "sources": [
+        {
+          "title": "GHG Platform India Phase I: Industry - IPPU Emission Estimates",
+          "locator": "GHGPI IPPU Nov2016 workbook, Tab 5.1 (2B8c): 0.296 tCO2/t",
+          "publisher": "GHG Platform India / CEEW",
+          "citation_key": "ghgpi-ippu-2016",
+          "licence_code": "GHGPI-OPEN-ATTRIBUTION",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "ghgpi-ippu-ethylene-oxide-process-co2",
+      "process_name": "Ethylene oxide production process CO2 emission factor, India GHGPI",
+      "stage": "materials",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ghgpi-ippu-2016"
+      ],
+      "sources": [
+        {
+          "title": "GHG Platform India Phase I: Industry - IPPU Emission Estimates",
+          "locator": "GHGPI IPPU Nov2016 workbook, Tab 5.1 (2B8d): 0.863 tCO2/t",
+          "publisher": "GHG Platform India / CEEW",
+          "citation_key": "ghgpi-ippu-2016",
+          "licence_code": "GHGPI-OPEN-ATTRIBUTION",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "ghgpi-ippu-lead-process-co2",
+      "process_name": "Lead production process-only CO2 emission factor, India GHGPI",
+      "stage": "materials",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ghgpi-ippu-2016"
+      ],
+      "sources": [
+        {
+          "title": "GHG Platform India Phase I: Industry - IPPU Emission Estimates",
+          "locator": "GHGPI IPPU Nov2016 workbook, Tab 7: 0.52 tCO2/t metal",
+          "publisher": "GHG Platform India / CEEW",
+          "citation_key": "ghgpi-ippu-2016",
+          "licence_code": "GHGPI-OPEN-ATTRIBUTION",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "ghgpi-ippu-soda-ash-process-co2",
+      "process_name": "Soda ash production process CO2 factor, India GHGPI",
+      "stage": "materials",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ghgpi-ippu-2016"
+      ],
+      "sources": [
+        {
+          "title": "GHG Platform India Phase I: Industry - IPPU Emission Estimates",
+          "locator": "GHGPI IPPU Nov2016 workbook, Tab 5.1 (2B7): 0.138 tCO2/t",
+          "publisher": "GHG Platform India / CEEW",
+          "citation_key": "ghgpi-ippu-2016",
+          "licence_code": "GHGPI-OPEN-ATTRIBUTION",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "ghgpi-ippu-tio2-process-co2",
+      "process_name": "Titanium dioxide production process CO2 factor, India GHGPI",
+      "stage": "materials",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ghgpi-ippu-2016"
+      ],
+      "sources": [
+        {
+          "title": "GHG Platform India Phase I: Industry - IPPU Emission Estimates",
+          "locator": "GHGPI IPPU Nov2016 workbook, Tab 5.1 (2B6): 1.385 tCO2/t",
+          "publisher": "GHG Platform India / CEEW",
+          "citation_key": "ghgpi-ippu-2016",
+          "licence_code": "GHGPI-OPEN-ATTRIBUTION",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "ghgpi-ippu-zinc-process-co2",
+      "process_name": "Zinc production process-only CO2 emission factor, India GHGPI",
+      "stage": "materials",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ghgpi-ippu-2016"
+      ],
+      "sources": [
+        {
+          "title": "GHG Platform India Phase I: Industry - IPPU Emission Estimates",
+          "locator": "GHGPI IPPU Nov2016 workbook, Tab 8: 0.53 tCO2/t metal",
+          "publisher": "GHG Platform India / CEEW",
+          "citation_key": "ghgpi-ippu-2016",
+          "licence_code": "GHGPI-OPEN-ATTRIBUTION",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "research-initial-fluids-proxy",
+      "process_name": "Factory-fill vehicle lubricants & coolants screening proxy (BPCL 1.34 kg CO2/kg)",
+      "stage": "materials",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "bpcl-wadilube-ar-2023-24"
+      ],
+      "sources": [
+        {
+          "title": "BPCL Annual Report 2023-24 (Wadi Lube Plant Automotive Lubricant Intensity)",
+          "locator": "BPCL AR 2023-24 generic lubricant intensity",
+          "publisher": "Bharat Petroleum Corporation Limited",
+          "citation_key": "bpcl-wadilube-ar-2023-24",
+          "licence_code": "BPCL-AR-PRIVATE-CANDIDATE",
+          "may_redistribute_values": false
+        }
+      ]
+    },
+    {
+      "process_code": "assembly-electricity-nexon-plant",
+      "process_name": "India grid electricity at vehicle assembly plant (CEA v22 FY2025-26 proxy, per kWh)",
+      "stage": "assembly",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "cea-co2-v22"
+      ],
+      "sources": [
+        {
+          "title": "CO2 Baseline Database for the Indian Power Sector, User Guide, Version 22.0",
+          "locator": "CEA CO2 Baseline Database v22 FY2025-26 incl. imports",
+          "publisher": "Central Electricity Authority (CEA), Ministry of Power, Government of India",
+          "citation_key": "cea-co2-v22",
+          "licence_code": "GOI-PUBLICATION",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "assembly-thermal-nexon-plant",
+      "process_name": "Direct thermal fuel combustion at vehicle assembly plant (GHGPI CNG proxy, per TJ)",
+      "stage": "assembly",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ghgpi-transport-2016"
+      ],
+      "sources": [
+        {
+          "title": "GHG Platform India Phase I: Energy - Transport Worksheet & Emission Factors",
+          "locator": "GHGPI 2016 CNG CO2 EF = 56,100 kg CO2/TJ",
+          "publisher": "GHG Platform India / CSTEP",
+          "citation_key": "ghgpi-transport-2016",
+          "licence_code": "GHGPI-OPEN-ATTRIBUTION",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "road-freight-diesel-12-16t-giz-2022",
+      "process_name": "Indian 12\u201316 tonne diesel truck freight CO2 per payload tonne-km",
+      "stage": "distribution",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "giz-teri-freight-calculator-2022"
+      ],
+      "sources": [
+        {
+          "title": "Freight Greenhouse Gas Calculator User Instruction Guide",
+          "locator": "PDF p. 26 (printed p. 10), Tables 3\u20134: diesel 2.6444 kg CO2/L; 12\u201316 t truck average payload 10 t, mileage 5.10 km/L, reported factor 0.05 kg CO2/tkm",
+          "publisher": "GIZ India; analysis by TERI",
+          "citation_key": "giz-teri-freight-calculator-2022",
+          "licence_code": "MOBIUS-SCOPED-GIZ-TERI-FREIGHT-CALCULATOR-2022",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "epa-fuel-diesel-no2-2025",
+      "process_name": "Diesel No. 2 combustion CO2 factor, HHV-based (US EPA 2025)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "epa-ghg-hub-2025"
+      ],
+      "sources": [
+        {
+          "title": "US EPA GHG Emission Factors Hub (January 2025 Release)",
+          "locator": "Table 1 / Table 2, Distillate Fuel Oil No. 2: 10.21 kg CO2/gal, converted with 3.785411784 L/gal",
+          "publisher": "U.S. Environmental Protection Agency",
+          "citation_key": "epa-ghg-hub-2025",
+          "licence_code": "US-EPA-PUBLIC-DOMAIN-CC0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "epa-fuel-lpg-2025",
+      "process_name": "LPG combustion CO2 factor, HHV-based (US EPA 2025)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "epa-ghg-hub-2025"
+      ],
+      "sources": [
+        {
+          "title": "US EPA GHG Emission Factors Hub (January 2025 Release)",
+          "locator": "Table 1 / Table 2, LPG: 5.68 kg CO2/gal, converted with 3.785411784 L/gal",
+          "publisher": "U.S. Environmental Protection Agency",
+          "citation_key": "epa-ghg-hub-2025",
+          "licence_code": "US-EPA-PUBLIC-DOMAIN-CC0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "epa-fuel-lubricants-2025",
+      "process_name": "Lubricants combustion CO2 factor (US EPA 2025)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "epa-ghg-hub-2025"
+      ],
+      "sources": [
+        {
+          "title": "US EPA GHG Emission Factors Hub (January 2025 Release)",
+          "locator": "Table 1 / Table 2, Lubricants: 10.69 kg CO2/gal, converted with 3.785411784 L/gal",
+          "publisher": "U.S. Environmental Protection Agency",
+          "citation_key": "epa-ghg-hub-2025",
+          "licence_code": "US-EPA-PUBLIC-DOMAIN-CC0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "epa-fuel-motor-gasoline-2025",
+      "process_name": "Motor Gasoline combustion CO2 factor, HHV-based (US EPA 2025)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "epa-ghg-hub-2025"
+      ],
+      "sources": [
+        {
+          "title": "US EPA GHG Emission Factors Hub (January 2025 Release)",
+          "locator": "Table 1 / Table 2, Motor Gasoline: 8.78 kg CO2/gal (0.125 mmBtu/gal), converted with 3.785411784 L/gal",
+          "publisher": "U.S. Environmental Protection Agency",
+          "citation_key": "epa-ghg-hub-2025",
+          "licence_code": "US-EPA-PUBLIC-DOMAIN-CC0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "epa-fuel-residual-oil-no6-2025",
+      "process_name": "Residual Fuel Oil No. 6 combustion CO2 factor (US EPA 2025)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "epa-ghg-hub-2025"
+      ],
+      "sources": [
+        {
+          "title": "US EPA GHG Emission Factors Hub (January 2025 Release)",
+          "locator": "Table 1 / Table 2, Residual Fuel Oil No. 6: 11.27 kg CO2/gal, converted with 3.785411784 L/gal",
+          "publisher": "U.S. Environmental Protection Agency",
+          "citation_key": "epa-ghg-hub-2025",
+          "licence_code": "US-EPA-PUBLIC-DOMAIN-CC0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "ghgpi-fuel-atf-co2-ef",
+      "process_name": "ATF combustion CO2 emission factor, India GHGPI",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ghgpi-fuel-combustion-2016"
+      ],
+      "sources": [
+        {
+          "title": "GHG Platform India Phase I: Energy - Fuel Combustion Emission Estimates (2007-2012)",
+          "locator": "GHGPI-PhaseI-Energy-Fuel-Combustion-Jul2016.xlsx, CO2 EF / Transport EF tab, NCV=44.1 TJ/kt",
+          "publisher": "GHG Platform India / CSTEP",
+          "citation_key": "ghgpi-fuel-combustion-2016",
+          "licence_code": "GHGPI-OPEN-ATTRIBUTION",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "ghgpi-fuel-cng-co2-ef",
+      "process_name": "Natural Gas / CNG combustion CO2 emission factor, India GHGPI",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ghgpi-fuel-combustion-2016"
+      ],
+      "sources": [
+        {
+          "title": "GHG Platform India Phase I: Energy - Fuel Combustion Emission Estimates (2007-2012)",
+          "locator": "GHGPI-PhaseI-Energy-Fuel-Combustion-Jul2016.xlsx, CO2 EF / Transport EF tab, NCV=48 TJ/kt",
+          "publisher": "GHG Platform India / CSTEP",
+          "citation_key": "ghgpi-fuel-combustion-2016",
+          "licence_code": "GHGPI-OPEN-ATTRIBUTION",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "ghgpi-fuel-diesel-co2-ef",
+      "process_name": "Diesel combustion CO2 emission factor, India GHGPI",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ghgpi-fuel-combustion-2016"
+      ],
+      "sources": [
+        {
+          "title": "GHG Platform India Phase I: Energy - Fuel Combustion Emission Estimates (2007-2012)",
+          "locator": "GHGPI-PhaseI-Energy-Fuel-Combustion-Jul2016.xlsx, CO2 EF / Transport EF tab, NCV=43 TJ/kt; non-renewable",
+          "publisher": "GHG Platform India / CSTEP",
+          "citation_key": "ghgpi-fuel-combustion-2016",
+          "licence_code": "GHGPI-OPEN-ATTRIBUTION",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "ghgpi-fuel-kerosene-co2-ef",
+      "process_name": "Other Kerosene combustion CO2 emission factor, India GHGPI",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ghgpi-fuel-combustion-2016"
+      ],
+      "sources": [
+        {
+          "title": "GHG Platform India Phase I: Energy - Fuel Combustion Emission Estimates (2007-2012)",
+          "locator": "GHGPI-PhaseI-Energy-Fuel-Combustion-Jul2016.xlsx, CO2 EF / Transport EF tab, NCV=43.8 TJ/kt",
+          "publisher": "GHG Platform India / CSTEP",
+          "citation_key": "ghgpi-fuel-combustion-2016",
+          "licence_code": "GHGPI-OPEN-ATTRIBUTION",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "ghgpi-fuel-ldo-co2-ef",
+      "process_name": "LDO combustion CO2 emission factor, India GHGPI",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ghgpi-transport-2016"
+      ],
+      "sources": [
+        {
+          "title": "GHG Platform India Phase I: Energy - Transport Worksheet & Emission Factors",
+          "locator": "GHGPI Phase I Energy Transport Worksheet, Emission Factors!D13, CO2 EF (t/TJ); C49=43 TJ/kt; converted to kg CO2/TJ",
+          "publisher": "GHG Platform India / CSTEP",
+          "citation_key": "ghgpi-transport-2016",
+          "licence_code": "GHGPI-OPEN-ATTRIBUTION",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "ghgpi-fuel-lpg-co2-ef",
+      "process_name": "LPG combustion CO2 emission factor, India GHGPI",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ghgpi-fuel-combustion-2016"
+      ],
+      "sources": [
+        {
+          "title": "GHG Platform India Phase I: Energy - Fuel Combustion Emission Estimates (2007-2012)",
+          "locator": "GHGPI-PhaseI-Energy-Fuel-Combustion-Jul2016.xlsx, CO2 EF / Transport EF tab, NCV=47.3 TJ/kt",
+          "publisher": "GHG Platform India / CSTEP",
+          "citation_key": "ghgpi-fuel-combustion-2016",
+          "licence_code": "GHGPI-OPEN-ATTRIBUTION",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "ghgpi-fuel-lshs-co2-ef",
+      "process_name": "LSHS combustion CO2 emission factor, India GHGPI",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ghgpi-fuel-combustion-2016"
+      ],
+      "sources": [
+        {
+          "title": "GHG Platform India Phase I: Energy - Fuel Combustion Emission Estimates (2007-2012)",
+          "locator": "GHGPI-PhaseI-Energy-Fuel-Combustion-Jul2016.xlsx, CO2 EF / Transport EF tab, Fuel Combustion CO2 EF tab",
+          "publisher": "GHG Platform India / CSTEP",
+          "citation_key": "ghgpi-fuel-combustion-2016",
+          "licence_code": "GHGPI-OPEN-ATTRIBUTION",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "ghgpi-fuel-noncoking-coal-co2-ef",
+      "process_name": "Non-coking coal combustion CO2 emission factor, India GHGPI",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ghgpi-fuel-combustion-2016"
+      ],
+      "sources": [
+        {
+          "title": "GHG Platform India Phase I: Energy - Fuel Combustion Emission Estimates (2007-2012)",
+          "locator": "GHGPI-PhaseI-Energy-Fuel-Combustion-Jul2016.xlsx, CO2 EF / Transport EF tab, Fuel Combustion CO2 EF tab",
+          "publisher": "GHG Platform India / CSTEP",
+          "citation_key": "ghgpi-fuel-combustion-2016",
+          "licence_code": "GHGPI-OPEN-ATTRIBUTION",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "ghgpi-fuel-residual-oil-co2-ef",
+      "process_name": "Residual fuel oil combustion CO2 emission factor, India GHGPI",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ghgpi-transport-2016"
+      ],
+      "sources": [
+        {
+          "title": "GHG Platform India Phase I: Energy - Transport Worksheet & Emission Factors",
+          "locator": "GHGPI Phase I Energy Transport Worksheet, Emission Factors!D11, CO2 EF (t/TJ); C47=40.19 TJ/kt; converted to kg CO2/TJ",
+          "publisher": "GHG Platform India / CSTEP",
+          "citation_key": "ghgpi-transport-2016",
+          "licence_code": "GHGPI-OPEN-ATTRIBUTION",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-cea-v20-fy2023-24",
+      "process_name": "Electricity, all-India grid, weighted average incl. RES and captive, incl. cross-border transfers, FY 2023-24 (CEA V20.0)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "cea-co2-v20"
+      ],
+      "sources": [
+        {
+          "title": "CO2 Baseline Database for the Indian Power Sector, User Guide, Version 20.0",
+          "locator": "Appendix C, Table B \"Values for FY 2019-20 to 2023-24, including cross-border electricity transfers\", row \"Weighted Average Emission Rate Incl RES (2)\", column 2023-24*; printed page 28 (PDF page 31). Same value in Table S, printed page 1 (PDF page 4).",
+          "publisher": "Central Electricity Authority (CEA), Ministry of Power, Government of India",
+          "citation_key": "cea-co2-v20",
+          "licence_code": "GOI-PUBLICATION",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-cea-v22-fy2016-17-excl-imports",
+      "process_name": "Electricity, all-India weighted average incl. RES and captive, excl imports, FY 2016-17",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "cea-co2-v22-workbook"
+      ],
+      "sources": [
+        {
+          "title": "CO2 Baseline Database for the Indian Power Sector, Version 22.0, calculation workbook",
+          "locator": "Results!F14; year Results!F12; row 14 weighted average incl. RES and captive; unit Results!C12/Q12 tCO2/MWh",
+          "publisher": "Central Electricity Authority (CEA), Ministry of Power, Government of India",
+          "citation_key": "cea-co2-v22-workbook",
+          "licence_code": "GOI-PUBLICATION",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-cea-v22-fy2016-17-incl-imports",
+      "process_name": "Electricity, all-India weighted average incl. RES and captive, incl imports, FY 2016-17",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "cea-co2-v22-workbook"
+      ],
+      "sources": [
+        {
+          "title": "CO2 Baseline Database for the Indian Power Sector, Version 22.0, calculation workbook",
+          "locator": "Results!R14; year Results!R12; row 14 weighted average incl. RES and captive; unit Results!C12/Q12 tCO2/MWh",
+          "publisher": "Central Electricity Authority (CEA), Ministry of Power, Government of India",
+          "citation_key": "cea-co2-v22-workbook",
+          "licence_code": "GOI-PUBLICATION",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-cea-v22-fy2017-18-excl-imports",
+      "process_name": "Electricity, all-India weighted average incl. RES and captive, excl imports, FY 2017-18",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "cea-co2-v22-workbook"
+      ],
+      "sources": [
+        {
+          "title": "CO2 Baseline Database for the Indian Power Sector, Version 22.0, calculation workbook",
+          "locator": "Results!G14; year Results!G12; row 14 weighted average incl. RES and captive; unit Results!C12/Q12 tCO2/MWh",
+          "publisher": "Central Electricity Authority (CEA), Ministry of Power, Government of India",
+          "citation_key": "cea-co2-v22-workbook",
+          "licence_code": "GOI-PUBLICATION",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-cea-v22-fy2017-18-incl-imports",
+      "process_name": "Electricity, all-India weighted average incl. RES and captive, incl imports, FY 2017-18",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "cea-co2-v22-workbook"
+      ],
+      "sources": [
+        {
+          "title": "CO2 Baseline Database for the Indian Power Sector, Version 22.0, calculation workbook",
+          "locator": "Results!S14; year Results!S12; row 14 weighted average incl. RES and captive; unit Results!C12/Q12 tCO2/MWh",
+          "publisher": "Central Electricity Authority (CEA), Ministry of Power, Government of India",
+          "citation_key": "cea-co2-v22-workbook",
+          "licence_code": "GOI-PUBLICATION",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-cea-v22-fy2018-19-excl-imports",
+      "process_name": "Electricity, all-India weighted average incl. RES and captive, excl imports, FY 2018-19",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "cea-co2-v22-workbook"
+      ],
+      "sources": [
+        {
+          "title": "CO2 Baseline Database for the Indian Power Sector, Version 22.0, calculation workbook",
+          "locator": "Results!H14; year Results!H12; row 14 weighted average incl. RES and captive; unit Results!C12/Q12 tCO2/MWh",
+          "publisher": "Central Electricity Authority (CEA), Ministry of Power, Government of India",
+          "citation_key": "cea-co2-v22-workbook",
+          "licence_code": "GOI-PUBLICATION",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-cea-v22-fy2018-19-incl-imports",
+      "process_name": "Electricity, all-India weighted average incl. RES and captive, incl imports, FY 2018-19",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "cea-co2-v22-workbook"
+      ],
+      "sources": [
+        {
+          "title": "CO2 Baseline Database for the Indian Power Sector, Version 22.0, calculation workbook",
+          "locator": "Results!T14; year Results!T12; row 14 weighted average incl. RES and captive; unit Results!C12/Q12 tCO2/MWh",
+          "publisher": "Central Electricity Authority (CEA), Ministry of Power, Government of India",
+          "citation_key": "cea-co2-v22-workbook",
+          "licence_code": "GOI-PUBLICATION",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-cea-v22-fy2019-20-excl-imports",
+      "process_name": "Electricity, all-India weighted average incl. RES and captive, excl imports, FY 2019-20",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "cea-co2-v22-workbook"
+      ],
+      "sources": [
+        {
+          "title": "CO2 Baseline Database for the Indian Power Sector, Version 22.0, calculation workbook",
+          "locator": "Results!I14; year Results!I12; row 14 weighted average incl. RES and captive; unit Results!C12/Q12 tCO2/MWh",
+          "publisher": "Central Electricity Authority (CEA), Ministry of Power, Government of India",
+          "citation_key": "cea-co2-v22-workbook",
+          "licence_code": "GOI-PUBLICATION",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-cea-v22-fy2019-20-incl-imports",
+      "process_name": "Electricity, all-India weighted average incl. RES and captive, incl imports, FY 2019-20",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "cea-co2-v22-workbook"
+      ],
+      "sources": [
+        {
+          "title": "CO2 Baseline Database for the Indian Power Sector, Version 22.0, calculation workbook",
+          "locator": "Results!U14; year Results!U12; row 14 weighted average incl. RES and captive; unit Results!C12/Q12 tCO2/MWh",
+          "publisher": "Central Electricity Authority (CEA), Ministry of Power, Government of India",
+          "citation_key": "cea-co2-v22-workbook",
+          "licence_code": "GOI-PUBLICATION",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-cea-v22-fy2020-21-excl-imports",
+      "process_name": "Electricity, all-India weighted average incl. RES and captive, excl imports, FY 2020-21",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "cea-co2-v22-workbook"
+      ],
+      "sources": [
+        {
+          "title": "CO2 Baseline Database for the Indian Power Sector, Version 22.0, calculation workbook",
+          "locator": "Results!J14; year Results!J12; row 14 weighted average incl. RES and captive; unit Results!C12/Q12 tCO2/MWh",
+          "publisher": "Central Electricity Authority (CEA), Ministry of Power, Government of India",
+          "citation_key": "cea-co2-v22-workbook",
+          "licence_code": "GOI-PUBLICATION",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-cea-v22-fy2020-21-incl-imports",
+      "process_name": "Electricity, all-India weighted average incl. RES and captive, incl imports, FY 2020-21",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "cea-co2-v22-workbook"
+      ],
+      "sources": [
+        {
+          "title": "CO2 Baseline Database for the Indian Power Sector, Version 22.0, calculation workbook",
+          "locator": "Results!V14; year Results!V12; row 14 weighted average incl. RES and captive; unit Results!C12/Q12 tCO2/MWh",
+          "publisher": "Central Electricity Authority (CEA), Ministry of Power, Government of India",
+          "citation_key": "cea-co2-v22-workbook",
+          "licence_code": "GOI-PUBLICATION",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-cea-v22-fy2021-22-excl-imports",
+      "process_name": "Electricity, all-India weighted average incl. RES and captive, excl imports, FY 2021-22",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "cea-co2-v22-workbook"
+      ],
+      "sources": [
+        {
+          "title": "CO2 Baseline Database for the Indian Power Sector, Version 22.0, calculation workbook",
+          "locator": "Results!K14; year Results!K12; row 14 weighted average incl. RES and captive; unit Results!C12/Q12 tCO2/MWh",
+          "publisher": "Central Electricity Authority (CEA), Ministry of Power, Government of India",
+          "citation_key": "cea-co2-v22-workbook",
+          "licence_code": "GOI-PUBLICATION",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-cea-v22-fy2021-22-incl-imports",
+      "process_name": "Electricity, all-India weighted average incl. RES and captive, incl imports, FY 2021-22",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "cea-co2-v22-workbook"
+      ],
+      "sources": [
+        {
+          "title": "CO2 Baseline Database for the Indian Power Sector, Version 22.0, calculation workbook",
+          "locator": "Results!W14; year Results!W12; row 14 weighted average incl. RES and captive; unit Results!C12/Q12 tCO2/MWh",
+          "publisher": "Central Electricity Authority (CEA), Ministry of Power, Government of India",
+          "citation_key": "cea-co2-v22-workbook",
+          "licence_code": "GOI-PUBLICATION",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-cea-v22-fy2022-23-excl-imports",
+      "process_name": "Electricity, all-India weighted average incl. RES and captive, excl imports, FY 2022-23",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "cea-co2-v22-workbook"
+      ],
+      "sources": [
+        {
+          "title": "CO2 Baseline Database for the Indian Power Sector, Version 22.0, calculation workbook",
+          "locator": "Results!L14; year Results!L12; row 14 weighted average incl. RES and captive; unit Results!C12/Q12 tCO2/MWh",
+          "publisher": "Central Electricity Authority (CEA), Ministry of Power, Government of India",
+          "citation_key": "cea-co2-v22-workbook",
+          "licence_code": "GOI-PUBLICATION",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-cea-v22-fy2022-23-incl-imports",
+      "process_name": "Electricity, all-India weighted average incl. RES and captive, incl imports, FY 2022-23",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "cea-co2-v22-workbook"
+      ],
+      "sources": [
+        {
+          "title": "CO2 Baseline Database for the Indian Power Sector, Version 22.0, calculation workbook",
+          "locator": "Results!X14; year Results!X12; row 14 weighted average incl. RES and captive; unit Results!C12/Q12 tCO2/MWh",
+          "publisher": "Central Electricity Authority (CEA), Ministry of Power, Government of India",
+          "citation_key": "cea-co2-v22-workbook",
+          "licence_code": "GOI-PUBLICATION",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-cea-v22-fy2023-24-excl-imports",
+      "process_name": "Electricity, all-India weighted average incl. RES and captive, excl imports, FY 2023-24",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "cea-co2-v22-workbook"
+      ],
+      "sources": [
+        {
+          "title": "CO2 Baseline Database for the Indian Power Sector, Version 22.0, calculation workbook",
+          "locator": "Results!M14; year Results!M12; row 14 weighted average incl. RES and captive; unit Results!C12/Q12 tCO2/MWh",
+          "publisher": "Central Electricity Authority (CEA), Ministry of Power, Government of India",
+          "citation_key": "cea-co2-v22-workbook",
+          "licence_code": "GOI-PUBLICATION",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-cea-v22-fy2023-24-incl-imports",
+      "process_name": "Electricity, all-India weighted average incl. RES and captive, incl imports, FY 2023-24",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "cea-co2-v22-workbook"
+      ],
+      "sources": [
+        {
+          "title": "CO2 Baseline Database for the Indian Power Sector, Version 22.0, calculation workbook",
+          "locator": "Results!Y14; year Results!Y12; row 14 weighted average incl. RES and captive; unit Results!C12/Q12 tCO2/MWh",
+          "publisher": "Central Electricity Authority (CEA), Ministry of Power, Government of India",
+          "citation_key": "cea-co2-v22-workbook",
+          "licence_code": "GOI-PUBLICATION",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-cea-v22-fy2024-25",
+      "process_name": "Electricity, all-India grid, weighted average incl. RES and captive, incl. cross-border transfers, FY 2024-25 (as revised in CEA V22.0)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "cea-co2-v22"
+      ],
+      "sources": [
+        {
+          "title": "CO2 Baseline Database for the Indian Power Sector, User Guide, Version 22.0",
+          "locator": "Appendix C, Table B \"Values for FY 2021-22 to 2025-26, including cross-border electricity transfers\", row \"Weighted Average Emission Rate Incl RES (2)\", column 2024-25*; printed page 28 (PDF page 33).",
+          "publisher": "Central Electricity Authority (CEA), Ministry of Power, Government of India",
+          "citation_key": "cea-co2-v22",
+          "licence_code": "GOI-PUBLICATION",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-cea-v22-fy2024-25-excl-imports",
+      "process_name": "Electricity, all-India weighted average incl. RES and captive, excl imports, FY 2024-25",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "cea-co2-v22-workbook"
+      ],
+      "sources": [
+        {
+          "title": "CO2 Baseline Database for the Indian Power Sector, Version 22.0, calculation workbook",
+          "locator": "Results!N14; year Results!N12; row 14 weighted average incl. RES and captive; unit Results!C12/Q12 tCO2/MWh",
+          "publisher": "Central Electricity Authority (CEA), Ministry of Power, Government of India",
+          "citation_key": "cea-co2-v22-workbook",
+          "licence_code": "GOI-PUBLICATION",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-cea-v22-fy2025-26",
+      "process_name": "Electricity, all-India grid, weighted average incl. RES and captive, incl. cross-border transfers, FY 2025-26 (CEA V22.0)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "cea-co2-v22"
+      ],
+      "sources": [
+        {
+          "title": "CO2 Baseline Database for the Indian Power Sector, User Guide, Version 22.0",
+          "locator": "Appendix C, Table B \"Values for FY 2021-22 to 2025-26, including cross-border electricity transfers\", row \"Weighted Average Emission Rate Incl RES (2)\", column 2025-26*; printed page 28 (PDF page 33). Same value in Table S, printed page 1 (PDF page 6).",
+          "publisher": "Central Electricity Authority (CEA), Ministry of Power, Government of India",
+          "citation_key": "cea-co2-v22",
+          "licence_code": "GOI-PUBLICATION",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-cea-v22-fy2025-26-excl-imports",
+      "process_name": "Electricity, all-India weighted average incl. RES and captive, excl imports, FY 2025-26",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "cea-co2-v22-workbook"
+      ],
+      "sources": [
+        {
+          "title": "CO2 Baseline Database for the Indian Power Sector, Version 22.0, calculation workbook",
+          "locator": "Results!O14; year Results!O12; row 14 weighted average incl. RES and captive; unit Results!C12/Q12 tCO2/MWh",
+          "publisher": "Central Electricity Authority (CEA), Ministry of Power, Government of India",
+          "citation_key": "cea-co2-v22-workbook",
+          "licence_code": "GOI-PUBLICATION",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2019-delhi",
+      "process_name": "Electricity grid CO2 intensity 2019, Delhi (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='Delhi', Year=2019, Value=460.29 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2019-gujarat",
+      "process_name": "Electricity grid CO2 intensity 2019, Gujarat (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='Gujarat', Year=2019, Value=631.08 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2019-haryana",
+      "process_name": "Electricity grid CO2 intensity 2019, Haryana (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='Haryana', Year=2019, Value=784.13 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2019-karnataka",
+      "process_name": "Electricity grid CO2 intensity 2019, Karnataka (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='Karnataka', Year=2019, Value=312.37 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2019-maharashtra",
+      "process_name": "Electricity grid CO2 intensity 2019, Maharashtra (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='Maharashtra', Year=2019, Value=634.37 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2019-odisha",
+      "process_name": "Electricity grid CO2 intensity 2019, Odisha (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='Odisha', Year=2019, Value=695.14 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2019-tamil-nadu",
+      "process_name": "Electricity grid CO2 intensity 2019, Tamil Nadu (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='Tamil Nadu', Year=2019, Value=533.01 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2019-telangana",
+      "process_name": "Electricity grid CO2 intensity 2019, Telangana (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='Telangana', Year=2019, Value=675.91 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2019-uttar-pradesh",
+      "process_name": "Electricity grid CO2 intensity 2019, Uttar Pradesh (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='Uttar Pradesh', Year=2019, Value=760.31 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2019-west-bengal",
+      "process_name": "Electricity grid CO2 intensity 2019, West Bengal (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='West Bengal', Year=2019, Value=778.22 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2021-delhi",
+      "process_name": "Electricity grid CO2 intensity 2021, Delhi (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='Delhi', Year=2021, Value=454.5 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2021-gujarat",
+      "process_name": "Electricity grid CO2 intensity 2021, Gujarat (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='Gujarat', Year=2021, Value=542.92 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2021-haryana",
+      "process_name": "Electricity grid CO2 intensity 2021, Haryana (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='Haryana', Year=2021, Value=783.72 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2021-karnataka",
+      "process_name": "Electricity grid CO2 intensity 2021, Karnataka (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='Karnataka', Year=2021, Value=340.57 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2021-maharashtra",
+      "process_name": "Electricity grid CO2 intensity 2021, Maharashtra (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='Maharashtra', Year=2021, Value=656.56 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2021-odisha",
+      "process_name": "Electricity grid CO2 intensity 2021, Odisha (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='Odisha', Year=2021, Value=740.23 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2021-tamil-nadu",
+      "process_name": "Electricity grid CO2 intensity 2021, Tamil Nadu (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='Tamil Nadu', Year=2021, Value=486.15 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2021-telangana",
+      "process_name": "Electricity grid CO2 intensity 2021, Telangana (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='Telangana', Year=2021, Value=661.01 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2021-uttar-pradesh",
+      "process_name": "Electricity grid CO2 intensity 2021, Uttar Pradesh (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='Uttar Pradesh', Year=2021, Value=761.01 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2021-west-bengal",
+      "process_name": "Electricity grid CO2 intensity 2021, West Bengal (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='West Bengal', Year=2021, Value=774.63 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2023-delhi",
+      "process_name": "Electricity grid CO2 intensity 2023, Delhi (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='Delhi', Year=2023, Value=417.71 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2023-gujarat",
+      "process_name": "Electricity grid CO2 intensity 2023, Gujarat (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='Gujarat', Year=2023, Value=487.67 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2023-haryana",
+      "process_name": "Electricity grid CO2 intensity 2023, Haryana (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='Haryana', Year=2023, Value=782.66 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2023-karnataka",
+      "process_name": "Electricity grid CO2 intensity 2023, Karnataka (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='Karnataka', Year=2023, Value=405.66 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2023-maharashtra",
+      "process_name": "Electricity grid CO2 intensity 2023, Maharashtra (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='Maharashtra', Year=2023, Value=663.23 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2023-odisha",
+      "process_name": "Electricity grid CO2 intensity 2023, Odisha (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='Odisha', Year=2023, Value=742.64 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2023-tamil-nadu",
+      "process_name": "Electricity grid CO2 intensity 2023, Tamil Nadu (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='Tamil Nadu', Year=2023, Value=489.65 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2023-telangana",
+      "process_name": "Electricity grid CO2 intensity 2023, Telangana (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='Telangana', Year=2023, Value=710.49 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2023-uttar-pradesh",
+      "process_name": "Electricity grid CO2 intensity 2023, Uttar Pradesh (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='Uttar Pradesh', Year=2023, Value=766.31 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2023-west-bengal",
+      "process_name": "Electricity grid CO2 intensity 2023, West Bengal (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='West Bengal', Year=2023, Value=780.0 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2024-andaman-and-nicobar",
+      "process_name": "Electricity grid CO2 intensity 2024, Andaman and Nicobar (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='Andaman and Nicobar', State code='AN', Year=2024, Variable='CO2 intensity', Value=629.7 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2024-andhra-pradesh",
+      "process_name": "Electricity grid CO2 intensity 2024, Andhra Pradesh (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='Andhra Pradesh', State code='AP', Year=2024, Variable='CO2 intensity', Value=654.8 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2024-arunachal-pradesh",
+      "process_name": "Electricity grid CO2 intensity 2024, Arunachal Pradesh (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='Arunachal Pradesh', State code='AR', Year=2024, Variable='CO2 intensity', Value=24.01 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2024-assam",
+      "process_name": "Electricity grid CO2 intensity 2024, Assam (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='Assam', State code='AS', Year=2024, Variable='CO2 intensity', Value=586.55 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2024-bihar",
+      "process_name": "Electricity grid CO2 intensity 2024, Bihar (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='Bihar', State code='BR', Year=2024, Variable='CO2 intensity', Value=815.14 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2024-chandigarh",
+      "process_name": "Electricity grid CO2 intensity 2024, Chandigarh (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='Chandigarh', State code='CH', Year=2024, Variable='CO2 intensity', Value=48.39 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2024-chhattisgarh",
+      "process_name": "Electricity grid CO2 intensity 2024, Chhattisgarh (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='Chhattisgarh', State code='CT', Year=2024, Variable='CO2 intensity', Value=806.01 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2024-dadra-and-nagar-haveli-and-daman-and-diu",
+      "process_name": "Electricity grid CO2 intensity 2024, Dadra and Nagar Haveli and Daman and Diu (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='Dadra and Nagar Haveli and Daman and Diu', State code='DH', Year=2024, Variable='CO2 intensity', Value=129.0 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2024-delhi",
+      "process_name": "Electricity grid CO2 intensity 2024, Delhi (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='Delhi', State code='DL', Year=2024, Variable='CO2 intensity', Value=421.04 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2024-goa",
+      "process_name": "Electricity grid CO2 intensity 2024, Goa (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='Goa', State code='GA', Year=2024, Variable='CO2 intensity', Value=46.74 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2024-gujarat",
+      "process_name": "Electricity grid CO2 intensity 2024, Gujarat (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='Gujarat', State code='GJ', Year=2024, Variable='CO2 intensity', Value=492.12 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2024-haryana",
+      "process_name": "Electricity grid CO2 intensity 2024, Haryana (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='Haryana', State code='HR', Year=2024, Variable='CO2 intensity', Value=769.88 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2024-himachal-pradesh",
+      "process_name": "Electricity grid CO2 intensity 2024, Himachal Pradesh (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='Himachal Pradesh', State code='HP', Year=2024, Variable='CO2 intensity', Value=24.05 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2024-india-total",
+      "process_name": "Electricity grid CO2 intensity 2024, India Total (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='India Total', State code='IN', Year=2024, Variable='CO2 intensity', Value=621.1 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2024-jammu-and-kashmir",
+      "process_name": "Electricity grid CO2 intensity 2024, Jammu and Kashmir (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='Jammu and Kashmir', State code='JK', Year=2024, Variable='CO2 intensity', Value=24.0 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2024-jharkhand",
+      "process_name": "Electricity grid CO2 intensity 2024, Jharkhand (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='Jharkhand', State code='JH', Year=2024, Variable='CO2 intensity', Value=814.58 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2024-karnataka",
+      "process_name": "Electricity grid CO2 intensity 2024, Karnataka (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='Karnataka', State code='KA', Year=2024, Variable='CO2 intensity', Value=394.41 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2024-kerala",
+      "process_name": "Electricity grid CO2 intensity 2024, Kerala (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='Kerala', State code='KL', Year=2024, Variable='CO2 intensity', Value=28.92 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2024-ladakh",
+      "process_name": "Electricity grid CO2 intensity 2024, Ladakh (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='Ladakh', State code='LA', Year=2024, Variable='CO2 intensity', Value=24.0 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2024-lakshadweep",
+      "process_name": "Electricity grid CO2 intensity 2024, Lakshadweep (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='Lakshadweep', State code='LD', Year=2024, Variable='CO2 intensity', Value=818.84 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2024-madhya-pradesh",
+      "process_name": "Electricity grid CO2 intensity 2024, Madhya Pradesh (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='Madhya Pradesh', State code='MP', Year=2024, Variable='CO2 intensity', Value=729.91 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2024-maharashtra",
+      "process_name": "Electricity grid CO2 intensity 2024, Maharashtra (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='Maharashtra', State code='MH', Year=2024, Variable='CO2 intensity', Value=658.97 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2024-manipur",
+      "process_name": "Electricity grid CO2 intensity 2024, Manipur (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='Manipur', State code='MN', Year=2024, Variable='CO2 intensity', Value=24.32 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2024-meghalaya",
+      "process_name": "Electricity grid CO2 intensity 2024, Meghalaya (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='Meghalaya', State code='ML', Year=2024, Variable='CO2 intensity', Value=24.0 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2024-mizoram",
+      "process_name": "Electricity grid CO2 intensity 2024, Mizoram (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='Mizoram', State code='MZ', Year=2024, Variable='CO2 intensity', Value=25.22 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2024-nagaland",
+      "process_name": "Electricity grid CO2 intensity 2024, Nagaland (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='Nagaland', State code='NL', Year=2024, Variable='CO2 intensity', Value=23.99 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2024-odisha",
+      "process_name": "Electricity grid CO2 intensity 2024, Odisha (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='Odisha', State code='OR', Year=2024, Variable='CO2 intensity', Value=739.71 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2024-puducherry",
+      "process_name": "Electricity grid CO2 intensity 2024, Puducherry (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='Puducherry', State code='PY', Year=2024, Variable='CO2 intensity', Value=465.07 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2024-punjab",
+      "process_name": "Electricity grid CO2 intensity 2024, Punjab (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='Punjab', State code='PB', Year=2024, Variable='CO2 intensity', Value=685.13 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2024-rajasthan",
+      "process_name": "Electricity grid CO2 intensity 2024, Rajasthan (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='Rajasthan', State code='RJ', Year=2024, Variable='CO2 intensity', Value=437.99 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2024-sikkim",
+      "process_name": "Electricity grid CO2 intensity 2024, Sikkim (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='Sikkim', State code='SK', Year=2024, Variable='CO2 intensity', Value=24.0 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2024-tamil-nadu",
+      "process_name": "Electricity grid CO2 intensity 2024, Tamil Nadu (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='Tamil Nadu', State code='TN', Year=2024, Variable='CO2 intensity', Value=493.19 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2024-telangana",
+      "process_name": "Electricity grid CO2 intensity 2024, Telangana (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='Telangana', State code='TG', Year=2024, Variable='CO2 intensity', Value=679.88 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2024-tripura",
+      "process_name": "Electricity grid CO2 intensity 2024, Tripura (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='Tripura', State code='TR', Year=2024, Variable='CO2 intensity', Value=489.5 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2024-uttar-pradesh",
+      "process_name": "Electricity grid CO2 intensity 2024, Uttar Pradesh (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='Uttar Pradesh', State code='UP', Year=2024, Variable='CO2 intensity', Value=764.86 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2024-uttarakhand",
+      "process_name": "Electricity grid CO2 intensity 2024, Uttarakhand (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='Uttarakhand', State code='UT', Year=2024, Variable='CO2 intensity', Value=57.63 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "grid-ember-2024-west-bengal",
+      "process_name": "Electricity grid CO2 intensity 2024, West Bengal (Ember)",
+      "stage": "use",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "ember-india-2025"
+      ],
+      "sources": [
+        {
+          "title": "India Yearly Electricity Data (State-wise Generation & Power Sector Carbon Intensity, 2019-2024)",
+          "locator": "india_yearly_full_release_long_format.csv, State='West Bengal', State code='WB', Year=2024, Variable='CO2 intensity', Value=782.95 gCO2/kWh",
+          "publisher": "Ember",
+          "citation_key": "ember-india-2025",
+          "licence_code": "EMBER-CC-BY-4.0",
+          "may_redistribute_values": true
+        }
+      ]
+    },
+    {
+      "process_code": "maintenance-fluids",
+      "process_name": "Scheduled maintenance lubricant replacement (BPCL Wadi Lube 1.34 kg CO2/L)",
+      "stage": "maintenance",
+      "flow_code": "co2_fossil_air",
+      "direction": "output",
+      "is_elementary": true,
+      "unit": "kg",
+      "exchange_count_in_v3": 1,
+      "origin_classification": "fossil_origin_source_backed",
+      "citation_keys": [
+        "bpcl-wadilube-ar-2023-24"
+      ],
+      "sources": [
+        {
+          "title": "BPCL Annual Report 2023-24 (Wadi Lube Plant Automotive Lubricant Intensity)",
+          "locator": "BPCL AR 2023-24",
+          "publisher": "Bharat Petroleum Corporation Limited",
+          "citation_key": "bpcl-wadilube-ar-2023-24",
+          "licence_code": "BPCL-AR-PRIVATE-CANDIDATE",
+          "may_redistribute_values": false
+        }
+      ]
+    }
+  ]
+}

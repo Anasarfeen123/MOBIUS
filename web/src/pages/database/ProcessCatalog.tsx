@@ -1,0 +1,123 @@
+import { useDeferredValue, useState } from "react";
+import { STAGES, type CatalogProcess } from "../../api/types";
+import { ErrorState, Panel } from "../../components/ui";
+import { useCatalog } from "../../context/CatalogContext";
+import { useData } from "../../context/DataContext";
+import { useInspector } from "../../context/InspectorContext";
+import type { DataSource } from "../../data/source";
+import { num } from "../../lib/format";
+import { STAGE_LABEL, UNRESOLVED_MASS_FLOW } from "../../lib/labels";
+import { useAsync } from "../../lib/useAsync";
+
+function CatalogPager({ total, cursors, next, setCursors }: {
+  total: number; cursors: string[]; next: string | null; setCursors: (value: string[]) => void;
+}) {
+  return <div className="row">
+    <span role="status">{total} {total === 1 ? "match" : "matches"} · Page {cursors.length}</span>
+    <button type="button" className="btn btn-glass btn-sm" disabled={cursors.length === 1}
+      onClick={() => setCursors(cursors.slice(0, -1))}>Previous page</button>
+    <button type="button" className="btn btn-glass btn-sm" disabled={!next}
+      onClick={() => next && setCursors([...cursors, next])}>Next page</button>
+  </div>;
+}
+
+type ObservationLoader = NonNullable<DataSource["observations"]>;
+type ProcessLoader = NonNullable<DataSource["processes"]>;
+
+const unresolvedMass = (code: string, unit: string, derivation: string) =>
+  derivation === "cutoff" && unit === "kg" && code === UNRESOLVED_MASS_FLOW;
+
+function Observations({ process, load }: { process: CatalogProcess; load: ObservationLoader }) {
+  const [cursors, setCursors] = useState([""]);
+  const cursor = cursors.at(-1)!;
+  const { inspect, close } = useInspector();
+  const { data, loading, error, reload } = useAsync(() => load(process.dataset_version, process.id, cursor), [load, process, cursor]);
+  return <Panel title={`Observations · ${process.name}`}>
+    {loading ? <p role="status">Loading observations…</p> : error ? <ErrorState error={error} onRetry={reload} />
+      : !data?.items.length ? <p>No observations available for this process.</p> : <>
+        <div className="table-wrap" tabIndex={0} role="region" aria-label="Process observations">
+          <table className="table">
+            <thead><tr><th scope="col">Flow</th><th scope="col">Value</th><th scope="col">Treatment</th><th scope="col">Evidence</th></tr></thead>
+            <tbody>{data.items.map((row) => <tr key={row.id}>
+              <th scope="row">{unresolvedMass(row.code, row.unit, row.derivation_status)
+                ? "Unresolved composition mass" : row.code}</th>
+              <td>{row.withheld ? "Withheld (licence)" : row.value == null ? "—" : `${num(row.value, 3)} ${row.unit}`}</td>
+              <td>{row.derivation_status === "cutoff" ? "Cut off · emissions excluded" : row.derivation_status}</td>
+              <td><button className="link-btn" onClick={() => inspect({ kind: "observation", observation: row })}>
+                Inspect<span className="sr-only"> {row.code}</span>
+              </button></td>
+            </tr>)}</tbody>
+          </table>
+        </div>
+        <CatalogPager total={data.total} cursors={cursors} next={data.next_cursor} setCursors={(value) => { close(); setCursors(value); }} />
+      </>}
+  </Panel>;
+}
+
+function LiveProcessCatalog({ version, load, observations }: { version: string; load: ProcessLoader; observations: ObservationLoader }) {
+  const [query, setQuery] = useState("");
+  const q = useDeferredValue(query.trim());
+  const [category, setCategory] = useState("");
+  const [verification, setVerification] = useState("");
+  const [sort, setSort] = useState("code");
+  const [cursors, setCursors] = useState([""]);
+  const [process, setProcess] = useState<CatalogProcess | null>(null);
+  const { close } = useInspector();
+  const cursor = cursors.at(-1)!;
+  const { data, loading, error, reload } = useAsync(async () => {
+    const page = await load(version, { q, category, verification, sort, cursor });
+    return { ...page, items: page.items.filter((item) => item.dataset_version === version) };
+  }, [load, version, q, category, verification, sort, cursor]);
+  const goTo = (value: string[]) => { close(); setProcess(null); setCursors(value); };
+
+  return <div className="stack-lg">
+    <Panel title="Lifecycle processes" sub={version}>
+      <div className="row database-toolbar">
+        <label>Search processes <input className="input" type="search" value={query} onChange={(e) => { setQuery(e.target.value); goTo([""]); }} /></label>
+        <label>Stage <select className="input" value={category} onChange={(e) => { setCategory(e.target.value); goTo([""]); }}>
+          <option value="">All stages</option>
+          {STAGES.map((stage) => <option key={stage} value={stage}>{STAGE_LABEL[stage]}</option>)}
+        </select></label>
+        <label>Verification <select className="input" value={verification} onChange={(e) => { setVerification(e.target.value); goTo([""]); }}>
+          <option value="">All records</option><option value="verified">Verified</option><option value="unverified">Unverified</option>
+        </select></label>
+        <label>Sort processes <select className="input" value={sort} onChange={(e) => { setSort(e.target.value); goTo([""]); }}>
+          <option value="code">Process code</option><option value="name">Name</option><option value="stage">Stage</option>
+          <option value="verification">Verification</option>
+        </select></label>
+      </div>
+      {loading || q !== query.trim() ? <p role="status">Loading processes…</p> : error ? <ErrorState error={error} onRetry={reload} />
+        : !data?.items.length ? <p>No processes match this version and filter.</p> : <>
+          <div className="table-wrap" tabIndex={0} role="region" aria-label="Lifecycle processes table">
+            <table className="table">
+              <thead><tr><th scope="col">Process</th><th scope="col">Stage</th><th scope="col">Verification</th><th scope="col">GWP basis</th><th scope="col">Boundary</th><th scope="col">Inventory</th></tr></thead>
+              <tbody>{data.items.map((item) => <tr key={item.id}>
+                <th scope="row">{item.name}<br /><span className="small ink-3">{item.code}</span></th>
+                <td>{item.stage ? STAGE_LABEL[item.stage] : "—"}</td><td>{item.verification}</td><td>{item.gwp_set || "—"}</td>
+                <td>{item.boundary.replaceAll("_", " ")}</td>
+                <td><button className="link-btn" aria-expanded={item.id === process?.id}
+                  onClick={() => { close(); setProcess(item.id === process?.id ? null : item); }}>
+                  {item.id === process?.id ? "Hide observations" : "View observations"}<span className="sr-only"> for {item.name}</span>
+                </button></td>
+              </tr>)}</tbody>
+            </table>
+          </div>
+          <CatalogPager total={data.total} cursors={cursors} next={data.next_cursor} setCursors={goTo} />
+        </>}
+    </Panel>
+    {process && <Observations key={process.id} process={process} load={observations} />}
+  </div>;
+}
+
+export function ProcessCatalog() {
+  const { selectedVersion, loading, versionsError } = useCatalog();
+  const { source, mode } = useData();
+  if (versionsError) return <Panel title="Lifecycle processes"><p>{versionsError}</p></Panel>;
+  if (source?.processes && source.observations && selectedVersion)
+    return <LiveProcessCatalog key={selectedVersion} version={selectedVersion} load={source.processes} observations={source.observations} />;
+  return <Panel title="Lifecycle processes">
+    {loading ? <p role="status">Loading datasets…</p> : <p>{mode === "live"
+      ? "Choose an available dataset version to browse processes."
+      : "The process and observation catalog requires a live API."}</p>}
+  </Panel>;
+}

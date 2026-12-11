@@ -15,6 +15,42 @@ from typing import Any, Literal
 
 AR6_2021_HFC134A_GWP100 = Decimal("1526")
 AR6_ERRATA_2025_HFC134A_GWP100 = Decimal("1470")
+AR5_HFC134A_GWP100 = Decimal("1300")
+
+
+def icct_refrigerant_scenario(
+    *,
+    charge_kg: Decimal,
+    edition: Literal["AR5", "AR6_2021", "AR6_ERRATA_2025"] = "AR6_ERRATA_2025",
+    scale_by_charge: bool = True,
+    years: int = 15,
+) -> dict[str, Any]:
+    """ICCT 15-year refrigerant physical flow model (0.48 kg base, 72/32 g/yr, 360 g EOL)."""
+    gwp_map = {
+        "AR5": AR5_HFC134A_GWP100,
+        "AR6_2021": AR6_2021_HFC134A_GWP100,
+        "AR6_ERRATA_2025": AR6_ERRATA_2025_HFC134A_GWP100,
+    }
+    gwp = gwp_map[edition]
+    scale = (charge_kg / Decimal("0.48")) if scale_by_charge else Decimal("1")
+    use_kg = Decimal("0.072") * Decimal(years) * scale
+    maint_kg = Decimal("0.032") * Decimal(years) * scale
+    eol_kg = Decimal("0.360") * scale
+    total_kg = use_kg + maint_kg + eol_kg
+    return {
+        "edition": edition,
+        "gwp100": str(gwp),
+        "charge_kg": str(charge_kg),
+        "scale_by_charge": scale_by_charge,
+        "use_kg": str(use_kg),
+        "maintenance_kg": str(maint_kg),
+        "end_of_life_kg": str(eol_kg),
+        "total_kg": str(total_kg),
+        "use_co2e": str(use_kg * gwp),
+        "maintenance_co2e": str(maint_kg * gwp),
+        "end_of_life_co2e": str(eol_kg * gwp),
+        "total_co2e": str(total_kg * gwp),
+    }
 
 
 def refrigerant_r134a_sensitivity(
@@ -101,4 +137,50 @@ def coal_stack_nonco2_envelope(
         "efficiency_range": [str(eff_low), str(eff_high)],
         "CH4": _calc(Decimal("0.3"), Decimal("1"), Decimal("3")),
         "N2O": _calc(Decimal("0.5"), Decimal("1.5"), Decimal("5")),
+    }
+
+
+def nexon_sensitivity_integration_summary(
+    *,
+    ice_charge_kg: Decimal = Decimal("0.500"),
+    bev_charge_kg: Decimal = Decimal("0.560"),
+    cast_al_recycled_share: float = 0.80,
+    wrought_al_tonnes: float = 0.04,
+    cast_al_tonnes: float = 0.08,
+) -> dict[str, Any]:
+    """Return a combined, non-baseline sensitivity summary for refrigerant, E20, and cast-Al."""
+    if not 0.0 <= cast_al_recycled_share <= 1.0:
+        raise ValueError("cast_al_recycled_share must be within [0, 1]")
+    primary_al_tonnes = wrought_al_tonnes + (1.0 - cast_al_recycled_share) * cast_al_tonnes
+    secondary_al_tonnes = cast_al_recycled_share * cast_al_tonnes
+    return {
+        "status": "RESEARCH_SENSITIVITY_ONLY",
+        "refrigerant_r134a": {
+            "ice_2021": refrigerant_r134a_sensitivity(
+                initial_charge_kg=ice_charge_kg, edition="2021"
+            ),
+            "ice_errata_2025": refrigerant_r134a_sensitivity(
+                initial_charge_kg=ice_charge_kg, edition="errata_2025"
+            ),
+            "bev_2021": refrigerant_r134a_sensitivity(
+                initial_charge_kg=bev_charge_kg, edition="2021"
+            ),
+            "bev_errata_2025": refrigerant_r134a_sensitivity(
+                initial_charge_kg=bev_charge_kg, edition="errata_2025"
+            ),
+            "icct_bev_errata_2025": icct_refrigerant_scenario(
+                charge_kg=bev_charge_kg, edition="AR6_ERRATA_2025"
+            ),
+        },
+        "e20_fuel_economy_penalties": {
+            "e20_calibrated_penalty": 0.015,
+            "e10_uncalibrated_penalty": 0.065,
+        },
+        "cast_aluminium": {
+            "recycled_share": cast_al_recycled_share,
+            "wrought_al_tonnes": wrought_al_tonnes,
+            "cast_al_tonnes": cast_al_tonnes,
+            "primary_al_tonnes": primary_al_tonnes,
+            "secondary_al_tonnes": secondary_al_tonnes,
+        },
     }

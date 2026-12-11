@@ -43,6 +43,8 @@ export function useSimulation() {
   const [error, setError] = useState<(Error & { code?: string }) | null>(null);
 
   const s = state.scenario;
+  const illustrativeScenario = mode === "illustrative" || syntheticCalculations;
+  const defaultBlend = illustrativeScenario ? DEFAULT_SCENARIO.blend : "E0";
   const variants: Variant[] = (catalog.data?.variants ?? []).filter((v) => state.variantIds.includes(v.id));
   const selectedVersion =
     variants.length > 0 && variants.every((v) => v.dataset_version === variants[0].dataset_version)
@@ -56,9 +58,12 @@ export function useSimulation() {
   const liveVersion = selectedVersion ?? catalog.data?.datasetVersion ?? null;
   useEffect(() => {
     if (mode === "live" && liveVersion && state.scenario.dataset_version !== liveVersion) {
-      updateScenario({ dataset_version: liveVersion });
+      const overrides = { ...state.scenario.overrides };
+      delete overrides.cast_al_recycled_share;
+      updateScenario({ dataset_version: liveVersion, overrides, blend: defaultBlend,
+        full_chain: false, fuel_boundary_mode: undefined, ar6_edition: undefined });
     }
-  }, [mode, liveVersion, state.scenario.dataset_version, updateScenario]);
+  }, [mode, liveVersion, state.scenario.dataset_version, state.scenario.overrides, updateScenario, defaultBlend]);
   const names = namesById(variants);
   const pts = new Set(variants.map((v) => v.powertrain_code));
   const gaps = uniqueGaps(coverage.data).map((x) => ({ ...x, variant: x.scope === "scenario" ? "Both vehicles" : (names[x.variantId] ?? "") }));
@@ -71,7 +76,7 @@ export function useSimulation() {
 
   const switchChanges =
     Number(s.grid_scenario !== DEFAULT_SCENARIO.grid_scenario) +
-    Number(s.blend !== DEFAULT_SCENARIO.blend) +
+    Number(s.blend !== defaultBlend) +
     Number(s.full_chain !== DEFAULT_SCENARIO.full_chain) +
     Number(s.battery_replacement !== DEFAULT_SCENARIO.battery_replacement) +
     Number(s.occupancy !== DEFAULT_SCENARIO.occupancy);
@@ -83,6 +88,7 @@ export function useSimulation() {
   const resolvedAssumptions = s.user_assumptions.length;
 
   const dataset = catalog.versions.find((version) => version.label === liveVersion);
+  const researchScenario = Boolean(researchCalculations && dataset?.status === "draft" && dataset.research_eligible && !dataset.research_reference_only);
   const runBlockers: string[] = [];
   if (mode === "cached") {
     runBlockers.push("Cached mode replays saved results. Start the API and reopen the simulation in Live mode.");
@@ -197,6 +203,9 @@ export function useSimulation() {
     variants,
     names,
     pts,
+    defaultBlend,
+    illustrativeScenario,
+    researchScenario,
     gaps,
     params,
     paramsLoading,

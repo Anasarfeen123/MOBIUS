@@ -226,16 +226,21 @@ PostgreSQL or Desktop/IPC parity.
    client. For a bundle already built by a caller, use run_with_engine()
    directly.
 6. Compare only an equivalent Desktop model, boundary, unit, method and
-   configuration. V6 remains blocked until that independent comparison is
-   actually run.
+   configuration. The standalone V6 reference fixture has passed Desktop/IPC
+   parity using its pinned receipt and method hashes (see
+   `V6-live-validation-2026-12-10.md`). This does not establish parity for a
+   complete Nexon vehicle model or production readiness; those remain blocked
+   by unverified mappings, incomplete provider-linked inventories, and method
+   approval.
 
-The current verified flow mapping configuration is intentionally empty. The
-database-to-IPC call therefore stops with an actionable unmapped-flow error
-until the team provides and verifies the flow catalogue mapping and the
-dataset contains a complete provider-linked product system.
+The configured Nexon mappings remain research-scoped; the read-only audit found
+257 matching flow UUID/property/unit descriptors, but none are approved for
+production use. A production database-to-IPC call must stop until the team
+approves the flow mappings and the dataset contains a complete provider-linked
+product system.
 
-This repository currently has no verified flow mappings, no complete
-seven-stage Nexon petrol or Nexon.ev product system, and no supplied complete
-IPCC AR6 factor set for the fallback. Thus the engine code and mocked workflow
-are testable, but no real vehicle calculation or engine equivalence claim is
+No flow mapping is approved for production, and there is no complete
+seven-stage Nexon petrol or Nexon.ev product system or supplied complete IPCC
+AR6 factor set for the fallback. Thus the engine code and mocked workflow are
+testable, but no production vehicle calculation or engine equivalence claim is
 available.

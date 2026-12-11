@@ -47,7 +47,7 @@ async function fixtures() {
   return { variants: historical, results, comparison, sensitivity };
 }
 
-async function mockApi(page: Page, options: { fail?: boolean; empty?: boolean; engine?: boolean; logoutFails?: boolean; large?: boolean } = {}) {
+async function mockApi(page: Page, options: { fail?: boolean; empty?: boolean; engine?: boolean; logoutFails?: boolean; large?: boolean; identityHistory?: boolean } = {}) {
   const f = await fixtures();
   let authorized = false;
   let polls = 0;
@@ -90,10 +90,39 @@ async function mockApi(page: Page, options: { fail?: boolean; empty?: boolean; e
         id: `catalog-${index}`, has_product_system: index % 2 === 0, model_year: 2020 + index % 5,
       })));
       if ([PRIVATE, REFERENCE].includes(version) && !internal) return forbidden();
-      return json(options.empty ? [] : f.variants.map((v) => ({ ...v, dataset_version: version, ...(version === REFERENCE ? { has_product_system: false } : {}) })));
+      return json(options.empty ? [] : [
+        ...f.variants.map((v) => ({ ...v, id: options.identityHistory && version === HISTORY ? `historical-${v.id}` : v.id,
+          vehicle_identity_id: `identity-${v.id}`, dataset_version: version, ...(version === REFERENCE ? { has_product_system: false } : {}) })),
+        ...(url.searchParams.has("dataset_version") ? [{ ...f.variants[0], id: "wrong-version", variant: "Wrong version fixture", dataset_version: "unselected" }] : []),
+      ]);
     }
+    if (path === "/processes") {
+      const cursor = url.searchParams.get("cursor");
+      const q = url.searchParams.get("q");
+      const process = { id: "vehicle-process", code: "vehicle", name: "Nexon fixture inventory", stage: "materials",
+        verification: "verified", boundary: "cradle_to_grave", gwp_set: "Mixed GWP fixture", dataset_version: version };
+      return json({ total: q ? 1 : 2, next_cursor: q || cursor ? null : "second-processes",
+        items: [{ ...process, name: cursor ? "Second fixture process" : process.name },
+          { ...process, id: "wrong-process", name: "Wrong version fixture", dataset_version: "unselected" }] });
+    }
+    if (path === "/observations") {
+      const process_id = url.searchParams.get("process_id");
+      const row = { id: "observation", process_id, process_code: "vehicle", code: "unresolved-vehicle-material-mass-cutoff",
+        label: "Residual inventory fixture", unit: "kg", value: 4.125, withheld: null, derivation_status: "cutoff",
+        may_redistribute_values: true, dataset_version: version,
+        quality: PARAMETERS[0].quality, source: { id: "catalog-source", title: "Inventory fixture source", locator: "PDF page 9", citation_key: "fixture-primary" } };
+      return json({ total: 2, next_cursor: null, items: [row, { ...row, id: "restricted-observation", code: "restricted-flow",
+        label: "Restricted fixture flow", value: 12345.67, may_redistribute_values: false,
+        source: { id: "never-fetch", title: SECRET, locator: SECRET, url: "https://example.invalid/private.pdf", citation_key: "fixture-restricted" } }] });
+    }
+    if (path === "/sources/catalog-source") return json({ id: "catalog-source", title: "Inventory fixture source",
+      citation_key: "fixture-primary", publisher: "Fixture publisher", edition: "Fixture edition", licence_code: "PUBLIC-FIXTURE",
+      url: "https://example.invalid/fixture.pdf", may_redistribute_values: true, document_available: false,
+      history: [{ version: "correction", date: "2026-12-09", note: "Fixture correction history" }] });
     if (path === "/parameters") return json(internal && version === PRIVATE ? [
-      { ...PARAMETERS[0], label: "Internal fixture parameter", base: 12345.67, source: { ...PARAMETERS[0].source, title: SECRET } },
+      { ...PARAMETERS[0], label: "Internal fixture parameter", base: 12345.67, note: SECRET,
+        source: { ...PARAMETERS[0].source, title: SECRET, may_redistribute_values: false } },
+      { ...PARAMETERS[0], code: "cast_al_recycled_share", label: "Fixture cast aluminium", base: 0, low: 0, high: 1 },
     ] : [...PARAMETERS, { ...PARAMETERS[0], code: "withheld-test", label: "Withheld fixture observation",
       base: 12345.67, low: 12340, high: 12350, withheld: "Licence forbids redistribution",
       source: { ...PARAMETERS[0].source, locator: SECRET, publisher: "=1+1" },
@@ -109,6 +138,12 @@ async function mockApi(page: Page, options: { fail?: boolean; empty?: boolean; e
         ...(isPrivate ? {
           illustrative: false, disclosure_scope: "internal_educational", research_scenario: true,
           scenario_classification: "internal_research_scenario", limitations: ["Mixed-GWP fixture", SECRET],
+          fuel_boundary: { mode: body.scenario.fuel_boundary_mode, ar6_edition: body.scenario.ar6_edition, mixed_gwp_disclosed: body.scenario.full_chain },
+          ...(body.scenario.full_chain ? { inventory_completeness: {
+            status: "PARTIAL", cutoff_codes: ["unresolved-vehicle-material-mass-cutoff"], cutoff_flows: 1,
+            connected_flows: 1, recovered_coproduct_flows: 0, total_flows: 2, stage_coverage: {},
+            breakeven_suitable: false, comparison_suitable: false,
+          } } : {}),
           hybrid_detail: { ...original.hybrid_detail, missing_stages: ["maintenance"], unharmonized_exchanges: ["test-exchange"] },
         } : {}),
       };
@@ -186,6 +221,77 @@ test("API fixture journey reconciles lifecycle, sources, sensitivity and printab
   await expect(page.locator(".assessment-print").getByRole("row", { name: /Lifecycle total before credits/ })).toContainText(printableTotal);
   await page.pdf({ path: test.info().outputPath("illustrative-assessment.pdf"), preferCSSPageSize: true });
   expect(errors).toEqual([]);
+});
+
+test("dataset-scoped catalog follows cursors, preserves vehicle identity and protects withheld evidence", async ({ page }) => {
+  const f = await mockApi(page, { identityHistory: true });
+  const sourceRequests: string[] = [];
+  page.on("request", (request) => {
+    const pathname = new URL(request.url()).pathname;
+    if (pathname.includes("/sources/")) sourceRequests.push(pathname);
+  });
+  await page.goto("/app/database?data=live&view=vehicles");
+  const identity = page.locator(`[data-vehicle-identity="identity-${f.variants[0].id}"]`);
+  await expect(identity).toHaveCount(1);
+  await page.getByLabel("Catalog dataset version").selectOption(HISTORY);
+  await expect(page.getByRole("heading", { name: "Live vehicle catalog" })).toBeVisible();
+  await expect(identity).toHaveCount(1);
+  await expect(page.getByText("Wrong version fixture")).toHaveCount(0);
+  await page.getByRole("tab", { name: "Processes & observations" }).click();
+  await page.getByRole("button", { name: "Next page" }).click();
+  await expect(page.getByRole("rowheader", { name: /Second fixture process/ })).toBeVisible();
+  await page.getByRole("button", { name: "Previous page" }).click();
+  await page.getByLabel("Search processes").fill("Nexon");
+  await expect(page.getByText("1 match · Page 1")).toBeVisible();
+  await page.getByRole("button", { name: "View observations for Nexon fixture inventory" }).click();
+  const massRow = page.getByRole("row", { name: /Unresolved composition mass/ });
+  await expect(massRow).toContainText("4.125 kg");
+  await expect(massRow).toContainText("Cut off · emissions excluded");
+  await massRow.getByRole("button", { name: /Inspect/ }).click();
+  const inspector = page.getByRole("dialog");
+  await expect(inspector).toContainText("Fixture correction history");
+  await expect(inspector).toContainText("PDF page 9");
+  await expect(inspector.getByRole("link", { name: "Open the source at page 9" })).toHaveAttribute("href", "https://example.invalid/fixture.pdf#page=9");
+  const publicSourceRequests = sourceRequests.length;
+  expect(publicSourceRequests).toBeGreaterThan(0);
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Inspect restricted-flow" }).click();
+  await expect(inspector).toContainText("Value withheld.");
+  await expect(inspector).not.toContainText(SECRET);
+  await expect(inspector).not.toContainText("12345.67");
+  await expect(inspector.getByRole("link")).toHaveCount(0);
+  expect(sourceRequests).toHaveLength(publicSourceRequests);
+  expect(sourceRequests.every((path) => path === "/api/v1/sources/catalog-source")).toBe(true);
+  await page.keyboard.press("Escape");
+  await page.getByLabel("Catalog dataset version").selectOption(CURRENT);
+  await expect(page.getByRole("region", { name: "Process observations" })).toHaveCount(0);
+  await expect(page.getByLabel("Search processes")).toHaveValue("");
+});
+
+test("research controls submit the E20 boundary, grid edition and 80% secondary cast aluminium", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/app?data=live");
+  await page.getByLabel("Internal research access").fill("mock-token");
+  await page.getByRole("button", { name: "Unlock research data" }).click();
+  await page.getByRole("combobox", { name: /Dataset version/ }).selectOption(PRIVATE);
+  await configureRun(page);
+  await page.getByRole("button", { name: /Step 2: Scenario/ }).click();
+  await expect(page.getByRole("radio", { name: /E0 operational benchmark/ })).toHaveAttribute("aria-checked", "true");
+  await page.getByRole("radio", { name: /E20 full-chain research/ }).click();
+  await expect(page.getByLabel("AR6 edition for grid gases")).toHaveValue("2021");
+  await page.getByLabel("AR6 edition for grid gases").selectOption("errata_2025");
+  await page.getByLabel("Secondary cast aluminium").selectOption("0.8");
+  const submit = page.waitForRequest((request) => request.method() === "POST" && new URL(request.url()).pathname === "/api/v1/runs");
+  await page.getByRole("button", { name: /Run scenario/ }).first().click();
+  expect((await submit).postDataJSON().scenario).toMatchObject({
+    blend: "E20", full_chain: true, fuel_boundary_mode: "e20_full_chain_research", ar6_edition: "errata_2025",
+    overrides: { cast_al_recycled_share: 0.8 },
+  });
+  const result = page.getByRole("region", { name: "Run result" });
+  await expect(result).toContainText("Mixed GWP bases");
+  await expect(result).toContainText("IPCC AR6 GWP100 · 2025 errata");
+  await expect(result).toContainText("E20 full-chain research");
+  await expect(result).toContainText("Unresolved composition mass was cut off");
 });
 
 test("research is gated, CSV and print are blocked, logout clears research even when DELETE fails", async ({ page }) => {

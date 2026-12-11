@@ -132,7 +132,7 @@ def perturb_snapshots(
     if code in {"lambda_td", "e20_fe_penalty_e20_tuned"} and not 0 <= value < 1:
         raise MobiusError("VALIDATION_ERROR", f"{code} must be within [0, 1)", 422)
     if (
-        code in {"grid_coal_share", "e20_ethanol_share", "cast_al_recycled_share"}
+        code in {"grid_coal_share", "e20_ethanol_share", "cast_al_recycled_share", "uf_ev"}
         and not 0 <= value <= 1
     ):
         raise MobiusError("VALIDATION_ERROR", f"{code} must be within [0, 1]", 422)
@@ -163,6 +163,7 @@ def perturb_snapshots(
             "coal_transport_per_mwh",
             "grid_ch4_per_kwh",
             "grid_n2o_per_kwh",
+            "h2_wtt_kg_co2e_per_kg",
         }
         and value < 0
     ):
@@ -559,10 +560,13 @@ def _pair(
     ):
         if a["scenario"][field] != b["scenario"][field]:
             reasons.append(f"scenario.{field} differs")
-    a_fb = (a.get("fuel_boundary_contract") or {}).get("mode", "legacy_ttw")
-    b_fb = (b.get("fuel_boundary_contract") or {}).get("mode", "legacy_ttw")
-    if a_fb != b_fb:
+    a_fb = a.get("fuel_boundary_contract") or {}
+    b_fb = b.get("fuel_boundary_contract") or {}
+    if a_fb.get("mode", "legacy_ttw") != b_fb.get("mode", "legacy_ttw"):
         reasons.append("fuel_boundary_contract.mode differs")
+    for field in ("ar6_edition", "grid_ch4_boundary_mode"):
+        if a_fb.get(field) != b_fb.get(field):
+            reasons.append(f"fuel_boundary_contract.{field} differs")
     if reasons:
         raise MobiusError("NOT_COMPARABLE", "Runs cannot be compared", 409, {"reasons": reasons})
     # Database V13 guard supplies an additional independent taxonomy check.

@@ -1,0 +1,37 @@
+# MOBIUS web: production image for Render (build context = repository root).
+#
+# Stage 1 builds the site with the raw records. Stage 2 is nginx serving only
+# the built dist/. No Node, no dev server, no source records, no node_modules.
+#
+# Run-time settings (Render environment variables):
+#   PORT          set by Render automatically (default 10000 here)
+#   API_UPSTREAM  public base URL of the API, e.g. https://mobius-api.onrender.com
+
+FROM node:22-alpine@sha256:4e5e4d771c83a7427bf92fa7706b43a3bb0e0374ff2583319a4af2e46e05e694 AS build
+WORKDIR /app/web
+
+# Reproducible install: exact versions from package-lock.json, no fallback.
+COPY web/package.json web/package-lock.json ./
+RUN npm ci
+
+COPY web/ ./
+# The build reads the curated records. No cache snapshots are baked in: none
+# are approved for public images yet. Add approved files by explicit name.
+COPY data/records /app/data/records
+RUN npm run build
+
+# Fail the build if anything that looks like a credential reached the bundle.
+RUN ! grep -rEl 'sk-ant-|ANTHROPIC_API_KEY|-----BEGIN|postgres(ql)?(\+[a-z]+)?://[^/ ]*:[^@ ]*@' /app/web/dist
+
+FROM nginxinc/nginx-unprivileged:1.27-alpine@sha256:65e3e85dbaed8ba248841d9d58a899b6197106c23cb0ff1a132b7bfe0547e4c0
+ENV PORT=10000 \
+    API_UPSTREAM=https://mobius-api.onrender.com \
+    NGINX_ENVSUBST_FILTER='^(PORT|API_UPSTREAM)$'
+
+# The nginx image fills ${PORT} and ${API_UPSTREAM} into this file at start-up.
+COPY web/nginx.render.conf.template /etc/nginx/templates/default.conf.template
+COPY --from=build /app/web/dist /usr/share/nginx/html
+
+EXPOSE 10000
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
+  CMD wget -q -O /dev/null "http://127.0.0.1:${PORT}/healthz" || exit 1

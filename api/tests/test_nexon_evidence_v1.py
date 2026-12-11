@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import uuid
 from unittest.mock import patch
+from urllib.parse import urlsplit
 
 import psycopg
 import pytest
@@ -51,7 +52,7 @@ def test_evidence_v1_rejects_wrong_confirm_target() -> None:
             db_url,
             "wrong_db_name",
             apply=False,
-            expected_port=55441,
+            expected_port=urlsplit(db_url).port or 5432,
         )
 
 
@@ -124,7 +125,7 @@ def test_evidence_v1_seeded_dry_run_apply_and_idempotent_replay() -> None:
             db_url,
             "mobius_test",
             apply=False,
-            expected_port=55441,
+            expected_port=urlsplit(db_url).port or 5432,
             verify_calc=False,
         )
         assert dry["action"] == "dry_run_rolled_back"
@@ -141,7 +142,7 @@ def test_evidence_v1_seeded_dry_run_apply_and_idempotent_replay() -> None:
             db_url,
             "mobius_test",
             apply=True,
-            expected_port=55441,
+            expected_port=urlsplit(db_url).port or 5432,
             verify_calc=False,
         )
         assert app1["action"] == "applied"
@@ -152,7 +153,7 @@ def test_evidence_v1_seeded_dry_run_apply_and_idempotent_replay() -> None:
             db_url,
             "mobius_test",
             apply=True,
-            expected_port=55441,
+            expected_port=urlsplit(db_url).port or 5432,
             verify_calc=False,
         )
         assert app2["action"] == "no_op_verified"
