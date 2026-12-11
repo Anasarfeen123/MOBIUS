@@ -43,5 +43,9 @@ The supported pinned NumPy method/version pairs are `IPCC-AR6-GWP100` (the histo
 identifier), `IPCC-AR6-GWP100-2021` (explicit original published edition), and
 `IPCC-AR6-GWP100-ERRATA-2025` (the 7 October 2025 errata). An attestation must use the exact
 identifier and version for its factor set; the two editions cannot be mixed. All remain
-proposed until the method owners approve an edition and the live openLCA factors are shown to
-be equivalent.
+proposed until the method owners approve production use and the live openLCA factors are shown to
+be equivalent. The team selected `IPCC-AR6-GWP100-ERRATA-2025` on 2026-12-11; this choice does not
+approve production equivalence. A pinned research candidate package is documented in
+`data/exports/validation/ar6-errata-2025-method-manifest.json`. The live `AR6-100` category still
+has 17 mismatches against the errata factors, so the attestation and publication gates remain
+closed.

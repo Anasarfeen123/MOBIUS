@@ -12,7 +12,11 @@ Supports:
 
 from __future__ import annotations
 
+import hashlib
+import io
+import json
 import tomllib
+import zipfile
 from collections.abc import Mapping, Sequence
 from copy import deepcopy
 from pathlib import Path
@@ -283,7 +287,11 @@ def build_pinned_ar6_openlca_method_package(
     method_obj: dict[str, Any] = {
         "@type": "ImpactMethod",
         "@id": method_id,
-        "name": f"IPCC AR6 GWP100 ({edition})",
+        "name": (
+            "IPCC AR6 GWP100 (2025 errata)"
+            if edition == "errata_2025"
+            else "IPCC AR6 GWP100 (2021 published)"
+        ),
         "version": "01.00.000",
         "description": f"Pinned openLCA ImpactMethod for {method_label}.",
         "impactCategories": [
@@ -304,4 +312,71 @@ def build_pinned_ar6_openlca_method_package(
         "updated_factor_count": updated_count,
         "total_factor_count": len(factors_out),
         "openlca_factor_set_sha256": digest,
+    }
+
+
+def build_pinned_ar6_openlca_method_archive(
+    base_category: Mapping[str, Any],
+    *,
+    edition: Literal["errata_2025", "2021"] = "errata_2025",
+    include_fossil_co2_candidate: bool = True,
+) -> dict[str, Any]:
+    """Build a deterministic openLCA JSON-LD ZIP containing a pinned AR6 method.
+
+    The archive contains only the ImpactMethod and ImpactCategory. It is an
+    importable research candidate; importing it into a live database and
+    approving it for production are separate decisions.
+    """
+    import olca_schema as schema
+
+    package = build_pinned_ar6_openlca_method_package(
+        base_category,
+        edition=edition,
+        include_fossil_co2_candidate=include_fossil_co2_candidate,
+    )
+    category = schema.ImpactCategory.from_dict(package["impact_category"])
+    method = schema.ImpactMethod.from_dict(package["impact_method"])
+    if not category.id or not method.id:
+        raise ValueError("Pinned AR6 method archive entities must have deterministic IDs.")
+    if not any(
+        str(getattr(ref, "id", "")) == category.id for ref in (method.impact_categories or [])
+    ):
+        raise ValueError("Pinned AR6 ImpactMethod does not reference its category.")
+
+    def canonical_entity(entity: Any) -> bytes:
+        payload = json.loads(entity.to_json())
+        payload.pop("lastChange", None)
+        return json.dumps(
+            payload,
+            sort_keys=True,
+            separators=(",", ":"),
+            ensure_ascii=False,
+            allow_nan=False,
+        ).encode("utf-8")
+
+    output = io.BytesIO()
+    with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        metadata = zipfile.ZipInfo("meta.info.json", date_time=(2026, 12, 11, 0, 0, 0))
+        metadata.compress_type = zipfile.ZIP_DEFLATED
+        metadata.create_system = 0
+        archive.writestr(
+            metadata,
+            json.dumps({"olca_schema_version": 2}, sort_keys=True, separators=(",", ":")),
+        )
+        for folder, entity in (
+            ("impact_categories", category),
+            ("impact_methods", method),
+        ):
+            entry = zipfile.ZipInfo(f"{folder}/{entity.id}.json", date_time=(2026, 12, 11, 0, 0, 0))
+            entry.compress_type = zipfile.ZIP_DEFLATED
+            entry.create_system = 0
+            archive.writestr(entry, canonical_entity(entity))
+
+    archive_bytes = output.getvalue()
+    return {
+        **package,
+        "archive_bytes": archive_bytes,
+        "archive_sha256": hashlib.sha256(archive_bytes).hexdigest(),
+        "impact_category": json.loads(category.to_json()),
+        "impact_method": json.loads(method.to_json()),
     }
