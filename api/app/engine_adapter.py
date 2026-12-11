@@ -17,6 +17,8 @@ from app.engine.numpy_solver import (
     characterize_inventory,
 )
 from app.production_model import (
+    BOUND_PARAMETERS,
+    FULL_CHAIN_BOUND_PARAMETERS,
     apply_cast_al_recycled_share,
     factor_sets_match,
     model_content_hash,
@@ -518,14 +520,13 @@ class ProductionNumpyAdapter:
             raise CalculationError("VALIDATION_ERROR", str(exc)) from exc
         stages["use"] = sum(annual_use)
         powertrain = snapshot["variant"]["powertrain_code"]
-        use_codes = (
-            set(snapshot.get("applicable_parameter_codes") or ())
-            or {
-                "BEV": {"grid_ef", "eta_batt", "eta_chg", "lambda_td"},
-                "ICE_PETROL": {"fe_test", "k_rw", "ef_fuel", "ncv", "density"},
-            }[powertrain]
-        )
         contract_mode = (snapshot.get("fuel_boundary_contract") or {}).get("mode", "legacy_ttw")
+        use_codes = set(snapshot.get("applicable_parameter_codes") or ())
+        if not use_codes:
+            bound_map = (
+                FULL_CHAIN_BOUND_PARAMETERS if contract_mode != "legacy_ttw" else BOUND_PARAMETERS
+            )
+            use_codes = set(bound_map.get(powertrain, ()))
         use_label = (
             "Use phase, equations (2)-(3)"
             if contract_mode == "legacy_ttw"

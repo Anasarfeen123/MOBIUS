@@ -78,6 +78,7 @@ class Scenario(BaseModel):
                     "coal_transport_per_mwh",
                     "grid_ch4_per_kwh",
                     "grid_n2o_per_kwh",
+                    "h2_wtt_kg_co2e_per_kg",
                 }
                 and value < 0
             ):
@@ -96,7 +97,7 @@ class Scenario(BaseModel):
             ):
                 raise ValueError(f"{code} must be positive")
             if (
-                code in {"grid_coal_share", "e20_ethanol_share", "cast_al_recycled_share"}
+                code in {"grid_coal_share", "e20_ethanol_share", "cast_al_recycled_share", "uf_ev"}
                 and not 0 <= value <= 1
             ):
                 raise ValueError(f"{code} must be within [0, 1]")

@@ -832,6 +832,7 @@ def build_open_lfp_product_system(
     capacity_kwh: Decimal,
     *,
     extended_open_providers: bool = False,
+    extra_providers: dict[str, dict[str, object]] | None = None,
 ) -> OpenLfpProductSystemEvaluation:
     """Build and solve the 8-process open-access Verma et al. (2026) LFP physical product system.
 
@@ -839,13 +840,17 @@ def build_open_lfp_product_system(
     (8 core energy/metal providers, 26 cutoffs). Setting ``extended_open_providers=True`` adds
     14 newly qualified open-licence CC BY 4.0 / OGL v3.0 / EIGA providers covering 19 of 21
     missing physical inputs while retaining 7 genuinely unmodeled cutoffs (PVDF binder, H2SO4
-    leach reagent, and 5 hazardous EOL residue streams).
+    leach reagent, and 5 hazardous EOL residue streams). ``extra_providers`` allows callers to
+    supply additional qualified flow-level providers (e.g. an India-adapted USLCI H2SO4
+    candidate) without altering the default cutoff baseline.
     """
     if capacity_kwh <= 0:
         raise ValueError("capacity_kwh must be positive")
     active_providers = dict(OPEN_LFP_BACKGROUND_PROVIDERS)
     if extended_open_providers:
         active_providers.update(EXTENDED_OPEN_LFP_BACKGROUND_PROVIDERS)
+    if extra_providers:
+        active_providers.update(extra_providers)
 
     chain_map = {
         "cell": "lfp-cell-mfg-verma-2026",

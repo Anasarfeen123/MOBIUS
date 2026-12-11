@@ -31,7 +31,7 @@ from app.engine_adapter import (
     ProductionNumpyAdapter,
 )
 from app.errors import MobiusError
-from app.parameter_resolution import canonical_parameter
+from app.parameter_resolution import canonical_parameter, validate_powertrain_parameter_units
 from app.production_model import (
     BOUND_PARAMETERS,
     FULL_CHAIN_BOUND_PARAMETERS,
@@ -927,6 +927,10 @@ def resolve_snapshot(
     if len({item["code"] for item in canonical_rows}) != len(canonical_rows):
         raise MobiusError("SOURCE_REQUIRED", "Ambiguous parameter aliases", 409)
     indexed = {item["code"]: item for item in canonical_rows}
+    try:
+        validate_powertrain_parameter_units(row["powertrain_code"], indexed)
+    except ValueError as exc:
+        raise MobiusError("SOURCE_REQUIRED", str(exc), 409) from exc
     if "grid_ef" not in indexed:
         grid_rows = (
             db.execute(
@@ -1078,9 +1082,10 @@ def resolve_snapshot(
             not isfinite(value)
             or (code in {"eta_batt", "fe_test", "ncv", "density"} and value <= 0)
             or (code in {"eta_chg", "k_rw"} and not 0 < value <= 1)
+            or (code == "uf_ev" and not 0 <= value <= 1)
             or (code == "cast_al_recycled_share" and not 0 <= value <= 1)
             or (code == "lambda_td" and not 0 <= value < 1)
-            or (code in {"grid_ef", "battery_ef"} and value < 0)
+            or (code in {"grid_ef", "battery_ef", "ef_fuel", "h2_wtt_kg_co2e_per_kg"} and value < 0)
         ):
             raise MobiusError(
                 "VALIDATION_ERROR", "Invalid effective parameter", 422, {"code": code}
