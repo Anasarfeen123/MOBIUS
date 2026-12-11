@@ -29,7 +29,7 @@ The hybrid NumPy factor-set hash for that one-flow subset, now labeled `IPCC-AR6
 
 ## Approval and remaining evidence
 
-Track 1 and Track 2 approval, plus scientific review with Susnata, remain pending. No reviewer attestation is recorded. The machine-readable companion is `data/exports/validation/hybrid-method-equivalence-review-20261210.json`; it is explicitly a review record, **not** a valid `MOBIUS_HYBRID_METHOD_EQUIVALENCE_PATH` document.
+Track 1 and Track 2 approval, plus scientific review with Track 1, remain pending. No reviewer attestation is recorded. The machine-readable companion is `data/exports/validation/hybrid-method-equivalence-review-20261210.json`; it is explicitly a review record, **not** a valid `MOBIUS_HYBRID_METHOD_EQUIVALENCE_PATH` document.
 
 Before approval:
 
@@ -53,7 +53,7 @@ configuration. Track 3 should qualify that historical dataset-builder
 metadata when preparing its successor dataset; this PR does not edit the
 Track 3 builder or source data.
 
-The edition choice remains open with the method owners. The configuration now
+At the time of the 10 Dec review, the edition choice remained open. The configuration
 keeps `IPCC-AR6-GWP100` on its historical 2021 version, provides
 `IPCC-AR6-GWP100-2021` for the explicitly labeled published edition, and uses
 `IPCC-AR6-GWP100-ERRATA-2025` for corrected factors. Both edition-specific
@@ -72,3 +72,7 @@ freight product flow and does not itself validate a characterization factor.
 
 Sources: [IPCC AR6 WGI errata, 7 October 2025](https://www.ipcc.ch/report/ar6/wg1/downloads/report/IPCC_AR6_WGI_Errata.pdf)
 and [SFC India Default GHG Emission Values, V1.0 May 2025](https://smart-freight-centre-media.s3.amazonaws.com/documents/India_Default_GHG_Emission_Values_V1_SFC_INDIA_latest.pdf).
+
+## Team decision and A04 package addendum — 11 Dec 2026
+
+Track 4 confirmed the team's choice of `IPCC-AR6-GWP100-ERRATA-2025` in team chat on 11 Dec 2026. This records the durable edition decision referenced by A04 and A12; it does not confer production scientific approval. A04 is complete for a pinned research candidate. `data/exports/validation/ar6-errata-2025-method.zip` contains a separate openLCA JSON-LD `ImpactMethod` and `ImpactCategory`; its companion manifest records the source and candidate factor-set hashes, source pin, 17 corrected factors, and 135-factor total. The candidate includes `Carbon dioxide, fossil` at 1.0 kg CO2e/kg for the A11-supported research mapping. No live database entity was overwritten, no production equivalence attestation was issued, and existing scientific approval/publication gates remain in force. The live `AR6-100` factor set still differs from the errata in 17 factors.

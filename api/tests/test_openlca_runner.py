@@ -16,7 +16,7 @@ from app.engine.exporter import build_export
 from app.engine.openlca_runner import OpenLcaRunError, calculate_bundle
 
 
-def complete_bundle(stages=PROCESS_STAGES):
+def complete_bundle(stages=PROCESS_STAGES, elementary_flow_id=None):
     flow_mappings: dict[str, dict[str, Any]] = {}
     units = [
         {
@@ -89,6 +89,40 @@ def complete_bundle(stages=PROCESS_STAGES):
             }
         )
         previous = flow_code
+
+    if elementary_flow_id is not None:
+        flow_mappings["co2_fossil_air"] = {
+            "flow_id": elementary_flow_id,
+            "flow_name": "Carbon dioxide, fossil",
+            "flow_category": "Elementary flows/Emission to air/unspecified",
+            "flow_type": "elementary",
+            "flow_property_id": "mass-property",
+            "flow_property_name": "Mass",
+            "unit_id": "kg-unit",
+            "unit_name": "kg",
+            "unit_family_code": "mass",
+            "mobius_reference_unit": "kg",
+            "openlca_reference_unit": "kg",
+            "mobius_reference_to_openlca_reference_factor": 1.0,
+            "openlca_unit_factor": 1.0,
+            "mapping_evidence": "SYNTHETIC TEST ONLY",
+            "mapping_scope": "test_only",
+            "flow_compartment": "Emission to air",
+            "flow_subcompartment": "unspecified",
+        }
+        exchanges.append(
+            {
+                "id": "fossil-co2-emission",
+                "process_id": "process-0",
+                "direction": "output",
+                "flow_code": "co2_fossil_air",
+                "is_reference": False,
+                "is_elementary": True,
+                "is_cutoff": False,
+                "amount": 1.0,
+                "unit_id": "kg",
+            }
+        )
 
     bundle = build_export(
         "test-v1",
@@ -166,14 +200,16 @@ class FakeEngine:
     def __init__(self):
         self.result = FakeResult()
         self.setup = None
+        self.calculate_calls = 0
 
     def calculate(self, client, setup, timeout_s=None):
+        self.calculate_calls += 1
         self.setup = setup
         return self.result
 
 
-def run_calculation(client=None, engine=None, **kwargs):
-    bundle, demand_flow_id = complete_bundle()
+def run_calculation(client=None, engine=None, *, elementary_flow_id=None, **kwargs):
+    bundle, demand_flow_id = complete_bundle(elementary_flow_id=elementary_flow_id)
     return calculate_bundle(
         client or FakeClient(),
         engine or FakeEngine(),
@@ -186,6 +222,24 @@ def run_calculation(client=None, engine=None, **kwargs):
         use_phase_separate=True,
         **kwargs,
     )
+
+
+def test_openlca_runner_refuses_elementary_flow_missing_selected_category_factor():
+    client = FakeClient()
+    client.entities["category-1"] = SimpleNamespace(impact_factors=[])
+    engine = FakeEngine()
+
+    with pytest.raises(OpenLcaRunError, match="no characterization factor"):
+        run_calculation(
+            client,
+            engine,
+            elementary_flow_id="fossil-co2-flow",
+            impact_category_id="category-1",
+        )
+
+    assert engine.calculate_calls == 0
+    assert client.system_config is None
+    assert "process-0" not in client.entities
 
 
 def test_openlca_run_extracts_and_reconciles_process_contributions():
