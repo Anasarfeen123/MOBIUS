@@ -165,7 +165,7 @@ def local_conn(
         cfg.dsn(dbname), autocommit=autocommit, row_factory=dict_row
     ) as conn:
         if readonly and not autocommit:
-            conn.execute("SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY")
+            conn.read_only = True
         yield conn
 
 
@@ -224,7 +224,7 @@ def remote_conn(
         base_delay=base_delay,
     ) as conn:
         if readonly and not autocommit:
-            conn.execute("SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY")
+            conn.read_only = True
         yield conn
 
 
