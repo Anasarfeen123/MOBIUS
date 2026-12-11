@@ -97,7 +97,9 @@ def test_phev_fcev_and_functional_unit_normalization() -> None:
     phev = use_phase_phev([10000.0], [0.5], 6.0, 0.9, 0.1, 20.0, 2.3, 0.5)
     assert len(phev) == 1 and phev[0] > 0.0
     assert use_phase_fcev(10000.0, 100.0, 0.0) == 0.0
-    assert normalize_functional_unit_intensity(1000.0, 10000.0, functional_unit="vkm") == pytest.approx(0.1)
+    assert normalize_functional_unit_intensity(
+        1000.0, 10000.0, functional_unit="vkm"
+    ) == pytest.approx(0.1)
     assert normalize_functional_unit_intensity(
         1000.0, 10000.0, functional_unit="tkm", load_factor=2.5
     ) == pytest.approx(0.04)

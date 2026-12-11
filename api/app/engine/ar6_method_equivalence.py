@@ -238,7 +238,11 @@ def build_pinned_ar6_openlca_method_package(
         and FLCAC_CO2_FOSSIL_UNSPECIFIED_FLOW_ID not in seen_flow_ids
     ):
         # Reuse unit/flowProperty structure from generic CO2 if present
-        template_unit = {"@type": "Unit", "@id": "20aadc24-a391-41cf-b340-3e4529f44bde", "name": "kg"}
+        template_unit = {
+            "@type": "Unit",
+            "@id": "20aadc24-a391-41cf-b340-3e4529f44bde",
+            "name": "kg",
+        }
         template_prop = {
             "@type": "FlowProperty",
             "@id": "93a60a56-a3c8-11da-a746-0800200b9a66",

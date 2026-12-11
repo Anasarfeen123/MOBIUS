@@ -612,7 +612,9 @@ def compute_annual_use_phase_with_contract(
             ]
             return annual, contract
         if powertrain in {"ICE_DIESEL", "LPG", "CNG"}:
-            density = float(params.get("density", 1.0)) if powertrain == "CNG" else params["density"]
+            density = (
+                float(params.get("density", 1.0)) if powertrain == "CNG" else params["density"]
+            )
             factor = tailpipe_factor_kg_per_l(params["ef_fuel"], params["ncv"], density, 1.0)
             annual = [
                 use_phase_ice(km, params["fe_test"], factor, k_rw=params["k_rw"])

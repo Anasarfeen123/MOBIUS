@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from app.engine.ar6_method_equivalence import (
-    FLCAC_CO2_FOSSIL_UNSPECIFIED_FLOW_ID,
     FLCAC_CO2_GENERIC_FLOW_ID,
     build_pinned_ar6_openlca_method_package,
     compare_openlca_category_to_ar6_edition,
@@ -19,7 +18,11 @@ def _sample_flcac_ar6_category() -> dict[str, object]:
         "refUnit": "kg CO2 eq",
         "impactFactors": [
             {
-                "flow": {"@type": "Flow", "@id": FLCAC_CO2_GENERIC_FLOW_ID, "name": "Carbon dioxide"},
+                "flow": {
+                    "@type": "Flow",
+                    "@id": FLCAC_CO2_GENERIC_FLOW_ID,
+                    "name": "Carbon dioxide",
+                },
                 "flowProperty": mass,
                 "unit": kg,
                 "value": 1.0,
