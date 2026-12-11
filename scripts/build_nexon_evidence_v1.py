@@ -16,6 +16,7 @@ import argparse
 import json
 import sys
 import uuid
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -28,14 +29,21 @@ for p in (str(REPO_ROOT), str(API_ROOT)):
     if p not in sys.path:
         sys.path.insert(0, p)
 
+from app.calc.evidence_sensitivities import (  # type: ignore[import-untyped]
+    coal_stack_nonco2_envelope,
+    pvdf_cell_sensitivity,
+    refrigerant_r134a_sensitivity,
+)
 from app.calc.fuel_boundary import ev_full_chain_gen_breakdown  # type: ignore[import-untyped]
-from app.engine_adapter import CalculationError, ProductionNumpyAdapter  # type: ignore[import-untyped]
+from app.calc.research_scenarios import exploratory_e20_use_phase  # type: ignore[import-untyped]
+from app.engine_adapter import ProductionNumpyAdapter  # type: ignore[import-untyped]
+from app.execution import active_characterisation_sets, resolve_snapshot  # type: ignore[import-untyped]
 from app.production_model import (  # type: ignore[import-untyped]
-    apply_cast_al_recycled_share,
     load_characterisation,
     load_product_system,
     model_content_hash,
 )
+from app.schemas import Blend, GridScenario, Scenario  # type: ignore[import-untyped]
 
 SRC_LABEL = "nexon-research-scenario-20261210-cutoff-v2"
 DST_LABEL = "nexon-research-scenario-20261211-evidence-v1"
@@ -92,134 +100,198 @@ def _compute_sensitivity_outputs(
         ),
     }
 
-    # 2. Product-system baseline & cast-Al recycled content 0/50/100%
-    ps_rows = (
-        db.execute(
-            text("""
-                SELECT vps.model_ref, vv.variant
-                FROM mobius.vehicle_product_system vps
-                JOIN mobius.vehicle_variant vv ON vv.id = vps.variant_id
-                WHERE vv.dataset_version_id = :v
-                ORDER BY vps.model_ref
-            """),
-            {"v": dataset_version_id},
-        )
-        .mappings()
-        .all()
+    # 2. Actual pinned baseline & cast-Al recycled content 0/50/100% via resolve_snapshot
+    approved = load_characterisation(include_research=False)
+    all_sets = load_characterisation(include_research=True)
+    research = {k: v for k, v in all_sets.items() if k not in approved}
+    adapter = ProductionNumpyAdapter(
+        approved_methods=tuple(approved),
+        approved_factor_sets=approved,
+        research_factor_sets=research,
+    )
+    active_characterisation_sets(
+        allow_internal_educational_use=True,
+        allow_research_characterisation=True,
+        adapter=adapter,
     )
 
-    adapter = ProductionNumpyAdapter()
-    char_sets = load_characterisation()
-    char_key = next(iter(char_sets), None)
-    char_set = char_sets[char_key] if char_key else None
-    baseline_models: dict[str, Any] = {}
-    cast_al_sensitivity: dict[str, Any] = {}
-    for row in ps_rows:
-        mref = str(row["model_ref"])
-        ps = load_product_system(db, dataset_version_id, mref)
-        chash = model_content_hash(ps)
-        ps_pinned = dict(ps)
-        ps_pinned["model_content_sha256"] = chash
-        snap: dict[str, Any] = {
-            "product_system": ps_pinned,
-            "characterisation_set": char_set,
-            "model_content_sha256": chash,
-            "characterisation_sha256": (char_set or {}).get("sha256", ""),
-            "dataset_version_id": str(dataset_version_id),
-            "dataset_version": DST_LABEL,
-            "versions": {"engine": adapter.version},
-            "characterisation": char_key or "",
-            "parameters": pmap,
-            "distance_km": 150000.0,
-            "lifetime_years": 15.0,
-        }
-        try:
-            calc = adapter.calculate(snap)
-            baseline_models[mref] = {
-                "variant": row["variant"],
-                "model_content_sha256": chash,
-                "total_kg_co2e": calc.total_kg_co2e,
-                "stages": calc.stages,
-            }
-        except (
-            CalculationError,
-            ValueError,
-            RuntimeError,
-            KeyError,
-            LookupError,
-        ) as exc:
-            baseline_models[mref] = {
-                "variant": row["variant"],
-                "model_content_sha256": chash,
-                "calc_note": str(exc),
-            }
-
-        al_cases: dict[str, Any] = {}
-        root_proc = next(
-            (p for p in ps.get("processes", ()) if p.get("code") == ps.get("root")), {}
+    def _run_dataset_variants(
+        ds_vid: uuid.UUID, ds_label: str
+    ) -> tuple[dict[str, Any], dict[str, Any]]:
+        variants = (
+            db.execute(
+                text("""
+                    SELECT vv.id, vv.powertrain_code, vv.variant, vps.model_ref
+                    FROM mobius.vehicle_variant vv
+                    JOIN mobius.vehicle_product_system vps ON vps.variant_id = vv.id
+                    WHERE vv.dataset_version_id = :v
+                    ORDER BY vv.powertrain_code
+                """),
+                {"v": ds_vid},
+            )
+            .mappings()
+            .all()
         )
-        al_total_t = sum(
-            float(i.get("amount", 0.0)) / (1000.0 if i.get("unit") != "t" else 1.0)
-            for i in root_proc.get("inputs", ())
-            if i.get("provider")
-            in {"aluminium-primary-india", "aluminium-secondary-india"}
-            and not i.get("cutoff")
-        )
-        for share in (0.0, 0.5, 1.0):
-            try:
-                ps_mod = apply_cast_al_recycled_share(
-                    ps, share, wrought_al_tonnes=0.0, cast_al_tonnes=al_total_t
+        base_out: dict[str, Any] = {}
+        al_out: dict[str, Any] = {}
+        for var in variants:
+            mref = str(var["model_ref"])
+            vid = var["id"]
+            per_share: dict[str, Any] = {}
+            for label, share in (
+                ("0pct_primary_default", 0.0),
+                ("50pct_exploratory", 0.5),
+                ("100pct_secondary", 1.0),
+            ):
+                sc = Scenario(
+                    dataset_version=ds_label,
+                    lifetime_km=150000,
+                    years=15,
+                    grid_scenario=GridScenario.CONSTANT,
+                    blend=Blend.E0,
+                    full_chain=True,
+                    occupancy=1.0,
+                    battery_replacement=0,
+                    cell_country="IN",
+                    overrides={"cast_al_recycled_share": share},
                 )
-                chash_mod = model_content_hash(ps_mod)
-                ps_mod_pinned = dict(ps_mod)
-                ps_mod_pinned["model_content_sha256"] = chash_mod
-                snap_mod = dict(snap)
-                snap_mod["product_system"] = ps_mod_pinned
-                snap_mod["model_content_sha256"] = chash_mod
-                c_mod = adapter.calculate(snap_mod)
-                al_cases[f"{int(share * 100)}pct"] = c_mod.total_kg_co2e
-            except (
-                CalculationError,
-                ValueError,
-                RuntimeError,
-                KeyError,
-                LookupError,
-            ) as exc:
-                al_cases[f"{int(share * 100)}pct"] = f"UNAVAILABLE: {exc}"
-        cast_al_sensitivity[mref] = al_cases
+                _, snap = resolve_snapshot(
+                    db,
+                    vid,
+                    sc,
+                    adapter,
+                    allow_internal_educational_use=True,
+                    allow_research_characterisation=True,
+                )
+                res = adapter.calculate(snap)
+                entry = {
+                    "variant_id": str(vid),
+                    "powertrain_code": str(var["powertrain_code"]),
+                    "variant": str(var["variant"]),
+                    "model_content_sha256": snap["model_content_sha256"],
+                    "characterisation": snap["characterisation"],
+                    "characterisation_sha256": snap["characterisation_sha256"],
+                    "total_kg_co2e": res.engine_result.total_kg_co2e,
+                    "fixed_kg_co2e": res.fixed_kg_co2e,
+                    "per_km_kg_co2e": res.per_km_kg_co2e,
+                    "eol_credit_kg_co2e": res.engine_result.eol_credit_kg_co2e,
+                    "stages": dict(res.engine_result.stages),
+                    "quality": snap.get("quality"),
+                    "cutoff_share": snap.get("cutoff_share"),
+                }
+                per_share[label] = entry
+                if share == 0.0:
+                    base_out[mref] = entry
+            al_out[mref] = per_share
+        return base_out, al_out
 
-    # 3. Conditional / non-activated evidence sensitivities (explicitly NOT baseline)
+    baseline_models, cast_al_sensitivity = _run_dataset_variants(
+        dataset_version_id, DST_LABEL
+    )
+
+    # Compare against actual rerun of parent cutoff-v2 under identical inputs
+    parent_row = (
+        db.execute(
+            text("SELECT id FROM mobius.dataset_version WHERE label = :l"),
+            {"l": SRC_LABEL},
+        )
+        .mappings()
+        .first()
+    )
+    parent_comparison: dict[str, Any] = {}
+    if parent_row is not None:
+        parent_base, _ = _run_dataset_variants(parent_row["id"], SRC_LABEL)
+        for mref, child_entry in baseline_models.items():
+            p_entry = parent_base.get(mref, {})
+            parent_comparison[mref] = {
+                "parent_total_kg_co2e": p_entry.get("total_kg_co2e"),
+                "child_total_kg_co2e": child_entry.get("total_kg_co2e"),
+                "delta_kg_co2e": (
+                    round(child_entry["total_kg_co2e"] - p_entry["total_kg_co2e"], 9)
+                    if "total_kg_co2e" in p_entry
+                    else None
+                ),
+                "model_content_sha256_match": (
+                    child_entry.get("model_content_sha256")
+                    == p_entry.get("model_content_sha256")
+                ),
+            }
+
+    # Breakeven km (BEV vs ICE at 0% primary default)
+    ev_b = baseline_models.get("nexon-ev-vehicle")
+    ice_b = baseline_models.get("nexon-petrol-vehicle")
+    breakeven: dict[str, Any] = {}
+    if ev_b and ice_b:
+        per_km_diff = ice_b["per_km_kg_co2e"] - ev_b["per_km_kg_co2e"]
+        fixed_diff = ev_b["fixed_kg_co2e"] - ice_b["fixed_kg_co2e"]
+        breakeven = {
+            "ev_fixed_kg_co2e": ev_b["fixed_kg_co2e"],
+            "ice_fixed_kg_co2e": ice_b["fixed_kg_co2e"],
+            "ev_per_km_kg_co2e": ev_b["per_km_kg_co2e"],
+            "ice_per_km_kg_co2e": ice_b["per_km_kg_co2e"],
+            "breakeven_km": round(fixed_diff / per_km_diff, 2)
+            if per_km_diff > 0
+            else None,
+        }
+
+    def _e20_summary(penalty: float) -> dict[str, Any]:
+        e0_onroad_fe = float(pmap.get("fe_test", 17.857142857)) * float(
+            pmap.get("k_rw", 0.8333333333)
+        )
+        r = exploratory_e20_use_phase(
+            lifetime_km=150000.0,
+            base_e0_fe_km_per_l=e0_onroad_fe,
+            fuel_economy_penalty_fraction=penalty,
+            penalty_basis="economy_reduction_km_per_l",
+            ethanol_volume_fraction=float(pmap.get("e20_ethanol_share", 0.2)),
+            petrol_density_kg_per_l=float(pmap.get("density", 0.7475)),
+            petrol_ncv_mj_per_kg=float(pmap.get("ncv", 44.3)),
+            petrol_ef_kg_co2_per_gj=float(pmap.get("ef_fuel", 69.3)),
+            petrol_wtt_kg_co2e_per_l=0.573,
+            ethanol_wtt_kg_co2e_per_l=0.0,
+            ethanol_iluc_kg_co2e_per_l=0.0,
+            ethanol_density_kg_per_l=0.789,
+            ethanol_tailpipe_biogenic_kg_co2_per_kg=1.9102,
+        )
+        return {
+            "effective_fe_km_per_l": r.effective_fe_km_per_l,
+            "litres_consumed": r.litres_consumed,
+            "fossil_tailpipe_kg_co2": r.fossil_tailpipe_kg_co2,
+            "biogenic_ethanol_tailpipe_disclosed_kg_co2": (
+                r.biogenic_ethanol_tailpipe_disclosed_kg_co2
+            ),
+            "petrol_wtt_kg_co2e": r.petrol_wtt_kg_co2e,
+        }
+
+    # 3. Executable opt-in conditional sensitivity scenarios (explicitly NOT baseline)
     conditional_sensitivities = {
-        "refrigerant_r134a_operational_leakage": {
-            "status": "CONDITIONAL_UNVERIFIED_OEM_NOT_ACTIVATED",
-            "gwp100_ar6_2021": 1526,
-            "lifetime_years": 15,
-            "annual_leakage_fraction_range": [0.10, 0.20],
-            "ice_charge_kg": 0.500,
-            "ice_co2e_kg_range": [
-                round(0.500 * 0.10 * 15 * 1526, 2),
-                round(0.500 * 0.20 * 15 * 1526, 2),
-            ],
-            "ev_charge_kg": 0.560,
-            "ev_co2e_kg_range": [
-                round(0.560 * 0.10 * 15 * 1526, 2),
-                round(0.560 * 0.20 * 15 * 1526, 2),
-            ],
-            "note": "Assumes maintained charge via recharge; excludes initial fill, recovery, and production LCI.",
+        "refrigerant_r134a_ar6_2021": {
+            "status": "CONDITIONAL_OPT_IN_NOT_ACTIVATED",
+            "ICE": refrigerant_r134a_sensitivity(
+                initial_charge_kg=Decimal("0.500"), edition="2021"
+            ),
+            "BEV": refrigerant_r134a_sensitivity(
+                initial_charge_kg=Decimal("0.560"), edition="2021"
+            ),
         },
-        "pvdf_binder_cell_reference": {
-            "status": "PVDF2022_ABSTRACT_ONLY_NOT_ACTIVATED",
-            "pvdf_kg_per_kwh_cell": 0.0646,
-            "pvdf_gwp_kg_co2e_per_kg": 55.8,
-            "pvdf_kg_co2e_per_kwh_cell": round(0.0646 * 55.8, 5),
-            "note": "Reference-only from ACS abstract (55.8 [52.8, 59.1]); full method unverified.",
+        "refrigerant_r134a_ar6_errata_2025": {
+            "status": "CONDITIONAL_OPT_IN_NOT_ACTIVATED",
+            "ICE": refrigerant_r134a_sensitivity(
+                initial_charge_kg=Decimal("0.500"), edition="errata_2025"
+            ),
+            "BEV": refrigerant_r134a_sensitivity(
+                initial_charge_kg=Decimal("0.560"), edition="errata_2025"
+            ),
         },
+        "pvdf_binder_cell_reference": pvdf_cell_sensitivity(),
+        "coal_stack_nonco2_envelope_32_38pct": coal_stack_nonco2_envelope(
+            coal_share=Decimal(str(pmap["grid_coal_share"]))
+        ),
         "e20_fe_penalty_branches": {
-            "status": "PRESERVED_BASELINE_BRANCHES",
-            "e0_reference_penalty_pct": 0.0,
-            "e20_low_penalty_pct": 1.5,
-            "e20_high_penalty_pct": 6.5,
-            "note": "Exact variant E20 calibration remains SOURCE_REQUIRED (X05); AIDA ESY 2025-26 feedstock shares staged as reference only.",
+            "status": "EXECUTABLE_OPT_IN_SCENARIOS",
+            "ice_e0_total_kg_co2e": (ice_b or {}).get("total_kg_co2e"),
+            "ice_e20_1_5pct_penalty": _e20_summary(0.015),
+            "ice_e20_6_5pct_penalty": _e20_summary(0.065),
         },
         "alternative_reference_providers": {
             "CUROD": {
@@ -281,6 +353,8 @@ def _compute_sensitivity_outputs(
             "baseline totals remain identical to nexon-research-scenario-20261210-cutoff-v2."
         ),
         "baseline_models": baseline_models,
+        "parent_comparison": parent_comparison,
+        "breakeven": breakeven,
         "grid_sensitivity": grid_sensitivity,
         "cast_al_sensitivity": cast_al_sensitivity,
         "conditional_sensitivities": conditional_sensitivities,
