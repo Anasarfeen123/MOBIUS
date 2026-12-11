@@ -148,6 +148,8 @@ def _build_parser() -> argparse.ArgumentParser:
     p_spush.add_argument("--dry-run", action="store_true")
     p_spush.add_argument("--confirm-remote-schema-sha", default=None)
     p_spush.add_argument("--confirm-remote-record-sha", default=None)
+    p_spush.add_argument("--approval-manifest", type=Path, default=None)
+    p_spush.add_argument("--authorized-plan-sha256", default=None)
     p_spull = sub.add_parser(
         "sync-pull",
         help="Sync: pull shared scientific updates from Supabase to an authorized local database",
@@ -315,6 +317,8 @@ def main() -> int:
             dry_run=args.dry_run,
             confirm_remote_schema_sha=args.confirm_remote_schema_sha,
             confirm_remote_record_sha=args.confirm_remote_record_sha,
+            approval_manifest=args.approval_manifest,
+            authorized_plan_sha256=args.authorized_plan_sha256,
         )
         print(json.dumps(out, indent=2, sort_keys=True))
         return 0

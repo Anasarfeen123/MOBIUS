@@ -11,6 +11,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy import Connection, text
 
+from app.aggregate_research import validate_model
 from app.calc.breakeven import breakeven, numerical_breakeven
 from app.calc.sensitivity import ParameterRange, tornado
 from app.engine_adapter import CalculationError
@@ -431,7 +432,18 @@ def rerun(run_id: UUID, request: Request, execution: Execution) -> dict[str, Any
                 )
         if bool(snapshot.get("synthetic")) != execution.adapter.synthetic:
             raise MobiusError("VERSION_MISMATCH", "Historical engine mode unavailable", 409)
-        if not snapshot.get("synthetic"):
+        if aggregate := snapshot.get("aggregate_product_system"):
+            if not allowed_internal or not execution.allow_research_characterisation:
+                raise MobiusError(
+                    "SOURCE_REQUIRED", "ITF reruns require internal research access", 409
+                )
+            try:
+                validate_model(aggregate, snapshot["model_content_sha256"])
+            except (KeyError, TypeError, ValueError) as exc:
+                raise MobiusError(
+                    "SNAPSHOT_CORRUPT", "ITF aggregate model pin differs", 409
+                ) from exc
+        elif not snapshot.get("synthetic"):
             ps = snapshot.get("product_system")
             fs = snapshot.get("characterisation_set")
             if ps is None or fs is None:
@@ -525,7 +537,19 @@ def _pair(
         ev, ice = second, first
     reasons = []
     a, b = ev[0]["snapshot"], ice[0]["snapshot"]
-    if {a["variant"]["powertrain_code"], b["variant"]["powertrain_code"]} != {"BEV", "ICE_PETROL"}:
+    a_aggregate = a.get("aggregate_product_system")
+    b_aggregate = b.get("aggregate_product_system")
+    powertrains = {a["variant"]["powertrain_code"], b["variant"]["powertrain_code"]}
+    if a_aggregate or b_aggregate:
+        if (
+            not a_aggregate
+            or not b_aggregate
+            or a_aggregate["comparison_group"] != b_aggregate["comparison_group"]
+            or "BEV" not in powertrains
+            or len(powertrains) != 2
+        ):
+            reasons.append("requires the same ITF representative EV and conventional service pair")
+    elif powertrains != {"BEV", "ICE_PETROL"}:
         reasons.append("requires one BEV and one petrol variant")
     for field in ("subcategory_code", "functional_unit"):
         if a["variant"][field] != b["variant"][field]:

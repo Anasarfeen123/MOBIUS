@@ -17,6 +17,8 @@ from fastapi import Request
 from sqlalchemy import Connection, Engine, create_engine, text
 
 from app import __version__
+from app.aggregate_research import LIMITATIONS as AGGREGATE_LIMITATIONS
+from app.aggregate_research import MODEL_PREFIX, resolve_aggregate_snapshot
 from app.calc.fuel_boundary import resolve_fuel_boundary_contract
 from app.calc.quality import FIELDS as QUALITY_FIELDS
 from app.calc.quality import quality_shares
@@ -756,6 +758,18 @@ def resolve_snapshot(
         and row["status"] not in {"published", "draft"}
     ):
         raise MobiusError("SOURCE_REQUIRED", "Dataset is not eligible for this engine", 409)
+    if str(row["model_ref"] or "").startswith(MODEL_PREFIX):
+        return resolve_aggregate_snapshot(
+            db,
+            variant_id,
+            scenario,
+            dict(row),
+            engine_kind=adapter.kind,
+            engine_version=adapter.version,
+            research_allowed=allow_internal_educational_use and allow_research_characterisation,
+            api_version=__version__,
+            quality_version=QUALITY_ATTRIBUTION_VERSION,
+        )
     if not synthetic:
         req_err, _ = check_variant_required_specs(
             db,
@@ -1523,6 +1537,11 @@ def scenario_limitations_with_codes(
     list[str],
 ]:
     """Classify snapshot and derive limitations strictly from its actual pinned evidence."""
+    if aggregate := snapshot.get("aggregate_product_system"):
+        notes = list(AGGREGATE_LIMITATIONS)
+        if aggregate.get("source_fuel") == "Natural Gas (fossil, EU mix)":
+            notes.append("The conventional three-wheeler uses the workbook's EU natural-gas proxy.")
+        return True, "internal_research_scenario", ["ITF_AGGREGATE_BOUNDARY"], notes
     if snapshot.get("synthetic"):
         return (
             False,
@@ -1849,7 +1868,7 @@ def compute_inventory_completeness(snapshot: dict[str, Any]) -> dict[str, Any]:
     research_scenario, _classification, _codes, _limitations = scenario_limitations_with_codes(
         snapshot
     )
-    if cutoff_flows > 0:
+    if cutoff_flows > 0 or snapshot.get("aggregate_product_system"):
         status = "PARTIAL"
     elif research_scenario or foreign_proxies > 0 or bool(snapshot.get("synthetic")):
         status = "RESEARCH_PROXY"

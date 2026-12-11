@@ -368,6 +368,7 @@ def apply_evidence_v1_on_conn(
     allow_protected_canonical: bool = False,
     confirm_target: str = "",
     verify_calc: bool = False,
+    _successor: tuple[str, str, str] | None = None,
 ) -> dict[str, Any]:
     target_db = str(db.execute(text("SELECT current_database()")).scalar_one())
     if target_db in SYSTEM_DATABASES:
@@ -385,10 +386,21 @@ def apply_evidence_v1_on_conn(
             f"Database {target_db!r} is not in isolated allowlist {sorted(ALLOWED_ISOLATED_DBS)}"
         )
 
+    src_label, dst_label, successor_note = _successor or (SRC_LABEL, DST_LABEL, "")
+    if _successor and verify_calc:
+        raise ValueError(
+            "The evidence-v1 calculation receipt is specific to evidence-v1"
+        )
+
+    def uid(kind: str, seed: str) -> uuid.UUID:
+        if _successor is None:
+            return _uid(kind, seed)
+        return uuid.uuid5(uuid.NAMESPACE_URL, f"mobius:{dst_label}:{kind}:{seed}")
+
     existing = (
         db.execute(
             text("SELECT id, status FROM mobius.dataset_version WHERE label = :l"),
-            {"l": DST_LABEL},
+            {"l": dst_label},
         )
         .mappings()
         .first()
@@ -398,7 +410,7 @@ def apply_evidence_v1_on_conn(
             "status": "already_exists",
             "database": target_db,
             "dataset_version_id": str(existing["id"]),
-            "label": DST_LABEL,
+            "label": dst_label,
             "version_status": existing["status"],
         }
         if verify_calc:
@@ -408,15 +420,15 @@ def apply_evidence_v1_on_conn(
     src_row = (
         db.execute(
             text("SELECT id, status FROM mobius.dataset_version WHERE label = :l"),
-            {"l": SRC_LABEL},
+            {"l": src_label},
         )
         .mappings()
         .one()
     )
     src_vid = src_row["id"]
-    dst_vid = _uid("dataset_version", DST_LABEL)
+    dst_vid = uid("dataset_version", dst_label)
 
-    change_log = (
+    change_log = successor_note or (
         "Successor draft cloned from nexon-research-scenario-20261210-cutoff-v2: "
         "preserves 150,000 km / 15 yr pinned baseline, road freight, 0 avoided credits cut-off, "
         "and explicit unknown residual mass with NO baseline activation. "
@@ -433,7 +445,7 @@ def apply_evidence_v1_on_conn(
                 :id, :label, 'draft', false, :pid, false, :clog
             )
         """),
-        {"id": dst_vid, "label": DST_LABEL, "pid": src_vid, "clog": change_log},
+        {"id": dst_vid, "label": dst_label, "pid": src_vid, "clog": change_log},
     )
 
     uf_map: dict[Any, uuid.UUID] = {}
@@ -443,7 +455,7 @@ def apply_evidence_v1_on_conn(
         ),
         {"v": src_vid},
     ).mappings():
-        nid = _uid("unit_family", str(r["id"]))
+        nid = uid("unit_family", str(r["id"]))
         uf_map[r["id"]] = nid
         db.execute(
             text("""
@@ -458,7 +470,7 @@ def apply_evidence_v1_on_conn(
         text("SELECT * FROM mobius.unit WHERE dataset_version_id = :v ORDER BY symbol"),
         {"v": src_vid},
     ).mappings():
-        nid = _uid("unit", str(r["id"]))
+        nid = uid("unit", str(r["id"]))
         unit_map[r["id"]] = nid
         db.execute(
             text("""
@@ -481,7 +493,7 @@ def apply_evidence_v1_on_conn(
         ),
         {"v": src_vid},
     ).mappings():
-        nid = _uid("process", str(r["id"]))
+        nid = uid("process", str(r["id"]))
         proc_map[r["id"]] = nid
         row_d = dict(r)
         row_d["id"] = nid
@@ -505,7 +517,7 @@ def apply_evidence_v1_on_conn(
         """),
         {"v": src_vid},
     ).mappings():
-        nid = _uid("exchange", str(r["id"]))
+        nid = uid("exchange", str(r["id"]))
         ex_map[r["id"]] = nid
         row_d = dict(r)
         row_d["id"] = nid
@@ -550,7 +562,7 @@ def apply_evidence_v1_on_conn(
         {"v": src_vid},
     ).mappings():
         row_d = dict(r)
-        row_d["id"] = _uid("parameter", str(r["id"]))
+        row_d["id"] = uid("parameter", str(r["id"]))
         row_d["dataset_version_id"] = dst_vid
         cols = list(row_d.keys())
         placeholders = ", ".join(f":{c}" for c in cols)
@@ -568,7 +580,7 @@ def apply_evidence_v1_on_conn(
         ),
         {"v": src_vid},
     ).mappings():
-        nid = _uid("vehicle_variant", str(r["id"]))
+        nid = uid("vehicle_variant", str(r["id"]))
         var_map[r["id"]] = nid
         row_d = dict(r)
         row_d["id"] = nid
@@ -592,7 +604,7 @@ def apply_evidence_v1_on_conn(
         {"v": src_vid},
     ).mappings():
         row_d = dict(r)
-        row_d["id"] = _uid("vehicle_specification", str(r["id"]))
+        row_d["id"] = uid("vehicle_specification", str(r["id"]))
         row_d["variant_id"] = var_map[r["variant_id"]]
         row_d = _serialize_row(row_d)
         cols = list(row_d.keys())
@@ -614,7 +626,7 @@ def apply_evidence_v1_on_conn(
         {"v": src_vid},
     ).mappings():
         row_d = dict(r)
-        row_d["id"] = _uid("vehicle_composition", str(r["id"]))
+        row_d["id"] = uid("vehicle_composition", str(r["id"]))
         row_d["variant_id"] = var_map[r["variant_id"]]
         if row_d["material_process_id"] is not None:
             row_d["material_process_id"] = proc_map[r["material_process_id"]]
@@ -676,7 +688,7 @@ def apply_evidence_v1_on_conn(
         "database": target_db,
         "dataset_version_id": str(dst_vid),
         "parent_dataset_version_id": str(src_vid),
-        "label": DST_LABEL,
+        "label": dst_label,
         "product_systems": ps_meta,
         "calc_verification": calc_summary,
     }

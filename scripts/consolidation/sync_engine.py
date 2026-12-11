@@ -136,6 +136,7 @@ def _expected_sync_inventory_counts(
         "private_evidence_obs": priv_obs,
     }
 
+
 ALL_SYNCED_MOBIUS_TABLES: tuple[str, ...] = (
     "dataset_version",
     "licence",
@@ -1294,11 +1295,54 @@ def execute_sync_push(
     confirm_remote_schema_sha: str | None = None,
     confirm_remote_record_sha: str | None = None,
     remote_dsn_override: str | None = None,
+    approval_manifest: Path | None = None,
+    authorized_plan_sha256: str | None = None,
 ) -> dict[str, Any]:
-    """Incrementally push all eligible internal-research & open updates from local canonical `mobius`."""
+    """Preview changes; refuse writes until every outgoing row has scope approval.
+
+    The legacy copier selects entire private tables and dataset graphs.  A remote
+    fingerprint or ``--authorize-sync`` cannot establish redistribution rights.
+    Keep this entrypoint closed until a row-level, dependency-complete approval
+    manifest and matching selective copier are implemented and reviewed.
+    """
     if not authorize_sync and not dry_run:
         raise RuntimeError(
             "Refusing sync push without --authorize-sync (use --dry-run to preview)."
+        )
+
+    if approval_manifest is not None:
+        if remote_dsn_override and not dry_run:
+            raise RuntimeError(
+                "Selective production writes require configured destination, not DSN override"
+            )
+        from scripts.consolidation.selective_sync import transfer
+
+        manifest = json.loads(approval_manifest.read_text(encoding="utf-8"))
+        if not manifest.get("rows"):
+            return {"selected": 0, "inserted": 0, "dry_run": dry_run}
+        remote_ctx = (
+            psycopg.connect(remote_dsn_override, row_factory=dict_row)
+            if remote_dsn_override
+            else remote_conn(remote_cfg, readonly=dry_run)
+        )
+        with (
+            local_conn(local_cfg, "mobius", readonly=True) as lconn,
+            remote_ctx as rconn,
+        ):
+            return transfer(
+                lconn,
+                rconn,
+                manifest,
+                destination=remote_cfg.project_ref() or remote_cfg.host,
+                execute=not dry_run,
+                authorized_digest=authorized_plan_sha256,
+            )
+
+    if not dry_run:
+        raise RuntimeError(
+            "Refusing unscoped sync push: outgoing private rows and dependency "
+            "graphs lack a reviewed cloud-scope manifest and selective copier. "
+            "--authorize-sync and remote fingerprints do not grant cloud rights."
         )
 
     diff_summary = compute_sync_diff(
@@ -2223,7 +2267,9 @@ def rehearse_sync_pg17(
             "pg17_human_runs": hm_runs,
             "pg17_human_private_obs": hm_obs,
             "pg17_expected_total_datasets": expected_inv["total_datasets"],
-            "pg17_expected_runtime_datasets": len(expected_inv["public_dataset_labels"]),
+            "pg17_expected_runtime_datasets": len(
+                expected_inv["public_dataset_labels"]
+            ),
             "pg17_expected_quarantined_datasets": len(
                 expected_inv["quarantined_dataset_labels"]
             ),

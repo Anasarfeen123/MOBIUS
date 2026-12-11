@@ -5,6 +5,7 @@ from typing import Any, Protocol
 
 import numpy as np
 
+from app.aggregate_research import validate_model
 from app.calc.fuel_boundary import compute_annual_use_phase_with_contract
 from app.engine.base import STAGES, EngineResult
 from app.engine.numpy_solver import (
@@ -254,6 +255,53 @@ class ProductionNumpyAdapter:
         return EngineReadiness(True, True, True, ready, ready, False, blockers)
 
     def calculate(self, snapshot: dict[str, Any]) -> Calculated:
+        if aggregate := snapshot.get("aggregate_product_system"):
+            if (
+                snapshot.get("disclosure_scope") != "internal_educational"
+                or snapshot.get("scenario") != aggregate.get("scenario")
+                or snapshot.get("versions", {}).get("engine") != self.version
+                or snapshot.get("variant_id") != aggregate.get("variant_id")
+            ):
+                raise CalculationError(
+                    "VERSION_MISMATCH", "ITF aggregate snapshot differs from its binding"
+                )
+            try:
+                stages = validate_model(aggregate, snapshot["model_content_sha256"])
+            except (KeyError, TypeError, ValueError) as exc:
+                raise CalculationError("VERSION_MISMATCH", "ITF aggregate model changed") from exc
+            scenario = snapshot["scenario"]
+            total = sum(stages.values())
+            variable = stages["use"] + stages["maintenance"]
+            quality = {
+                "source_type": "government",
+                "verification": "unverified",
+                "origin": "foreign_or_generic",
+                "transformation": "derived",
+                "estimation_basis": "estimated",
+                "publication_status": "draft",
+            }
+            return Calculated(
+                EngineResult("numpy-fallback", total, stages),
+                total - variable,
+                variable / scenario["lifetime_km"],
+                [
+                    {
+                        "code": f"itf:{stage}",
+                        "label": f"ITF aggregate {stage}",
+                        "stage": stage,
+                        "value": amount,
+                        "unit": "kg CO2e",
+                        "quality": quality,
+                        "source": {
+                            "citation_key": "itf-lca-tool-india-v1-xlsx",
+                            "title": "ITF India transport life-cycle assessment tool",
+                            "locator": aggregate["providers"][stage]["locator"],
+                        },
+                    }
+                    for stage, amount in stages.items()
+                ],
+                [stages["use"] / scenario["years"]] * scenario["years"],
+            )
         product_system = snapshot.get("product_system")
         factor_set = snapshot.get("characterisation_set")
         if product_system is None or factor_set is None:
