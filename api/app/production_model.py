@@ -37,7 +37,36 @@ CHARACTERISATION_FILE = Path(__file__).resolve().parent / "engine" / "characteri
 BOUND_PARAMETERS = {
     "BEV": ("grid_ef", "eta_batt", "eta_chg", "lambda_td", "lifetime_km"),
     "ICE_PETROL": ("fe_test", "k_rw", "ef_fuel", "ncv", "density", "lifetime_km"),
+    "ICE_DIESEL": ("fe_test", "k_rw", "ef_fuel", "ncv", "density", "lifetime_km"),
+    "HEV": ("fe_test", "k_rw", "ef_fuel", "ncv", "density", "lifetime_km"),
+    "FFV": ("fe_test", "k_rw", "ef_fuel", "ncv", "density", "lifetime_km"),
+    "LPG": ("fe_test", "k_rw", "ef_fuel", "ncv", "density", "lifetime_km"),
+    "CNG": ("fe_test", "k_rw", "ef_fuel", "ncv", "lifetime_km"),
+    "PHEV": (
+        "grid_ef",
+        "eta_batt",
+        "eta_chg",
+        "lambda_td",
+        "fe_test",
+        "k_rw",
+        "ef_fuel",
+        "ncv",
+        "density",
+        "uf_ev",
+        "lifetime_km",
+    ),
+    "FCEV": ("fe_test", "k_rw", "h2_wtt_kg_co2e_per_kg", "lifetime_km"),
 }
+
+_PETROL_FULL_CHAIN_EXTRA = (
+    "gasoline_wtt_g_co2e_per_mj",
+    "e20_ethanol_share",
+    "e20_fe_penalty_e20_tuned",
+    "ethanol_wtt_g_co2e_per_mj",
+    "ethanol_lhv_mj_per_l",
+    "ethanol_density_kg_per_l",
+    "ethanol_iluc_kg_co2e_per_l",
+)
 
 FULL_CHAIN_BOUND_PARAMETERS = {
     "BEV": (
@@ -48,16 +77,21 @@ FULL_CHAIN_BOUND_PARAMETERS = {
         "grid_ch4_per_kwh",
         "grid_n2o_per_kwh",
     ),
-    "ICE_PETROL": (
-        *BOUND_PARAMETERS["ICE_PETROL"],
-        "gasoline_wtt_g_co2e_per_mj",
-        "e20_ethanol_share",
-        "e20_fe_penalty_e20_tuned",
-        "ethanol_wtt_g_co2e_per_mj",
-        "ethanol_lhv_mj_per_l",
-        "ethanol_density_kg_per_l",
-        "ethanol_iluc_kg_co2e_per_l",
+    "ICE_PETROL": (*BOUND_PARAMETERS["ICE_PETROL"], *_PETROL_FULL_CHAIN_EXTRA),
+    "ICE_DIESEL": BOUND_PARAMETERS["ICE_DIESEL"],
+    "HEV": (*BOUND_PARAMETERS["HEV"], *_PETROL_FULL_CHAIN_EXTRA),
+    "FFV": (*BOUND_PARAMETERS["FFV"], *_PETROL_FULL_CHAIN_EXTRA),
+    "LPG": BOUND_PARAMETERS["LPG"],
+    "CNG": BOUND_PARAMETERS["CNG"],
+    "PHEV": (
+        *BOUND_PARAMETERS["PHEV"],
+        "coal_mining_ch4_per_mwh",
+        "coal_transport_per_mwh",
+        "grid_coal_share",
+        "grid_ch4_per_kwh",
+        "grid_n2o_per_kwh",
     ),
+    "FCEV": BOUND_PARAMETERS["FCEV"],
 }
 
 OPTIONAL_SENSITIVITY_PARAMETERS = frozenset({"cast_al_recycled_share"})

@@ -27,7 +27,14 @@ from pathlib import Path
 from typing import Any, Literal
 
 from app.calc.research_scenarios import exploratory_e20_use_phase
-from app.calc.use_phase import even_distance, tailpipe_factor_kg_per_l, use_phase_ev, use_phase_ice
+from app.calc.use_phase import (
+    even_distance,
+    tailpipe_factor_kg_per_l,
+    use_phase_ev,
+    use_phase_fcev,
+    use_phase_ice,
+    use_phase_phev,
+)
 from app.errors import MobiusError
 
 FUEL_BOUNDARY_CONTRACT_VERSION = "mobius.fuel_boundary.v1"
@@ -594,7 +601,7 @@ def compute_annual_use_phase_with_contract(
                 for km in annual_km
             ]
             return annual, contract
-        if powertrain == "ICE_PETROL":
+        if powertrain in {"ICE_PETROL", "HEV", "FFV"}:
             petrol_share = {"E0": 1.0, "E10": 0.9, "E20": 0.8}[scenario["blend"]]
             factor = tailpipe_factor_kg_per_l(
                 params["ef_fuel"], params["ncv"], params["density"], petrol_share
@@ -604,7 +611,41 @@ def compute_annual_use_phase_with_contract(
                 for km in annual_km
             ]
             return annual, contract
-        raise ValueError("The use phase covers BEV and petrol")
+        if powertrain in {"ICE_DIESEL", "LPG", "CNG"}:
+            density = float(params.get("density", 1.0)) if powertrain == "CNG" else params["density"]
+            factor = tailpipe_factor_kg_per_l(params["ef_fuel"], params["ncv"], density, 1.0)
+            annual = [
+                use_phase_ice(km, params["fe_test"], factor, k_rw=params["k_rw"])
+                for km in annual_km
+            ]
+            return annual, contract
+        if powertrain == "PHEV":
+            if scenario["grid_scenario"] not in {"constant", "user_defined"}:
+                raise ValueError("Annual grid trajectory is unavailable")
+            petrol_share = {"E0": 1.0, "E10": 0.9, "E20": 0.8}[scenario.get("blend", "E0")]
+            factor = tailpipe_factor_kg_per_l(
+                params["ef_fuel"], params["ncv"], params["density"], petrol_share
+            )
+            annual = use_phase_phev(
+                annual_km,
+                [params["grid_ef"]] * len(annual_km),
+                params["eta_batt"],
+                params["eta_chg"],
+                params["lambda_td"],
+                params["fe_test"],
+                factor,
+                params["uf_ev"],
+                k_rw=params["k_rw"],
+            )
+            return annual, contract
+        if powertrain == "FCEV":
+            h2_wtt = float(params.get("h2_wtt_kg_co2e_per_kg", 0.0))
+            annual = [
+                use_phase_fcev(km, params["fe_test"], h2_wtt, k_rw=params["k_rw"])
+                for km in annual_km
+            ]
+            return annual, contract
+        raise ValueError(f"Unsupported powertrain for use phase: {powertrain!r}")
 
     mode = contract["mode"]
     if powertrain == "BEV":

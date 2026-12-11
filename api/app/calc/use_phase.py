@@ -87,3 +87,91 @@ def even_distance(lifetime_km: float, years: int) -> list[float]:
     if isinstance(years, bool) or not isinstance(years, int) or years <= 0:
         raise ValueError("years must be a positive integer")
     return [distance / years] * years
+
+
+SUPPORTED_SEGMENTS: tuple[str, ...] = ("2W", "3W", "BUS", "CAR", "LGV", "MHGV")
+SUPPORTED_POWERTRAINS: tuple[str, ...] = (
+    "BEV",
+    "CNG",
+    "FCEV",
+    "FFV",
+    "HEV",
+    "ICE_DIESEL",
+    "ICE_PETROL",
+    "LPG",
+    "PHEV",
+)
+
+
+def use_phase_phev(
+    distance_by_year_km: Sequence[float],
+    grid_factor_by_year: Sequence[float],
+    eta_batt_km_per_kwh: float,
+    eta_chg: float,
+    lambda_td: float,
+    fe_test_km_per_l: float,
+    ef_tailpipe_kg_per_l: float,
+    utility_factor_ev: float,
+    ef_wtt_kg_per_l: float = 0.0,
+    k_rw: float = 1.0,
+) -> list[float]:
+    """Annual PHEV use-phase CO2e combining electric utility-factor and liquid-fuel shares."""
+    uf = _nonnegative(utility_factor_ev, "EV utility factor")
+    if uf > 1.0:
+        raise ValueError("utility_factor_ev must be within [0, 1]")
+    if len(distance_by_year_km) != len(grid_factor_by_year) or not len(distance_by_year_km):
+        raise ValueError(
+            "distance and grid-factor series must be nonempty and have the same length"
+        )
+    annual: list[float] = []
+    for km, ef_grid in zip(distance_by_year_km, grid_factor_by_year, strict=True):
+        ev_part = (
+            use_phase_ev([km * uf], [ef_grid], eta_batt_km_per_kwh, eta_chg, lambda_td, k_rw=1.0)
+            if uf > 0.0
+            else 0.0
+        )
+        ice_part = (
+            use_phase_ice(
+                km * (1.0 - uf),
+                fe_test_km_per_l,
+                ef_tailpipe_kg_per_l,
+                ef_wtt_kg_per_l=ef_wtt_kg_per_l,
+                k_rw=k_rw,
+            )
+            if uf < 1.0
+            else 0.0
+        )
+        annual.append(_nonnegative(ev_part + ice_part, "PHEV annual use phase"))
+    return annual
+
+
+def use_phase_fcev(
+    lifetime_km: float,
+    h2_fe_km_per_kg: float,
+    h2_wtt_kg_co2e_per_kg: float = 0.0,
+    k_rw: float = 1.0,
+) -> float:
+    """FCEV use-phase CO2e (zero tailpipe CO2; optional sourced hydrogen WTT intensity)."""
+    distance = _nonnegative(lifetime_km, "lifetime distance")
+    economy = _positive(h2_fe_km_per_kg, "hydrogen fuel economy")
+    adjustment = _positive(k_rw, "real-world efficiency ratio")
+    wtt = _nonnegative(h2_wtt_kg_co2e_per_kg, "hydrogen WTT factor")
+    return _nonnegative(distance / (economy * adjustment) * wtt, "FCEV use phase result")
+
+
+def normalize_functional_unit_intensity(
+    total_kg_co2e: float,
+    lifetime_km: float,
+    *,
+    functional_unit: str = "vkm",
+    load_factor: float = 1.0,
+) -> float:
+    """Convert total lifecycle kg CO2e to per-vkm, per-pkm, or per-tkm intensity."""
+    total = _nonnegative(total_kg_co2e, "total kg CO2e")
+    distance = _positive(lifetime_km, "lifetime distance")
+    load = _positive(load_factor, "load factor")
+    if functional_unit == "vkm":
+        return total / distance
+    if functional_unit in {"pkm", "tkm"}:
+        return total / (distance * load)
+    raise ValueError(f"Unsupported functional_unit: {functional_unit!r}")
