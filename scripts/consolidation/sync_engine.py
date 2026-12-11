@@ -136,6 +136,7 @@ def _expected_sync_inventory_counts(
         "private_evidence_obs": priv_obs,
     }
 
+
 ALL_SYNCED_MOBIUS_TABLES: tuple[str, ...] = (
     "dataset_version",
     "licence",
@@ -1295,10 +1296,23 @@ def execute_sync_push(
     confirm_remote_record_sha: str | None = None,
     remote_dsn_override: str | None = None,
 ) -> dict[str, Any]:
-    """Incrementally push all eligible internal-research & open updates from local canonical `mobius`."""
+    """Preview changes; refuse writes until every outgoing row has scope approval.
+
+    The legacy copier selects entire private tables and dataset graphs.  A remote
+    fingerprint or ``--authorize-sync`` cannot establish redistribution rights.
+    Keep this entrypoint closed until a row-level, dependency-complete approval
+    manifest and matching selective copier are implemented and reviewed.
+    """
     if not authorize_sync and not dry_run:
         raise RuntimeError(
             "Refusing sync push without --authorize-sync (use --dry-run to preview)."
+        )
+
+    if not dry_run:
+        raise RuntimeError(
+            "Refusing unscoped sync push: outgoing private rows and dependency "
+            "graphs lack a reviewed cloud-scope manifest and selective copier. "
+            "--authorize-sync and remote fingerprints do not grant cloud rights."
         )
 
     diff_summary = compute_sync_diff(
@@ -2223,7 +2237,9 @@ def rehearse_sync_pg17(
             "pg17_human_runs": hm_runs,
             "pg17_human_private_obs": hm_obs,
             "pg17_expected_total_datasets": expected_inv["total_datasets"],
-            "pg17_expected_runtime_datasets": len(expected_inv["public_dataset_labels"]),
+            "pg17_expected_runtime_datasets": len(
+                expected_inv["public_dataset_labels"]
+            ),
             "pg17_expected_quarantined_datasets": len(
                 expected_inv["quarantined_dataset_labels"]
             ),
