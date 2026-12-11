@@ -1651,7 +1651,7 @@ def run_status(
     execution: Annotated[ExecutionService, Depends(get_execution)],
 ) -> dict[str, Any]:
     allowed_internal, auth_denied = enforce_internal_auth_state(request, execution)
-    with database() as db:
+    with execution.db() as db:
         return _run_status(
             db,
             run_id,
@@ -1705,7 +1705,7 @@ def run_snapshot(
     execution: Annotated[ExecutionService, Depends(get_execution)],
 ) -> dict[str, Any]:
     allowed_internal, auth_denied = enforce_internal_auth_state(request, execution)
-    with database() as db:
+    with execution.db() as db:
         row = (
             db.execute(
                 text(
