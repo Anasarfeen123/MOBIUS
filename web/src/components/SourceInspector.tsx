@@ -135,7 +135,7 @@ function Body({ t }: { t: InspectTarget }) {
               <Banner tone="info" title="Value withheld.">
                 {withheldReason(p.withheld)}.{" "}
                 {p.source?.title
-                  ? "The source, licence and quality fields are shown; open the source to read the value there."
+                  ? "The citation and licence are shown below."
                   : "Its source details and quality labels are held back with it; the citation key and licence are below."}
               </Banner>
             ) : (
