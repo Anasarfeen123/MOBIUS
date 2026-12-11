@@ -138,3 +138,49 @@ def coal_stack_nonco2_envelope(
         "CH4": _calc(Decimal("0.3"), Decimal("1"), Decimal("3")),
         "N2O": _calc(Decimal("0.5"), Decimal("1.5"), Decimal("5")),
     }
+
+
+def nexon_sensitivity_integration_summary(
+    *,
+    ice_charge_kg: Decimal = Decimal("0.500"),
+    bev_charge_kg: Decimal = Decimal("0.560"),
+    cast_al_recycled_share: float = 0.80,
+    wrought_al_tonnes: float = 0.04,
+    cast_al_tonnes: float = 0.08,
+) -> dict[str, Any]:
+    """Return a combined, non-baseline sensitivity summary for refrigerant, E20, and cast-Al."""
+    if not 0.0 <= cast_al_recycled_share <= 1.0:
+        raise ValueError("cast_al_recycled_share must be within [0, 1]")
+    primary_al_tonnes = wrought_al_tonnes + (1.0 - cast_al_recycled_share) * cast_al_tonnes
+    secondary_al_tonnes = cast_al_recycled_share * cast_al_tonnes
+    return {
+        "status": "RESEARCH_SENSITIVITY_ONLY",
+        "refrigerant_r134a": {
+            "ice_2021": refrigerant_r134a_sensitivity(
+                initial_charge_kg=ice_charge_kg, edition="2021"
+            ),
+            "ice_errata_2025": refrigerant_r134a_sensitivity(
+                initial_charge_kg=ice_charge_kg, edition="errata_2025"
+            ),
+            "bev_2021": refrigerant_r134a_sensitivity(
+                initial_charge_kg=bev_charge_kg, edition="2021"
+            ),
+            "bev_errata_2025": refrigerant_r134a_sensitivity(
+                initial_charge_kg=bev_charge_kg, edition="errata_2025"
+            ),
+            "icct_bev_errata_2025": icct_refrigerant_scenario(
+                charge_kg=bev_charge_kg, edition="AR6_ERRATA_2025"
+            ),
+        },
+        "e20_fuel_economy_penalties": {
+            "e20_calibrated_penalty": 0.015,
+            "e10_uncalibrated_penalty": 0.065,
+        },
+        "cast_aluminium": {
+            "recycled_share": cast_al_recycled_share,
+            "wrought_al_tonnes": wrought_al_tonnes,
+            "cast_al_tonnes": cast_al_tonnes,
+            "primary_al_tonnes": primary_al_tonnes,
+            "secondary_al_tonnes": secondary_al_tonnes,
+        },
+    }

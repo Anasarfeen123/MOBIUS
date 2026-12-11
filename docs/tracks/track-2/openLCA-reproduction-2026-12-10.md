@@ -19,7 +19,7 @@
    uv run --project api --extra engine pytest api/tests/validation/test_acceptance.py::test_v06_desktop_vs_ipc -q -rs
    ```
 
-   The V6 fixture is generated deterministically. The runner writes its fixture entities to the selected openLCA database and deletes its temporary product system. Use a disposable/openLCA test database if these fixture entities are not wanted in the working database. A missing Desktop receipt leaves V6 open even when live IPC-vs-NumPy parity succeeds.
+   The V6 fixture is generated deterministically. The runner writes its fixture entities to the selected openLCA database and deletes its temporary product system. Use a disposable/openLCA test database if these fixture entities are not wanted in the working database. A missing Desktop receipt leaves V6 open even when live IPC-vs-NumPy parity succeeds. The committed receipt now passes for the standalone fixture; it does not prove parity for a complete Nexon model or production readiness.
 
 ## Read-only Nexon hybrid research run
 

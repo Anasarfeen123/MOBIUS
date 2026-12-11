@@ -70,7 +70,8 @@ note = "Accepts already-characterised values under the explicitly listed mixed r
 # Keeps the historical IPCC-AR6-GWP100 and RESEARCH-SCENARIO-MIXED-GWP100 entries immutable
 # for past run reproducibility while enabling physical-gas research comparisons between
 # AR6 WG1 Table 7.15 (2021 published) and Table 7.15 (7 October 2025 errata).
-# Both remain unapproved for production until method owners resolve equivalence and V6 passes.
+# The standalone V6 Desktop/IPC reference-fixture check passes. These methods remain
+# unapproved for production until method owners resolve full factor equivalence and approve.
 [methods."IPCC-AR6-GWP100-2021"]
 status = "proposed"
 version = "AR6 WG1 (2021), Chapter 7, Table 7.15 (original published)"
