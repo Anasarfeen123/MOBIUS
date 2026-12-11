@@ -99,7 +99,7 @@ export interface SourceRef {
   citation_key: string;
   title: string;
   publisher?: string;
-  edition?: string;
+  edition?: string | null;
   locator: string;
   licence_code?: string;
   may_redistribute_values?: boolean;
@@ -107,7 +107,7 @@ export interface SourceRef {
   may_transform_values?: boolean;
   document_sha256?: string | null;
   document_available?: boolean;
-  history?: { version: string; date?: string; note?: string }[];
+  history?: { version: string; date?: string | null; note?: string }[];
   /** Where the source document can be opened; null until the curator records it. */
   url?: string | null;
 }
@@ -115,6 +115,7 @@ export interface SourceRef {
 // ---------------------------------------------------------------- variants & parameters
 export interface Variant {
   id: string;
+  vehicle_identity_id?: string;
   subcategory_code: string;
   powertrain_code: string;
   sub_type: string | null;
@@ -128,6 +129,40 @@ export interface Variant {
   dataset_status?: DatasetVersion["status"];
   has_specifications?: boolean;
   has_product_system?: boolean;
+  coverage_reasons?: string[];
+}
+
+export interface CatalogPage<T> {
+  items: T[];
+  next_cursor: string | null;
+  total: number;
+}
+
+export interface CatalogProcess {
+  id: string;
+  code: string;
+  name: string;
+  stage: Stage | null;
+  dataset_version: string;
+  verification: QualityFields["verification"];
+  gwp_set: string | null;
+  boundary: string;
+}
+
+export interface CatalogObservation {
+  id: string;
+  process_id: string;
+  process_code: string;
+  code: string;
+  label: string;
+  unit: string;
+  value: number | null;
+  withheld: string | null;
+  may_redistribute_values?: boolean;
+  quality: QualityFields;
+  source: SourceRef | null;
+  derivation_status: string;
+  dataset_version: string;
 }
 
 export type ParameterStatus = "sourced" | "assumption" | "source_required";
@@ -172,6 +207,8 @@ export interface Coverage {
 // ---------------------------------------------------------------- scenario & runs
 export type GridScenario = "constant" | "switch_to_renewables" | "high_ambition" | "user_defined";
 export type Blend = "E0" | "E10" | "E20";
+export type Ar6Edition = "2021" | "errata_2025";
+export type FuelBoundaryMode = "legacy_ttw" | "e0_full_chain_research" | "e20_full_chain_research";
 
 export interface Scenario {
   dataset_version: string;
@@ -180,6 +217,8 @@ export interface Scenario {
   grid_scenario: GridScenario;
   blend: Blend;
   full_chain: boolean;
+  fuel_boundary_mode?: FuelBoundaryMode;
+  ar6_edition?: Ar6Edition;
   occupancy: number;
   battery_replacement: 0 | 1;
   cell_country: "IN" | "CN";
@@ -350,6 +389,11 @@ export interface RunResult {
   scenario: Scenario;
   versions: Record<string, string>;
   annual_use_kg_co2e?: number[];
+  fuel_boundary?: {
+    mode?: FuelBoundaryMode;
+    ar6_edition?: Ar6Edition;
+    mixed_gwp_disclosed?: boolean;
+  } | null;
 }
 
 // ---------------------------------------------------------------- comparison & sensitivity

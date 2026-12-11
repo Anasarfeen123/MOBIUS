@@ -154,6 +154,28 @@ class StageResult(BaseModel):
     kg_co2e: float = Field(allow_inf_nan=False)
 
 
+class CatalogObservation(BaseModel):
+    id: UUID
+    process_id: UUID
+    process_code: str
+    code: str
+    label: str
+    unit: str
+    value: float | None
+    withheld: str | None
+    may_redistribute_values: bool
+    quality: Quality
+    source: dict[str, str | None] | None
+    derivation_status: str
+    dataset_version: str
+
+
+class CatalogObservationPage(BaseModel):
+    items: list[CatalogObservation]
+    next_cursor: str | None
+    total: int
+
+
 class QualityShares(BaseModel):
     by_field: dict[str, dict[str, float]]
     proxy: float = Field(ge=0, le=1.000001, allow_inf_nan=False)
