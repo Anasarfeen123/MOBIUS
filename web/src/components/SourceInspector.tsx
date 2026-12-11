@@ -44,7 +44,7 @@ function SourceBlock({ source: embedded, withheld }: { source: SourceRef | null;
   const { source: api } = useData();
   const details = useAsync(async () => !withheld && embedded?.id && api?.sourceDetail
     ? api.sourceDetail(embedded.id).catch(() => null) : null, [api, embedded?.id, withheld]);
-  const source = !withheld && details.data?.id === embedded?.id ? { ...embedded!, ...details.data, locator: embedded!.locator || details.data?.locator || "" } : embedded;
+  const source = embedded && !withheld && details.data?.id === embedded.id ? { ...embedded!, ...details.data, locator: embedded!.locator || details.data?.locator || "" } : embedded;
   if (!source)
     return (
       <Banner tone="warning" title="No source on record.">
