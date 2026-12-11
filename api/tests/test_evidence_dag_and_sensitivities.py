@@ -127,9 +127,7 @@ def test_nexon_sensitivity_integration_summary_and_cast_al_80pct() -> None:
             }
         ],
     }
-    adjusted = apply_cast_al_recycled_share(
-        ps, 0.80, wrought_al_tonnes=0.04, cast_al_tonnes=0.08
-    )
+    adjusted = apply_cast_al_recycled_share(ps, 0.80, wrought_al_tonnes=0.04, cast_al_tonnes=0.08)
     inputs = adjusted["processes"][0]["inputs"]
     assert inputs[0]["amount"] == pytest.approx(0.056)
     assert inputs[1]["amount"] == pytest.approx(0.064)

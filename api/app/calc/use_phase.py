@@ -126,7 +126,7 @@ def use_phase_phev(
     annual: list[float] = []
     for km, ef_grid in zip(distance_by_year_km, grid_factor_by_year, strict=True):
         ev_part = (
-            use_phase_ev([km * uf], [ef_grid], eta_batt_km_per_kwh, eta_chg, lambda_td, k_rw=1.0)
+            use_phase_ev([km * uf], [ef_grid], eta_batt_km_per_kwh, eta_chg, lambda_td)
             if uf > 0.0
             else 0.0
         )
@@ -148,15 +148,35 @@ def use_phase_phev(
 def use_phase_fcev(
     lifetime_km: float,
     h2_fe_km_per_kg: float,
-    h2_wtt_kg_co2e_per_kg: float = 0.0,
+    h2_wtt_kg_co2e_per_kg: float | None = None,
     k_rw: float = 1.0,
 ) -> float:
-    """FCEV use-phase CO2e (zero tailpipe CO2; optional sourced hydrogen WTT intensity)."""
+    """FCEV use-phase CO2e from sourced hydrogen WTT intensity (no tailpipe CO2)."""
     distance = _nonnegative(lifetime_km, "lifetime distance")
     economy = _positive(h2_fe_km_per_kg, "hydrogen fuel economy")
     adjustment = _positive(k_rw, "real-world efficiency ratio")
+    if h2_wtt_kg_co2e_per_kg is None:
+        raise ValueError("FCEV requires a sourced hydrogen WTT factor in kg CO2e/kg H2")
     wtt = _nonnegative(h2_wtt_kg_co2e_per_kg, "hydrogen WTT factor")
     return _nonnegative(distance / (economy * adjustment) * wtt, "FCEV use phase result")
+
+
+def use_phase_cng(
+    lifetime_km: float,
+    fuel_economy_km_per_kg: float,
+    ef_fuel_kg_per_gj: float,
+    ncv_mj_per_kg: float,
+    k_rw: float = 1.0,
+) -> float:
+    """CNG combustion CO2 using mass-based fuel economy and NCV (no volume conversion)."""
+    distance = _nonnegative(lifetime_km, "lifetime distance")
+    economy = _positive(fuel_economy_km_per_kg, "CNG fuel economy")
+    ef = _nonnegative(ef_fuel_kg_per_gj, "CNG fuel emission factor")
+    ncv = _positive(ncv_mj_per_kg, "CNG net calorific value")
+    adjustment = _positive(k_rw, "real-world efficiency ratio")
+    fuel_kg = distance / (economy * adjustment)
+    co2_kg_per_kg_fuel = ef * ncv / 1000.0
+    return _nonnegative(fuel_kg * co2_kg_per_kg_fuel, "CNG use phase result")
 
 
 def normalize_functional_unit_intensity(

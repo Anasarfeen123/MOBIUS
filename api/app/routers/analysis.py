@@ -132,7 +132,7 @@ def perturb_snapshots(
     if code in {"lambda_td", "e20_fe_penalty_e20_tuned"} and not 0 <= value < 1:
         raise MobiusError("VALIDATION_ERROR", f"{code} must be within [0, 1)", 422)
     if (
-        code in {"grid_coal_share", "e20_ethanol_share", "cast_al_recycled_share"}
+        code in {"grid_coal_share", "e20_ethanol_share", "cast_al_recycled_share", "uf_ev"}
         and not 0 <= value <= 1
     ):
         raise MobiusError("VALIDATION_ERROR", f"{code} must be within [0, 1]", 422)
@@ -163,6 +163,7 @@ def perturb_snapshots(
             "coal_transport_per_mwh",
             "grid_ch4_per_kwh",
             "grid_n2o_per_kwh",
+            "h2_wtt_kg_co2e_per_kg",
         }
         and value < 0
     ):

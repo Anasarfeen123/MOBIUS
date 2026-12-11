@@ -19,7 +19,45 @@ EXPECTED_UNITS = {
     "ncv": "MJ/kg",
     "ef_fuel": "kg CO2/GJ",
     "grid_ef": "kg CO2/kWh",
+    "uf_ev": "fraction",
 }
+
+_EXPECTED_FUEL_ECONOMY_UNITS = {
+    "ICE_PETROL": "km/L",
+    "ICE_DIESEL": "km/L",
+    "HEV": "km/L",
+    "FFV": "km/L",
+    "LPG": "km/L",
+    "CNG": "km/kg",
+    "FCEV": "km/kg",
+    "PHEV": "km/L",
+}
+
+
+def validate_powertrain_parameter_units(
+    powertrain_code: str, parameters: Mapping[str, Mapping[str, Any]]
+) -> None:
+    """Check fuel-economy and hydrogen upstream parameters against fuel-mass dimensions."""
+    expected_fe_unit = _EXPECTED_FUEL_ECONOMY_UNITS.get(powertrain_code)
+    fe = parameters.get("fe_test")
+    if expected_fe_unit is not None and fe is not None:
+        actual = "".join(str(fe.get("unit_symbol", "")).split()).casefold()
+        expected = "".join(expected_fe_unit.split()).casefold()
+        if actual != expected:
+            raise ValueError(
+                f"{powertrain_code} fe_test must use {expected_fe_unit}; received "
+                f"{fe.get('unit_symbol')}"
+            )
+
+    hydrogen = parameters.get("h2_wtt_kg_co2e_per_kg")
+    if hydrogen is not None:
+        actual = str(hydrogen.get("unit_symbol", "")).replace("₂", "2").replace("ₑ", "e")
+        actual = "".join(actual.split()).casefold().replace("co2eq", "co2e")
+        if actual != "kgco2e/kgh2":
+            raise ValueError(
+                "h2_wtt_kg_co2e_per_kg must use kg CO2e/kg H2; "
+                f"received {hydrogen.get('unit_symbol')}"
+            )
 
 
 def canonical_parameter(row: Mapping[str, Any]) -> dict[str, Any]:

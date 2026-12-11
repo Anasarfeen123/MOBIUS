@@ -233,10 +233,7 @@ def build_pinned_ar6_openlca_method_package(
                 updated_count += 1
         factors_out.append(cloned)
 
-    if (
-        include_fossil_co2_candidate
-        and FLCAC_CO2_FOSSIL_UNSPECIFIED_FLOW_ID not in seen_flow_ids
-    ):
+    if include_fossil_co2_candidate and FLCAC_CO2_FOSSIL_UNSPECIFIED_FLOW_ID not in seen_flow_ids:
         # Reuse unit/flowProperty structure from generic CO2 if present
         template_unit = {
             "@type": "Unit",

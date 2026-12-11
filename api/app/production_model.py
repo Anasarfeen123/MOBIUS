@@ -58,7 +58,8 @@ BOUND_PARAMETERS = {
     "FCEV": ("fe_test", "k_rw", "h2_wtt_kg_co2e_per_kg", "lifetime_km"),
 }
 
-_PETROL_FULL_CHAIN_EXTRA = (
+_GASOLINE_FULL_CHAIN_EXTRA = ("gasoline_wtt_g_co2e_per_mj",)
+_E20_FULL_CHAIN_EXTRA = (
     "gasoline_wtt_g_co2e_per_mj",
     "e20_ethanol_share",
     "e20_fe_penalty_e20_tuned",
@@ -77,21 +78,18 @@ FULL_CHAIN_BOUND_PARAMETERS = {
         "grid_ch4_per_kwh",
         "grid_n2o_per_kwh",
     ),
-    "ICE_PETROL": (*BOUND_PARAMETERS["ICE_PETROL"], *_PETROL_FULL_CHAIN_EXTRA),
-    "ICE_DIESEL": BOUND_PARAMETERS["ICE_DIESEL"],
-    "HEV": (*BOUND_PARAMETERS["HEV"], *_PETROL_FULL_CHAIN_EXTRA),
-    "FFV": (*BOUND_PARAMETERS["FFV"], *_PETROL_FULL_CHAIN_EXTRA),
-    "LPG": BOUND_PARAMETERS["LPG"],
-    "CNG": BOUND_PARAMETERS["CNG"],
+    "ICE_PETROL": (*BOUND_PARAMETERS["ICE_PETROL"], *_E20_FULL_CHAIN_EXTRA),
+    "HEV": (*BOUND_PARAMETERS["HEV"], *_GASOLINE_FULL_CHAIN_EXTRA),
+    "FFV": (*BOUND_PARAMETERS["FFV"], *_GASOLINE_FULL_CHAIN_EXTRA),
     "PHEV": (
         *BOUND_PARAMETERS["PHEV"],
+        *_GASOLINE_FULL_CHAIN_EXTRA,
         "coal_mining_ch4_per_mwh",
         "coal_transport_per_mwh",
         "grid_coal_share",
         "grid_ch4_per_kwh",
         "grid_n2o_per_kwh",
     ),
-    "FCEV": BOUND_PARAMETERS["FCEV"],
 }
 
 OPTIONAL_SENSITIVITY_PARAMETERS = frozenset({"cast_al_recycled_share"})

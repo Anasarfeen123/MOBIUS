@@ -30,6 +30,7 @@ from app.calc.research_scenarios import exploratory_e20_use_phase
 from app.calc.use_phase import (
     even_distance,
     tailpipe_factor_kg_per_l,
+    use_phase_cng,
     use_phase_ev,
     use_phase_fcev,
     use_phase_ice,
@@ -73,6 +74,11 @@ E20_EXTRA_ICE_PARAMS: tuple[str, ...] = (
     "ethanol_density_kg_per_l",
 )
 E20_OPTIONAL_ICE_PARAMS: tuple[str, ...] = ("ethanol_iluc_kg_co2e_per_l",)
+
+# These are the only powertrains with complete, currently sourced internal-research WTW
+# pathways. Other fuels need their own source-backed upstream factors and cannot reuse gasoline.
+FULL_CHAIN_SUPPORTED_POWERTRAINS = frozenset({"BEV", "ICE_PETROL", "HEV", "FFV", "PHEV"})
+E20_SUPPORTED_POWERTRAINS = frozenset({"BEV", "ICE_PETROL"})
 
 # Stoichiometric complete combustion CO2 for ethanol (C2H5OH -> 2 CO2):
 # 2 * 44.0095 / 46.06844 = 1.91061386... kg CO2 / kg ethanol
@@ -360,10 +366,14 @@ def resolve_fuel_boundary_contract(
 
     mode: FuelBoundaryMode
     if not full_chain:
-        if not synthetic and powertrain_code == "ICE_PETROL" and blend != "E0":
+        if (
+            not synthetic
+            and powertrain_code in {"ICE_PETROL", "HEV", "FFV", "PHEV"}
+            and blend != "E0"
+        ):
             raise MobiusError(
                 "SOURCE_REQUIRED",
-                "Fuel-economy blend basis and E20 penalty are unverified",
+                "Fuel-economy blend basis and E20 penalty are unverified for this powertrain",
                 409,
             )
         if requested_pathway is not None or requested_iluc is not None:
@@ -399,10 +409,24 @@ def resolve_fuel_boundary_contract(
     if synthetic or not allow_internal_research:
         raise MobiusError("BOUNDARY_MISMATCH", "Full-chain factors are not available", 422)
 
+    if powertrain_code not in FULL_CHAIN_SUPPORTED_POWERTRAINS:
+        raise MobiusError(
+            "SOURCE_REQUIRED",
+            f"Full-chain upstream factors are not qualified for {powertrain_code}",
+            409,
+        )
+
     if blend == "E10":
         raise MobiusError(
             "SOURCE_REQUIRED",
             "Fuel-economy blend basis and E20 penalty are unverified",
+            409,
+        )
+
+    if blend == "E20" and powertrain_code not in E20_SUPPORTED_POWERTRAINS:
+        raise MobiusError(
+            "SOURCE_REQUIRED",
+            f"E20 full-chain use-phase factors are not qualified for {powertrain_code}",
             409,
         )
 
@@ -611,10 +635,20 @@ def compute_annual_use_phase_with_contract(
                 for km in annual_km
             ]
             return annual, contract
-        if powertrain in {"ICE_DIESEL", "LPG", "CNG"}:
-            density = (
-                float(params.get("density", 1.0)) if powertrain == "CNG" else params["density"]
-            )
+        if powertrain == "CNG":
+            annual = [
+                use_phase_cng(
+                    km,
+                    params["fe_test"],
+                    params["ef_fuel"],
+                    params["ncv"],
+                    k_rw=params["k_rw"],
+                )
+                for km in annual_km
+            ]
+            return annual, contract
+        if powertrain in {"ICE_DIESEL", "LPG"}:
+            density = params["density"]
             factor = tailpipe_factor_kg_per_l(params["ef_fuel"], params["ncv"], density, 1.0)
             annual = [
                 use_phase_ice(km, params["fe_test"], factor, k_rw=params["k_rw"])
@@ -641,7 +675,7 @@ def compute_annual_use_phase_with_contract(
             )
             return annual, contract
         if powertrain == "FCEV":
-            h2_wtt = float(params.get("h2_wtt_kg_co2e_per_kg", 0.0))
+            h2_wtt = params.get("h2_wtt_kg_co2e_per_kg")
             annual = [
                 use_phase_fcev(km, params["fe_test"], h2_wtt, k_rw=params["k_rw"])
                 for km in annual_km
@@ -695,7 +729,67 @@ def compute_annual_use_phase_with_contract(
         }
         return annual, detail
 
-    if powertrain == "ICE_PETROL":
+    if powertrain == "PHEV" and mode == "e0_full_chain_research":
+        if scenario["grid_scenario"] not in {"constant", "user_defined"}:
+            raise ValueError("Annual grid trajectory is unavailable")
+        utility_factor = float(params["uf_ev"])
+        ev_break = ev_full_chain_gen_breakdown(
+            params,
+            ar6_edition=contract.get("ar6_edition") or scenario.get("ar6_edition") or "2021",
+            characterisation_set=snapshot.get("characterisation_set"),
+            grid_ch4_boundary_mode=(
+                contract.get("grid_ch4_boundary_mode")
+                or scenario.get("grid_ch4_boundary_mode")
+                or "full_overlap_disclosed"
+            ),
+        )
+        gas_wtt_l = float(contract["gasoline_wtt_kg_co2e_per_l"])
+        tailpipe = tailpipe_factor_kg_per_l(
+            params["ef_fuel"], params["ncv"], params["density"], petrol_volume_share=1.0
+        )
+        annual_ttw = use_phase_phev(
+            annual_km,
+            [ev_break["total_gen_kg_co2e_per_kwh_gen"]] * len(annual_km),
+            params["eta_batt"],
+            params["eta_chg"],
+            params["lambda_td"],
+            params["fe_test"],
+            tailpipe,
+            utility_factor,
+            k_rw=params["k_rw"],
+        )
+        fuel_l_by_year = [
+            (km * (1.0 - utility_factor)) / (params["fe_test"] * params["k_rw"]) for km in annual_km
+        ]
+        billed_l, deducted_l = _deduct_factory_fill_litres(
+            fuel_l_by_year, 1.0, float(contract.get("factory_fill_litres", 0.0))
+        )
+        annual = [
+            ttw + billed_l_y * gas_wtt_l
+            for ttw, billed_l_y in zip(annual_ttw, billed_l, strict=True)
+        ]
+        electric_km = sum(annual_km) * utility_factor
+        battery_kwh = electric_km / float(params["eta_batt"])
+        wall_kwh = battery_kwh / float(params["eta_chg"])
+        generation_kwh = wall_kwh / (1.0 - float(params["lambda_td"]))
+        detail = {
+            **contract,
+            "ev_gen_breakdown": ev_break,
+            "utility_factor_ev": utility_factor,
+            "electric_distance_km": electric_km,
+            "liquid_fuel_distance_km": sum(annual_km) - electric_km,
+            "battery_side_kwh": battery_kwh,
+            "wall_side_kwh": wall_kwh,
+            "busbar_generation_kwh": generation_kwh,
+            "gasoline_wtt_kg_co2e_per_l": gas_wtt_l,
+            "lifetime_fuel_litres": sum(fuel_l_by_year),
+            "factory_fill_deducted_from_use_litres": deducted_l,
+            "use_phase_gasoline_wtt_billed_kg_co2e": sum(billed_l) * gas_wtt_l,
+            "use_phase_total_kg_co2e": sum(annual),
+        }
+        return annual, detail
+
+    if powertrain in {"ICE_PETROL", "HEV", "FFV"}:
         if mode == "e0_full_chain_research":
             gas_wtt_mj = float(params["gasoline_wtt_g_co2e_per_mj"])
             gas_wtt_l = gasoline_wtt_kg_per_l(gas_wtt_mj, params["ncv"], params["density"])
@@ -727,7 +821,7 @@ def compute_annual_use_phase_with_contract(
             }
             return annual, detail
 
-        if mode == "e20_full_chain_research":
+        if mode == "e20_full_chain_research" and powertrain == "ICE_PETROL":
             etoh_vol = float(params["e20_ethanol_share"])
             petrol_share = 1.0 - etoh_vol
             gas_wtt_l = gasoline_wtt_kg_per_l(
