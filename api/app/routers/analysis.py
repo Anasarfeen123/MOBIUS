@@ -559,10 +559,13 @@ def _pair(
     ):
         if a["scenario"][field] != b["scenario"][field]:
             reasons.append(f"scenario.{field} differs")
-    a_fb = (a.get("fuel_boundary_contract") or {}).get("mode", "legacy_ttw")
-    b_fb = (b.get("fuel_boundary_contract") or {}).get("mode", "legacy_ttw")
-    if a_fb != b_fb:
+    a_fb = a.get("fuel_boundary_contract") or {}
+    b_fb = b.get("fuel_boundary_contract") or {}
+    if a_fb.get("mode", "legacy_ttw") != b_fb.get("mode", "legacy_ttw"):
         reasons.append("fuel_boundary_contract.mode differs")
+    for field in ("ar6_edition", "grid_ch4_boundary_mode"):
+        if a_fb.get(field) != b_fb.get(field):
+            reasons.append(f"fuel_boundary_contract.{field} differs")
     if reasons:
         raise MobiusError("NOT_COMPARABLE", "Runs cannot be compared", 409, {"reasons": reasons})
     # Database V13 guard supplies an additional independent taxonomy check.

@@ -1,4 +1,17 @@
-import type { FunctionalUnit, GridScenario, PairStatus, Stage } from "../api/types";
+import type { Ar6Edition, FuelBoundaryMode, FunctionalUnit, GridScenario, PairStatus, Stage } from "../api/types";
+
+export const FUEL_BOUNDARY_LABEL: Record<FuelBoundaryMode, string> = {
+  legacy_ttw: "E0 operational benchmark",
+  e0_full_chain_research: "E0 full-chain research",
+  e20_full_chain_research: "E20 full-chain research",
+};
+
+export const AR6_EDITION_LABEL: Record<Ar6Edition, string> = {
+  "2021": "IPCC AR6 GWP100 · 2021 edition",
+  errata_2025: "IPCC AR6 GWP100 · 2025 errata",
+};
+
+export const UNRESOLVED_MASS_FLOW = "unresolved-vehicle-material-mass-cutoff";
 
 export const STAGE_LABEL: Record<Stage, string> = {
   materials: "Materials",

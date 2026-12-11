@@ -2,6 +2,9 @@
 // verified runs), ILLUSTRATIVE (in-browser fixtures). See docs/design/13_Decisions.md.
 import type {
   ApiErrorBody,
+  CatalogObservation,
+  CatalogPage,
+  CatalogProcess,
   Comparison,
   Coverage,
   DataMode,
@@ -49,6 +52,8 @@ export interface DataSource {
   pairs(): Promise<Pair[]>;
   variants(subcategory?: string, datasetVersion?: string): Promise<Variant[]>;
   parameters(datasetVersion?: string): Promise<ParameterDef[]>;
+  processes?(datasetVersion: string, filters: { q: string; category: string; verification: string; sort: string; cursor: string }): Promise<CatalogPage<CatalogProcess>>;
+  observations?(datasetVersion: string, processId: string, cursor: string): Promise<CatalogPage<CatalogObservation>>;
   /** Dataset versions held by the database, newest first (LIVE only). */
   datasetVersions?(): Promise<DatasetVersion[]>;
   coverage(variantId: string, scenario?: Scenario): Promise<Coverage>;
@@ -122,10 +127,36 @@ export class LiveSource implements DataSource {
     return this.get<Variant[]>(`/api/v1/variants${qs ? `?${qs}` : ""}`);
   };
   datasetVersions = () => this.get<DatasetVersion[]>("/api/v1/dataset-versions");
+  processes: NonNullable<DataSource["processes"]> = (version, filters) => {
+    const q = new URLSearchParams({ dataset_version: version });
+    for (const [key, value] of Object.entries(filters)) if (value) q.set(key, value);
+    return this.get<CatalogPage<CatalogProcess>>(`/api/v1/processes?${q}`);
+  };
+  observations: NonNullable<DataSource["observations"]> = async (version, processId, cursor) => {
+    const q = new URLSearchParams({ dataset_version: version, process_id: processId });
+    if (cursor) q.set("cursor", cursor);
+    const page = await this.get<CatalogPage<CatalogObservation>>(`/api/v1/observations?${q}`);
+    return { ...page, items: page.items.filter((row) => row.dataset_version === version && row.process_id === processId).map((row) => {
+      if (!row.withheld && row.may_redistribute_values === true && row.source?.may_redistribute_values !== false) return row;
+      const s = row.source;
+      return { ...row, value: null, withheld: "Source licence restricts redistribution.", source: s && {
+        id: s.id, citation_key: s.citation_key, licence_code: s.licence_code, title: "", locator: "",
+      } };
+    }) };
+  };
   parameters = async (version?: string) =>
     (await this.get<ParameterDef[]>(`/api/v1/parameters${version ? `?dataset_version=${encodeURIComponent(version)}` : ""}`))
-      .map((p) => p.withheld || p.source?.may_redistribute_values === false
-        ? { ...p, withheld: p.withheld || "Licence restricts redistribution.", base: null, low: null, high: null, source: p.source && { ...p.source, locator: "" } } : p);
+      .map((p) => {
+        const source = p.source;
+        if (source?.may_redistribute_values === false) return {
+          ...p, withheld: "Licence restricts redistribution", label: p.code, base: null, low: null, high: null,
+          why: "Value withheld by source licence", note: undefined, quality: null,
+          source: { id: source.id, citation_key: source.citation_key, licence_code: source.licence_code, title: "", locator: "" },
+        };
+        return p.withheld
+          ? { ...p, base: null, low: null, high: null, source: source && { ...source, locator: "" } }
+          : p;
+      });
   coverage = (id: string, scenario?: Scenario) =>
     this.get<Coverage>(`/api/v1/variants/${encodeURIComponent(id)}/coverage${scenario ? `?scenario=${encodeURIComponent(JSON.stringify(scenario))}` : ""}`);
   createRun = (body: RunCreate) => this.get<Run>("/api/v1/runs", { method: "POST", body: JSON.stringify(body) });
