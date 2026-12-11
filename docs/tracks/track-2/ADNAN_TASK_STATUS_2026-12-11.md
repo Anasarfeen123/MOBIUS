@@ -2,14 +2,14 @@
 
 Reviewed against the task list in `ForCodex/adnan_tasks.txt`, the current PR branch, merged PR #88, repository evidence, and focused engine tests.
 
-**10 of 19 tasks are complete. Nine remain blocked by a joint scientific decision, upstream evidence, approval, or a successor dataset. No remaining task can be responsibly completed from the evidence and authority currently available.**
+**12 of 19 tasks are complete. Seven remain blocked by upstream evidence, approval, or a successor dataset. A04 and A12 were completed for the team's selected errata edition in pinned research scope; production approval remains gated.**
 
 | ID | Status | Evidence or blocker |
 |---|---|---|
 | A01 | Complete | The pinned V6 receipt, Desktop evidence, and recorded IPC/NumPy comparison pass. The receipt validates the model and method hashes and all seven stages. |
 | A02 | Complete | Updated stale V6 wording in the exporter guide, characterization comments, and validation plan. The result is scoped to the standalone reference fixture. |
 | A03 | Complete | Both AR6 editions have separate configurations and pinned factor checks; `test_ar6_method_equivalence.py` passes. |
-| A04 | Blocked | Requires the method owners' joint AR6 edition decision. The errata method package builder exists; no live method was changed. |
+| A04 | Complete (pinned research candidate) | The team selected `IPCC-AR6-GWP100-ERRATA-2025`. A deterministic openLCA JSON-LD package and manifest pin the source category hash, 17 corrected factors, 135 total factors, and candidate hash. It is not imported into the live database or approved for production. |
 | A05 | Complete | The 1.5% calibrated and 6.5% uncalibrated E20 cases have numerical integration tests and sensitivity disclosure. |
 | A06 | Complete (fixture scope) | Hybrid combination/reconciliation guards are tested. The live v3 Nexon run shows a 301.344 kg CO2e NumPy subset and a zero openLCA partition with no elementary flows; it intentionally has no combined total because its mapping is research-only and the inventory is partial. |
 | A07 | Complete | The requested catalog, version identity, source history, unresolved composition mass, scenario/boundary, and research disclosure fields are implemented in merged PR #88. |
@@ -17,7 +17,7 @@ Reviewed against the task list in `ForCodex/adnan_tasks.txt`, the current PR bra
 | A09 | Complete | The live run and Nexon review explain the zero openLCA impact: its partition contains zero mapped elementary flows while the mapped CO2 proxy is assigned to NumPy. It is explicitly not a full-vehicle result. |
 | A10 | Complete | Mixed-basis rejection, partition/equivalence checks, EOL cut-off behavior, and credit exclusion are covered by focused tests. |
 | A11 | Complete | The 119 CO2 fossil-origin groups were audited and exported with source references; the review reports zero groups lacking source evidence. |
-| A12 | Blocked | Do not switch to a fossil-specific flow: the live `AR6-100` category lacks that flow, and the proposed method/flow mapping still requires scientific approval. |
+| A12 | Complete (research mapping only) | The A11 audit source-confirms all 119 fossil CO2 exchange groups. The pinned errata candidate characterizes `Carbon dioxide, fossil` at 1.0 kg CO2e/kg; the mapping targets that flow only in research scope. No live database change or production approval. |
 | A13 | Blocked | Aggregate AR4/AR5/unknown-basis CO2e needs compatible source inventories or factors from Track 1; no defensible conversion by label is available. |
 | A14 | Blocked | The primary Shet & Moholkar source needed by dependency S09 is not in the reviewed evidence. CEA v22 is explicitly a CO2 baseline; TERI's 1.15 g CH4/kWh is an adapted secondary factor whose coal-mine scope cannot be verified from the available record. |
 | A15 | Blocked | A14's source boundary is unresolved. The code keeps the potential coal-mining overlap disclosed and offers an exclusion sensitivity; it does not assert that overlap is absent. |
@@ -28,7 +28,7 @@ Reviewed against the task list in `ForCodex/adnan_tasks.txt`, the current PR bra
 
 ## Verification performed for this status
 
-Focused AR6, E20, sensitivity, hybrid reconciliation, and cut-off tests: **26 passed**. No database was accessed or modified for this task-status review. Scientific approval, mapping, and publication gates were left intact.
+Focused AR6, E20, sensitivity, hybrid reconciliation, and cut-off tests: **26 passed** at the time of the original review. The A04/A12 follow-up adds package and research-mapping tests; see CI for current validation. No live database was modified. Scientific approval, production mapping, and publication gates remain intact.
 
 ## Grid methane and overlap finding
 

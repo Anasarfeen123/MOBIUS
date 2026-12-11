@@ -4,7 +4,7 @@ from pathlib import Path
 from app.engine.flow_mapping_config import load_verified_flow_mappings
 
 
-def test_user_attested_co2_descriptors_remain_unmapped() -> None:
+def test_catalog_fossil_co2_candidate_maps_only_in_research_scope() -> None:
     fixture = Path(__file__).parent / "fixtures" / "openlca_catalog_evidence.json"
     catalog = json.loads(fixture.read_text(encoding="utf-8"))
 
@@ -42,6 +42,10 @@ def test_user_attested_co2_descriptors_remain_unmapped() -> None:
         allow_research=True,
     )
     assert mappings
-    assert not any(
-        flow["id"] in {item["flow_id"] for item in mappings.values()} for flow in catalog["flows"]
-    )
+    fossil_mapping = mappings["co2_fossil_air"]
+    assert fossil_mapping["flow_id"] == catalog["flows"][0]["id"]
+    assert fossil_mapping["mapping_scope"] == "research"
+    assert fossil_mapping["flow_name"] == "Carbon dioxide, fossil"
+    assert catalog["flows"][0]["characterization_factors"] == []
+    assert catalog["flows"][1]["id"] not in {item["flow_id"] for item in mappings.values()}
+    assert "co2-fossil-origin-review-20261211.json" in fossil_mapping["mapping_evidence"]

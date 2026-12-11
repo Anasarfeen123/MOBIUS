@@ -72,3 +72,7 @@ freight product flow and does not itself validate a characterization factor.
 
 Sources: [IPCC AR6 WGI errata, 7 October 2025](https://www.ipcc.ch/report/ar6/wg1/downloads/report/IPCC_AR6_WGI_Errata.pdf)
 and [SFC India Default GHG Emission Values, V1.0 May 2025](https://smart-freight-centre-media.s3.amazonaws.com/documents/India_Default_GHG_Emission_Values_V1_SFC_INDIA_latest.pdf).
+
+## Team decision and A04 package addendum — 11 Dec 2026
+
+The team selected `IPCC-AR6-GWP100-ERRATA-2025`. A04 is complete for a pinned research candidate, not a production method approval. `data/exports/validation/ar6-errata-2025-method.zip` contains a separate openLCA JSON-LD `ImpactMethod` and `ImpactCategory`; its companion manifest records the source and candidate factor-set hashes, source pin, 17 corrected factors, and 135-factor total. The candidate includes `Carbon dioxide, fossil` at 1.0 kg CO2e/kg for the A11-supported research mapping. No live database entity was overwritten, no production equivalence attestation was issued, and existing scientific approval/publication gates remain in force. The live `AR6-100` factor set still differs from the errata in 17 factors.
