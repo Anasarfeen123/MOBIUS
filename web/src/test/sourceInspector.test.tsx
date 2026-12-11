@@ -104,7 +104,7 @@ describe("Source Inspector: a normal sourced value", () => {
 
 describe("Source Inspector: links never leak private locations", () => {
   it.each([
-    ["no URL recorded", null],
+    
     ["credentials in the URL", "https://user:secret@example.org/doc.pdf"],
     ["a local file path", "file:///C:/private/doc.pdf"],
     ["an internal storage path", "/data/sources/doc.pdf"],
@@ -114,8 +114,8 @@ describe("Source Inspector: links never leak private locations", () => {
     expect(dialog).toHaveTextContent("No link on record yet");
   });
 
-  it("shows 'Unavailable' when the document is not available", async () => {
-    const dialog = await show(makeParameter({ source: makeSource({ document_available: false }) }));
+  it("shows 'Unavailable' when no URL is recorded", async () => {
+    const dialog = await show(makeParameter({ source: makeSource({ url: null, document_available: false }) }));
     expect(dialog).toHaveTextContent("Unavailable");
     expect(screen.queryByRole("link", { name: /open the source/i })).not.toBeInTheDocument();
   });
@@ -146,8 +146,10 @@ describe("Source Inspector: licence-withheld values", () => {
     expect(dialog).not.toHaveTextContent("PDF page 12");
     expect(dialog).not.toHaveTextContent(SHA);
     expect(dialog).not.toHaveTextContent("Licence permissions");
-    expect(dialog).not.toHaveTextContent("Correction history");
+    expect(dialog).not.toHaveTextContent("Source history");
     expect(dialog).not.toHaveTextContent("abcdef123456");
+    expect(dialog).toHaveTextContent("Withheld (licence)");
+    expect(screen.queryByRole("link", { name: /open the source/i })).not.toBeInTheDocument();
   });
 
   it("still shows the citation key and licence so the value can be traced", async () => {
@@ -169,7 +171,7 @@ describe("Source Inspector: history and missing sources", () => {
         }),
       }),
     );
-    expect(dialog).toHaveTextContent("Correction history");
+    expect(dialog).toHaveTextContent("Source history");
     expect(dialog).toHaveTextContent("amendment");
     expect(dialog).toHaveTextContent("Corrected value");
   });

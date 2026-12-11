@@ -25,6 +25,17 @@ Until a check is implemented its test is skipped with the reason `not implemente
 | V17 | Recycled content vs end-of-life credit | No double credit | Siddharth (5) |
 | V18 | Regression on a pinned reference product system | Same result and hash | Udarsh (3) |
 
+## Current V6 evidence (11 Dec 2026)
+
+V6 passes for the pinned, self-contained reference fixture: the Desktop receipt,
+recorded openLCA IPC calculation, and NumPy calculation match on the total and
+all seven stages within 0.1%. The receipt and hashes are recorded in
+[`V6-live-validation-2026-12-10.md`](tracks/track-2/V6-live-validation-2026-12-10.md).
+This acceptance result is scoped to that fixture. It does not establish
+Desktop/IPC parity for a complete Nexon vehicle model, resolve method approval,
+or make the research engine production-ready. CI without the local
+openLCA/receipt environment may still report the integration test as skipped.
+
 ## Further checks outside V1–V18
 
 | Check | Owner |

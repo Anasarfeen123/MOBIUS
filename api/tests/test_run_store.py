@@ -9,8 +9,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 
 from app.engine.base import STAGES, EngineResult
+from app.execution import ExecutionService
 from app.main import app
-from app.routers import catalog
 from app.run_store import claim_next, enqueue, fail, succeed
 
 pytestmark = pytest.mark.db
@@ -37,7 +37,7 @@ def test_claim_success_and_immutable_snapshot(monkeypatch: pytest.MonkeyPatch) -
         )
         snapshot = {"dataset_version": str(dataset_id), "parameters": {"eta_chg": 0.9}}
         run_id, digest = enqueue(db, dataset_id, variant_id, snapshot, "numpy-fallback")
-        monkeypatch.setattr(catalog, "database", lambda: nullcontext(db))
+        monkeypatch.setattr(ExecutionService, "db", lambda _self: nullcontext(db))
         client = TestClient(app)
         queued = client.get(f"/api/v1/runs/{run_id}")
         assert queued.status_code == 200

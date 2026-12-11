@@ -9,6 +9,7 @@ import { ChipsSkeleton, SkeletonRegion, StatCardsSkeleton, TableSkeleton } from 
 import { Empty, ErrorState, Panel, ParamStatusBadge, QualityBadges, Tabs } from "../components/ui";
 import { useData } from "../context/DataContext";
 import { publicSourceUrl } from "../lib/disclosure";
+import { ProcessCatalog } from "./database/ProcessCatalog";
 import { VehicleCatalog } from "./database/VehicleCatalog";
 import { useCatalog } from "../context/CatalogContext";
 import { useInspector } from "../context/InspectorContext";
@@ -147,9 +148,9 @@ function UsedBy({ p }: { p: ParameterDef }) {
 export function Database() {
   const cat = useCatalog();
   const { mode, internalAuthorized } = useData();
-  const { inspect } = useInspector();
+  const { inspect, close } = useInspector();
   const [params, setParams] = useSearchParams();
-  const view = params.get("view") === "seed" ? "seed" : params.get("view") === "vehicles" ? "vehicles" : "inputs";
+  const view = params.get("view") === "seed" ? "seed" : params.get("view") === "vehicles" ? "vehicles" : params.get("view") === "processes" ? "processes" : "inputs";
   const q = params.get("q") ?? "";
   const needle = q.trim().toLowerCase();
   const all = useMemo(() => cat.data?.parameters ?? [], [cat.data]);
@@ -241,7 +242,7 @@ export function Database() {
   return (
     <Page title="Lifecycle database" crumbs={[{ to: "/", label: "MOBIUS" }, { label: "Database" }]}>
       {mode === "live" && !cat.versionsError && cat.versions.length > 0 && <Panel title="Dataset version history">
-        <label>Catalog dataset version <select className="input" value={cat.selectedVersion ?? ""} onChange={(event) => cat.selectVersion(event.target.value)}>
+        <label>Catalog dataset version <select className="input" value={cat.selectedVersion ?? ""} onChange={(event) => { close(); cat.selectVersion(event.target.value); }}>
           {cat.versions.map((version) => <option key={version.id} value={version.label}>
             {version.label} · {version.is_synthetic ? "Demo" : version.research_reference_only ? "Reference only" : version.status}
           </option>)}
@@ -252,20 +253,21 @@ export function Database() {
         <Tabs
           label="Database view"
           value={view}
-          onChange={(v) => set({ view: v === "inputs" ? null : v, q: null, used: null, quality: null, sort: null })}
+          onChange={(v) => { close(); set({ view: v === "inputs" ? null : v, q: null, used: null, quality: null, sort: null }); }}
           items={[
             { value: "inputs", label: cat.data ? `Simulation inputs · ${all.length}` : "Simulation inputs" },
             { value: "vehicles", label: "Vehicles & coverage" },
+            { value: "processes", label: "Processes & observations" },
             { value: "seed", label: `Bundled seed records · ${seed.records.length}` },
           ]}
         />
       </div>
-      {view === "vehicles" ? <VehicleCatalog /> : view === "seed" ? (
+      {view === "processes" ? <ProcessCatalog /> : view === "vehicles" ? <VehicleCatalog key={cat.selectedVersion} /> : view === "seed" ? (
         <Panel
           title="Bundled seed records"
           sub={
             <>
-              Repository snapshot with source and quality fields. Live catalog updates appear in Simulation inputs and Vehicles & coverage.
+              Repository snapshot with source and quality fields. Use the other views to browse the selected dataset.
               <InfoTip label="About the seed records" title="Seed records">
                 Every number as the tracks entered it, with its source document, page and quality fields. Open a row for the locator, range,
                 alternatives and notes.

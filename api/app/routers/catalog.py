@@ -29,7 +29,7 @@ from app.execution import (
 )
 from app.parameter_resolution import canonical_parameter, slider_step
 from app.run_store import enqueue
-from app.schemas import RunCreate, Scenario
+from app.schemas import CatalogObservationPage, RunCreate, Scenario
 
 router = APIRouter(tags=["catalogue"])
 
@@ -563,6 +563,7 @@ def parameters(
                         "edition": "",
                         "locator": "",
                         "licence_code": row["licence_code"],
+                        "may_redistribute_values": bool(row["may_redistribute_values"]),
                         "url": "",
                     }
                     if withheld
@@ -574,6 +575,7 @@ def parameters(
                         "edition": row["edition"],
                         "locator": row["locator"] or "",
                         "licence_code": row["licence_code"],
+                        "may_redistribute_values": bool(row["may_redistribute_values"]),
                         "url": row["url"],
                     }
                 )
@@ -938,7 +940,7 @@ def processes(
         }
 
 
-@router.get("/observations")
+@router.get("/observations", response_model=CatalogObservationPage)
 def observations(
     request: Request,
     response: Response,
@@ -1016,7 +1018,22 @@ def observations(
                            es.source_id, es.locator,
                            s.citation_key, s.title, s.publisher, s.edition, s.url,
                            l.code AS licence_code,
-                           l.may_store_values, l.may_transform_values, l.may_redistribute_values
+                           NOT EXISTS (
+                               SELECT 1 FROM mobius.exchange_source xs
+                               JOIN mobius.source src ON src.id = xs.source_id
+                               JOIN mobius.licence lic ON lic.id = src.licence_id
+                               WHERE xs.exchange_id = e.id
+                                 AND lic.may_redistribute_values IS DISTINCT FROM TRUE
+                           ) AS may_redistribute_values,
+                           NOT EXISTS (
+                               SELECT 1 FROM mobius.exchange_source xs
+                               JOIN mobius.source src ON src.id = xs.source_id
+                               JOIN mobius.licence lic ON lic.id = src.licence_id
+                               WHERE xs.exchange_id = e.id
+                                 AND NOT (lic.may_redistribute_values IS TRUE
+                                          OR (lic.may_store_values IS TRUE
+                                              AND lic.may_transform_values IS TRUE))
+                           ) AS may_disclose_internally
                     FROM mobius.exchange e
                     JOIN mobius.process p ON p.id = e.process_id
                     JOIN mobius.unit u ON u.id = e.unit_id
@@ -1043,15 +1060,9 @@ def observations(
         items: list[dict[str, Any]] = []
         for r in rows[:limit_val]:
             has_src = r["source_id"] is not None
-            is_permitted = (
-                bool(r["is_synthetic"])
-                or not has_src
-                or bool(r["may_redistribute_values"])
-                or (
-                    allowed_internal
-                    and bool(r["may_store_values"])
-                    and bool(r["may_transform_values"])
-                )
+            may_redistribute = bool(r["is_synthetic"]) or bool(r["may_redistribute_values"])
+            is_permitted = may_redistribute or (
+                allowed_internal and bool(r["may_disclose_internally"])
             )
             withheld_reason = (
                 None if is_permitted else "Source licence restricts disclosure for this session"
@@ -1091,6 +1102,7 @@ def observations(
                     "unit": r["unit"],
                     "value": float(r["amount"]) if withheld_reason is None else None,
                     "withheld": withheld_reason,
+                    "may_redistribute_values": may_redistribute,
                     "quality": {
                         "source_type": r["source_type"],
                         "verification": r["verification"],
@@ -1651,7 +1663,7 @@ def run_status(
     execution: Annotated[ExecutionService, Depends(get_execution)],
 ) -> dict[str, Any]:
     allowed_internal, auth_denied = enforce_internal_auth_state(request, execution)
-    with database() as db:
+    with execution.db() as db:
         return _run_status(
             db,
             run_id,
@@ -1705,7 +1717,7 @@ def run_snapshot(
     execution: Annotated[ExecutionService, Depends(get_execution)],
 ) -> dict[str, Any]:
     allowed_internal, auth_denied = enforce_internal_auth_state(request, execution)
-    with database() as db:
+    with execution.db() as db:
         row = (
             db.execute(
                 text(

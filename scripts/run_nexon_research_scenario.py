@@ -316,7 +316,7 @@ def compute_fuel_cycle_wtw_and_e20_section(
     iluc_l = float(ice_params.get("ethanol_iluc_kg_co2e_per_l", 0.0))
 
     # Pre-evaluate cast_al_recycled_share non-use totals across 0% / 50% / 100% secondary
-    cast_al_shares = (0.0, 0.5, 1.0)
+    cast_al_shares = (0.0, 0.5, 0.8, 1.0)
     ev_cast_non_use: dict[float, float] = {}
     ice_cast_non_use: dict[float, float] = {}
     for share in cast_al_shares:

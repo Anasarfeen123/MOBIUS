@@ -135,6 +135,7 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
     const reqVersion = mode === "live" || source.datasetVersions ? (version ?? undefined) : undefined;
     try {
       variants = await source.variants(undefined, reqVersion);
+      if (reqVersion) variants = variants.filter((variant) => variant.dataset_version === reqVersion);
     } catch (error) {
       missing.push("variants");
       catalogueError = errorText(error);

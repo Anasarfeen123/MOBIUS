@@ -48,3 +48,9 @@ Single cold localhost Chromium samples with reduced motion, Node 22, AMD Ryzen 7
 | Catalog search narrowed to one row | 128 ms |
 | Initial application JavaScript / lazy Three.js chunk | 158 kB / 165 kB gzip |
 | Vehicle model file | Approximately 2.0 MB |
+
+## Finale follow-up on 11 December
+
+- The catalog API tests used disposable PostgreSQL and checked stable vehicle identity across two versions with different variant IDs. The observation fixture also checked a public primary citation paired with a restricted supporting source. The restrictive terms govern the displayed value.
+- Browser contract fixtures exercise catalog pagination, version isolation, source detail and history, withheld values, unresolved mass, E20 full-chain requests, both AR6 edition labels and the 80% secondary cast-aluminium setting. The opt-in research deployment remains a separate check.
+- The merged [Render PR #79](https://github.com/Anasarfeen123/MOBIUS/pull/79) uses a repository-root Docker allowlist and a separate Nginx stage. A local rebuild from the merge commit excluded stand-in environment files, database dumps, PDFs and cache data from the final image. Local HTTP checks passed for the health route, direct navigation to the database, a security response header, and missing asset, cache and dotfile requests.

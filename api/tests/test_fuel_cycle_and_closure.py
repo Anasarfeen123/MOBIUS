@@ -387,9 +387,10 @@ def test_teri_e20_benchmark_and_no_0_0838_hardcoding_and_e20_matrix() -> None:
     ]
     assert add_p < add_2021
 
-    # 3. E20 2026 matrix has 3 cast-Al levels x 3 fuel cases (E0, E20 1.5%, E20 6.5%) = 9 rows
+    # 3. E20 matrix includes the conditional 80% auto-sector cast-Al proxy.
     matrix = sec10["e20_2026_scenario_matrix"]
-    assert len(matrix) == 9
+    assert len(matrix) == 12
+    assert {r["cast_al_recycled_share"] for r in matrix} == {0.0, 0.5, 0.8, 1.0}
     assert not ETHANOL_PATHWAYS["sugarcane_molasses_agarwal_2025"][
         "is_representative_2026_india_mix"
     ]

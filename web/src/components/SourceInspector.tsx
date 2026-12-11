@@ -43,7 +43,7 @@ function SourceLink({ source }: { source: SourceRef }) {
 function SourceBlock({ source: embedded, withheld }: { source: SourceRef | null; withheld?: boolean }) {
   const { source: api } = useData();
   const details = useAsync(async () => !withheld && embedded?.id && api?.sourceDetail
-    ? api.sourceDetail(embedded.id).catch(() => null) : null, [api, embedded?.id, withheld]);
+    ? api.sourceDetail(embedded.id) : null, [api, embedded?.id, withheld]);
   const source = embedded && !withheld && details.data?.id === embedded.id ? { ...embedded!, ...details.data, locator: embedded!.locator || details.data?.locator || "" } : embedded;
   if (!source)
     return (
@@ -55,13 +55,13 @@ function SourceBlock({ source: embedded, withheld }: { source: SourceRef | null;
     <dl className="kv">
       <dt>Source</dt>
       <dd>{source.title || <span className="ink-3">{withheld ? "Withheld with the value (licence)" : "—"}</span>}</dd>
-      {source.publisher && (
+      {!withheld && source.publisher && (
         <>
           <dt>Publisher</dt>
           <dd>{source.publisher}</dd>
         </>
       )}
-      {source.edition && (
+      {!withheld && source.edition && (
         <>
           <dt>Edition</dt>
           <dd>{source.edition}</dd>
@@ -81,13 +81,15 @@ function SourceBlock({ source: embedded, withheld }: { source: SourceRef | null;
           ["Transform", source.may_transform_values],
           ["Redistribute", source.may_redistribute_values],
         ].map(([label, allowed]) => `${label}: ${allowed === true ? "allowed" : allowed === false ? "restricted" : "unknown"}`).join(" · ")}</dd>
-        <dt>Correction history</dt><dd>{source.history?.length
+        <dt>Source history</dt><dd>{source.history?.length
           ? <ul>{source.history.map((entry, index) => <li key={index}>{entry.version} {entry.date} {entry.note}</li>)}</ul>
-          : "No history supplied"}</dd>
+          : embedded?.id && api?.sourceDetail && details.loading ? "Loading history…"
+            : details.error ? <button className="link-btn" onClick={details.reload}>Retry source details</button>
+              : "No history supplied"}</dd>
       </>}
       <dt>Document</dt>
       <dd>
-        {source.document_available === false ? "Unavailable" : <SourceLink source={source} />}
+        {withheld ? "Withheld (licence)" : source.url ? <SourceLink source={source} /> : "Unavailable"}
       </dd>
     </dl>
   );
@@ -109,6 +111,21 @@ function FieldsBlock({ q }: { q: QualityFields | null }) {
 
 function Body({ t }: { t: InspectTarget }) {
   switch (t.kind) {
+    case "observation": {
+      const row = t.observation;
+      return <>
+        <div className="stack">
+          <p className="small ink-3">{row.dataset_version} · {row.process_code}</p>
+          {row.withheld
+            ? <Banner tone="info" title="Value withheld.">{withheldReason(row.withheld)}</Banner>
+            : <div className="figure">{row.value == null ? "—" : num(row.value)}<small>{row.unit}</small></div>}
+          {row.derivation_status === "cutoff" && <p>Cut-off flow. Its amount is an inventory entry. The calculation excludes its associated emissions.</p>}
+          <QualityBadges quality={row.quality} />
+        </div>
+        <section className="stack"><h3>Source</h3><SourceBlock key={row.id} source={row.source} withheld={Boolean(row.withheld)} /></section>
+        <section className="stack"><h3>Quality fields</h3><FieldsBlock q={row.quality} /></section>
+      </>;
+    }
     case "parameter": {
       const p = t.parameter;
       return (
@@ -118,7 +135,7 @@ function Body({ t }: { t: InspectTarget }) {
               <Banner tone="info" title="Value withheld.">
                 {withheldReason(p.withheld)}.{" "}
                 {p.source?.title
-                  ? "The source, licence and quality fields are shown; open the source to read the value there."
+                  ? "The citation and licence are shown below."
                   : "Its source details and quality labels are held back with it; the citation key and licence are below."}
               </Banner>
             ) : (
@@ -230,6 +247,8 @@ function Body({ t }: { t: InspectTarget }) {
 
 function titleOf(t: InspectTarget): string {
   switch (t.kind) {
+    case "observation":
+      return t.observation.label;
     case "parameter":
       return t.parameter.label;
     case "input":

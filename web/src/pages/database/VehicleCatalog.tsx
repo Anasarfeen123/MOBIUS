@@ -30,7 +30,7 @@ export function VehicleCatalog() {
     const variants = (cat.data?.variants ?? []).filter((v) => !cat.selectedVersion || v.dataset_version === cat.selectedVersion);
     const unique = new Map(variants.map((variant) => [variant.id, variant]));
     return [...unique.values()].filter((v) =>
-      `${catalogLabel(v)} ${v.powertrain_code} ${v.model_year ?? ""}`.toLowerCase().includes(needle) &&
+      `${catalogLabel(v)} ${v.powertrain_code} ${v.model_year ?? ""} ${v.vehicle_identity_id ?? ""}`.toLowerCase().includes(needle) &&
       (filter === "all" || (filter === "linked" ? v.has_product_system === true : v.has_product_system !== true)),
     ).sort((a, b) => order === "year" ? (b.model_year ?? -1) - (a.model_year ?? -1) : catalogLabel(a).localeCompare(catalogLabel(b)));
   }, [cat.data?.variants, cat.selectedVersion, needle, filter, order]);
@@ -60,8 +60,8 @@ export function VehicleCatalog() {
           <div className="table-wrap" tabIndex={0} role="region" aria-label="Vehicle coverage table">
             <table className="table">
               <thead><tr>{["Vehicle", "Powertrain", "Functional unit", "Specifications", "Coverage"].map((col) => <th key={col} scope="col">{col}</th>)}</tr></thead>
-              <tbody>{rows.slice(offset, offset + PAGE_SIZE).map((v) => <tr key={v.id}>
-                <th scope="row">{catalogLabel(v)} {v.model_year ?? ""}</th>
+              <tbody>{rows.slice(offset, offset + PAGE_SIZE).map((v) => <tr key={v.id} data-vehicle-identity={v.vehicle_identity_id}>
+                <th scope="row">{catalogLabel(v)} {v.model_year ?? ""}{v.vehicle_identity_id && <details className="small ink-3"><summary>Vehicle identity</summary><code>{v.vehicle_identity_id}</code></details>}</th>
                 <td>{v.powertrain_code}</td><td>{FU_LABEL[v.functional_unit]}</td>
                 <td>{v.has_specifications ? "On record" : v.has_specifications === false ? "Incomplete" : "Unknown"}</td>
                 <td>{version?.research_reference_only || v.has_product_system === false ? "Metadata only"
@@ -83,9 +83,6 @@ export function VehicleCatalog() {
             ? <p>Calculation-ready for the checked baseline. Scenario changes may introduce additional gaps.</p>
             : <ul>{check.data.coverage.gaps.map((gap) => <li key={gap.code}>{gap.label} · {gap.reason}</li>)}</ul>)}
       </section>}
-    </Panel>
-    <Panel title="Lifecycle process catalog">
-      <p>The API currently exposes calculation coverage by vehicle. A live process and observation index is unavailable.</p>
     </Panel>
   </div>;
 }

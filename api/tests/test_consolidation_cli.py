@@ -371,6 +371,25 @@ def test_sync_engine_gates_rights_and_drift_detection(tmp_path: Path) -> None:
             dry_run=False,
         )
 
+    # Authorization and stale/current fingerprints cannot bypass the missing
+    # row-level scope review; abort before reading or opening either database.
+    with (
+        patch(
+            "scripts.consolidation.sync_engine.compute_sync_diff",
+            side_effect=AssertionError("unscoped write reached database I/O"),
+        ),
+        pytest.raises(RuntimeError, match="Refusing unscoped sync push"),
+    ):
+        execute_sync_push(
+            local_cfg=LocalPgConfig(),
+            remote_cfg=RemotePgConfig(),
+            work_dir=tmp_path,
+            checkpoint=ckpt,
+            authorize_sync=True,
+            confirm_remote_schema_sha="claimed_schema",
+            confirm_remote_record_sha="claimed_records",
+        )
+
     # 2. Pull refuses protected system/test DBs and canonical `mobius` without --authorize-pull
     for bad_db in ("mobius_test", "postgres", "template0", "template1"):
         with pytest.raises(RuntimeError, match="Refusing sync pull into protected/test DB"):
@@ -496,7 +515,7 @@ def test_sync_engine_gates_rights_and_drift_detection(tmp_path: Path) -> None:
         )
         assert dry_out["dry_run"] is True
 
-        with pytest.raises(RuntimeError, match="Remote schema drift detected"):
+        with pytest.raises(RuntimeError, match="Refusing unscoped sync push"):
             execute_sync_push(
                 local_cfg=LocalPgConfig(),
                 remote_cfg=RemotePgConfig(),
@@ -507,7 +526,7 @@ def test_sync_engine_gates_rights_and_drift_detection(tmp_path: Path) -> None:
                 confirm_remote_schema_sha="stale_sha",
             )
 
-        with pytest.raises(RuntimeError, match="Remote record drift detected"):
+        with pytest.raises(RuntimeError, match="Refusing unscoped sync push"):
             execute_sync_push(
                 local_cfg=LocalPgConfig(),
                 remote_cfg=RemotePgConfig(),

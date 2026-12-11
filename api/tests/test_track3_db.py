@@ -11,7 +11,6 @@ from sqlalchemy import create_engine, text
 from app.config import get_settings
 from app.execution import ExecutionService
 from app.main import app
-from app.routers import catalog
 from app.run_store import enqueue
 
 pytestmark = pytest.mark.db
@@ -275,8 +274,9 @@ def test_restricted_parameter_does_not_hide_permitted_catalogue(
                     {"synthetic": False, "parameters": {"eta_chg": 987654.321}},
                     "numpy-fallback",
                 )
-                monkeypatch.setattr(catalog, "database", lambda: nullcontext(run_db))
-                snapshot = client.get(f"/api/v1/runs/{historical_run}/snapshot")
+                with monkeypatch.context() as routing:
+                    routing.setattr(ExecutionService, "db", lambda _self: nullcontext(run_db))
+                    snapshot = client.get(f"/api/v1/runs/{historical_run}/snapshot")
                 assert snapshot.status_code == 409
                 assert "987654.321" not in snapshot.text
             finally:

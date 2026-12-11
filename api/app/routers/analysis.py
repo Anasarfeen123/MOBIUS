@@ -11,6 +11,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy import Connection, text
 
+from app.aggregate_research import validate_model
 from app.calc.breakeven import breakeven, numerical_breakeven
 from app.calc.sensitivity import ParameterRange, tornado
 from app.engine_adapter import CalculationError
@@ -132,7 +133,7 @@ def perturb_snapshots(
     if code in {"lambda_td", "e20_fe_penalty_e20_tuned"} and not 0 <= value < 1:
         raise MobiusError("VALIDATION_ERROR", f"{code} must be within [0, 1)", 422)
     if (
-        code in {"grid_coal_share", "e20_ethanol_share", "cast_al_recycled_share"}
+        code in {"grid_coal_share", "e20_ethanol_share", "cast_al_recycled_share", "uf_ev"}
         and not 0 <= value <= 1
     ):
         raise MobiusError("VALIDATION_ERROR", f"{code} must be within [0, 1]", 422)
@@ -163,6 +164,7 @@ def perturb_snapshots(
             "coal_transport_per_mwh",
             "grid_ch4_per_kwh",
             "grid_n2o_per_kwh",
+            "h2_wtt_kg_co2e_per_kg",
         }
         and value < 0
     ):
@@ -430,7 +432,18 @@ def rerun(run_id: UUID, request: Request, execution: Execution) -> dict[str, Any
                 )
         if bool(snapshot.get("synthetic")) != execution.adapter.synthetic:
             raise MobiusError("VERSION_MISMATCH", "Historical engine mode unavailable", 409)
-        if not snapshot.get("synthetic"):
+        if aggregate := snapshot.get("aggregate_product_system"):
+            if not allowed_internal or not execution.allow_research_characterisation:
+                raise MobiusError(
+                    "SOURCE_REQUIRED", "ITF reruns require internal research access", 409
+                )
+            try:
+                validate_model(aggregate, snapshot["model_content_sha256"])
+            except (KeyError, TypeError, ValueError) as exc:
+                raise MobiusError(
+                    "SNAPSHOT_CORRUPT", "ITF aggregate model pin differs", 409
+                ) from exc
+        elif not snapshot.get("synthetic"):
             ps = snapshot.get("product_system")
             fs = snapshot.get("characterisation_set")
             if ps is None or fs is None:
@@ -524,7 +537,19 @@ def _pair(
         ev, ice = second, first
     reasons = []
     a, b = ev[0]["snapshot"], ice[0]["snapshot"]
-    if {a["variant"]["powertrain_code"], b["variant"]["powertrain_code"]} != {"BEV", "ICE_PETROL"}:
+    a_aggregate = a.get("aggregate_product_system")
+    b_aggregate = b.get("aggregate_product_system")
+    powertrains = {a["variant"]["powertrain_code"], b["variant"]["powertrain_code"]}
+    if a_aggregate or b_aggregate:
+        if (
+            not a_aggregate
+            or not b_aggregate
+            or a_aggregate["comparison_group"] != b_aggregate["comparison_group"]
+            or "BEV" not in powertrains
+            or len(powertrains) != 2
+        ):
+            reasons.append("requires the same ITF representative EV and conventional service pair")
+    elif powertrains != {"BEV", "ICE_PETROL"}:
         reasons.append("requires one BEV and one petrol variant")
     for field in ("subcategory_code", "functional_unit"):
         if a["variant"][field] != b["variant"][field]:
@@ -559,10 +584,13 @@ def _pair(
     ):
         if a["scenario"][field] != b["scenario"][field]:
             reasons.append(f"scenario.{field} differs")
-    a_fb = (a.get("fuel_boundary_contract") or {}).get("mode", "legacy_ttw")
-    b_fb = (b.get("fuel_boundary_contract") or {}).get("mode", "legacy_ttw")
-    if a_fb != b_fb:
+    a_fb = a.get("fuel_boundary_contract") or {}
+    b_fb = b.get("fuel_boundary_contract") or {}
+    if a_fb.get("mode", "legacy_ttw") != b_fb.get("mode", "legacy_ttw"):
         reasons.append("fuel_boundary_contract.mode differs")
+    for field in ("ar6_edition", "grid_ch4_boundary_mode"):
+        if a_fb.get(field) != b_fb.get(field):
+            reasons.append(f"fuel_boundary_contract.{field} differs")
     if reasons:
         raise MobiusError("NOT_COMPARABLE", "Runs cannot be compared", 409, {"reasons": reasons})
     # Database V13 guard supplies an additional independent taxonomy check.

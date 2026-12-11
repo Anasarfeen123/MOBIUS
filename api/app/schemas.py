@@ -78,6 +78,7 @@ class Scenario(BaseModel):
                     "coal_transport_per_mwh",
                     "grid_ch4_per_kwh",
                     "grid_n2o_per_kwh",
+                    "h2_wtt_kg_co2e_per_kg",
                 }
                 and value < 0
             ):
@@ -96,7 +97,7 @@ class Scenario(BaseModel):
             ):
                 raise ValueError(f"{code} must be positive")
             if (
-                code in {"grid_coal_share", "e20_ethanol_share", "cast_al_recycled_share"}
+                code in {"grid_coal_share", "e20_ethanol_share", "cast_al_recycled_share", "uf_ev"}
                 and not 0 <= value <= 1
             ):
                 raise ValueError(f"{code} must be within [0, 1]")
@@ -152,6 +153,28 @@ StageCode = Literal[
 class StageResult(BaseModel):
     stage: StageCode
     kg_co2e: float = Field(allow_inf_nan=False)
+
+
+class CatalogObservation(BaseModel):
+    id: UUID
+    process_id: UUID
+    process_code: str
+    code: str
+    label: str
+    unit: str
+    value: float | None
+    withheld: str | None
+    may_redistribute_values: bool
+    quality: Quality
+    source: dict[str, str | None] | None
+    derivation_status: str
+    dataset_version: str
+
+
+class CatalogObservationPage(BaseModel):
+    items: list[CatalogObservation]
+    next_cursor: str | None
+    total: int
 
 
 class QualityShares(BaseModel):
