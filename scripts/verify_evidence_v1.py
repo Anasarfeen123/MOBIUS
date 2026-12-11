@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Offline independent arithmetic check of captured E0 full-chain, constant-grid,
-zero-recycled-cast-Al, no-replacement Nexon evidence-v1 API receipts.
+zero-recycled-cast-Al, no-replacement Nexon evidence-v1 and evidence-v2 API receipts.
 Uses only Python stdlib; no MOBIUS imports, DB, network, or production solver.
 Not a source validation, general LCA solver, or release authorization.
 """
@@ -14,6 +14,17 @@ from decimal import localcontext
 from pathlib import Path
 
 LABEL = "nexon-research-scenario-20261211-evidence-v1"
+SUCCESSOR = LABEL.removesuffix("v1") + "v2"
+PINS = {
+    LABEL: {
+        "BEV": "3c62996fc77ea45ddc62703ce9634cbf2945d3bc0269cbeaca64d065bf19a366",
+        "ICE_PETROL": "4c4d358809379a696a6e7dd1f9d880c42cfb262c6d6676eb450b9cd109a71980",
+    },
+    SUCCESSOR: {
+        "BEV": "818b693f58b78e4bd1fea4b3628e4168698fd3a73c828883b383b5ea0da9788b",
+        "ICE_PETROL": "d80d706b8690b4d3d0235c554ac04f83d10c425834d0bca4489a20b348a53143",
+    },
+}
 STAGES = (
     "materials",
     "components",
@@ -51,7 +62,47 @@ def near(a, b, message):
     return delta
 
 
-def solve(receipt, pt):
+def graph_digest(product_system):
+    """Rebuild the published model-pin projection without engine imports."""
+    input_keys = (
+        "flow",
+        "amount",
+        "unit",
+        "provider",
+        "cutoff",
+        "required_boundary_tag",
+    )
+    elementary_keys = (
+        "flow",
+        "direction",
+        "amount",
+        "unit",
+        "credit_kind",
+        "credit_evidence",
+    )
+    process_keys = ("code", "stage", "gas_basis", "gwp_set", "reference")
+
+    def project(row, keys):
+        return {key: row[key] for key in keys if key in row}
+
+    return digest(
+        {
+            "root": product_system["root"],
+            "processes": [
+                {
+                    **project(process, process_keys),
+                    "inputs": [project(item, input_keys) for item in process["inputs"]],
+                    "elementary": [
+                        project(item, elementary_keys) for item in process["elementary"]
+                    ],
+                }
+                for process in product_system["processes"]
+            ],
+        }
+    )
+
+
+def solve(receipt, pt, label=LABEL):
     result = receipt["result"]
     wrapper = receipt["snapshot"]
     s = wrapper["snapshot"]
@@ -65,10 +116,12 @@ def solve(receipt, pt):
         "Snapshot hash mismatch",
     )
     require(
-        s["dataset_version"] == result["dataset_version"] == LABEL,
+        s["dataset_version"] == result["dataset_version"] == label,
         "Unsupported dataset",
     )
     require(s["variant"]["powertrain_code"] == pt, "Powertrain mismatch")
+    if label == SUCCESSOR and pt == "ICE_PETROL":
+        require(p["fe_test"] == D("17.44"), "Expected explicit 17.44 km/L branch")
     require(
         s["disclosure_scope"] == result["disclosure_scope"] == "internal_educational",
         "Unexpected scope",
@@ -109,8 +162,11 @@ def solve(receipt, pt):
     procs = {x["code"]: x for x in rows}
     require(len(procs) == len(rows), "Duplicate process")
     require(
-        ps["model_content_sha256"] == s["model_content_sha256"],
-        "Model pin mismatch (not recomputed)",
+        ps["model_content_sha256"]
+        == s["model_content_sha256"]
+        == graph_digest(ps)
+        == PINS[label][pt],
+        "Recomputed model pin mismatch",
     )
     scale = defaultdict(D)
     contributions = defaultdict(D)
@@ -208,13 +264,20 @@ def solve(receipt, pt):
             fill * wtt,
             "Factory fill accounted in graph",
         )
-        candidate = distance / (D("17.44") * p["k_rw"])
-        delta = (candidate - litres) * (tail + wtt)
-        extras = {
-            "conditional_17_44_km_per_l_additional_litres": float(candidate - litres),
-            "conditional_17_44_kg_co2e_increase": float(delta),
-            "conditional_17_44_lifecycle_kg_co2e": float(sum(stages.values()) + delta),
-        }
+        if label == LABEL:
+            candidate = distance / (D("17.44") * p["k_rw"])
+            delta = (candidate - litres) * (tail + wtt)
+            extras = {
+                "conditional_17_44_km_per_l_additional_litres": float(
+                    candidate - litres
+                ),
+                "conditional_17_44_kg_co2e_increase": float(delta),
+                "conditional_17_44_lifecycle_kg_co2e": float(
+                    sum(stages.values()) + delta
+                ),
+            }
+        else:
+            extras = {"executed_fuel_economy_km_per_l": float(p["fe_test"])}
     actual = {i["stage"]: i["kg_co2e"] for i in result["stages"]}
     require(
         len(result["stages"]) == 7 and set(actual) == set(STAGES), "Invalid stage list"
@@ -232,7 +295,7 @@ def solve(receipt, pt):
         "run_id": receipt["run_id"],
         "snapshot_sha256_verified": True,
         "factor_sha256_verified": True,
-        "model_pin_fields_match_not_rehashed": True,
+        "model_pin_rehashed": True,
         "graph_processes": len(procs),
         "visited_processes": len(scale),
         "path_visits": visits,
@@ -249,9 +312,10 @@ def solve(receipt, pt):
 def verify(data):
     with localcontext() as ctx:
         ctx.prec = 50
-        require(data["dataset"] == LABEL, "Unexpected dataset")
+        label = data["dataset"]
+        require(label in {LABEL, SUCCESSOR}, "Unexpected dataset")
         require(set(data["runs"]) == {"BEV", "ICE_PETROL"}, "Expected one pair")
-        reports = {pt: solve(r, pt) for pt, r in data["runs"].items()}
+        reports = {pt: solve(r, pt, label) for pt, r in data["runs"].items()}
         ev = reports["BEV"]
         ice = reports["ICE_PETROL"]
         delta = dec(ev["total_kg_co2e"]) - dec(ice["total_kg_co2e"])
@@ -272,7 +336,7 @@ def verify(data):
         return {
             "status": "PASS",
             "scope": "Independent arithmetic of supplied pinned research snapshots only; source validity, graph completeness, live DB state, authorization and openLCA parity not certified.",
-            "dataset": LABEL,
+            "dataset": label,
             "models": reports,
             "comparison_difference_kg_co2e": float(delta),
             "research_breakeven_km": float(d),
