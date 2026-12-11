@@ -2,7 +2,7 @@
 
 ## Disposition
 
-**A13 is partially complete as an evidence classification, but not as a harmonisation task.** Susnata's 11 December review reports 23 aggregate `ghg_co2e_air` exchanges and 25 fossil-CO2 rows in the still-in-progress Supabase dataset. Those counts have not been independently reconciled because the supplied pooler credentials were rejected with `ENOTFOUND tenant/user ... not found`. The Supabase database is not treated as finalized. The earlier `mobius_recovery_20261208` / `nexon-research-scenario-20261208-v3` audit separately found 119 source-confirmed fossil-origin groups; those older-dataset groups must not be conflated with the reported 25 fossil-CO2 plus 23 aggregate-CO2e breakdown.
+**A13 is partially complete as an evidence classification, but not as a harmonisation task.** Susnata's 11 December review reports 23 aggregate `ghg_co2e_air` exchanges and 25 fossil-CO2 rows in the hosted Supabase database. Those counts have not been independently reconciled because the supplied credentials were rejected by both the session and transaction pooler endpoints with `ENOTFOUND tenant/user ... not found`. The earlier `mobius_recovery_20261208` / `nexon-research-scenario-20261208-v3` audit separately found 119 source-confirmed fossil-origin groups; those groups must not be conflated with the reported 25 fossil-CO2 plus 23 aggregate-CO2e breakdown.
 
 For every aggregate `ghg_co2e_air` record, retain the reported CO2e amount and its source-reported GWP basis as metadata. Do not convert it to elementary fossil CO2, and do not apply the selected AR6 errata factor set to an already-characterized total. This is consistent with the existing hybrid-engine guard that excludes aggregate CO2e from physical flow mapping. Continue to disclose mixed method bases in results and limitations.
 
@@ -17,7 +17,7 @@ For every aggregate `ghg_co2e_air` record, retain the reported CO2e amount and i
 | Other battery-study rows, copper, NITI aluminium | The provided review records unknown or AR5/EF 3.0 bases and aggregate totals, with no complete gas-by-gas inventories available in this workspace. | Preserve each stated/uncertain basis. No defensible numeric harmonization is currently supported. |
 | Abdul-Manan India WTT | The record is CO2e-only; the source's per-gas modeling is not published. The cited global refining split does not establish an India-specific fuel-production split. | Keep the reported WTT CO2e and its inferred/uncertain basis; do not use the global refining split as a conversion factor. |
 
-These categories summarize the supplied check; they are not a verified 23-row join against the unfinished database. The row-level source names, values, and GWP metadata in that database still need read-only reconciliation once valid access is available.
+These categories summarize the supplied check; they are not a verified 23-row join against the hosted Supabase database. The row-level source names, values, and GWP metadata still need read-only reconciliation once access is available.
 
 ## What can be completed now
 
@@ -28,7 +28,7 @@ These categories summarize the supplied check; they are not a verified 23-row jo
 
 ## Remaining evidence needed to close A13
 
-1. A successful read-only connection and row-level export from the still-in-progress Supabase database, preserving the distinction from the `nexon-recovery` reference database.
+1. A successful read-only connection and row-level export from the hosted Supabase database, preserving the distinction from the `nexon-recovery` reference database.
 2. The team-copy PDFs for Tata GI wire, JSW wire rod, Parsol 6 mm, Planilux, and any other rows whose method labels remain unchecked.
 3. For Dai et al., a reproducible copy of the revised GREET2 2018 model and the study-specific inputs or authors' gas-resolved inventory outputs. The published component CO2e breakdown alone is insufficient.
 4. Per-gas source inventories or explicit gas-resolved outputs for all other AR5/unknown-basis studies. If unavailable, retain them with their reported basis and exclude them from strict errata-aligned subtotals.
