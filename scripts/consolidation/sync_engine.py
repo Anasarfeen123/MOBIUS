@@ -1295,6 +1295,8 @@ def execute_sync_push(
     confirm_remote_schema_sha: str | None = None,
     confirm_remote_record_sha: str | None = None,
     remote_dsn_override: str | None = None,
+    approval_manifest: Path | None = None,
+    authorized_plan_sha256: str | None = None,
 ) -> dict[str, Any]:
     """Preview changes; refuse writes until every outgoing row has scope approval.
 
@@ -1307,6 +1309,30 @@ def execute_sync_push(
         raise RuntimeError(
             "Refusing sync push without --authorize-sync (use --dry-run to preview)."
         )
+
+    if approval_manifest is not None:
+        from scripts.consolidation.selective_sync import transfer
+
+        manifest = json.loads(approval_manifest.read_text(encoding="utf-8"))
+        if not manifest.get("rows"):
+            return {"selected": 0, "inserted": 0, "dry_run": dry_run}
+        remote_ctx = (
+            psycopg.connect(remote_dsn_override, row_factory=dict_row)
+            if remote_dsn_override
+            else remote_conn(remote_cfg, readonly=dry_run)
+        )
+        with (
+            local_conn(local_cfg, "mobius", readonly=True) as lconn,
+            remote_ctx as rconn,
+        ):
+            return transfer(
+                lconn,
+                rconn,
+                manifest,
+                destination=remote_cfg.project_ref() or remote_cfg.host,
+                execute=not dry_run,
+                authorized_digest=authorized_plan_sha256,
+            )
 
     if not dry_run:
         raise RuntimeError(
