@@ -15,6 +15,42 @@ from typing import Any, Literal
 
 AR6_2021_HFC134A_GWP100 = Decimal("1526")
 AR6_ERRATA_2025_HFC134A_GWP100 = Decimal("1470")
+AR5_HFC134A_GWP100 = Decimal("1300")
+
+
+def icct_refrigerant_scenario(
+    *,
+    charge_kg: Decimal,
+    edition: Literal["AR5", "AR6_2021", "AR6_ERRATA_2025"] = "AR6_ERRATA_2025",
+    scale_by_charge: bool = True,
+    years: int = 15,
+) -> dict[str, Any]:
+    """ICCT 15-year refrigerant physical flow model (0.48 kg base, 72/32 g/yr, 360 g EOL)."""
+    gwp_map = {
+        "AR5": AR5_HFC134A_GWP100,
+        "AR6_2021": AR6_2021_HFC134A_GWP100,
+        "AR6_ERRATA_2025": AR6_ERRATA_2025_HFC134A_GWP100,
+    }
+    gwp = gwp_map[edition]
+    scale = (charge_kg / Decimal("0.48")) if scale_by_charge else Decimal("1")
+    use_kg = Decimal("0.072") * Decimal(years) * scale
+    maint_kg = Decimal("0.032") * Decimal(years) * scale
+    eol_kg = Decimal("0.360") * scale
+    total_kg = use_kg + maint_kg + eol_kg
+    return {
+        "edition": edition,
+        "gwp100": str(gwp),
+        "charge_kg": str(charge_kg),
+        "scale_by_charge": scale_by_charge,
+        "use_kg": str(use_kg),
+        "maintenance_kg": str(maint_kg),
+        "end_of_life_kg": str(eol_kg),
+        "total_kg": str(total_kg),
+        "use_co2e": str(use_kg * gwp),
+        "maintenance_co2e": str(maint_kg * gwp),
+        "end_of_life_co2e": str(eol_kg * gwp),
+        "total_co2e": str(total_kg * gwp),
+    }
 
 
 def refrigerant_r134a_sensitivity(

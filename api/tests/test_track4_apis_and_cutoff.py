@@ -19,7 +19,7 @@ from app.production_model import apply_cast_al_recycled_share
 from app.provenance.ids import mobius_uuid5
 from app.schemas import GridScenario, Scenario
 from tests import test_track3_hardening as _hardening_mod
-from tests.production_fixture import METHOD, TEST_FACTOR_SET
+from tests.production_fixture import METHOD, TEST_FACTOR_SET, seed_production
 
 
 def _delete_draft_dataset(db: Connection, dataset_id: object) -> None:
@@ -259,14 +259,8 @@ def test_track4_catalog_processes_observations_sources_and_variants(
     internal_ex_id = mobius_uuid5(f"t4-ex-internal:{tag}")
 
     with engine.begin() as db:
-        pub_label = db.execute(
-            text(
-                "SELECT label FROM mobius.dataset_version "
-                "WHERE status = 'published' AND is_synthetic = false "
-                "AND NOT COALESCE(research_reference_only, false) "
-                "AND label LIKE 'test-production-%' ORDER BY created_at DESC LIMIT 1"
-            )
-        ).scalar_one()
+        pub_label = f"test-production-{tag}"
+        seed_production(db, pub_label)
         draft = _hardening_mod.TestTrack3DatabaseHardening._clone_draft(
             db, pub_label, draft_label, redistributable=True
         )

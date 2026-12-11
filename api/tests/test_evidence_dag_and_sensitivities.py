@@ -7,6 +7,7 @@ from decimal import Decimal
 from app.calc.derivation_dag import evaluate_fluid_derivation_dag
 from app.calc.evidence_sensitivities import (
     coal_stack_nonco2_envelope,
+    icct_refrigerant_scenario,
     pvdf_cell_sensitivity,
     refrigerant_r134a_sensitivity,
 )
@@ -81,3 +82,19 @@ def test_pvdf_and_coal_stack_vectors() -> None:
     assert ch4_jnt[0] < ch4_cen[0] < ch4_cen[1] < ch4_jnt[1]
     assert abs(ch4_cen[0] - Decimal("0.000006204590947969816736842105263")) < Decimal("1e-18")
     assert abs(ch4_cen[1] - Decimal("0.000007367951750714157375")) < Decimal("1e-18")
+
+
+def test_icct_refrigerant_scenario_vectors() -> None:
+    unscaled = icct_refrigerant_scenario(
+        charge_kg=Decimal("0.5"), edition="AR6_ERRATA_2025", scale_by_charge=False
+    )
+    assert Decimal(unscaled["total_kg"]) == Decimal("1.920")
+    assert Decimal(unscaled["total_co2e"]) == Decimal("2822.400")
+    ice_scaled = icct_refrigerant_scenario(
+        charge_kg=Decimal("0.5"), edition="AR6_ERRATA_2025", scale_by_charge=True
+    )
+    assert abs(Decimal(ice_scaled["total_co2e"]) - Decimal("2940.0")) < Decimal("1e-9")
+    bev_scaled = icct_refrigerant_scenario(
+        charge_kg=Decimal("0.56"), edition="AR6_ERRATA_2025", scale_by_charge=True
+    )
+    assert abs(Decimal(bev_scaled["total_co2e"]) - Decimal("3292.8")) < Decimal("1e-9")
