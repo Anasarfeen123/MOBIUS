@@ -60,7 +60,7 @@ AR6_SOURCE_FACTOR_SET_SHA256 = (
 
 
 def inspect_live_errata_method(url: str, server_version: str | None) -> dict[str, Any]:
-    """Read the live method over IPC and verify the pinned 2025 candidate if installed."""
+    """Read the live method over IPC and verify the 2025 errata research candidate if installed."""
     import olca_schema as schema
 
     engine = OpenLcaEngine(url, timeout_s=30, retries=0, server_version=server_version)
@@ -281,7 +281,7 @@ def build_readiness_report(
     if physical_co2 and (factor is None or not mapping_is_verified):
         blockers.append(
             "Physical fossil CO2 requires the source-reviewed research flow mapping, "
-            "Emission to air/unspecified compartment, kg unit and pinned errata factor."
+            "Emission to air/unspecified compartment, kg unit and the errata research-candidate factor."
         )
     if not all(requested_method.values()):
         blockers.append(
@@ -292,7 +292,7 @@ def build_readiness_report(
         or live_method_status.get("status") != "pinned_candidate_verified"
     ):
         blockers.append(
-            "The pinned IPCC AR6 2025 errata method is not verified in the live openLCA database; "
+            "The IPCC AR6 2025 errata research-candidate method is not verified in the live openLCA database; "
             "the runner must not fall back to AR6-100."
         )
 
@@ -375,6 +375,9 @@ def build_readiness_report(
             ),
             "method": "IPCC-AR6-GWP100-ERRATA-2025" if ar6 else None,
             "method_version": ar6.get("version") if ar6 else None,
+            # A Track 2 research recommendation only. Joint Track 1/Track 2
+            # sign-off is pending; this report never records an approval.
+            "approval_status": "research_recommendation" if ar6 else None,
         },
         "openlca_request": requested_method,
         "openlca_live_method": live_method_status
@@ -452,6 +455,11 @@ def main(argv: list[str] | None = None) -> int:
         else "missing"
     )
     try:
+        # Refuse an unsupported dataset before any database connection is made.
+        if args.dataset_version != DATASET_VERSION:
+            raise ValueError(
+                f"Only dataset {DATASET_VERSION} is supported by this command."
+            )
         settings = get_settings()
         engine = create_engine(settings.database_url, pool_pre_ping=True)
         database_identity = {
@@ -472,10 +480,6 @@ def main(argv: list[str] | None = None) -> int:
         finally:
             engine.dispose()
 
-        if args.dataset_version != DATASET_VERSION:
-            raise ValueError(
-                f"Only dataset {DATASET_VERSION} is supported by this command."
-            )
         mappings = load_verified_flow_mappings(
             args.mapping_config,
             active_database_name=os.getenv("MOBIUS_OPENLCA_DATABASE_NAME"),

@@ -1,10 +1,11 @@
 {
   "blockers": [
     "Verified openLCA mappings are missing for structural product flows: desnz-2025-average-plastics-primary, desnz-2025-maintenance-lubricants-l, desnz-2025-mineral-oil-primary, desnz-2025-tyres-primary, freight-diesel-combustion-giz-2026, global-castings-iron-epd-2024, open-derived-40-60-meg-water-coolant, road-freight-diesel-fuel-based-2026",
-    "The pinned IPCC AR6 2025 errata method is not verified in the live openLCA database; the runner must not fall back to AR6-100."
+    "The IPCC AR6 2025 errata research-candidate method is not verified in the live openLCA database; the runner must not fall back to AR6-100."
   ],
   "calculation_executed": false,
   "characterisation": {
+    "approval_status": "research_recommendation",
     "method": "IPCC-AR6-GWP100-ERRATA-2025",
     "method_version": "AR6 WG1 (2021), Chapter 7, Table 7.15, 7 October 2025 errata",
     "numpy_ar6_factor": {

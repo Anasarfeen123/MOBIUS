@@ -1,10 +1,11 @@
 {
   "blockers": [
     "Verified openLCA mappings are missing for structural product flows: dai-2019-greet2018-anode-graphite, dai-2019-greet2018-bms-electronics, dai-2019-greet2018-lipf6, desnz-2025-average-plastics-primary, desnz-2025-ldpe-lldpe-primary-plastic, desnz-2025-maintenance-lubricants-l, desnz-2025-mineral-oil-primary, desnz-2025-mineral-wool-insulation, desnz-2025-pet-primary-plastic, desnz-2025-pp-primary-plastic, desnz-2025-tyres-primary, desnz-2025-water-supply, eiga-cea-2026-gaseous-nitrogen, falcone-2022-dimethyl-carbonate, falcone-2022-ethylene-carbonate, freight-diesel-combustion-giz-2026, lfp-black-mass-verma-2026, lfp-cathode-cam-verma-2026, lfp-cell-mfg-verma-2026, lfp-eol-diesel-combustion-2026, lfp-eol-electricity-cea-v22-2026, lfp-eol-hydrometallurgy-verma-2026, lfp-eol-natural-gas-heat-2026, lfp-eol-recovered-materials-verma-2026, lfp-eol-unrecovered-residues-verma-2026, lfp-module-mfg-verma-2026, lfp-pack-assembly-verma-2026, mdpi-2023-quicklime-cao-kiln, open-derived-50-50-meg-water-coolant, open-derived-50-50-meg-water-coolant-maint, road-freight-diesel-fuel-based-2026, uslci-sulfur-at-plant-open-2007, uslci-sulfuric-acid-open-2007",
-    "The pinned IPCC AR6 2025 errata method is not verified in the live openLCA database; the runner must not fall back to AR6-100."
+    "The IPCC AR6 2025 errata research-candidate method is not verified in the live openLCA database; the runner must not fall back to AR6-100."
   ],
   "calculation_executed": false,
   "characterisation": {
+    "approval_status": "research_recommendation",
     "method": "IPCC-AR6-GWP100-ERRATA-2025",
     "method_version": "AR6 WG1 (2021), Chapter 7, Table 7.15, 7 October 2025 errata",
     "numpy_ar6_factor": {
