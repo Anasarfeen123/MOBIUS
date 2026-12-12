@@ -104,7 +104,6 @@ describe("Source Inspector: a normal sourced value", () => {
 
 describe("Source Inspector: links never leak private locations", () => {
   it.each([
-    
     ["credentials in the URL", "https://user:secret@example.org/doc.pdf"],
     ["a local file path", "file:///C:/private/doc.pdf"],
     ["an internal storage path", "/data/sources/doc.pdf"],
