@@ -187,10 +187,34 @@ test("old wizard URLs land in the cockpit; 404 and gallery render in the shell",
   await expect(page.getByRole("region", { name: "Lifecycle ribbon" })).toBeVisible();
 });
 
-test("skip link reaches the main content", async ({ page }) => {
-  await page.goto("/app/database");
-  await page.keyboard.press("Tab");
-  await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
+for (const [path, width] of [["/app", 1440], ["/app", 320], ["/app/database", 1440]] as const) {
+  test(`skip link reaches the main content: ${path} at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(path);
+    const main = page.getByRole("main");
+    await expect(main).toBeVisible();
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(main).toBeFocused();
+  });
+}
+
+test("lifecycle ribbon units support arrow-key selection", async ({ page }) => {
+  await page.goto("/app/dev");
+  const ribbon = page.getByRole("region", { name: "Lifecycle ribbon" });
+  const lifetime = ribbon.getByRole("radio", { name: "Lifetime" });
+  const perKm = ribbon.getByRole("radio", { name: "Per km" });
+  await expect(lifetime).toBeChecked();
+  await lifetime.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(perKm).toBeFocused();
+  await expect(perKm).toBeChecked();
+  await expect(ribbon.getByText(/^g CO2e per km over/)).toBeVisible();
+  await page.keyboard.press("ArrowLeft");
+  await expect(lifetime).toBeFocused();
+  await expect(lifetime).toBeChecked();
+  await expect(ribbon.getByText(/^kg CO2e per vehicle over/)).toBeVisible();
 });
 
 for (const path of ["/", "/stages", "/provenance", "/study", "/app", "/app/database", "/app/methodology"]) {
@@ -218,6 +242,8 @@ test("results fit at phone width", async ({ page }) => {
   await page.getByRole("button", { name: /Run scenario \(sticky\)/ }).click();
   await expect(hero(page).getByText(/t CO2e lower|emit about the same/).first()).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await page.getByRole("navigation", { name: "Simulation steps" }).scrollIntoViewIfNeeded();
+  await expect(stepTab(page, /^Step 5: Results/)).toBeInViewport({ ratio: 0.95 });
   await shot(page, "08-mobile-results");
 });
 

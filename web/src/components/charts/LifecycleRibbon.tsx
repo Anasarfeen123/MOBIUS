@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { STAGES, type RunResult } from "../../api/types";
 import { useInspector } from "../../context/InspectorContext";
 import { useStageLens } from "../../context/StageLens";
@@ -27,6 +27,7 @@ export function LifecycleRibbon({ series, stale = false }: { series: RibbonSerie
   // Lifetime tonnes or grams per km, as in the IEA calculator's breakdown. Comparisons share one
   // lifetime, so the band shapes are the same in both; only the figures change.
   const [perKm, setPerKm] = useState(false);
+  const unitGroup = useId();
   const gkm = (kg: number, r: RunResult) => (kg / r.lifetime_km) * 1000;
   const amount = (kg: number, r: RunResult) => (perKm ? `${num(gkm(kg, r), 1)} g/km` : mass(kg));
   // A signed chart keeps removals on their own side of zero and preserves the separate credit row.
@@ -62,12 +63,10 @@ export function LifecycleRibbon({ series, stale = false }: { series: RibbonSerie
       table={<StageTable series={series} perKm={perKm} />}
       actions={
         <div className="unit-toggle" role="radiogroup" aria-label="Units">
-          <button type="button" role="radio" aria-checked={!perKm} onClick={() => setPerKm(false)}>
-            Lifetime
-          </button>
-          <button type="button" role="radio" aria-checked={perKm} onClick={() => setPerKm(true)}>
-            Per km
-          </button>
+          <input className="sr-only" type="radio" name={unitGroup} id={`${unitGroup}-lifetime`} checked={!perKm} onChange={() => setPerKm(false)} />
+          <label htmlFor={`${unitGroup}-lifetime`}>Lifetime</label>
+          <input className="sr-only" type="radio" name={unitGroup} id={`${unitGroup}-per-km`} checked={perKm} onChange={() => setPerKm(true)} />
+          <label htmlFor={`${unitGroup}-per-km`}>Per km</label>
         </div>
       }
       className="span-2"

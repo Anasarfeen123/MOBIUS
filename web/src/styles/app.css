@@ -1916,7 +1916,9 @@ tr.clickable:focus-visible .db-open svg {
   border: 1px solid var(--control-edge);
   border-radius: var(--r-pill);
 }
-.unit-toggle button {
+.unit-toggle label {
+  display: inline-flex;
+  align-items: center;
   height: 24px;
   padding: 0 10px;
   border: 0;
@@ -1931,15 +1933,15 @@ tr.clickable:focus-visible .db-open svg {
     color var(--fast) var(--ease),
     background-color var(--fast) var(--ease);
 }
-.unit-toggle button:hover {
+.unit-toggle label:hover {
   color: var(--ink);
 }
-.unit-toggle button[aria-checked="true"] {
+.unit-toggle input:checked + label {
   background: var(--surface-2);
   color: var(--ink);
   box-shadow: inset 0 0 0 1px var(--edge-strong);
 }
-.unit-toggle button:focus-visible {
+.unit-toggle input:focus-visible + label {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }

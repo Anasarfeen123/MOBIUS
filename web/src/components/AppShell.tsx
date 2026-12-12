@@ -359,7 +359,7 @@ export function Page({
   return (
     <>
       <TopBar title={title} crumbs={crumbs} actions={actions} center={center} />
-      <main className="page page-pad" id="main">
+      <main className="page page-pad" id="main" tabIndex={-1}>
         {children}
       </main>
     </>

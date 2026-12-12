@@ -38,10 +38,16 @@ function StepTabs({ sim, active, go }: { sim: Simulation; active: TabId; go: (t:
   const nav = useRef<HTMLElement>(null);
   // A new step answers the question, so the previous explanation no longer applies.
   useEffect(() => setHint(null), [active]);
-  // Keep the active step visible on narrow screens after Next, Edit or a successful run.
+  // Scroll only the step strip. scrollIntoView also moves the browser's Tab starting point.
   useEffect(() => {
-    const current = nav.current?.querySelector<HTMLElement>('[aria-current="step"]');
-    if (typeof current?.scrollIntoView === "function") current.scrollIntoView({ block: "nearest", inline: "nearest" });
+    const strip = nav.current;
+    const current = strip?.querySelector<HTMLElement>('[aria-current="step"]');
+    if (!strip || !current || strip.scrollWidth <= strip.clientWidth) return;
+    const stripLeft = strip.getBoundingClientRect().left + strip.clientLeft;
+    const stripRight = stripLeft + strip.clientWidth;
+    const { left, right } = current.getBoundingClientRect();
+    if (left < stripLeft) strip.scrollLeft += left - stripLeft;
+    else if (right > stripRight) strip.scrollLeft += right - stripRight;
   }, [active]);
   const lockedReason = (id: TabId) =>
     id === "results" ? "Results opens after a run. Fill any open input, then run the scenario." : "Choose a vehicle first: the remaining steps need one.";
@@ -298,7 +304,7 @@ export function Cockpit() {
           </>
         }
       />
-      <main className="page page-pad" id="main" ref={main}>
+      <main className="page page-pad" id="main" ref={main} tabIndex={-1}>
         {sim.catalog.error ? (
           <Panel>
             <ErrorState error={sim.catalog.error} onRetry={sim.catalog.reload} />
