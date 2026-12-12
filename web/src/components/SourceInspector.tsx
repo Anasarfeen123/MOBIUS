@@ -3,6 +3,7 @@
 // The source link is built from the registry URL (data/records/sources.yaml) and the record's locator.
 import { useEffect, useRef } from "react";
 import type { CatalogObservation, QualityFields, SourceRef } from "../api/types";
+import { ApiError } from "../data/source";
 import { useData } from "../context/DataContext";
 import { publicSourceUrl } from "../lib/disclosure";
 import { isReferenceFlow } from "../lib/observation";
@@ -50,6 +51,9 @@ function SourceBlock({ source: embedded, withheld, verification, citationStatus,
   const details = useAsync(async () => !withheld && embedded?.id && api?.sourceDetail
     ? api.sourceDetail(embedded.id) : null, [api, embedded?.id, withheld]);
   const source = embedded && !withheld && details.data?.id === embedded.id ? { ...embedded!, ...details.data, locator: embedded!.locator || details.data?.locator || "" } : embedded;
+  // 403/404 on the detail endpoint means this session may not read the source record (publication
+  // and licence gates), not that the request failed: retrying cannot help, and "unknown" would mislead.
+  const undisclosed = details.error instanceof ApiError && (details.error.status === 403 || details.error.status === 404);
   if (!source && referenceFlow)
     return (
       <Banner tone="info" title="Reference flow: no citation.">
@@ -105,14 +109,16 @@ function SourceBlock({ source: embedded, withheld, verification, citationStatus,
       {!withheld && <>
         <dt>Document SHA-256</dt><dd className="mono">{source.document_sha256 ?? "Unavailable"}</dd>
         <dt>Licence permissions</dt>
-        <dd>{[
+        <dd>{undisclosed ? <span className="ink-3">Not disclosed to this session</span> : [
           ["Store", source.may_store_values],
           ["Transform", source.may_transform_values],
           ["Redistribute", source.may_redistribute_values],
         ].map(([label, allowed]) => `${label}: ${allowed === true ? "allowed" : allowed === false ? "restricted" : "unknown"}`).join(" · ")}</dd>
+        {undisclosed && <dd className="small ink-3 source-undisclosed">The API did not return this source's full record to this session, usually because the source is not cleared for public release. The citation above comes with the calculation itself.</dd>}
         <dt>Source history</dt><dd>{source.history?.length
           ? <ul>{source.history.map((entry, index) => <li key={index}>{entry.version} {entry.date} {entry.note}</li>)}</ul>
           : embedded?.id && api?.sourceDetail && details.loading ? "Loading history…"
+            : undisclosed ? <span className="ink-3">Not disclosed to this session</span>
             : details.error ? <button className="link-btn" onClick={details.reload}>Retry source details</button>
               : "No history supplied"}</dd>
       </>}

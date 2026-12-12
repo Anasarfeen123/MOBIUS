@@ -4,7 +4,7 @@ import { Link, useLocation } from "react-router-dom";
 import { STAGES, type PublicSnapshot, type SourceRef } from "../api/types";
 import { Page } from "../components/AppShell";
 import { Icon } from "../components/Icon";
-import { Banner, Empty, ErrorState, Panel } from "../components/ui";
+import { Banner, Empty, ErrorState, Panel, useNotMobiusWord } from "../components/ui";
 import { outcomeText } from "../components/charts/Breakeven";
 import { useAssessment } from "../context/AssessmentContext";
 import { useData, useSource } from "../context/DataContext";
@@ -45,12 +45,14 @@ function AssessmentReport({ bundle: b, snapshots }: { bundle: RunBundle; snapsho
   const { results, comparison, tornado } = b;
   const names = results.map((run) => b.names[run.variant_id]);
   const illustrative = results.some((run) => run.illustrative);
+  // A labelled test run on the live API is synthetic test data, not an illustrative mock: name it as the results page does.
+  const notMobius = useNotMobiusWord() === "Synthetic" ? "SYNTHETIC TEST DATA" : "DEMO · ILLUSTRATIVE";
   const comparisonRestricted = scientificRestriction(results, comparison, "comparison");
   const breakevenRestricted = comparisonRestricted || scientificRestriction(results, comparison, "breakeven");
   const kg = (n?: number | null) => n == null ? undefined : num(n, 2);
   return <article className="assessment-report">
     <header>
-      <p className="eyebrow">MOBIUS · {illustrative ? "DEMO · ILLUSTRATIVE · DO NOT QUOTE" : b.cached ? "CACHED · HISTORICAL" : "LIFECYCLE ASSESSMENT"}</p>
+      <p className="eyebrow">MOBIUS · {illustrative ? `${notMobius} · DO NOT QUOTE` : b.cached ? "CACHED · HISTORICAL" : "LIFECYCLE ASSESSMENT"}</p>
       <h2>{names.join(" vs ")}</h2>
       <p>Snapshot datasets {Array.from(new Set(results.map((run) => run.dataset_version))).join(" · ")}</p>
       <p>To reproduce, open MOBIUS Reports and load run IDs {results.map((run) => run.run_id).join(", ")}. Each run replays its pinned snapshot; the SHA-256 below identifies it.</p>

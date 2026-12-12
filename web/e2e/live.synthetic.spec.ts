@@ -68,7 +68,7 @@ test("live synthetic pair reaches results, sensitivity, a matching report and hi
   await page.getByRole("link", { name: "Assessment report" }).click();
   const report = page.locator(".report-screen");
   await expect(page.getByRole("button", { name: "Print or save PDF" })).toBeEnabled({ timeout: 120_000 });
-  await expect(report).toContainText("DEMO · ILLUSTRATIVE · DO NOT QUOTE");
+  await expect(report).toContainText("SYNTHETIC TEST DATA · DO NOT QUOTE");
   const totals = report.getByRole("row", { name: /Lifecycle total before credits/ });
   for (const run of runs) {
     await expect(totals).toContainText(num(run.total_kg_co2e, 2));
@@ -95,5 +95,15 @@ test("live synthetic pair reaches results, sensitivity, a matching report and hi
     await expect(replayed.getByRole("row", { name: /Lifecycle total before credits/ })).toContainText(num(run.total_kg_co2e, 2));
     await expect(replayed).toContainText(run.snapshot_hash);
   }
+  // The replayed charts keep the run's own dataset version (a replay, not a recalculation), and a source the
+  // API withholds from this session is said to be undisclosed rather than offered as a retryable failure.
+  await replay.getByRole("link", { name: "View snapshot charts" }).click();
+  await expect(replay.getByRole("heading", { name: "Historical results" })).toBeVisible();
+  await expect(replay.getByText(runs[0].dataset_version).first()).toBeVisible({ timeout: 60_000 });
+  await replay.getByRole("region", { name: /Top inputs/ }).getByRole("row").nth(1).click();
+  const drawer = replay.getByRole("dialog");
+  await expect(drawer).toContainText("Citation key");
+  await expect(drawer.getByText("Not disclosed to this session").first()).toBeVisible();
+  await expect(drawer.getByRole("button", { name: "Retry source details" })).toHaveCount(0);
   await fresh.close();
 });
