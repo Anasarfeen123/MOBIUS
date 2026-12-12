@@ -15,7 +15,7 @@ export default defineConfig({
     ? "research.live.spec.ts"
     : synthetic
       ? "live.synthetic.spec.ts"
-      : ["assessment.spec.ts", "final.contract.spec.ts"],
+      : ["assessment.spec.ts", "final.contract.spec.ts", "catalog.editorial.spec.ts"],
   timeout: 30_000,
   fullyParallel: false,
   reporter: process.env.CI ? "github" : "list",

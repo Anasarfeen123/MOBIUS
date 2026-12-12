@@ -1,0 +1,40 @@
+/* Opt-in editorial surfaces for the workspace. Data encodings come from the shared chart and quality tokens. */
+.editorial-surface {
+  --editorial-ground: #151615;
+  --editorial-surface: #20211f;
+  --editorial-raised: #282925;
+  --editorial-ink: #f4efe6;
+  --editorial-secondary: #ded8cc;
+  --editorial-muted: #b6b0a3;
+  --editorial-rule: #42423b;
+  --editorial-control-edge: #817b6d;
+  --editorial-action: #f4efe6;
+  --editorial-action-ink: #211f1b;
+  --editorial-action-hover: #fffaf0;
+  --editorial-focus: #ffca76;
+  --editorial-electric: #a9c9df;
+  --editorial-fuel: #f2b596;
+  --editorial-inset: clamp(16px, 2.4vw, 32px);
+  --editorial-display: clamp(30px, 4vw, 54px);
+  color-scheme: dark;
+  color: var(--editorial-ink);
+  background: var(--editorial-ground);
+}
+
+[data-theme="light"] .editorial-surface {
+  --editorial-ground: #f2efe8;
+  --editorial-surface: #fcfaf5;
+  --editorial-raised: #eae6dd;
+  --editorial-ink: #211f1b;
+  --editorial-secondary: #3f3b34;
+  --editorial-muted: #615b50;
+  --editorial-rule: #cec6b7;
+  --editorial-control-edge: #847a6a;
+  --editorial-action: #25221d;
+  --editorial-action-ink: #fcfaf5;
+  --editorial-action-hover: #423c32;
+  --editorial-focus: #884900;
+  --editorial-electric: #2b5676;
+  --editorial-fuel: #8b3e27;
+  color-scheme: light;
+}
