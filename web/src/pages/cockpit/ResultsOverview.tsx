@@ -4,11 +4,12 @@ import { Panel, QualityBadges } from "../../components/ui";
 import { useInspector } from "../../context/InspectorContext";
 import { useStageLens } from "../../context/StageLens";
 import { num, pct, tonnes } from "../../lib/format";
-import { STAGE_LABEL } from "../../lib/labels";
+import { GRID_LABEL, STAGE_LABEL } from "../../lib/labels";
 import { labelsFor } from "../../lib/quality";
 import { InfoTip } from "../../components/Tip";
 import { scientificRestriction } from "../results/suitability";
 import type { RunBundle } from "../results/useRunBundle";
+import "./use-years.css";
 
 /*
   The Overview read of a run, following the abstract's comparison view (Fig. 7b): where the difference
@@ -211,7 +212,147 @@ export function KeyFigures({ b }: { b: RunBundle }) {
           </tbody>
         </table>
       </div>
+      <UseByYear b={b} />
+      <InventoryByStage b={b} />
     </Panel>
+  );
+}
+
+// ------------------------------------------------------------------ use phase, year by year
+/**
+ * How a run's use-phase emissions change across its years, exactly as the API reports them
+ * (annual_use_kg_co2e, one value per scenario year). A flat profile is reported as flat; nothing is
+ * projected or smoothed.
+ */
+export function annualUseProfile(r: RunResult) {
+  const years = r.annual_use_kg_co2e;
+  if (!years?.length) return null;
+  const first = years[0], last = years[years.length - 1];
+  const flat = years.every((value) => Math.abs(value - first) <= Math.abs(first) * 1e-9);
+  return { years, first, last, flat, change: first ? (last - first) / first : null };
+}
+
+export function UseByYear({ b }: { b: RunBundle }) {
+  const runs = b.results.filter((r) => annualUseProfile(r));
+  if (!runs.length) return null;
+  const max = Math.max(...runs.flatMap((r) => r.annual_use_kg_co2e!), 0);
+  const grids = [...new Set(runs.map((r) => GRID_LABEL[r.scenario.grid_scenario] ?? r.scenario.grid_scenario))];
+  const span = Math.max(...runs.map((r) => r.annual_use_kg_co2e!.length));
+  return (
+    <section className="use-years" aria-labelledby="use-years-title">
+      <h4 id="use-years-title">Use phase, year by year</h4>
+      <p className="small ink-3">Fuel or electricity emissions in each year of use, as calculated. Bars share one scale from zero. Grid scenario: {grids.join(" · ")}.</p>
+      <ul className="use-years-rows">
+        {runs.map((r) => {
+          const p = annualUseProfile(r)!;
+          const summary = p.flat
+            ? `${tonnes(p.first)} t in every year`
+            : `${tonnes(p.first)} t in year 1, ${tonnes(p.last)} t in year ${p.years.length}${p.change == null ? "" : ` (${p.change > 0 ? "+" : "−"}${pct(Math.abs(p.change), 0)})`}`;
+          return (
+            <li key={r.run_id}>
+              <span className="keyfig-name"><i style={{ background: b.colors[r.variant_id] }} />{b.names[r.variant_id]}</span>
+              <svg className="use-years-bars" viewBox={`0 0 ${span * 10} 40`} preserveAspectRatio="none" role="img"
+                aria-label={`${b.names[r.variant_id]}: ${summary}`}>
+                {p.years.map((value, i) => {
+                  const h = max > 0 ? Math.max(0, (value / max) * 40) : 0;
+                  return <rect key={i} x={i * 10 + 2} y={40 - h} width={6} height={h} style={{ fill: b.colors[r.variant_id] }}>
+                    <title>{`Year ${i + 1}: ${num(value, 0)} kg CO2e`}</title>
+                  </rect>;
+                })}
+                <line x1={0} x2={span * 10} y1={39.5} y2={39.5} className="use-years-base" />
+              </svg>
+              <span className="use-years-summary num">{summary}</span>
+            </li>
+          );
+        })}
+      </ul>
+      <details className="use-years-table">
+        <summary>Values by year (kg CO2e)</summary>
+        <div className="table-wrap" tabIndex={0} role="region" aria-label="Use-phase emissions by year">
+          <table className="table">
+            <thead><tr><th scope="col">Year</th>{runs.map((r) => <th key={r.run_id} scope="col" className="r">{b.names[r.variant_id]}</th>)}</tr></thead>
+            <tbody>{Array.from({ length: span }, (_, i) => <tr key={i}>
+              <th scope="row">{i + 1}</th>
+              {runs.map((r) => <td key={r.run_id} className="r num">{r.annual_use_kg_co2e![i] == null ? "—" : num(r.annual_use_kg_co2e![i], 0)}</td>)}
+            </tr>)}</tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+  );
+}
+
+// ------------------------------------------------------------------ inventory coverage by stage
+// Same words as the dataset readiness strip (Database.tsx), which this file may not import from.
+const INVENTORY_STATUS: Record<string, string> = {
+  COMPLETE: "Complete",
+  PARTIAL: "Partial: unresolved inputs cut off",
+  RESEARCH_PROXY: "Research proxy: foreign, generic or unpublished inputs",
+  BLOCKED: "Blocked",
+};
+
+/** One stage's flows in words; null when the API reported nothing for that stage. */
+export function stageCoverageText(c: { connected: number; cutoff: number; recovered_coproduct: number } | undefined): string | null {
+  if (!c) return null;
+  const parts = [`${c.connected} connected`];
+  if (c.cutoff) parts.push(`${c.cutoff} cut off`);
+  if (c.recovered_coproduct) parts.push(`${c.recovered_coproduct} recovered co-product`);
+  return parts.join(" · ");
+}
+
+/**
+ * Which inventory flows each run actually linked, stage by stage (inventory_completeness.stage_coverage).
+ * A stage the API did not report stays "Not reported"; it is never read as zero or as complete.
+ */
+export function InventoryByStage({ b }: { b: RunBundle }) {
+  const runs = b.results.filter((r) => r.inventory_completeness);
+  if (!runs.length) return null;
+  const stages = STAGES.filter((s) => runs.some((r) => r.inventory_completeness!.stage_coverage?.[s]));
+  // Flows the engine could not place in one of the seven stages are shown under their own key, never dropped.
+  const other = [...new Set(runs.flatMap((r) => Object.keys(r.inventory_completeness!.stage_coverage ?? {})))]
+    .filter((k) => !(STAGES as string[]).includes(k));
+  return (
+    <section className="use-years inv-stage" aria-labelledby="inv-stage-title">
+      <h4 id="inv-stage-title">Inventory behind these figures</h4>
+      <p className="small ink-3">Flows linked to a process in each run, by stage, as the engine reported them. A cut-off flow is left out of the total.</p>
+      <div className="table-wrap" tabIndex={0} role="region" aria-label="Inventory flows by stage">
+        <table className="table">
+          <thead>
+            <tr>
+              <th scope="col">Stage</th>
+              {runs.map((r) => <th key={r.run_id} scope="col">{b.names[r.variant_id]}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Inventory status</th>
+              {runs.map((r) => {
+                const c = r.inventory_completeness!;
+                return <td key={r.run_id} data-status={c.status}>{INVENTORY_STATUS[c.status] ?? c.status}
+                  <span className="keyfig-hint">{c.connected_flows} of {c.total_flows} {c.total_flows === 1 ? "flow" : "flows"} connected{c.cutoff_flows ? ` · ${c.cutoff_flows} cut off` : ""}</span></td>;
+              })}
+            </tr>
+            {stages.map((s) => (
+              <tr key={s}>
+                <th scope="row"><span className="keyfig-name"><i style={{ background: `var(--stage-${s})` }} />{STAGE_LABEL[s]}</span></th>
+                {runs.map((r) => <td key={r.run_id}>{stageCoverageText(r.inventory_completeness!.stage_coverage?.[s]) ?? <span className="ink-3">Not reported</span>}</td>)}
+              </tr>
+            ))}
+            {other.map((k) => (
+              <tr key={k}>
+                <th scope="row">Stage “{k}”</th>
+                {runs.map((r) => <td key={r.run_id}>{stageCoverageText(r.inventory_completeness!.stage_coverage?.[k]) ?? <span className="ink-3">Not reported</span>}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {stages.length < STAGES.length && (
+        <p className="small ink-3">
+          No inventory flows were reported for {STAGES.filter((s) => !stages.includes(s)).map((s) => STAGE_LABEL[s]).join(", ")}.
+        </p>
+      )}
+    </section>
   );
 }
 
