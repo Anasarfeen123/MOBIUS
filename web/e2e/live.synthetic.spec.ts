@@ -1,7 +1,25 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+import type { Comparison, RunResult } from "../src/api/types";
+import { num } from "../src/lib/format";
 
-test("live synthetic pair reaches results and sensitivity", async ({ page }) => {
+/** Record every run result and comparison the API sends, so assertions compare against the API itself. */
+function recordApi(page: Page) {
+  const results = new Map<string, RunResult>();
+  const comparisons: Comparison[] = [];
+  page.on("response", async (response) => {
+    if (!response.ok()) return;
+    const path = new URL(response.url()).pathname;
+    if (/^\/api\/v1\/runs\/[^/]+\/results$/.test(path)) {
+      const body = (await response.json()) as RunResult;
+      results.set(body.run_id, body);
+    } else if (path === "/api/v1/comparisons") comparisons.push((await response.json()) as Comparison);
+  });
+  return { results, comparisons };
+}
+
+test("live synthetic pair reaches results, sensitivity, a matching report and historical replay", async ({ page, browser }) => {
   test.setTimeout(240_000);
+  const api = recordApi(page);
   await page.goto("/app?data=live");
   await page.evaluate(() => {
     localStorage.clear();
@@ -19,18 +37,57 @@ test("live synthetic pair reaches results and sensitivity", async ({ page }) => 
   await expect(page.getByText("Complete · 0 assumed")).toBeVisible();
   await page.getByRole("button", { name: /Run scenario/ }).first().click();
   const result = page.getByRole("region", { name: "Run result" });
+  // The isolated API rates this research-proxy pair comparison-suitable, so the UI must rank it.
   await expect(result.getByText("Difference", { exact: true })).toBeVisible({ timeout: 120_000 });
   await expect(result.getByText(/^EV − petrol · the EV is/)).toBeVisible();
   // Synthetic runs are illustrative even in LIVE mode: the warning must stay on the result.
   await expect(result.locator(".hero-illus")).toContainText(": not MOBIUS results, do not quote.");
   await expect(result.locator(".hero-illus")).toBeVisible();
+
+  expect(api.results.size).toBe(2);
+  const runs = [...api.results.values()];
+  const comparison = api.comparisons.at(-1)!;
+  expect(comparison.scientific_suitability?.comparison_suitable).toBe(true);
+
   await page.getByRole("tab", { name: "Sensitivity" }).click();
-  // The result shows first; the sensitivity re-runs every sourced range and fills in after.
+  // The result shows first; the sensitivity re-runs every sourced range and fills in after (about 12 s here).
   const sensitivity = page.getByRole("tabpanel", { name: "Sensitivity" });
-  await expect(sensitivity.locator(".tornado-pending")).toHaveCount(0, { timeout: 120_000 });
+  await expect(sensitivity.getByRole("button", { name: "Table" })).toBeVisible({ timeout: 120_000 });
+  await expect(sensitivity.locator(".tornado-pending")).toHaveCount(0);
   await expect(sensitivity.getByRole("heading", { name: "What moves the result" }).first()).toBeVisible();
-  await expect(sensitivity.getByRole("button", { name: "Table" })).toBeVisible();
   await page.getByRole("tab", { name: "Data & sources" }).click();
   await expect(page.getByRole("tabpanel", { name: "Data & sources" }).getByRole("heading", { name: "Quality shares by field (V11)" })).toBeVisible();
   await page.screenshot({ path: test.info().outputPath("live-results.png") });
+
+  // The report states exactly what the API stored for these runs.
+  await page.getByRole("link", { name: "Assessment report" }).click();
+  const report = page.locator(".report-screen");
+  await expect(page.getByRole("button", { name: "Print or save PDF" })).toBeEnabled({ timeout: 120_000 });
+  await expect(report).toContainText("DEMO · ILLUSTRATIVE · DO NOT QUOTE");
+  const totals = report.getByRole("row", { name: /Lifecycle total before credits/ });
+  for (const run of runs) {
+    await expect(totals).toContainText(num(run.total_kg_co2e, 2));
+    await expect(report).toContainText(run.run_id);
+    await expect(report).toContainText(run.snapshot_hash);
+  }
+  await expect(report).toContainText(`EV minus petrol lifecycle emissions ${num(comparison.difference_kg_co2e, 2)} kg CO2e.`);
+  await expect(report.getByText("Publication eligibility").first()).toBeVisible();
+  expect(await page.locator(".assessment-print").count()).toBe(1);
+
+  // A fresh session replays the same runs by ID and reports the same stored values.
+  const fresh = await browser.newContext();
+  const replay = await fresh.newPage();
+  await replay.goto("/app/reports?data=live");
+  await replay.getByLabel("Historical run IDs").fill("00000000-0000-4000-8000-000000000000");
+  await replay.getByRole("button", { name: "Load snapshot" }).click();
+  await expect(replay.getByRole("alert")).toContainText("No run with this ID is available.");
+  await replay.getByLabel("Historical run IDs").fill(runs.map((run) => run.run_id).join(", "));
+  await replay.getByRole("button", { name: "Load snapshot" }).click();
+  const replayed = replay.locator(".report-screen");
+  await expect(replay.getByRole("button", { name: "Print or save PDF" })).toBeEnabled({ timeout: 120_000 });
+  for (const run of runs) {
+    await expect(replayed.getByRole("row", { name: /Lifecycle total before credits/ })).toContainText(num(run.total_kg_co2e, 2));
+    await expect(replayed).toContainText(run.snapshot_hash);
+  }
+  await fresh.close();
 });
