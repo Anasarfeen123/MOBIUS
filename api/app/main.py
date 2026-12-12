@@ -67,6 +67,7 @@ def create_app(execution: ExecutionService | None = None) -> FastAPI:
         response = await call_next(request)
         if request.url.path.startswith("/api/v1/") or request.url.path == "/health":
             response.headers["Cache-Control"] = "no-store, private"
+            response.headers.add_vary_header("Cookie, Authorization, X-Mobius-Internal-Token")
         return response
 
     install_handlers(app)
