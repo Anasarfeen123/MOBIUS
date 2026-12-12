@@ -497,9 +497,7 @@ function BreakevenTab({ b }: { b: RunBundle }) {
   const breakevenRestricted =
     scientificRestriction(b.results, b.comparison, "comparison") ||
     scientificRestriction(b.results, b.comparison, "breakeven");
-  if (breakevenRestricted) return <Banner tone="warning" title="Definitive breakeven unavailable">
-    {b.comparison.scientific_suitability?.reasons.join(" ") || "The inventory or characterization method does not support a definitive crossover."}
-  </Banner>;
+  if (breakevenRestricted) return <BreakevenWithheld b={b} reasons={b.comparison.scientific_suitability?.reasons ?? []} />;
   return (
     <div className="chart-grid">
       <div className="span-2">
@@ -846,5 +844,42 @@ export function HeroScale({ r, max, order }: { r: RunResult; max: number; order:
         <i key={st.stage} title={`${STAGE_LABEL[st.stage]}: ${tonnes(st.kg_co2e)} t`} style={{ width: `${(st.kg_co2e / max) * 100}%`, background: `var(--stage-${st.stage})` }} />
       ))}
     </span>
+  );
+}
+
+/**
+ * When a definitive crossover is withheld: say why, and show the two quantities a break-even compares
+ * (emissions before the first km, and emissions added per km) exactly as each run reported them.
+ * No crossover distance is computed or drawn here.
+ */
+export function BreakevenWithheld({ b, reasons }: { b: RunBundle; reasons: string[] }) {
+  return (
+    <div className="chart-grid">
+      <div className="span-2">
+        <Banner tone="warning" title="Definitive breakeven unavailable">
+          {reasons.length > 1 ? (
+            <ul className="be-reasons">{reasons.map((r) => <li key={r}>{r}</li>)}</ul>
+          ) : (
+            reasons[0] || "The inventory or characterization method does not support a definitive crossover."
+          )}
+        </Banner>
+      </div>
+      <Panel className="span-2 be-inputs" title="What a break-even compares" sub="As each run reported them. The crossover itself is not calculated here until the evidence allows it.">
+        <div className="be-cards">
+          {b.results.map((r) => (
+            <div key={r.run_id} className="be-card" style={{ ["--c" as string]: b.colors[r.variant_id] }}>
+              <span className="be-name"><i aria-hidden="true" />{b.names[r.variant_id]}</span>
+              <dl>
+                <div><dt>Before the first km</dt><dd className="num">{tonnes(r.fixed_kg_co2e)} <small>t CO2e</small></dd></div>
+                <div><dt>Added per km</dt><dd className="num">{num(r.per_km_kg_co2e * 1000, 0)} <small>g CO2e/km</small></dd></div>
+              </dl>
+            </div>
+          ))}
+        </div>
+        <p className="small ink-3 be-explain">
+          <Icon name="info" /> A vehicle that starts higher but adds less per km catches up after some distance. That distance is the break-even. It is reported only when the inventory and method support a definitive answer.
+        </p>
+      </Panel>
+    </div>
   );
 }
