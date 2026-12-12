@@ -12,7 +12,7 @@ import { useAssessment } from "../../context/AssessmentContext";
 import { useData } from "../../context/DataContext";
 import { canExportResults, publicSourceUrl } from "../../lib/disclosure";
 import { EvidenceList, HybridEvidence, RunLimitations } from "../results/HybridEvidence";
-import { scientificRestriction } from "../results/suitability";
+import { researchProxyHold, scientificRestriction } from "../results/suitability";
 import { useInspector } from "../../context/InspectorContext";
 import { useStageLens } from "../../context/StageLens";
 import { km, num, pct, shortHash, tonnes } from "../../lib/format";
@@ -81,6 +81,7 @@ function ResultHero({ b, stale, onEdit, onRerun, canRerun, running }: { b: RunBu
   const suitability = c?.scientific_suitability ?? b.results.find((r) => r.scientific_suitability)?.scientific_suitability;
   const rankingRestricted = scientificRestriction(b.results, c, "comparison");
   const breakevenRestricted = rankingRestricted || scientificRestriction(b.results, c, "breakeven");
+  const proxyHold = rankingRestricted && researchProxyHold(b.results, c);
   const limitations = Array.from(
     new Set([...b.results.flatMap((r) => r.limitations ?? []), ...(c?.limitations ?? [])]),
   );
@@ -191,6 +192,7 @@ function ResultHero({ b, stale, onEdit, onRerun, canRerun, running }: { b: RunBu
       )}
 
       {b.cached && <Banner tone="info" title="Cached historical results">These results replay saved snapshots.</Banner>}
+      {proxyHold && c?.comparable && <Banner tone="warning" title="Definitive ranking on hold for research-proxy inventories">This inventory relies on research proxies (foreign, generic or unpublished inputs). The API rates it for comparison, but definitive rankings and crossovers for such inventories await the scientific owner's approval. Totals and stage results are shown as calculated.</Banner>}
       {breakevenRestricted && c?.comparable && <Banner tone="warning" title="Definitive breakeven unavailable">Review the scientific limits and inventory coverage in Calculation evidence.</Banner>}
       <div className="hero-metrics">
         {b.results.map((r) => {
@@ -616,9 +618,21 @@ function Inputs({ b }: { b: RunBundle }) {
   );
 }
 
+/**
+ * Every exported row carries its own status: a CSV leaves the app without the on-screen banner, so
+ * illustrative values must say "do not quote" in the file itself. Publication eligibility is the API's.
+ */
+function exportStatus(r: RunResult): [string, string] {
+  const eligible = r.scientific_suitability?.publication_eligible;
+  return [
+    r.illustrative ? "ILLUSTRATIVE: not MOBIUS results, do not quote" : r.scenario_classification ?? "",
+    eligible == null ? "" : eligible ? "yes" : "no",
+  ];
+}
+
 /** Every input of every run in the bundle as one CSV: what each figure rests on, with run and snapshot hash. */
 function downloadInputs(b: RunBundle) {
-  const header = ["vehicle", "stage", "code", "input", "value", "unit", "share_of_total", "quality_labels", "verification", "source_publisher", "source_title", "source_locator", "source_url", "run_id", "snapshot_hash", "dataset_version"];
+  const header = ["vehicle", "stage", "code", "input", "value", "unit", "share_of_total", "quality_labels", "verification", "source_publisher", "source_title", "source_locator", "source_url", "run_id", "snapshot_hash", "dataset_version", "data_status", "publication_eligible"];
   const body = b.results.flatMap((r) =>
     r.inputs.map((i) => [
       b.names[r.variant_id],
@@ -637,6 +651,7 @@ function downloadInputs(b: RunBundle) {
       r.run_id,
       r.snapshot_hash,
       r.dataset_version,
+      ...exportStatus(r),
     ]),
   );
   downloadText(`mobius-run-inputs-${shortHash(b.results[0].snapshot_hash).replace(/\W+/g, "")}.csv`, toCsv(header, body));
@@ -648,12 +663,13 @@ function Assumptions({ b }: { b: RunBundle }) {
   const overrides = b.results.flatMap((run) => Object.entries(run.scenario.overrides).map(([code, value]) => [
     run.run_id, run.snapshot_hash, run.dataset_version, code, value,
     run.scenario.user_assumptions.includes(code) ? "User assumption" : "Scenario override",
+    ...exportStatus(run),
   ]));
   return <div className="chart-grid">
     {exportable && overrides.length > 0 && <div className="span-2">
       <button type="button" className="btn btn-glass btn-sm" onClick={() => downloadText(
         "mobius-snapshot-overrides.csv",
-        toCsv(["run_id", "snapshot_hash", "dataset_version", "parameter_code", "value", "attribution"], overrides),
+        toCsv(["run_id", "snapshot_hash", "dataset_version", "parameter_code", "value", "attribution", "data_status", "publication_eligible"], overrides),
       )}><Icon name="download" /> Scenario overrides CSV</button>
     </div>}
     {b.results.map((run) => {
