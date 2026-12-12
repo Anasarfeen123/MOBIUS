@@ -1,4 +1,5 @@
-import { useDeferredValue, useState } from "react";
+import { useDeferredValue, useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { STAGES, type CatalogProcess } from "../../api/types";
 import { ErrorState, Panel } from "../../components/ui";
 import { useCatalog } from "../../context/CatalogContext";
@@ -55,7 +56,11 @@ function Observations({ process, load }: { process: CatalogProcess; load: Observ
 }
 
 function LiveProcessCatalog({ version, load, observations }: { version: string; load: ProcessLoader; observations: ObservationLoader }) {
-  const [query, setQuery] = useState("");
+  // ?process=<code> arrives from a composition line: search for that process and open its observations.
+  const [params] = useSearchParams();
+  const linked = params.get("process") ?? "";
+  const [query, setQuery] = useState(linked);
+  const [opened, setOpened] = useState(false);
   const q = useDeferredValue(query.trim());
   const [category, setCategory] = useState("");
   const [verification, setVerification] = useState("");
@@ -69,6 +74,12 @@ function LiveProcessCatalog({ version, load, observations }: { version: string; 
     return { ...page, items: page.items.filter((item) => item.dataset_version === version) };
   }, [load, version, q, category, verification, sort, cursor]);
   const goTo = (value: string[]) => { close(); setProcess(null); setCursors(value); };
+  useEffect(() => {
+    if (opened || !linked || !data) return;
+    setOpened(true);
+    const match = data.items.find((item) => item.code === linked);
+    if (match) setProcess(match);
+  }, [opened, linked, data]);
 
   return <div className="stack-lg">
     <Panel title="Lifecycle processes" sub={version}>

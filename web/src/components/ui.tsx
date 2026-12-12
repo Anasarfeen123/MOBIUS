@@ -224,10 +224,13 @@ export function Empty({
 
 export function ErrorState({ error, onRetry }: { error: Error; onRetry?: () => void }) {
   const code = (error as { code?: string }).code;
+  // An unpackaged cache is a build state, not a failure: retrying cannot change it.
+  const empty = code === "CACHE_EMPTY";
+  if (empty) onRetry = undefined;
   return (
-    <div className="state" role="alert">
-      <Icon name="alert" style={{ color: "var(--bad)" }} />
-      <h3>{code === "NOT_AVAILABLE" ? "Not available yet" : "Something went wrong"}</h3>
+    <div className="state" role={empty ? "status" : "alert"}>
+      <Icon name="alert" style={{ color: empty ? "var(--ink-3)" : "var(--bad)" }} />
+      <h3>{code === "NOT_AVAILABLE" ? "Not available yet" : empty ? "No cached results in this build" : "Something went wrong"}</h3>
       <p style={{ maxWidth: "58ch" }}>
         {error.message}
         {code && (

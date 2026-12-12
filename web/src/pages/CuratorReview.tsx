@@ -53,6 +53,8 @@ export function CuratorReview() {
           : <p>{parameters.filter((p) => p.quality?.verification === "verified").length} verified · {parameters.filter((p) => p.quality?.verification === "unverified").length} unverified · {parameters.filter((p) => !p.quality).length} without disclosed verification</p>}
         <p>{internalAuthorized ? "Authorized research session." : "Public catalog view."} Open a parameter in the catalog to inspect its evidence.</p>
         <Link to="/app/database">Open scientific catalog</Link>
+        {/* Real records live in the explorer; any fixture on this page is labelled as one. */}
+        <p>Recorded corrections and differences between dataset versions are under Lineage and corrections in the <Link to="/app/database">database explorer</Link>. Review status is read-only here: the API offers no curator review actions yet.</p>
       </Panel>}
       <section className="review-intro glass dither-dots">
         <div className="review-copy">

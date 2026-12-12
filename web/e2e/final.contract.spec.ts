@@ -639,3 +639,32 @@ test("an API without the architecture reads says so instead of showing empty lin
   await expect(page.getByText("Composition records are not available: this API does not provide them")).toBeVisible();
   await expect(page.getByLabel("Mass balance")).toHaveCount(0);
 });
+
+test("CACHED with no packaged cache says so instead of reporting a failure", async ({ page }) => {
+  await page.route("**/cache/**", (route) => route.fulfill({ status: 404, body: "" }));
+  await page.goto("/app?data=cached");
+  await expect(page.getByRole("heading", { name: "No cached results in this build" }).first()).toBeVisible();
+  await expect(page.getByText("Something went wrong")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Retry" })).toHaveCount(0);
+});
+
+test("database tables keep screen-reader labels inside their scroll area at phone width", async ({ page }) => {
+  await mockApi(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const view of ["processes", "vehicles", "inputs"]) {
+    await page.goto(`/app/database?view=${view}&data=live`);
+    await page.waitForLoadState("networkidle");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), view).toBeLessThanOrEqual(0);
+  }
+});
+
+test("data review points to recorded corrections and offers no simulated review actions", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/app/curate?data=live");
+  const panel = page.getByRole("region", { name: "Live parameter review" }).or(page.locator("section", { hasText: "Live parameter review" }).first());
+  await expect(panel).toContainText("Recorded corrections and differences between dataset versions are under Lineage and corrections");
+  await expect(panel).toContainText("the API offers no curator review actions yet");
+  await expect(page.getByRole("button", { name: /approve|reject|publish/i })).toHaveCount(0);
+  await panel.getByRole("link", { name: "database explorer" }).click();
+  await expect(page).toHaveURL(/\/app\/database/);
+});
