@@ -9,7 +9,10 @@ export function scientificRestriction(results: RunResult[], comparison: Comparis
     item.scientific_suitability?.[`${purpose}_suitable`] === false ||
     ["INCOMPATIBLE", "BLOCKED"].includes(item.scientific_suitability?.status ?? "") ||
     item.inventory_completeness?.[`${purpose}_suitable`] === false ||
-    ["PARTIAL", "RESEARCH_PROXY", "BLOCKED"].includes(item.inventory_completeness?.status ?? "") ||
+    ["PARTIAL", "BLOCKED"].includes(item.inventory_completeness?.status ?? "") ||
+    // RESEARCH_PROXY marks foreign or generic proxies. The API still rates such an inventory for
+    // comparison and breakeven, so only treat it as restricting when it gives no verdict of its own.
+    (item.inventory_completeness?.status === "RESEARCH_PROXY" && item.inventory_completeness[`${purpose}_suitable`] !== true) ||
     item.limitation_codes?.some((code) => /MIXED|UNHARMON|MODEL_CUTOFFS/.test(code)) ||
     ("engine" in item && item.engine === "hybrid" && !item.hybrid_detail) ||
     ("hybrid_detail" in item && (

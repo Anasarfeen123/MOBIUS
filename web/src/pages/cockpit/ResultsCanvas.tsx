@@ -616,9 +616,21 @@ function Inputs({ b }: { b: RunBundle }) {
   );
 }
 
+/**
+ * Every exported row carries its own status: a CSV leaves the app without the on-screen banner, so
+ * illustrative values must say "do not quote" in the file itself. Publication eligibility is the API's.
+ */
+function exportStatus(r: RunResult): [string, string] {
+  const eligible = r.scientific_suitability?.publication_eligible;
+  return [
+    r.illustrative ? "ILLUSTRATIVE: not MOBIUS results, do not quote" : r.scenario_classification ?? "",
+    eligible == null ? "" : eligible ? "yes" : "no",
+  ];
+}
+
 /** Every input of every run in the bundle as one CSV: what each figure rests on, with run and snapshot hash. */
 function downloadInputs(b: RunBundle) {
-  const header = ["vehicle", "stage", "code", "input", "value", "unit", "share_of_total", "quality_labels", "verification", "source_publisher", "source_title", "source_locator", "source_url", "run_id", "snapshot_hash", "dataset_version"];
+  const header = ["vehicle", "stage", "code", "input", "value", "unit", "share_of_total", "quality_labels", "verification", "source_publisher", "source_title", "source_locator", "source_url", "run_id", "snapshot_hash", "dataset_version", "data_status", "publication_eligible"];
   const body = b.results.flatMap((r) =>
     r.inputs.map((i) => [
       b.names[r.variant_id],
@@ -637,6 +649,7 @@ function downloadInputs(b: RunBundle) {
       r.run_id,
       r.snapshot_hash,
       r.dataset_version,
+      ...exportStatus(r),
     ]),
   );
   downloadText(`mobius-run-inputs-${shortHash(b.results[0].snapshot_hash).replace(/\W+/g, "")}.csv`, toCsv(header, body));
@@ -648,12 +661,13 @@ function Assumptions({ b }: { b: RunBundle }) {
   const overrides = b.results.flatMap((run) => Object.entries(run.scenario.overrides).map(([code, value]) => [
     run.run_id, run.snapshot_hash, run.dataset_version, code, value,
     run.scenario.user_assumptions.includes(code) ? "User assumption" : "Scenario override",
+    ...exportStatus(run),
   ]));
   return <div className="chart-grid">
     {exportable && overrides.length > 0 && <div className="span-2">
       <button type="button" className="btn btn-glass btn-sm" onClick={() => downloadText(
         "mobius-snapshot-overrides.csv",
-        toCsv(["run_id", "snapshot_hash", "dataset_version", "parameter_code", "value", "attribution"], overrides),
+        toCsv(["run_id", "snapshot_hash", "dataset_version", "parameter_code", "value", "attribution", "data_status", "publication_eligible"], overrides),
       )}><Icon name="download" /> Scenario overrides CSV</button>
     </div>}
     {b.results.map((run) => {
