@@ -542,7 +542,9 @@ def _copy_dataset_records(
                 "id": new_id,
                 "dataset_version_id": dst_dv_id,
                 "publication_status": (
-                    "draft" if src_dv_id != dst_dv_id else p["publication_status"]
+                    ("reviewed" if p["publication_status"] == "published" else p["publication_status"])
+                    if src_dv_id == dst_dv_id
+                    else "draft"
                 ),
             },
         )
@@ -704,7 +706,9 @@ def _copy_dataset_records(
                 "dataset_version_id": dst_dv_id,
                 "source_id": src_map[pm["source_id"]] if pm["source_id"] else None,
                 "publication_status": (
-                    "draft" if src_dv_id != dst_dv_id else pm["publication_status"]
+                    ("reviewed" if pm["publication_status"] == "published" else pm["publication_status"])
+                    if src_dv_id == dst_dv_id
+                    else "draft"
                 ),
             },
         )
@@ -2101,7 +2105,7 @@ def run_rehearse(
                     "SELECT 1 FROM mobius.dataset_version WHERE id = %s", (rdv["id"],)
                 ).fetchone():
                     continue
-                was_pub = str(rdv["status"]) == "published"
+                original_status = str(rdv["status"])
                 lconn.execute(
                     """
                     INSERT INTO mobius.dataset_version (
@@ -2130,7 +2134,7 @@ def run_rehearse(
                     include_runs=True,
                     include_vehicles=True,
                 )
-                if was_pub:
+                if original_status in {"published", "retired"}:
                     lconn.execute(
                         """
                         UPDATE mobius.dataset_version
@@ -2141,6 +2145,11 @@ def run_rehearse(
                         """,
                         (rdv["published_at"], rdv["published_by"], rdv["id"]),
                     )
+                    if original_status == "retired":
+                        lconn.execute(
+                            "UPDATE mobius.dataset_version SET status = 'retired' WHERE id = %s",
+                            (rdv["id"],),
+                        )
                 imported_remote_dvs.append(str(rdv["label"]))
 
             # Build mobius-unified-20261210-v1 in local canonical rehearsal

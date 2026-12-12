@@ -18,6 +18,10 @@ make db-reset CONFIRM_RESET=1 # DESTRUCTIVE: drops both schemas; backup first
 
 Key guarantees enforced here: published `dataset_version` rows and their children cannot change (V5); no PLACEHOLDER can be published; every source has a licence (V12); variants only on valid leaf pairs (V13); runs' snapshot fields are write-once and results are append-only (V9, V18).
 
+Migrations 0026–0028 introduce a publication preflight and a runtime disclosure boundary.
+See the [publication and disclosure contract](../docs/integration/publication-security.md)
+for upgrade order, role requirements and recovery.
+
 ## Protect integrated drafts
 
 `make migrate` is a fresh-schema operation, not a general repeatable migration runner.

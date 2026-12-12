@@ -182,6 +182,7 @@ def test_retired_historical_run_disclosure_allows_public_and_blocks_restricted()
         "is_synthetic": False,
         "research_reference_only": False,
         "status": "retired",
+        "public_allowed": True,
         "vehicle_unusable": False,
         "vehicle_nonredistributable": False,
         "param_unusable": False,
@@ -512,12 +513,10 @@ def test_track4_catalog_processes_observations_sources_and_variants(
             assert io0["may_redistribute_values"] is False
             assert io0["source"]["locator"] == "INTERNAL-PAGE-7"
 
-            # Sources/{id} redacts non-redistributable publicly & discloses internally
+            # A known UUID does not disclose private source identity or metadata.
             src_pub = pub_client.get(f"/api/v1/sources/{internal_src_id}")
-            assert src_pub.status_code == 200
-            sp = src_pub.json()
-            assert sp["title"] == ""
-            assert sp["history"] == []
+            assert src_pub.status_code == 404
+            assert "Internal Study" not in src_pub.text
 
             src_int = int_client.get(f"/api/v1/sources/{internal_src_id}")
             assert src_int.status_code == 200

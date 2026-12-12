@@ -26,6 +26,7 @@ from app.execution import (
     internal_session_cookie_value,
     require_run_disclosure,
     resolve_snapshot,
+    run_failure,
 )
 from app.parameter_resolution import canonical_parameter, slider_step
 from app.run_store import enqueue
@@ -132,7 +133,7 @@ def _resolve_target_dataset(
                 SELECT 1 FROM mobius.dataset_version d
                 WHERE d.is_synthetic = :synthetic
                   AND NOT d.research_reference_only
-                  AND d.status = 'published'
+                  AND mobius.public_dataset_allowed(d.id)
                   AND EXISTS (SELECT 1 FROM {has_rows_table} t WHERE t.dataset_version_id = d.id)
                 LIMIT 1
             """),
@@ -145,7 +146,7 @@ def _resolve_target_dataset(
             SELECT d.label FROM mobius.dataset_version d
             WHERE d.is_synthetic = :synthetic
               AND (:allowed_internal OR NOT d.research_reference_only)
-              AND (:allowed_internal OR d.status = 'published' OR d.is_synthetic)
+              AND (:allowed_internal OR d.is_synthetic OR mobius.public_dataset_allowed(d.id))
               AND EXISTS (SELECT 1 FROM {has_rows_table} t WHERE t.dataset_version_id = d.id)
             ORDER BY d.created_at DESC, d.id DESC
             LIMIT 1
@@ -241,7 +242,7 @@ def dataset_versions(
                     FROM mobius.dataset_version d
                     WHERE d.is_synthetic = :synthetic
                     AND (:allowed_internal
-                         OR (d.status = 'published' AND NOT d.research_reference_only))
+                         OR mobius.public_dataset_allowed(d.id))
                     ORDER BY d.created_at DESC"""),
             {
                 "synthetic": execution.adapter.synthetic,
@@ -383,7 +384,7 @@ def variants(
                        OR coalesce(v.make, '') ILIKE '%' || :q || '%')
                   AND d.is_synthetic = :synthetic
                   AND (:allowed_internal OR NOT d.research_reference_only)
-                  AND (:allowed_internal OR d.status = 'published' OR d.is_synthetic)
+                  AND (:allowed_internal OR d.is_synthetic OR mobius.public_dataset_allowed(d.id))
                   AND (:all_versions
                        OR d.label = CAST(:dataset_version AS text)
                        OR (CAST(:dataset_version AS text) IS NULL
@@ -472,7 +473,7 @@ def parameters(
                     SELECT 1 FROM mobius.dataset_version
                     WHERE is_synthetic = :synthetic
                       AND NOT research_reference_only
-                      AND status = 'published'
+                      AND mobius.public_dataset_allowed(dataset_version.id)
                       AND EXISTS (SELECT 1 FROM mobius.parameter p2
                                   WHERE p2.dataset_version_id = dataset_version.id)
                     LIMIT 1
@@ -503,13 +504,14 @@ def parameters(
                     (SELECT label FROM mobius.dataset_version
                      WHERE is_synthetic = :synthetic
                      AND NOT research_reference_only
-                     AND (:allowed_internal OR status = 'published' OR is_synthetic)
+                     AND (:allowed_internal OR is_synthetic
+                          OR mobius.public_dataset_allowed(dataset_version.id))
                        AND EXISTS (SELECT 1 FROM mobius.parameter p2
                                    WHERE p2.dataset_version_id = dataset_version.id)
                      ORDER BY created_at DESC, id DESC LIMIT 1))
                   AND d.is_synthetic = :synthetic
                   AND (:allowed_internal OR NOT d.research_reference_only)
-                  AND (:allowed_internal OR d.status = 'published' OR d.is_synthetic)
+                  AND (:allowed_internal OR d.is_synthetic OR mobius.public_dataset_allowed(d.id))
                 ORDER BY p.code, d.created_at DESC
             """),
             {
@@ -655,12 +657,14 @@ def parameters(
                     WHERE p.code = 'grid-cea-v22-fy2025-26'
                       AND d.is_synthetic = :synthetic
                       AND (:allowed_internal OR NOT d.research_reference_only)
-                      AND (:allowed_internal OR d.status = 'published' OR d.is_synthetic)
+                      AND (:allowed_internal OR d.is_synthetic
+                           OR mobius.public_dataset_allowed(d.id))
                       AND d.label = COALESCE(CAST(:version AS text),
                           (SELECT label FROM mobius.dataset_version
                            WHERE is_synthetic = :synthetic
                            AND NOT research_reference_only
-                           AND (:allowed_internal OR status = 'published' OR is_synthetic)
+                           AND (:allowed_internal OR is_synthetic
+                          OR mobius.public_dataset_allowed(dataset_version.id))
                              AND EXISTS (SELECT 1 FROM mobius.process p2
                                          WHERE p2.dataset_version_id = dataset_version.id
                                            AND p2.code = 'grid-cea-v22-fy2025-26')
@@ -788,7 +792,8 @@ def processes(
                     WHERE d.label = :dataset_version
                       AND d.is_synthetic = :synthetic
                       AND (:allowed_internal OR NOT d.research_reference_only)
-                      AND (:allowed_internal OR d.status = 'published' OR d.is_synthetic)
+                      AND (:allowed_internal OR d.is_synthetic
+                           OR mobius.public_dataset_allowed(d.id))
                       AND (CAST(:q AS text) IS NULL
                            OR p.code ILIKE '%' || :q || '%'
                            OR p.name ILIKE '%' || :q || '%')
@@ -811,7 +816,8 @@ def processes(
                     WHERE d.label = :dataset_version
                       AND d.is_synthetic = :synthetic
                       AND (:allowed_internal OR NOT d.research_reference_only)
-                      AND (:allowed_internal OR d.status = 'published' OR d.is_synthetic)
+                      AND (:allowed_internal OR d.is_synthetic
+                           OR mobius.public_dataset_allowed(d.id))
                       AND (CAST(:q AS text) IS NULL
                            OR p.code ILIKE '%' || :q || '%'
                            OR p.name ILIKE '%' || :q || '%')
@@ -888,7 +894,8 @@ def processes(
                     WHERE d.label = :dataset_version
                       AND d.is_synthetic = :synthetic
                       AND (:allowed_internal OR NOT d.research_reference_only)
-                      AND (:allowed_internal OR d.status = 'published' OR d.is_synthetic)
+                      AND (:allowed_internal OR d.is_synthetic
+                           OR mobius.public_dataset_allowed(d.id))
                       AND (CAST(:q AS text) IS NULL
                            OR p.code ILIKE '%' || :q || '%'
                            OR p.name ILIKE '%' || :q || '%')
@@ -984,7 +991,7 @@ def observations(
             d.label = :dataset_version
             AND d.is_synthetic = :synthetic
             AND (:allowed_internal OR NOT d.research_reference_only)
-            AND (:allowed_internal OR d.status = 'published' OR d.is_synthetic)
+            AND (:allowed_internal OR d.is_synthetic OR mobius.public_dataset_allowed(d.id))
             AND (CAST(:process_id AS uuid) IS NULL OR p.id = :process_id)
             AND (CAST(:verification AS text) IS NULL OR p.verification::text = :verification)
             AND (CAST(:q AS text) IS NULL
@@ -1140,12 +1147,17 @@ def source_detail(
                 text("""
                     SELECT s.id, s.citation_key, s.title, s.publisher, s.edition, s.url,
                            s.published_on, l.code AS licence_code,
-                           l.may_store_values, l.may_transform_values, l.may_redistribute_values
+                           l.may_store_values, l.may_transform_values, l.may_redistribute_values,
+                           l.may_redistribute_documents
                     FROM mobius.source s
                     JOIN mobius.licence l ON l.id = s.licence_id
                     WHERE s.id = :id
+                      AND (
+                          (:internal AND l.may_store_values AND l.may_transform_values)
+                          OR mobius.public_source_allowed(s.id)
+                      )
                 """),
-                {"id": source_id},
+                {"id": source_id, "internal": allowed_internal},
             )
             .mappings()
             .first()
@@ -1154,47 +1166,52 @@ def source_detail(
             raise MobiusError("NOT_AVAILABLE", "Source does not exist", 404)
 
         docs = (
-            db.execute(
-                text("""
-                    SELECT sd.sha256, sd.preserved_on, 'primary' AS kind, NULL AS note
+            (
+                db.execute(
+                    text("""
+                    SELECT sd.sha256, sd.preserved_on, 'primary' AS kind
                     FROM mobius.source_document sd
                     WHERE sd.source_id = :id
                     UNION ALL
                     SELECT sd.sha256, l.created_at AS preserved_on,
-                           l.association_kind AS kind, l.note
+                           l.association_kind AS kind
                     FROM mobius.source_document_link l
                     JOIN mobius.source_document sd ON sd.id = l.source_document_id
-                    WHERE l.source_id = :id
+                    JOIN mobius.source owner_source ON owner_source.id = sd.source_id
+                    JOIN mobius.licence owner_licence ON owner_licence.id = owner_source.licence_id
+                    WHERE l.source_id = :id AND l.association_kind <> 'primary_owned'
+                      AND (
+                          (:internal AND owner_licence.may_store_values
+                           AND owner_licence.may_transform_values)
+                          OR (owner_licence.may_redistribute_documents
+                              AND mobius.public_source_allowed(sd.source_id))
+                      )
                     ORDER BY preserved_on DESC NULLS LAST, sha256
                 """),
-                {"id": source_id},
+                    {"id": source_id, "internal": allowed_internal},
+                )
+                .mappings()
+                .all()
             )
-            .mappings()
-            .all()
-        )
-        can_disclose_full = bool(row["may_redistribute_values"]) or (
-            allowed_internal and bool(row["may_store_values"]) and bool(row["may_transform_values"])
-        )
-        doc_sha = str(docs[0]["sha256"]) if (docs and can_disclose_full) else None
-        history = (
-            [
-                {
-                    "version": r["kind"],
-                    "date": r["preserved_on"].isoformat() if r["preserved_on"] else None,
-                    "note": r["note"] or f"SHA-256 {r['sha256'][:12]}...",
-                }
-                for r in docs
-            ]
-            if can_disclose_full
+            if allowed_internal or row["may_redistribute_documents"]
             else []
         )
+        doc_sha = str(docs[0]["sha256"]) if docs else None
+        history = [
+            {
+                "version": r["kind"],
+                "date": r["preserved_on"].isoformat() if r["preserved_on"] else None,
+                "note": f"SHA-256 {r['sha256'][:12]}...",
+            }
+            for r in docs
+        ]
         return {
             "id": str(row["id"]),
             "citation_key": row["citation_key"],
-            "title": row["title"] if can_disclose_full else "",
-            "publisher": row["publisher"] if can_disclose_full else "",
-            "edition": row["edition"] if can_disclose_full else None,
-            "url": row["url"] if can_disclose_full else None,
+            "title": row["title"],
+            "publisher": row["publisher"],
+            "edition": row["edition"],
+            "url": row["url"],
             "document_available": bool(doc_sha),
             "document_sha256": doc_sha,
             "licence_code": row["licence_code"],
@@ -1568,7 +1585,7 @@ def coverage(
             ds_row = (
                 db.execute(
                     text("""
-                        SELECT d.status, d.is_synthetic, d.research_reference_only
+                        SELECT d.is_synthetic, mobius.public_dataset_allowed(d.id) AS public_allowed
                         FROM mobius.vehicle_variant v
                         JOIN mobius.dataset_version d ON d.id = v.dataset_version_id
                         WHERE v.id = :id
@@ -1580,8 +1597,8 @@ def coverage(
             )
             if (
                 ds_row is not None
-                and not ds_row["is_synthetic"]
-                and (ds_row["status"] != "published" or ds_row["research_reference_only"])
+                and not (ds_row["is_synthetic"] and execution.adapter.synthetic)
+                and not ds_row["public_allowed"]
             ):
                 raise MobiusError(
                     "INTERNAL_ACCESS_DENIED",
@@ -1653,6 +1670,7 @@ def create_run(
             run_id,
             allow_internal_educational_use=allowed_internal,
             internal_auth_denied=auth_denied,
+            allow_synthetic=execution.adapter.synthetic,
         )
 
 
@@ -1669,6 +1687,7 @@ def run_status(
             run_id,
             allow_internal_educational_use=allowed_internal,
             internal_auth_denied=auth_denied,
+            allow_synthetic=execution.adapter.synthetic,
         )
 
 
@@ -1678,12 +1697,13 @@ def _run_status(
     *,
     allow_internal_educational_use: bool = False,
     internal_auth_denied: bool = False,
+    allow_synthetic: bool = False,
 ) -> dict[str, Any]:
     row = (
         db.execute(
             text("""
                 SELECT r.id, r.variant_id, r.dataset_version_id, r.status, r.snapshot_hash,
-                       d.label AS dataset_version, r.engine, r.created_at, r.finished_at, r.error,
+                       d.label AS dataset_version, r.engine, r.created_at, r.finished_at,
                        r.snapshot->>'disclosure_scope' AS run_disclosure_scope
                 FROM mobius.calc_run r
                 JOIN mobius.dataset_version d ON d.id = r.dataset_version_id
@@ -1703,10 +1723,16 @@ def _run_status(
         allow_internal_educational_use=allow_internal_educational_use,
         internal_auth_denied=internal_auth_denied,
         run_disclosure_scope=row["run_disclosure_scope"],
+        allow_synthetic=allow_synthetic,
     )
     payload = dict(row)
     payload.pop("dataset_version_id", None)
     payload.pop("run_disclosure_scope", None)
+    payload["error"] = (
+        run_failure(db, run_id, allow_internal=allow_internal_educational_use or allow_synthetic)
+        if row["status"] == "failed"
+        else None
+    )
     return {**payload, "mode": "live"}
 
 
@@ -1737,6 +1763,7 @@ def run_snapshot(
             row["variant_id"],
             allow_internal_educational_use=allowed_internal,
             internal_auth_denied=auth_denied,
+            allow_synthetic=execution.adapter.synthetic,
             run_disclosure_scope=(
                 row["snapshot"].get("disclosure_scope")
                 if isinstance(row["snapshot"], dict)

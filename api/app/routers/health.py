@@ -82,7 +82,7 @@ def _data_status(
             published = conn.execute(
                 text(
                     "SELECT count(*) FROM mobius.dataset_version "
-                    "WHERE status = 'published' AND NOT is_synthetic "
+                    "WHERE mobius.public_dataset_allowed(id) AND NOT is_synthetic "
                     "AND NOT research_reference_only"
                 )
             ).scalar_one()

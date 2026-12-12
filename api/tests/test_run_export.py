@@ -20,6 +20,7 @@ def run_and_result():
 
     snapshot = {
         "synthetic": False,
+        "disclosure_scope": "public",
         "scenario": {"lifetime_km": 150000},
         "parameters": {"grid_ef": 0.42},
     }
@@ -249,3 +250,19 @@ def test_payload_json_is_deterministic(run_and_result):
 
     assert first == second
     assert first == run_export_json(run, result)
+
+
+@pytest.mark.parametrize("scope", ["internal_educational", None])
+def test_export_requires_authorization_for_private_or_unscoped_snapshot(run_and_result, scope):
+    run, result = run_and_result
+    run["snapshot"]["disclosure_scope"] = scope
+    run["snapshot_hash"] = snapshot_hash(run["snapshot"])
+    result = result.model_copy(update={"snapshot_hash": run["snapshot_hash"]})
+
+    with pytest.raises(ValueError, match="authorized internal disclosure"):
+        run_export_json(run, result)
+
+    assert (
+        build_run_export(run, result, allow_internal_educational_use=True)["snapshot"]["content"]
+        == run["snapshot"]
+    )

@@ -22,6 +22,7 @@ from app.aggregate_research import MODEL_PREFIX, resolve_aggregate_snapshot
 from app.calc.fuel_boundary import resolve_fuel_boundary_contract
 from app.calc.quality import FIELDS as QUALITY_FIELDS
 from app.calc.quality import quality_shares
+from app.config import get_settings
 from app.engine.base import STAGES
 from app.engine_adapter import (
     Calculated,
@@ -148,6 +149,22 @@ def _enforce_product_system_licences(
     return nonredistributable
 
 
+def run_failure(db: Connection, run_id: UUID, *, allow_internal: bool) -> dict[str, Any]:
+    """Read stored diagnostics only with both request and database authorization."""
+    if (
+        allow_internal
+        and db.execute(
+            text("SELECT has_column_privilege(current_user, 'mobius.calc_run', 'error', 'SELECT')")
+        ).scalar_one()
+    ):
+        error = db.execute(
+            text("SELECT error FROM mobius.calc_run WHERE id = :id"), {"id": run_id}
+        ).scalar_one_or_none()
+        if isinstance(error, dict):
+            return error
+    return {"code": "RUN_FAILED", "message": "Calculation failed"}
+
+
 def require_run_disclosure(
     db: Connection,
     version_id: UUID,
@@ -156,6 +173,7 @@ def require_run_disclosure(
     allow_internal_educational_use: bool = False,
     internal_auth_denied: bool = False,
     run_disclosure_scope: str | None = None,
+    allow_synthetic: bool = False,
 ) -> None:
     """Fail closed before exposing a stored production snapshot or derived result."""
     row = (
@@ -163,7 +181,7 @@ def require_run_disclosure(
             text("""
             SELECT d.is_synthetic,
                    d.research_reference_only,
-                   d.status,
+                   mobius.public_run_allowed(d.id, v.id) AS public_allowed,
                    (v.source_id IS NULL
                     OR vl.may_store_values IS DISTINCT FROM TRUE
                     OR vl.may_transform_values IS DISTINCT FROM TRUE) AS vehicle_unusable,
@@ -247,7 +265,9 @@ def require_run_disclosure(
     if row is None or row["research_reference_only"]:
         raise MobiusError("SOURCE_REQUIRED", "Run sources do not permit numerical disclosure", 409)
     if row["is_synthetic"]:
-        return
+        if allow_synthetic:
+            return
+        raise MobiusError("NOT_AVAILABLE", "Run does not exist", 404)
     if (
         row["vehicle_unusable"]
         or row["param_unusable"]
@@ -258,9 +278,9 @@ def require_run_disclosure(
         raise MobiusError(
             "SOURCE_REQUIRED", "Run sources do not permit storage and transformation", 409
         )
-    allowed_retired = row["status"] == "retired" and run_disclosure_scope == "public"
     if not allow_internal_educational_use and (
-        (row["status"] != "published" and not allowed_retired)
+        run_disclosure_scope != "public"
+        or not row["public_allowed"]
         or row["vehicle_nonredistributable"]
         or row["param_nonredistributable"]
         or row["spec_nonredistributable"]
@@ -568,7 +588,8 @@ def evaluate_pinned_variants(
                 JOIN mobius.dataset_version d ON d.id = v.dataset_version_id
                 LEFT JOIN mobius.source vs ON vs.id = v.source_id
                 LEFT JOIN mobius.licence vl ON vl.id = vs.licence_id
-                WHERE (d.status = 'published' OR (:include_internal AND d.status = 'draft'))
+                WHERE (mobius.public_dataset_allowed(d.id)
+                       OR (:include_internal AND d.status = 'draft'))
                   AND NOT d.is_synthetic
                   AND NOT d.research_reference_only AND NOT ps.synthetic
                   AND ps.engine::text = :engine AND ps.engine_version = :version
@@ -759,7 +780,13 @@ def resolve_snapshot(
     synthetic = bool(row["is_synthetic"])
     if synthetic != adapter.synthetic:
         raise MobiusError("SOURCE_REQUIRED", "Dataset is not eligible for this engine", 409)
-    if not synthetic and not allow_internal_educational_use and row["status"] != "published":
+    if (
+        not synthetic
+        and not allow_internal_educational_use
+        and not db.execute(
+            text("SELECT mobius.public_dataset_allowed(:id)"), {"id": row["dataset_version_id"]}
+        ).scalar_one()
+    ):
         if internal_auth_denied:
             raise MobiusError(
                 "INTERNAL_ACCESS_DENIED",
@@ -1522,6 +1549,8 @@ def internal_access_authorized(request: Request | None, execution: "ExecutionSer
         cookie_val = request.cookies.get(INTERNAL_SESSION_COOKIE) or ""
         expected_cookie = internal_session_cookie_value(token)
         return bool(cookie_val) and hmac.compare_digest(cookie_val, expected_cookie)
+    if get_settings().env == "prod":
+        return False
     if request is None:
         return True
     # Reject proxied requests attempting to reach local-only internal endpoints remotely
