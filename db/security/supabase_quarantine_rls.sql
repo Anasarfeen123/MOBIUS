@@ -155,7 +155,7 @@ RETURNS boolean
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
-SET search_path = mobius_private, mobius, pg_catalog
+SET search_path = pg_catalog, pg_temp
 AS $$
     SELECT dv_id IS NULL
         OR EXISTS (
@@ -192,7 +192,7 @@ RETURNS boolean
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
-SET search_path = mobius_private, mobius, pg_catalog
+SET search_path = pg_catalog, pg_temp
 AS $$
     SELECT r_id IS NOT NULL AND (
         EXISTS (
@@ -445,6 +445,13 @@ BEGIN
           AND col.column_name = 'dataset_version_id'
     LOOP
         EXECUTE format('ALTER TABLE mobius.%I ENABLE ROW LEVEL SECURITY', t_rec.tbl_name);
+        IF to_regprocedure('mobius.public_dataset_allowed(uuid,boolean)') IS NOT NULL
+           AND NOT EXISTS (SELECT FROM pg_policies WHERE schemaname = 'mobius'
+               AND tablename = t_rec.tbl_name AND policyname = 'publication_disclosure') THEN
+            EXECUTE format('CREATE POLICY publication_disclosure ON mobius.%I AS RESTRICTIVE FOR SELECT
+                USING (mobius.has_research_db_access() OR mobius.public_dataset_allowed(dataset_version_id, true))',
+                t_rec.tbl_name);
+        END IF;
         SELECT EXISTS (
             SELECT 1 FROM pg_policies
             WHERE schemaname = 'mobius'

@@ -311,11 +311,23 @@ def test_published_version_rejects_partial_ingestion(tmp_path: Path) -> None:
             sources = registry(db, tmp_path, hashlib.sha256(document.read_bytes()).hexdigest())
             db.execute(
                 text("""
-                    INSERT INTO mobius.dataset_version
-                      (id, label, status, is_synthetic, published_at)
-                    VALUES (:id, :label, 'published', false, now())
+                    INSERT INTO mobius.dataset_version (id, label) VALUES (:id, :label)
                 """),
                 {"id": mobius_uuid5(f"dataset_version:{label}"), "label": label},
+            )
+            db.execute(
+                text("""
+                    INSERT INTO mobius.parameter
+                        (dataset_version_id, code, description, unit_symbol,
+                         base_value, assumption_note)
+                    SELECT id, 'fixture', 'Synthetic diagnostic', 'fraction', 1, 'Test fixture'
+                    FROM mobius.dataset_version WHERE label = :label
+                """),
+                {"label": label},
+            )
+            db.execute(
+                text("UPDATE mobius.dataset_version SET status = 'published' WHERE label = :label"),
+                {"label": label},
             )
             with pytest.raises(ValueError, match="draft version"):
                 ingest_partial_vehicles(db, [vehicle(label)], sources)
