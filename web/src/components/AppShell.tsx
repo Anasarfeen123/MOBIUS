@@ -70,13 +70,19 @@ function ScenarioCard() {
       <span className="scenario-card-label">Current scenario</span>
       {chosen.length ? (
         <span className="scenario-card-cars">
-          {chosen.map((v, i) => (
-            <span key={v.id} className="scenario-card-car" data-hue={POWERTRAIN_HUE[v.powertrain_code]}>
-              {i > 0 && <span className="sr-only"> vs </span>}
-              <i aria-hidden="true" />
-              <span className="scenario-card-name">{displayName(v)}</span>
-            </span>
-          ))}
+          {chosen.map((v, i) => {
+            const name = displayName(v);
+            const shortened = name.length > 28 ? `${name.slice(0, 12)}…${name.slice(-13)}` : name;
+            return (
+              <span key={v.id} className="scenario-card-car" data-hue={POWERTRAIN_HUE[v.powertrain_code]}>
+                {i > 0 && <span className="sr-only"> vs </span>}
+                <i aria-hidden="true" />
+                <span className="scenario-card-name" title={name}>
+                  {shortened === name ? name : <><span aria-hidden="true">{shortened}</span><span className="sr-only">{name}</span></>}
+                </span>
+              </span>
+            );
+          })}
         </span>
       ) : (
         <strong>Start a comparison</strong>

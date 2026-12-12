@@ -3,7 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import type { Variant } from "../../api/types";
 import { Icon, type IconName } from "../../components/Icon";
 import { InfoTip } from "../../components/Tip";
-import { Banner } from "../../components/ui";
+import { Banner, ParamStatusBadge } from "../../components/ui";
 import { useAssessment } from "../../context/AssessmentContext";
 import { useCatalog } from "../../context/CatalogContext";
 import { useData } from "../../context/DataContext";
@@ -16,13 +16,12 @@ import { displayName } from "../../lib/names";
 
 const TIER_NOTE = { A: "Planned MVP", B: "Stretch goal", C: "Data pending" } as const;
 const SEGMENT_ICON: Record<string, IconName> = { "2W": "2W", "3W": "3W", CAR: "CAR", BUS: "BUS", LGV: "LGV", MHGV: "MHGV" };
-const SEGMENT_HUE: Record<string, string> = { "2W": "rose", "3W": "fuel", CAR: "green", BUS: "life", LGV: "battery", MHGV: "elec" };
 
 /** Arrow keys move between options in a radio group, as the ARIA pattern requires. */
 function rove(e: KeyboardEvent<HTMLElement>) {
   const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 1, ArrowUp: -1 }[e.key];
   if (step === undefined) return;
-  const group = e.currentTarget.parentElement;
+  const group = e.currentTarget.closest('[role="radiogroup"]');
   if (!group) return;
   const items = Array.from(group.querySelectorAll<HTMLElement>('button[role="radio"]'));
   if (items.length < 2) return;
@@ -43,6 +42,43 @@ function VehicleThumb({ v, alt, onProvider }: { v: Variant; alt: string; onProvi
       height={675}
       onProvider={onProvider}
     />
+  );
+}
+
+function UnconfirmedSpec({ illustrative }: { illustrative: boolean }) {
+  return illustrative
+    ? <ParamStatusBadge status="source_required" />
+    : <span className="badge badge-neutral" title="The catalogue did not disclose this field. It may be missing or withheld."><i /> TO CONFIRM</span>;
+}
+
+function VehicleComparison({ vehicles, illustrative, powertrainName }: {
+  vehicles: Variant[];
+  illustrative: boolean;
+  powertrainName: (code: string) => string;
+}) {
+  const missing = <UnconfirmedSpec illustrative={illustrative} />;
+  const rows = [
+    { label: "Powertrain", cells: vehicles.map((v) => powertrainName(v.powertrain_code)) },
+    { label: "Engine or battery description", cells: vehicles.map((v) => v.variant || missing) },
+    { label: "Kerb weight", cells: vehicles.map((v) => v.kerb_weight_kg == null ? missing : `${v.kerb_weight_kg.toLocaleString("en-GB")} kg`) },
+    { label: "Model year", cells: vehicles.map((v) => v.model_year ?? missing) },
+    { label: "Evidence", cells: vehicles.map((v) => illustrative ? "Illustrative catalogue · do not quote"
+      : v.has_specifications === true ? "Specifications on record"
+      : v.has_specifications === false ? "Specifications incomplete" : "Specification status unavailable") },
+  ];
+  return (
+    <div className="vehicle-comparison">
+      <table className="table">
+        <caption>Selected vehicle specifications</caption>
+        <thead><tr><th scope="col">Specification</th>
+          {vehicles.map((v) => <th scope="col" key={v.id}>{v.make} {displayName(v)}</th>)}
+        </tr></thead>
+        <tbody>{rows.map(({ label, cells }) => (
+          <tr key={label}><th scope="row">{label}</th>{cells.map((value, i) => <td key={vehicles[i].id}>{value}</td>)}</tr>
+        ))}</tbody>
+      </table>
+      {!illustrative && <p className="small ink-3">The catalogue reports specification status per vehicle. Field-level citations are unavailable in this view.</p>}
+    </div>
   );
 }
 
@@ -72,7 +108,13 @@ export function VehicleStep() {
   const activeVersion = versions.find((v) => v.label === (selectedVersion ?? data.datasetVersion));
   const pairs = data.pairs.filter((p) => p.subcategory_code === state.subcategory);
   const ptName = (c: string) => data.powertrains.find((p) => p.code === c)?.name ?? c;
-  const selected = data.variants.filter((v) => state.variantIds.includes(v.id));
+  const variantById = new Map(data.variants.map((v) => [v.id, v]));
+  const selected = state.variantIds.flatMap((id) => variantById.get(id) ?? []);
+  const listedBodyTypes = new Set(data.variants.map((v) => v.subcategory_code));
+  const availableSegments = data.segments.filter((s) => s.subcategories.some((body) => listedBodyTypes.has(body.code)));
+  const pendingSegments = data.segments.filter((s) => !availableSegments.includes(s));
+  const displayedSegments = [...availableSegments, ...pendingSegments];
+  const illustrativeCatalogue = mode === "illustrative" || (activeVersion?.is_synthetic ?? syntheticCalculations);
   const count = state.variantIds.length;
   const full = count >= 2;
   const clearAll = () => state.variantIds.forEach((id) => toggleVariant(id));
@@ -125,8 +167,7 @@ export function VehicleStep() {
             <select
               id="catalog-dataset"
               aria-labelledby="dv-label"
-              className="input"
-              style={{ maxWidth: 440 }}
+              className="input vehicle-dataset-select"
               value={selectedVersion ?? data.datasetVersion ?? ""}
               onChange={(e) => {
                 clearAll();
@@ -259,30 +300,39 @@ export function VehicleStep() {
             data yet.
           </InfoTip>
         </h3>
-        <div className="seg-list" role="radiogroup" aria-labelledby="seg-label">
-          {data.segments.map((s, i) => (
-            <button
-              key={s.code}
-              type="button"
-              role="radio"
-              className="seg-row"
-              data-hue={SEGMENT_HUE[s.code]}
-              aria-checked={state.segment === s.code}
-              tabIndex={state.segment ? (state.segment === s.code ? 0 : -1) : i === 0 ? 0 : -1}
-              onClick={() => setSegment(s.code)}
-              onKeyDown={rove}
-            >
-              <span className="radio-dot" aria-hidden="true" />
-              <Icon name={SEGMENT_ICON[s.code] ?? "CAR"} className="seg-row-icon" />
-              <span className="seg-row-name">
-                {s.name}
-                <span className="seg-row-code">{s.regulatory_codes.join(" · ")}</span>
-              </span>
-              <span className="seg-row-tier" data-tier={s.tier}>
-                <i aria-hidden="true" />
-                {TIER_NOTE[s.tier]}
-              </span>
-            </button>
+        <div role="radiogroup" aria-labelledby="seg-label">
+          {[
+            { key: "listed", label: null, items: availableSegments },
+            { key: "pending", label: data.missing.includes("variants") ? "Vehicle availability could not be checked" : "Framework ready, data pending", items: pendingSegments },
+          ].filter(({ items }) => items.length).map(({ key, label, items }) => (
+            <div key={key} className="segment-group" data-pending={key === "pending" || undefined}>
+              {label && <p className="small ink-3">{label} · browse mapped categories</p>}
+              <div className="seg-list">
+                {items.map((segment) => (
+                  <button
+                    key={segment.code}
+                    type="button"
+                    role="radio"
+                    className="seg-row"
+                    aria-checked={state.segment === segment.code}
+                    tabIndex={state.segment ? (state.segment === segment.code ? 0 : -1) : segment.code === displayedSegments[0].code ? 0 : -1}
+                    onClick={() => setSegment(segment.code)}
+                    onKeyDown={rove}
+                  >
+                    <span className="radio-dot" aria-hidden="true" />
+                    <Icon name={SEGMENT_ICON[segment.code] ?? "CAR"} className="seg-row-icon" />
+                    <span className="seg-row-name">
+                      {segment.name}
+                      <span className="seg-row-code">{segment.regulatory_codes.join(" · ")}</span>
+                    </span>
+                    <span className="seg-row-tier" data-tier={segment.tier}>
+                      <i aria-hidden="true" />
+                      {TIER_NOTE[segment.tier]}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
           ))}
         </div>
       </section>
@@ -364,11 +414,11 @@ export function VehicleStep() {
                         <span className="vcard-meta">
                           <span>
                             <i>Kerb weight</i>
-                            {v.kerb_weight_kg ? `${v.kerb_weight_kg.toLocaleString("en-GB")} kg` : "To confirm"}
+                            {v.kerb_weight_kg == null ? <UnconfirmedSpec illustrative={illustrativeCatalogue} /> : `${v.kerb_weight_kg.toLocaleString("en-GB")} kg`}
                           </span>
                           <span>
                             <i>Model year</i>
-                            {v.model_year ?? "To confirm"}
+                            {v.model_year ?? <UnconfirmedSpec illustrative={illustrativeCatalogue} />}
                           </span>
                         </span>
                         {v.dataset_status === "draft" && <span className="badge badge-neutral">Draft · research</span>}
@@ -387,6 +437,7 @@ export function VehicleStep() {
               </span>
             )}
           </div>
+          {selected.length === 2 && <VehicleComparison vehicles={selected} illustrative={illustrativeCatalogue} powertrainName={ptName} />}
           {(shownPhotos.length > 0 || shownProviders.length > 0) && (
             <p className="vstep-credit">
               {shownProviders.length > 0 && (

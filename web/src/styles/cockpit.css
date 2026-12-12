@@ -2825,3 +2825,32 @@
   transform: rotate(45deg);
 }
 .calculation-evidence details[open] > summary::after { transform: rotate(225deg); }
+
+.segment-group + .segment-group {
+  margin-top: var(--s-3);
+}
+.segment-group[data-pending] > p {
+  margin-bottom: var(--s-2);
+}
+.segment-group[data-pending] .seg-row {
+  background: transparent;
+}
+.vehicle-dataset-select { max-width: min(100%, 440px); }
+.vehicle-comparison {
+  margin-top: var(--s-3);
+  border-block: 1px solid var(--edge);
+}
+.vehicle-comparison caption {
+  text-align: start;
+  padding: var(--s-2);
+  font-size: var(--t-15);
+  font-weight: 650;
+}
+.vehicle-comparison .table {
+  table-layout: fixed;
+  overflow-wrap: anywhere;
+}
+.vehicle-comparison p { padding: var(--s-2); }
+@media (max-width: 640px) {
+  .vehicle-comparison :is(th, td) { padding: var(--s-2); }
+}

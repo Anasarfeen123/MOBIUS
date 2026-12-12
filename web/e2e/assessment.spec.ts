@@ -23,6 +23,10 @@ async function pickNexonPair(page: Page) {
   await page.getByRole("checkbox", { name: /Nexon petrol/ }).click();
   await page.getByRole("checkbox", { name: /Nexon\.ev/ }).click();
   await expect(page.getByText("DATA PENDING").first()).toBeVisible();
+  const specs = page.getByRole("table", { name: "Selected vehicle specifications" });
+  await expect(specs.getByRole("row", { name: /Engine or battery description/ })).toContainText("45 kWh");
+  await expect(specs.getByRole("row", { name: /Kerb weight/ })).toContainText("SOURCE REQUIRED");
+  await expect(specs.getByRole("row", { name: /Evidence/ })).toContainText("Illustrative catalogue · do not quote");
   await shot(page, "02-vehicles");
   await page.getByRole("button", { name: "Next: Scenario" }).click();
   await page.getByRole("button", { name: "Next: Missing data" }).click();
