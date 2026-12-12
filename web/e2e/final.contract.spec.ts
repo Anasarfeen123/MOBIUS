@@ -646,3 +646,26 @@ test("a composition material opens its process and that process's observations",
   await expect(page.getByRole("button", { name: "Hide observations for Nexon fixture inventory" })).toBeVisible();
   await expect(page.getByRole("row", { name: /Unresolved composition mass/ })).toContainText("4.125 kg");
 });
+
+test("switching dataset version clears values set against the previous version and says so", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/app?data=live");
+  await page.getByLabel("Internal research access").fill("mock-token");
+  await page.getByRole("button", { name: "Unlock research data" }).click();
+  const dataset = page.getByRole("combobox", { name: /Dataset version/ });
+  await dataset.selectOption(CURRENT);
+  await configureRun(page);
+  await page.getByRole("navigation", { name: "Parameter groups" }).getByText(/Electricity/).click();
+  const field = page.getByLabel("Charging efficiency", { exact: true });
+  await field.fill("0.9");
+  await field.press("Enter");
+  await page.getByRole("button", { name: /Step 1: Vehicles/ }).click();
+  // PRIVATE has no charging-efficiency parameter: carrying the value over would make the API refuse the run.
+  await dataset.selectOption(PRIVATE);
+  await expect(page.getByText("Scenario values cleared for the new dataset version")).toBeVisible();
+  await expect(page.getByText(`set against ${CURRENT} and does not carry to ${PRIVATE}`)).toBeVisible();
+  await configureRun(page);
+  const submit = page.waitForRequest((request) => request.method() === "POST" && new URL(request.url()).pathname === "/api/v1/runs");
+  await page.getByRole("button", { name: /Run scenario/ }).first().click();
+  expect((await submit).postDataJSON().scenario.overrides).toEqual({});
+});

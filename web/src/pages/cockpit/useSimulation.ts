@@ -57,12 +57,21 @@ export function useSimulation() {
     async () => mode === "live" && !liveVersion ? [] : source.parameters(liveVersion ?? undefined),
     [source, mode, liveVersion],
   );
+  // Values chosen against one dataset version's evidence do not carry to another: the API refuses
+  // overrides for parameters the new version lacks, and would silently apply the rest.
+  const [clearedOnSwitch, setClearedOnSwitch] = useState<{ from: string; to: string; codes: string[] } | null>(null);
   useEffect(() => {
     if (mode === "live" && liveVersion && state.scenario.dataset_version !== liveVersion) {
-      const overrides = { ...state.scenario.overrides };
+      const from = state.scenario.dataset_version;
+      // The built-in default label is not a version the user chose values against.
+      const switching = from !== DEFAULT_SCENARIO.dataset_version;
+      const overrides = switching ? {} : { ...state.scenario.overrides };
       delete overrides.cast_al_recycled_share;
+      const codes = switching ? Object.keys(state.scenario.overrides) : [];
+      setClearedOnSwitch(codes.length ? { from, to: liveVersion, codes } : null);
       updateScenario({ dataset_version: liveVersion, overrides, blend: defaultBlend,
-        full_chain: false, fuel_boundary_mode: undefined, ar6_edition: undefined });
+        full_chain: false, fuel_boundary_mode: undefined, ar6_edition: undefined,
+        ...(switching ? { user_assumptions: [], grid_scenario: DEFAULT_SCENARIO.grid_scenario } : {}) });
     }
   }, [mode, liveVersion, state.scenario.dataset_version, state.scenario.overrides, updateScenario, defaultBlend]);
   const names = namesById(variants);
@@ -212,6 +221,8 @@ export function useSimulation() {
     paramsLoading,
     switchChanges,
     paramChanges,
+    clearedOnSwitch,
+    dismissClearedOnSwitch: () => setClearedOnSwitch(null),
     resolvedAssumptions,
     blockReason,
     runBlockers,
