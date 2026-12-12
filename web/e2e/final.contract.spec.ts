@@ -542,7 +542,7 @@ test("database explorer shows lineage, corrections and composition from the arch
   const lineage = page.getByLabel(/^Dataset version .* lineage$/);
   await expect(lineage).toContainText(`No parent version is recorded for ${CURRENT}.`);
   await expect(lineage).toContainText("Correction summaries require internal research access.");
-  await expect(page.getByLabel(/readiness$/)).toContainText("Public disclosureAllowed");
+  await expect(page.getByLabel(/readiness$/)).toContainText("Public catalogue accessAllowed (not a publication approval for results)");
 
   await page.goto("/app?data=live");
   await page.getByLabel("Internal research access").fill("mock-token");
