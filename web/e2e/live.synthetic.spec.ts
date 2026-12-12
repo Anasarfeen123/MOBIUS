@@ -112,15 +112,15 @@ test("live synthetic pair reaches results, sensitivity, a matching report and hi
     await expect(replayed.getByRole("row", { name: /Lifecycle total before credits/ })).toContainText(num(run.total_kg_co2e, 2));
     await expect(replayed).toContainText(run.snapshot_hash);
   }
-  // The replayed charts keep the run's own dataset version (a replay, not a recalculation), and a source the
-  // API withholds from this session is said to be undisclosed rather than offered as a retryable failure.
+  // The replayed charts keep the run's own dataset version (a replay, not a recalculation), and the
+  // replayed citation resolves to its full source record (403/404 handling is covered by unit tests).
   await replay.getByRole("link", { name: "View snapshot charts" }).click();
   await expect(replay.getByRole("heading", { name: "Historical results" })).toBeVisible();
   await expect(replay.getByText(runs[0].dataset_version).first()).toBeVisible({ timeout: 60_000 });
   await replay.getByRole("region", { name: /Top inputs/ }).getByRole("row").nth(1).click();
   const drawer = replay.getByRole("dialog");
   await expect(drawer).toContainText("Citation key");
-  await expect(drawer.getByText("Not disclosed to this session").first()).toBeVisible();
-  await expect(drawer.getByRole("button", { name: "Retry source details" })).toHaveCount(0);
+  await expect(drawer.getByText("Not disclosed to this session")).toHaveCount(0);
+  await expect(drawer).toContainText(/Store: (allowed|restricted)/);
   await fresh.close();
 });
