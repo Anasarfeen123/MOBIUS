@@ -258,8 +258,15 @@ def _build_dependency_checker(
                 )
             if not lic.get("may_store_values"):
                 raise ValueError(f"Licence {lic_id} forbids storing values")
-            if not lic.get("may_redistribute_values") and not allow_reviewed_nonredist:
+            # RLS quarantine and owner approval cannot grant source rights.
+            if allow_reviewed_nonredist:
+                raise ValueError("Nonredistribution override is disabled")
+            if lic.get("may_redistribute_values") is not True:
                 raise ValueError(f"Licence {lic_id} forbids value redistribution")
+            if lic.get("may_transform_values") is not True:
+                raise ValueError(
+                    f"Licence {lic_id} does not permit derived-value transfer"
+                )
 
     def review_dependency(table: str, row: Row, approval: Row) -> None:
         allow_nonredist = approval.get("allow_nonredist_team_quarantine") is True
@@ -360,30 +367,12 @@ def _build_dependency_checker(
         elif table in ("mobius.result_stage", "mobius.hybrid_result_detail"):
             req("mobius.result", "id", row.get("result_id"))
         elif table in PRIVATE_TABLES:
-            if approval.get("private_cohort_approved") is not True:
-                raise ValueError(
-                    f"Private table {table} requires private_cohort_approved=True"
-                )
-            if row.get("source_id") is not None:
-                check_source_rights(
-                    str(row["source_id"]), allow_reviewed_nonredist=True
-                )
-            if row.get("dataset_version_id") is not None:
-                req("mobius.dataset_version", "id", row.get("dataset_version_id"))
-            if row.get("evidence_source_id") is not None:
-                req(
-                    "mobius_private.evidence_source",
-                    "id",
-                    row.get("evidence_source_id"),
-                )
-            if row.get("evidence_observation_id") is not None:
-                req(
-                    "mobius_private.evidence_observation",
-                    "id",
-                    row.get("evidence_observation_id"),
-                )
-            if row.get("bundle_id") is not None:
-                req("mobius_private.research_bundle", "id", row.get("bundle_id"))
+            # The private tables use distinct evidence UUIDs, not public-source IDs.
+            # Until publisher-specific permissions and a reviewed private graph
+            # traversal are implemented, prohibit further private graph transfers.
+            raise ValueError(
+                "Private graph transfer requires explicit rights and schema-aware closure"
+            )
 
     return review_dependency
 
@@ -433,6 +422,33 @@ def _verify_source_remaps(
             or s_lic.get("code") != item.get("licence_code")
         ):
             raise ValueError(f"Source remap licence mismatch for {sid} -> {tid}")
+        # Compare substantive identity, not just citation key/title/licence code.
+        if any(
+            s_row.get(k) != t_row.get(k)
+            for k in (
+                "publisher",
+                "source_type",
+                "edition",
+                "published_on",
+                "url",
+                "doi",
+            )
+        ):
+            raise ValueError(
+                f"Source remap substantive identity differs: {sid} -> {tid}"
+            )
+        if any(
+            s_lic.get(k) != t_lic.get(k)
+            for k in (
+                "original_licence",
+                "may_store_values",
+                "may_transform_values",
+                "may_redistribute_values",
+                "may_redistribute_documents",
+                "attribution",
+            )
+        ):
+            raise ValueError(f"Source remap licence permissions differ: {sid} -> {tid}")
         if not t_lic.get("may_store_values"):
             raise ValueError(
                 f"Source remap target licence forbids storing values: {tid}"
@@ -566,6 +582,18 @@ def validate_review(
     doc_remap = _verify_document_remaps(
         source_read, target_read, review.get("document_remaps") or []
     )
+    if len(set(src_remap.values())) != len(src_remap):
+        raise ValueError("Source remaps must be one-to-one")
+    if len(set(doc_remap.values())) != len(doc_remap):
+        raise ValueError("Document remaps must be one-to-one")
+    for did, tid in doc_remap.items():
+        s_doc = source_read("mobius.source_document", {"id": did})
+        t_doc = target_read("mobius.source_document", {"id": tid})
+        if s_doc is None or t_doc is None:
+            raise ValueError("Document remap owner not found")
+        sid = str(s_doc.get("source_id"))
+        if src_remap.get(sid, sid) != str(t_doc.get("source_id")):
+            raise ValueError("Document remap source ownership differs")
     rev_remap = {v: k for k, v in src_remap.items()}
 
     for entry in [*entries, *existing]:
@@ -580,6 +608,8 @@ def validate_review(
             or approval.get("rights_reviewed") is not True
         ):
             raise ValueError("Missing explicit row-level cloud rights")
+        if approval.get("allow_nonredist_team_quarantine") is True:
+            raise ValueError("Nonredistribution override is disabled")
         if t in PRIVATE_TABLES and approval.get("private_cohort_approved") is not True:
             raise ValueError("Private key not separately approved")
         read_key = (
@@ -731,7 +761,7 @@ def execute_reviewed_graph_transfer(
     with target.transaction():
         target.execute("SET LOCAL lock_timeout = '5s'")
         target.execute("SET LOCAL extra_float_digits = 1")
-        for fq in GRAPH_TABLES + PRIVATE_TABLES:
+        for fq in PROVENANCE_TABLES + GRAPH_TABLES + PRIVATE_TABLES:
             if (
                 target.execute("SELECT to_regclass(%s) AS reg", (fq,)).fetchone()["reg"]
                 is not None
@@ -856,6 +886,11 @@ def main() -> None:
             "Verified backup and rehearsal receipt files are required for --execute"
         )
 
+    if args.execute:
+        raise RuntimeError(
+            "MOBIUS_STRICT_CLI_WRITE_FENCE: validate actual destination and bind "
+            "backup/rehearsal receipt contents before re-enabling writes"
+        )
     manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
     review = json.loads(args.review.read_text(encoding="utf-8"))
 
