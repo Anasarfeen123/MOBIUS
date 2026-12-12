@@ -10,6 +10,7 @@ import type {
   DataMode,
   CompositionPage,
   CorrectionPage,
+  SourceDifferencePage,
   DatasetDifference,
   DatasetVersion,
   Health,
@@ -65,6 +66,8 @@ export interface DataSource {
   datasetDifferences?(versionId: string, baseId?: string): Promise<DatasetDifference>;
   /** Correction summaries; authorized research only (LIVE only). */
   corrections?(datasetVersion?: string, cursor?: string): Promise<CorrectionPage>;
+  /** Stored parameter and exchange changes across a correction's version pair; authorized research only. */
+  correctionSourceDifferences?(correctionId: string, cursor?: string): Promise<SourceDifferencePage>;
   coverage(variantId: string, scenario?: Scenario): Promise<Coverage>;
   createRun(body: RunCreate): Promise<Run>;
   rerun?(runId: string): Promise<Run>;
@@ -153,6 +156,8 @@ export class LiveSource implements DataSource {
     const qs = q.toString();
     return this.get<CorrectionPage>(`/api/v1/corrections${qs ? `?${qs}` : ""}`);
   };
+  correctionSourceDifferences = (correctionId: string, cursor?: string) =>
+    this.get<SourceDifferencePage>(`/api/v1/corrections/${encodeURIComponent(correctionId)}/source-differences${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`);
   processes: NonNullable<DataSource["processes"]> = (version, filters) => {
     const q = new URLSearchParams({ dataset_version: version });
     for (const [key, value] of Object.entries(filters)) if (value) q.set(key, value);

@@ -93,6 +93,25 @@ async function mockApi(page: Page, options: { fail?: boolean; empty?: boolean; e
       { id: "correction-1", code: "FIX-001", found_on: "2026-12-10", old_dataset_version: CURRENT, new_dataset_version: PRIVATE, has_resolution: true },
       { id: "correction-2", code: "FIX-002", found_on: "2026-12-11", old_dataset_version: CURRENT, new_dataset_version: null, has_resolution: false },
     ] }) : forbidden();
+    // #103 source-version comparison for a correction's version pair.
+    if (options.lineage && path === "/corrections/correction-1/source-differences") {
+      if (!internal) return forbidden();
+      const open = { code: "PUBLIC-FIXTURE", may_store_values: true, may_transform_values: true, may_redistribute_values: true };
+      const cite = (locator: string) => ({ id: "catalog-source", citation_key: "fixture-primary", title: "Inventory fixture source", edition: null, locator });
+      const side = (record_id: string, extra: object) => ({ record_id, value: null, low: null, high: null, unit: null, verification: "verified",
+        withheld: false, citation: null, licence: open, ...extra });
+      return json({ correction_id: "correction-1", old_dataset_version: CURRENT, new_dataset_version: PRIVATE, next_cursor: null, items: [
+        { kind: "parameter", identity: ["charging_efficiency"],
+          previous: side("p-old", { value: 0.85, low: 0.8, high: 0.9, unit: "fraction", citation: cite("Table 2") }),
+          successor: side("p-new", { value: 0.88, low: 0.8, high: 0.9, unit: "fraction", citation: cite("Table 3") }) },
+        { kind: "exchange", identity: ["nexon-inventory", "output", "nexon-vehicle", "true", "false", ""],
+          previous: side("r-old", { value: 1, unit: "item", verification: "unverified" }),
+          successor: side("r-new", { value: 1, unit: "item" }) },
+        { kind: "exchange", identity: ["nexon-inventory", "input", "steel", "false", "false", "steel"],
+          previous: side("s-old", { value: 600, unit: "kg", citation: cite("Table 4") }),
+          successor: side("s-new", { withheld: true, licence: { ...open, code: "RESTRICTED-FIXTURE", may_redistribute_values: false } }) },
+      ] });
+    }
     const compositionMatch = options.lineage ? /^\/variants\/([^/]+)\/composition$/.exec(path) : null;
     if (compositionMatch) {
       const line = { material_id: "m", basis: "measured", origin: "india", mass_low_kg: null, mass_high_kg: null, withheld: false, source_id: "catalog-source" };
@@ -759,4 +778,35 @@ test("observations separate structural reference flows from inventory values wit
   await page.getByRole("button", { name: "Inspect paint" }).click();
   await expect(inspector).toContainText("Citation missing.");
   await expect(inspector).not.toContainText("Reference flow");
+});
+
+test("a correction compares stored source values across its versions without revealing withheld ones", async ({ page }) => {
+  await mockApi(page, { lineage: true });
+  await page.goto("/app?data=live");
+  await page.getByLabel("Internal research access").fill("mock-token");
+  await page.getByRole("button", { name: "Unlock research data" }).click();
+  await page.getByRole("link", { name: "Database", exact: true }).click();
+  await page.getByRole("combobox", { name: /Catalog dataset version/ }).selectOption(PRIVATE);
+  const lineage = page.getByLabel(/^Dataset version .* lineage$/);
+  // FIX-002 has no successor version, so there is nothing to compare.
+  await expect(lineage.getByRole("button", { name: /for FIX-002/ })).toHaveCount(0);
+  await lineage.getByRole("button", { name: "Compare source values for FIX-001" }).click();
+  const table = page.getByRole("region", { name: "Source values changed by FIX-001" });
+  const param = table.getByRole("row", { name: /charging_efficiency/ });
+  await expect(param).toContainText("Parameter");
+  await expect(param).toContainText("0.85 (0.8–0.9) fraction");
+  await expect(param).toContainText("fixture-primary · Table 3");
+  await expect(param).toContainText("value, locator");
+  const reference = table.getByRole("row", { name: /nexon-vehicle/ });
+  await expect(reference).toContainText("Reference flow (structural)");
+  await expect(reference).toContainText("verification");
+  const steel = table.getByRole("row", { name: /input steel/ });
+  await expect(steel).toContainText("Inventory exchange");
+  await expect(steel).toContainText("600 kg");
+  await expect(steel).toContainText("Withheld (licence RESTRICTED-FIXTURE)");
+  await expect(steel).toContainText("values not comparable (withheld), licence");
+  await expect(lineage).toContainText("A listed change is not proof that this correction caused it.");
+  await expect(lineage).not.toContainText(SECRET);
+  await lineage.getByRole("button", { name: "Hide source values for FIX-001" }).click();
+  await expect(table).toHaveCount(0);
 });
