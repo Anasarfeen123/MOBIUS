@@ -6,6 +6,9 @@ reconciles it with a separate read-only check of the hosted Supabase database
 `postgres`, schema `mobius`. The audit is a dated snapshot, not a substitute for
 the current database or source documents. No database records were changed.
 
+Follow-up source screening and the Track 2 / Track 3 dependency split are in
+[Track 2 remaining-work research](TRACK2_REMAINING_WORK_RESEARCH_2026-12-12.md).
+
 ## Track 2 evidence targets
 
 The audit assigns four representative vehicle evidence packs, nine exact
