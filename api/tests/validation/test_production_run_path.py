@@ -13,7 +13,7 @@ from sqlalchemy import create_engine
 
 from app import execution as execution_module
 from app.config import get_settings
-from app.engine_adapter import ProductionNumpyAdapter
+from app.engine_adapter import ProductionAdapter, ProductionNumpyAdapter, SyntheticMatrixAdapter
 from app.errors import MobiusError
 from app.execution import ExecutionService, _enforce_product_system_licences
 from app.main import create_app
@@ -119,6 +119,38 @@ def test_a_pinned_product_system_runs_end_to_end(seeded, monkeypatch: pytest.Mon
         ]
         assert support_permission["licence_code"].startswith("TEST-SUPPORT-")
         assert support_permission["redistribute"] is True
+
+
+def test_stored_result_survives_an_engine_change(seeded, monkeypatch: pytest.MonkeyPatch) -> None:
+    engine, label, ids = seeded
+    monkeypatch.setattr(
+        execution_module, "load_characterisation", lambda: {METHOD: TEST_FACTOR_SET}
+    )
+    original_adapter = ProductionNumpyAdapter(approved_methods=(METHOD,))
+    service = ExecutionService(engine, original_adapter, timeout_s=10, poll_s=0.02)
+    with TestClient(create_app(service)) as client:
+        created = client.post(
+            "/api/v1/runs", json={"variant_id": str(ids["pinned"]), "scenario": scenario(label)}
+        )
+        assert created.status_code == 202, created.text
+        run = wait_run(client, created.json()["id"])
+        assert run["status"] == "succeeded", run
+        path = f"/api/v1/runs/{run['id']}"
+        original = client.get(f"{path}/results")
+        assert original.status_code == 200, original.text
+        assert original.json()["versions"]["engine"] == original_adapter.version
+
+    for replacement in (ProductionNumpyAdapter(version="test-upgrade"), ProductionAdapter()):
+        with TestClient(create_app(ExecutionService(engine, replacement))) as client:
+            archived = client.get(f"{path}/results")
+            assert archived.status_code == 200, archived.text
+            assert archived.json() == original.json()
+            rerun = client.post(f"{path}/rerun")
+            assert rerun.status_code == 409, rerun.text
+            assert rerun.json()["error"]["code"] == "VERSION_MISMATCH"
+
+    with TestClient(create_app(ExecutionService(engine, SyntheticMatrixAdapter()))) as client:
+        assert client.get(f"{path}/results").status_code == 409
 
 
 @pytest.mark.parametrize(
