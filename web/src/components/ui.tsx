@@ -66,7 +66,11 @@ export function Panel({
 
 // ------------------------------------------------------------ badges
 /** Quality labels derived from the six fields. Every badge carries its word. */
-export function QualityBadges({ quality, userAssumption }: { quality: QualityFields | null; userAssumption?: boolean }) {
+export function QualityBadges({ quality, status, userAssumption }: {
+  quality: QualityFields | null;
+  status?: ParameterStatus;
+  userAssumption?: boolean;
+}) {
   if (userAssumption)
     return (
       <span className="badge-row">
@@ -75,11 +79,12 @@ export function QualityBadges({ quality, userAssumption }: { quality: QualityFie
         </span>
       </span>
     );
+  if (status === "source_required") return <ParamStatusBadge status={status} />;
   if (!quality)
     return (
       <span className="badge-row">
-        <span className="badge badge-source_required">
-          <i /> SOURCE REQUIRED
+        <span className="badge badge-neutral">
+          <i /> NO QUALITY LABELS
         </span>
       </span>
     );

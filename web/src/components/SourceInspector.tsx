@@ -198,7 +198,7 @@ function Body({ t }: { t: InspectTarget }) {
                 <small>{p.unit}</small>
               </div>
             )}
-            {!(p.withheld && !p.quality) && <QualityBadges quality={p.quality} userAssumption={t.userAssumption} />}
+            {!(p.withheld && !p.quality) && <QualityBadges quality={p.quality} status={p.status} userAssumption={t.userAssumption} />}
             <p className="ink-2">{p.why}</p>
             {p.note && <p className="small ink-3">{p.note}</p>}
           </div>

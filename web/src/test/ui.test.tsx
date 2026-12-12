@@ -48,9 +48,16 @@ describe("QualityBadges", () => {
     expect(screen.getByText("PROXY")).toBeInTheDocument();
     expect(screen.getByText("UNVERIFIED")).toBeInTheDocument();
   });
-  it("a missing quality record reads SOURCE REQUIRED", () => {
-    render(<QualityBadges quality={null} />);
+  it("discloses missing quality labels without claiming a sourced parameter needs a source", () => {
+    render(<QualityBadges quality={null} status="sourced" />);
+    expect(screen.getByText("NO QUALITY LABELS")).toBeInTheDocument();
+    expect(screen.queryByText("SOURCE REQUIRED")).not.toBeInTheDocument();
+  });
+
+  it("preserves SOURCE REQUIRED for an explicit gap", () => {
+    render(<QualityBadges quality={null} status="source_required" />);
     expect(screen.getByText("SOURCE REQUIRED")).toBeInTheDocument();
+    expect(screen.queryByText("NO QUALITY LABELS")).not.toBeInTheDocument();
   });
 });
 
