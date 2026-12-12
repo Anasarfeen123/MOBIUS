@@ -18,12 +18,14 @@ const scenario: Scenario = {
 };
 const ids = ["snapshot-petrol", "snapshot-ev"];
 
-function versions(auth: boolean) {
+function versions(auth: boolean, lineage = false) {
+  const parent = (label: string | null, open: boolean) => lineage ? { parent_label: label, public_disclosure_allowed: open } : {};
   return [
-    { id: CURRENT, label: CURRENT, status: "published", production_eligible: true },
+    { id: CURRENT, label: CURRENT, status: "published", production_eligible: true, variant_count: 2, pinned_count: 2, cutoff_count: 3,
+      inventory_completeness: { status: "PARTIAL", cutoff_flows: 3, breakeven_suitable: false, comparison_suitable: false }, ...parent(null, true) },
     { id: HISTORY, label: HISTORY, status: "retired" },
     ...(auth ? [
-      { id: PRIVATE, label: PRIVATE, status: "draft", research_eligible: true },
+      { id: PRIVATE, label: PRIVATE, status: "draft", research_eligible: true, ...parent(CURRENT, false) },
       { id: REFERENCE, label: REFERENCE, status: "draft", research_reference_only: true },
     ] : []),
   ].map((version) => ({ ...version, created_at: MOCK_DATE, published_at: null }));
@@ -36,6 +38,7 @@ async function fixtures() {
   const results: RunResult[] = raw.map((result) => ({
     ...result, mode: "live", engine: "hybrid", illustrative: true,
     disclosure_scope: "public", dataset_version: HISTORY, scenario_classification: "illustrative_synthetic",
+    fuel_boundary: { mode: "legacy_ttw", ar6_edition: "2021", mixed_gwp_disclosed: false },
     hybrid_detail: { characterisation_method: "Illustrative test methodology", hybrid_engine_version: "test-1",
       component_versions: { numpy: "fixture", openlca: "fixture" },
       numpy_kg_co2e: result.stages[4].kg_co2e, openlca_kg_co2e: result.fixed_kg_co2e, missing_stages: [], unharmonized_exchanges: [] },
@@ -47,7 +50,7 @@ async function fixtures() {
   return { variants: historical, results, comparison, sensitivity };
 }
 
-async function mockApi(page: Page, options: { fail?: boolean; empty?: boolean; engine?: boolean; logoutFails?: boolean; large?: boolean; identityHistory?: boolean } = {}) {
+async function mockApi(page: Page, options: { fail?: boolean; empty?: boolean; engine?: boolean; logoutFails?: boolean; large?: boolean; identityHistory?: boolean; lineage?: boolean; session?: { revoked: boolean } } = {}) {
   const f = await fixtures();
   let authorized = false;
   let polls = 0;
@@ -59,9 +62,10 @@ async function mockApi(page: Page, options: { fail?: boolean; empty?: boolean; e
     const path = url.pathname.replace(/^\/demo-api/, "").replace(/^\/api\/v1/, "");
     const method = req.method();
     // The mock checks browser auth intent via the same-origin credential transport.
-    const internal = authorized && !demo && Boolean((await req.allHeaders()).cookie?.includes("mock-session"));
+    const internal = authorized && !options.session?.revoked && !demo && Boolean((await req.allHeaders()).cookie?.includes("mock-session"));
     const json = (value: unknown, status = 200, headers = {}) => route.fulfill({ json: value, status, headers: { "Cache-Control": "private, no-store", ...headers } });
-    const forbidden = () => json({ error: { code: "FORBIDDEN", message: SECRET } }, 403);
+    // A revoked session answers as the API does when the token is rotated: INTERNAL_ACCESS_DENIED.
+    const forbidden = () => json({ error: { code: options.session?.revoked ? "INTERNAL_ACCESS_DENIED" : "FORBIDDEN", message: SECRET } }, 403);
     if (path === "/health") return json({ status: "ok", database: true, engine: "hybrid", engine_reachable: options.engine !== false,
       synthetic_executable: demo, production_executable: !demo && options.engine !== false,
       internal_calculation_configured: !demo, internal_access_authorized: internal, internal_calculation_executable: internal });
@@ -79,7 +83,31 @@ async function mockApi(page: Page, options: { fail?: boolean; empty?: boolean; e
     }
     if (path === "/dataset-versions") return json(options.empty ? [] : demo
       ? [{ id: CURRENT, label: CURRENT, status: "published", is_synthetic: true, created_at: MOCK_DATE, published_at: MOCK_DATE }]
-      : versions(internal));
+      : versions(internal, options.lineage));
+    // Additive architecture reads (database-frontend contract, d67fb6a); without `lineage` they 404 as on main.
+    if (options.lineage && path === `/dataset-versions/${PRIVATE}/differences`) return internal ? json({
+      dataset_version: PRIVATE, base_dataset_version: CURRENT,
+      processes: { added: 2, removed: 1, changed: 0, unchanged: 40 }, parameters: { added: 0, removed: 0, changed: 3, unchanged: 29 },
+    }) : json({ error: { code: "NOT_AVAILABLE", message: SECRET } }, 404);
+    if (options.lineage && path === "/corrections") return internal ? json({ next_cursor: null, items: [
+      { id: "correction-1", code: "FIX-001", found_on: "2026-12-10", old_dataset_version: CURRENT, new_dataset_version: PRIVATE, has_resolution: true },
+      { id: "correction-2", code: "FIX-002", found_on: "2026-12-11", old_dataset_version: CURRENT, new_dataset_version: null, has_resolution: false },
+    ] }) : forbidden();
+    const compositionMatch = options.lineage ? /^\/variants\/([^/]+)\/composition$/.exec(path) : null;
+    if (compositionMatch) {
+      const line = { material_id: "m", basis: "measured", origin: "india", mass_low_kg: null, mass_high_kg: null, withheld: false, source_id: "catalog-source" };
+      const page = (items: object[], extra: object) => json({ variant_id: compositionMatch[1], dataset_version: PRIVATE, kerb_weight_kg: 1250,
+        unresolved_material_cutoff: null, unresolved_material_kg: null, total: 3, next_cursor: null, ...extra, items });
+      if (compositionMatch[1] === f.variants[0].id) return url.searchParams.get("cursor") === "second-lines"
+        ? page([{ ...line, id: "l3", component: "Wheels", material_code: "al", material_name: "Fixture aluminium", mass_kg: 60, locator: "Table 3" }],
+          { composition_kg: 1240, relative_error: 0.008, within_tolerance: true, unresolved_material_cutoff: false })
+        : page([{ ...line, id: "l1", component: "Body", material_code: "steel", material_name: "Fixture steel", mass_kg: 800, mass_low_kg: 780, mass_high_kg: 820, locator: "Table 1" },
+          { ...line, id: "l2", component: "Battery pack", material_code: "cells", material_name: "Fixture cells", mass_kg: 380, locator: "Table 2" }],
+          { composition_kg: 1240, relative_error: 0.008, within_tolerance: true, unresolved_material_cutoff: false, next_cursor: "second-lines" });
+      return page([{ ...line, id: "w1", component: "Body", material_code: "steel", material_name: "Fixture steel", mass_kg: 700, locator: "Table 1" },
+        { ...line, id: "w2", component: "Restricted part", material_code: "x", material_name: "Fixture restricted material", mass_kg: null, withheld: true, source_id: null, locator: null }],
+        { composition_kg: null, relative_error: null, within_tolerance: null, total: 2 });
+    }
     if (path === "/taxonomy/segments") return json(SEGMENTS);
     if (path === "/taxonomy/powertrains") return json(POWERTRAINS);
     if (path === "/taxonomy/pairs") return json(PAIRS);
@@ -155,6 +183,8 @@ async function mockApi(page: Page, options: { fail?: boolean; empty?: boolean; e
       const [, id, isResult] = runMatch;
       if (id === "pending") return json({ error: { code: "RUN_NOT_READY", message: SECRET } }, 409);
       if (id === "failure") return json({ error: { code: "RUN_FAILED", message: SECRET } }, 409);
+      if (id === "malformed") return json({ error: { code: "VALIDATION_ERROR", message: SECRET } }, 422);
+      if (id === "missing") return json({ error: { code: "NOT_AVAILABLE", message: SECRET } }, 404);
       const result = created.get(id)?.result ?? f.results.find((r) => r.run_id === id);
       if (id === "misrouted-research") return json({ ...f.results[0], run_id: id, disclosure_scope: "internal_educational", limitations: [SECRET] });
       if (!result) return forbidden();
@@ -207,6 +237,17 @@ test("API fixture journey reconciles lifecycle, sources, sensitivity and printab
   await page.getByRole("tab", { name: "Sensitivity" }).click();
   await page.getByText(/Excluded parameters/).click();
   await expect(page.getByText("No sourced range in test fixture")).toBeVisible();
+  // The exported inputs leave the app without its banner, so each row must carry its own status.
+  await page.getByRole("tab", { name: "Data & sources" }).click();
+  const download = page.waitForEvent("download");
+  await page.getByRole("tabpanel", { name: "Data & sources" }).getByRole("button", { name: "CSV", exact: true }).click();
+  const rows = (await readFile((await (await download).path())!, "utf8")).replace(/^\uFEFF/, "").trim().split("\r\n");
+  expect(rows[0]).toMatch(/,run_id,snapshot_hash,dataset_version,data_status,publication_eligible$/);
+  expect(rows.length).toBeGreaterThan(2);
+  for (const row of rows.slice(1)) {
+    expect(row).toMatch(/,created-[^,]+,[^,]+,[^,]+,/);
+    expect(row.endsWith(',"ILLUSTRATIVE: not MOBIUS results, do not quote",')).toBe(true);
+  }
   await page.getByRole("link", { name: "Assessment report" }).click();
   await expect(page.getByRole("button", { name: "Print or save PDF" })).toBeEnabled();
   await page.evaluate(() => { window.print = () => { document.body.dataset.printInvoked = "true"; }; });
@@ -219,6 +260,15 @@ test("API fixture journey reconciles lifecycle, sources, sensitivity and printab
   await expect(page.locator(".assessment-print").getByText("Vehicle specifications pinned to the run").first()).toBeVisible();
   const printableTotal = num(f.results[0].total_kg_co2e, 2);
   await expect(page.locator(".assessment-print").getByRole("row", { name: /Lifecycle total before credits/ })).toContainText(printableTotal);
+  // The report states the method and boundary the results hero shows, and how to replay the runs.
+  const printed = page.locator(".assessment-print");
+  await expect(printed).toContainText(/To reproduce, open MOBIUS Reports and load run IDs created-\S+, created-\S+\./);
+  for (const [term, value] of [
+    ["Characterization method", "Illustrative test methodology"],
+    ["Fuel-cycle boundary", "E0 operational benchmark"],
+    ["Grid gas factors", "IPCC AR6 GWP100 · 2021 edition"],
+    ["Mixed GWP bases", "Not reported"],
+  ]) await expect(printed.locator(".evidence-list > div", { has: page.locator("dt", { hasText: new RegExp(`^${term}$`) }) }).first().locator("dd")).toHaveText(value);
   await page.pdf({ path: test.info().outputPath("illustrative-assessment.pdf"), preferCSSPageSize: true });
   expect(errors).toEqual([]);
 });
@@ -351,6 +401,18 @@ test("historical lookup handles pending, failed and inaccessible runs", async ({
   await load("misrouted-research");
   await expect(page.getByText("Access to this resource is restricted.")).toBeVisible();
   await expect(page.locator("body")).not.toContainText(SECRET);
+  // A mistyped ID is an input problem, not an outage, and extra IDs are refused rather than dropped.
+  await load("malformed");
+  await expect(page.getByRole("alert")).toContainText("This is not a valid run ID.");
+  await load("missing");
+  await expect(page.getByRole("alert")).toContainText("No run with this ID is available.");
+  let requests = 0;
+  page.on("request", (request) => { if (/\/runs\/(?:a|b|c)\//.test(request.url())) requests++; });
+  await load("a, b c");
+  await expect(page.getByText("Enter one or two run IDs. 3 were entered.")).toBeVisible();
+  await expect(page.getByLabel("Historical run IDs")).toHaveAttribute("aria-invalid", "true");
+  expect(requests).toBe(0);
+  await expect(page.locator("body")).not.toContainText(SECRET);
   await load(ids.join(", "));
   await expect(page.getByRole("button", { name: "Print or save PDF" })).toBeEnabled();
   await expect(page.locator(".report-screen")).toContainText(HISTORY);
@@ -359,7 +421,8 @@ test("historical lookup handles pending, failed and inaccessible runs", async ({
 test("empty and unavailable catalogs and failed runs stay explicit", async ({ page }) => {
   await mockApi(page, { empty: true, engine: false });
   await page.goto("/app/database?data=live&view=vehicles");
-  await expect(page.getByText("No vehicles match this version and filter.")).toBeVisible();
+  // No version at all is not "no vehicles match the filter": say no dataset is readable.
+  await expect(page.getByText("No dataset version is available to this session")).toBeVisible();
   await page.goto("/app?data=live");
   await expect(page.getByText(/runs need the calculation engine/i).first()).toBeVisible();
 });
@@ -469,4 +532,206 @@ test("dataset switching scopes results and does not send research cookies to dem
   await expect(page.getByRole("region", { name: "Run result" })).toHaveCount(0);
   await page.getByRole("button", { name: "Real data", exact: true }).click();
   await expect(page.getByRole("region", { name: "Run result" })).toHaveCount(0);
+});
+
+test("LIVE with no readable dataset version says so instead of showing an empty database", async ({ page }) => {
+  await mockApi(page, { empty: true });
+  const unversioned: string[] = [];
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (url.pathname === "/api/v1/parameters" && !url.searchParams.has("dataset_version")) unversioned.push(url.href);
+  });
+  await page.goto("/app?data=live");
+  await expect(page.getByText("Which vehicles are you comparing?")).toBeVisible();
+  for (const view of ["", "&view=vehicles", "&view=processes"]) {
+    await page.goto(`/app/database?data=live${view}`);
+    await expect(page.getByText("No dataset version is available to this session")).toBeVisible();
+    await expect(page.getByText("No matching parameters")).toHaveCount(0);
+    await expect(page.getByText("No vehicles match this version and filter.")).toHaveCount(0);
+    await expect(page.getByRole("tab", { name: "Simulation inputs", exact: true })).toBeVisible();
+    await expect(page.locator(".db-stats")).toHaveCount(0);
+  }
+  await page.getByRole("tab", { name: /Bundled seed records/ }).click();
+  await expect(page.getByRole("heading", { name: "Bundled seed records" })).toBeVisible();
+  // With no readable version, nothing asks the API for an unversioned (and so refused) parameter list.
+  expect(unversioned).toEqual([]);
+});
+
+test("database explorer states the selected version's status, vehicles, inventory and eligibility from the API", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/app/database?data=live");
+  const readiness = page.getByLabel(/^Dataset version .* readiness$/);
+  await expect(readiness).toContainText("published");
+  await expect(readiness).toContainText("2 · 2 with a pinned product system");
+  await expect(readiness).toContainText("Partial: unresolved inputs cut off · 3 cut-off flows");
+  await expect(readiness).toContainText("Production runs");
+  await page.getByRole("combobox", { name: /Catalog dataset version/ }).selectOption(HISTORY);
+  await expect(readiness).toContainText("retired");
+  // A version that sends no inventory summary says so rather than implying a complete one.
+  await expect(readiness).toContainText("InventoryUnavailable");
+  await expect(readiness).toContainText("Not calculation-ready");
+});
+
+test("database explorer shows lineage, corrections and composition from the architecture API, and says when an API lacks them", async ({ page }) => {
+  await mockApi(page, { lineage: true });
+  await page.goto("/app/database?data=live");
+  const lineage = page.getByLabel(/^Dataset version .* lineage$/);
+  await expect(lineage).toContainText(`No parent version is recorded for ${CURRENT}.`);
+  await expect(lineage).toContainText("Correction summaries require internal research access.");
+  await expect(page.getByLabel(/readiness$/)).toContainText("Public catalogue accessAllowed (not a publication approval for results)");
+
+  await page.goto("/app?data=live");
+  await page.getByLabel("Internal research access").fill("mock-token");
+  await page.getByRole("button", { name: "Unlock research data" }).click();
+  await page.getByRole("link", { name: "Database", exact: true }).click();
+  await page.getByRole("combobox", { name: /Catalog dataset version/ }).selectOption(PRIVATE);
+  await expect(page.getByLabel(/readiness$/)).toContainText("Not allowed: authorized sessions only");
+  await expect(lineage).toContainText(`Derived from ${CURRENT}.`);
+  const diff = lineage.getByRole("table");
+  await expect(diff.getByRole("row", { name: /Processes/ })).toHaveText(/Processes\s*2\s*1\s*0\s*40/);
+  await expect(diff.getByRole("row", { name: /Parameters/ })).toHaveText(/Parameters\s*0\s*0\s*3\s*29/);
+  await expect(lineage).toContainText("FIX-001 · found 2026-12-10");
+  await expect(lineage).toContainText("not yet corrected in a version · no resolution recorded");
+
+  await page.getByRole("tab", { name: "Vehicles & coverage" }).click();
+  const buttons = page.getByRole("button", { name: /^Composition of / });
+  await buttons.first().click();
+  const panel = page.getByRole("region", { name: /composition$/ }).last();
+  const balance = page.getByLabel("Mass balance");
+  await expect(balance).toContainText("1,240.0 kg");
+  await expect(balance).toContainText("0.8% difference · within the 3% tolerance");
+  // A false marker is not a certificate that the whole inventory is complete.
+  await expect(balance).toContainText("No marker on the database root (not a completeness check of the whole graph)");
+  await expect(page.getByText("2 of 3 composition lines")).toBeVisible();
+  await page.getByRole("button", { name: "More composition lines" }).click();
+  await expect(page.getByText("3 of 3 composition lines")).toBeVisible();
+  await expect(page.getByRole("cell", { name: "800.0 kg (780.0–820.0)" })).toBeVisible();
+
+  await buttons.nth(1).click();
+  await expect(balance).toContainText("Unavailable: a component mass is withheld");
+  await expect(balance).toContainText("Mass balance" + "Not evaluated: a total or a permitted kerb mass is unavailable");
+  await expect(balance).toContainText("Unresolved material cut-off" + "Unknown");
+  await expect(page.getByRole("row", { name: /Restricted part/ })).toContainText("Withheld");
+  await expect(panel).toBeVisible();
+  // Each line opens the Source Inspector: the source loads by UUID, a withheld line shows neither value nor source.
+  await page.getByRole("button", { name: "Inspect Body" }).click();
+  const drawer = page.getByRole("dialog");
+  await expect(drawer).toContainText("Inventory fixture source");
+  await expect(drawer).toContainText("Table 1");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Inspect Restricted part" }).click();
+  await expect(drawer).toContainText("Mass withheld.");
+  await expect(drawer).toContainText("Source withheld.");
+  await expect(drawer).not.toContainText("Inventory fixture source");
+  await expect(page.locator("body")).not.toContainText(SECRET);
+});
+
+test("an API without the architecture reads says so instead of showing empty lineage or composition", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/app?data=live");
+  await page.getByLabel("Internal research access").fill("mock-token");
+  await page.getByRole("button", { name: "Unlock research data" }).click();
+  await page.getByRole("link", { name: "Database", exact: true }).click();
+  const lineage = page.getByLabel(/^Dataset version .* lineage$/);
+  await expect(lineage).toContainText("Parent version not provided by this API.");
+  await expect(lineage).toContainText("Correction summaries are not available: this API does not provide them");
+  await page.getByRole("tab", { name: "Vehicles & coverage" }).click();
+  await page.getByRole("button", { name: /^Composition of / }).first().click();
+  await expect(page.getByText("Composition records are not available: this API does not provide them")).toBeVisible();
+  await expect(page.getByLabel("Mass balance")).toHaveCount(0);
+});
+
+test("CACHED with no packaged cache says so instead of reporting a failure", async ({ page }) => {
+  await page.route("**/cache/**", (route) => route.fulfill({ status: 404, body: "" }));
+  await page.goto("/app?data=cached");
+  await expect(page.getByRole("heading", { name: "No cached results in this build" }).first()).toBeVisible();
+  await expect(page.getByText("Something went wrong")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Retry" })).toHaveCount(0);
+});
+
+test("database tables keep screen-reader labels inside their scroll area at phone width", async ({ page }) => {
+  await mockApi(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const view of ["processes", "vehicles", "inputs"]) {
+    await page.goto(`/app/database?view=${view}&data=live`);
+    await page.waitForLoadState("networkidle");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), view).toBeLessThanOrEqual(0);
+  }
+});
+
+test("data review points to recorded corrections and offers no simulated review actions", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/app/curate?data=live");
+  const panel = page.getByRole("region", { name: "Live parameter review" }).or(page.locator("section", { hasText: "Live parameter review" }).first());
+  await expect(panel).toContainText("Recorded corrections and differences between dataset versions are under Lineage and corrections");
+  await expect(panel).toContainText("the API offers no curator review actions yet");
+  await expect(page.getByRole("button", { name: /approve|reject|publish/i })).toHaveCount(0);
+  await panel.getByRole("link", { name: "database explorer" }).click();
+  await expect(page).toHaveURL(/\/app\/database/);
+});
+
+test("a composition material opens its process and that process's observations", async ({ page }) => {
+  await mockApi(page, { lineage: true });
+  await page.goto("/app/database?data=live&view=vehicles");
+  await page.getByRole("button", { name: /^Composition of / }).first().click();
+  await page.getByRole("link", { name: "Fixture steel" }).click();
+  await expect(page).toHaveURL(/view=processes&process=steel/);
+  await expect(page.getByLabel("Search processes")).toHaveValue("steel");
+  // A code that matches a listed process opens its observations directly.
+  await page.goto("/app/database?data=live&view=processes&process=vehicle");
+  await expect(page.getByRole("button", { name: "Hide observations for Nexon fixture inventory" })).toBeVisible();
+  await expect(page.getByRole("row", { name: /Unresolved composition mass/ })).toContainText("4.125 kg");
+});
+
+test("switching dataset version clears values set against the previous version and says so", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/app?data=live");
+  await page.getByLabel("Internal research access").fill("mock-token");
+  await page.getByRole("button", { name: "Unlock research data" }).click();
+  const dataset = page.getByRole("combobox", { name: /Dataset version/ });
+  await dataset.selectOption(CURRENT);
+  await configureRun(page);
+  await page.getByRole("navigation", { name: "Parameter groups" }).getByText(/Electricity/).click();
+  const field = page.getByLabel("Charging efficiency", { exact: true });
+  await field.fill("0.9");
+  await field.press("Enter");
+  await page.getByRole("button", { name: /Step 1: Vehicles/ }).click();
+  // PRIVATE has no charging-efficiency parameter: carrying the value over would make the API refuse the run.
+  await dataset.selectOption(PRIVATE);
+  await expect(page.getByText("Scenario values cleared for the new dataset version")).toBeVisible();
+  await expect(page.getByText(`set against ${CURRENT} and does not carry to ${PRIVATE}`)).toBeVisible();
+  await configureRun(page);
+  const submit = page.waitForRequest((request) => request.method() === "POST" && new URL(request.url()).pathname === "/api/v1/runs");
+  await page.getByRole("button", { name: /Run scenario/ }).first().click();
+  expect((await submit).postDataJSON().scenario.overrides).toEqual({});
+});
+
+test("the simulation loads the version's parameters once, from the catalog", async ({ page }) => {
+  await mockApi(page);
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (url.pathname === "/api/v1/parameters") requests.push(url.searchParams.get("dataset_version") ?? "none");
+  });
+  await page.goto("/app?data=live");
+  await configureRun(page);
+  await expect(page.getByLabel("Lifetime distance", { exact: true })).toBeVisible();
+  expect(requests).toEqual([CURRENT]);
+});
+
+test("a research session the API stops accepting is noticed and the page drops research data", async ({ page }) => {
+  const session = { revoked: false };
+  await mockApi(page, { lineage: true, session });
+  await page.goto("/app?data=live");
+  await page.getByLabel("Internal research access").fill("mock-token");
+  await page.getByRole("button", { name: "Unlock research data" }).click();
+  await page.goto("/app/database?data=live");
+  await page.getByRole("combobox", { name: /Catalog dataset version/ }).selectOption(PRIVATE);
+  await expect(page.getByLabel(/^Dataset version .* lineage$/)).toContainText("FIX-001");
+  session.revoked = true;
+  // The next research read is refused; the page rechecks /health and stops presenting the session as signed in.
+  await page.getByRole("combobox", { name: /Catalog dataset version/ }).selectOption(CURRENT);
+  await expect(page.getByText("Your research session has ended. Sign in again under Internal research access in Simulation")).toBeVisible();
+  await expect(page.getByRole("combobox", { name: /Catalog dataset version/ }).locator(`option[value="${PRIVATE}"]`)).toHaveCount(0);
+  await expect(page.getByText(SECRET)).toHaveCount(0);
 });

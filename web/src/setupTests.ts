@@ -1,4 +1,9 @@
 import "@testing-library/jest-dom/vitest";
+import { configure } from "@testing-library/react";
+
+// The 1 s default for findBy/waitFor is too short when every jsdom file renders the lazy routes in
+// parallel: the wizard and database suites failed about one run in three on a loaded machine.
+configure({ asyncUtilTimeout: 5000 });
 
 // jsdom has no canvas. The WebGL backgrounds already treat a missing context as "draw nothing",
 // so a null context keeps tests quiet without changing what they exercise.
