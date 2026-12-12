@@ -34,3 +34,15 @@ describe("ReportAnatomy", () => {
     expect(screen.queryByText(/\d+(\.\d+)? t\b/)).toBeNull();
   });
 });
+
+describe("seed evidence mix", () => {
+  it("classifies a record from its own fields", async () => {
+    const { evidenceOf: raw } = await import("../pages/database/SeedRecords");
+    const evidenceOf = raw as (r: { value: number | null; withheld: string | null; quality: unknown }) => string;
+    const verified = { verification: "verified" } as never;
+    expect(evidenceOf({ value: 1, withheld: null, quality: verified })).toBe("verified");
+    expect(evidenceOf({ value: 1, withheld: null, quality: { verification: "unverified" } as never })).toBe("unverified");
+    expect(evidenceOf({ value: null, withheld: null, quality: verified })).toBe("pending");
+    expect(evidenceOf({ value: null, withheld: "Licence forbids redistribution", quality: null })).toBe("withheld");
+  });
+});

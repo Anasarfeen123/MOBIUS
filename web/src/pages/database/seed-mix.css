@@ -1,0 +1,109 @@
+/* Seed records: evidence mix per category. Colour always comes with a word in the legend and the bar's label. */
+.seed-mix {
+  display: grid;
+  gap: var(--s-3);
+  margin: var(--s-4) 0 var(--s-6);
+  padding: var(--s-4) var(--s-5);
+  border: 1px solid var(--edge);
+  border-radius: var(--r-md);
+  background: var(--panel-solid);
+}
+.seed-mix-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2) var(--s-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--t-13, 0.8125rem);
+  color: var(--ink-2);
+}
+.seed-mix-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.seed-mix-legend .num {
+  color: var(--ink);
+  font-weight: 600;
+}
+.seed-mix-legend i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.seed-mix [data-e="verified"] i,
+.seed-mix i[data-e="verified"] {
+  background: var(--b-verified);
+}
+.seed-mix [data-e="unverified"] i,
+.seed-mix i[data-e="unverified"] {
+  background: color-mix(in srgb, var(--ink) 28%, transparent);
+}
+.seed-mix [data-e="withheld"] i,
+.seed-mix i[data-e="withheld"] {
+  background: repeating-linear-gradient(135deg, var(--b-neutral) 0 3px, transparent 3px 6px);
+  box-shadow: inset 0 0 0 1px var(--b-neutral);
+}
+.seed-mix [data-e="pending"] i,
+.seed-mix i[data-e="pending"] {
+  background: var(--b-req);
+}
+.seed-mix-rows {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.seed-mix-rows li {
+  display: grid;
+  grid-template-columns: minmax(150px, 15rem) minmax(0, 1fr) 2.5rem;
+  align-items: center;
+  gap: var(--s-3);
+  font-size: var(--t-13, 0.8125rem);
+}
+.seed-mix-name {
+  color: var(--ink);
+  text-decoration: none;
+}
+.seed-mix-name:hover {
+  text-decoration: underline;
+}
+.seed-mix-bar {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.seed-mix-bar i {
+  display: block;
+  min-width: 3px;
+  height: 100%;
+}
+.seed-mix-n {
+  text-align: right;
+  color: var(--ink-2);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .seed-mix-bar {
+    transform-origin: left center;
+    animation: seed-mix-in 800ms var(--ease) both;
+    animation-delay: calc(var(--row, 0) * 60ms + 100ms);
+  }
+}
+@keyframes seed-mix-in {
+  from {
+    transform: scaleX(0);
+  }
+}
+@media (max-width: 640px) {
+  .seed-mix-rows li {
+    grid-template-columns: minmax(0, 1fr) 2rem;
+  }
+  .seed-mix-bar {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
