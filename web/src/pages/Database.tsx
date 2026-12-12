@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import type { ParameterDef } from "../api/types";
 import { POWERTRAIN_HUE } from "../lib/names";
 import { Page } from "../components/AppShell";
@@ -157,6 +157,8 @@ export function Database() {
   // The version the parameters came from: the database's on LIVE, the bundled draft otherwise.
   const datasetVersion = cat.data?.datasetVersion ?? "Unavailable";
   const paramsFailed = cat.data?.missing.includes("parameters") ?? false;
+  // LIVE with no version this session may read: nothing was loaded, so zero counts would misstate the database.
+  const noDataset = mode === "live" && !cat.loading && !cat.error && !cat.versionsError && cat.versions.length === 0;
   const used = params.get("used") ?? "all";
   const f = (QUALITY_ORDER as string[]).includes(params.get("quality") ?? "") ? (params.get("quality") as Quality) : "ALL";
   const sort = params.get("sort") ?? "";
@@ -255,14 +257,23 @@ export function Database() {
           value={view}
           onChange={(v) => { close(); set({ view: v === "inputs" ? null : v, q: null, used: null, quality: null, sort: null }); }}
           items={[
-            { value: "inputs", label: cat.data ? `Simulation inputs · ${all.length}` : "Simulation inputs" },
+            { value: "inputs", label: cat.data && !noDataset ? `Simulation inputs · ${all.length}` : "Simulation inputs" },
             { value: "vehicles", label: "Vehicles & coverage" },
             { value: "processes", label: "Processes & observations" },
             { value: "seed", label: `Bundled seed records · ${seed.records.length}` },
           ]}
         />
       </div>
-      {view === "processes" ? <ProcessCatalog /> : view === "vehicles" ? <VehicleCatalog key={cat.selectedVersion} /> : view === "seed" ? (
+      {noDataset && view !== "seed" ? (
+        <Panel className="db-panel">
+          <Empty icon="database" title="No dataset version is available to this session">
+            {cat.internalConfigured && !internalAuthorized ? <>
+              No dataset version is published yet. Draft and research versions need internal research access:{" "}
+              <Link to="/app">sign in under Simulation › Vehicles</Link>. The bundled seed records stay browsable.
+            </> : "The API lists no dataset version this session may read. The bundled seed records stay browsable."}
+          </Empty>
+        </Panel>
+      ) : view === "processes" ? <ProcessCatalog /> : view === "vehicles" ? <VehicleCatalog key={cat.selectedVersion} /> : view === "seed" ? (
         <Panel
           title="Bundled seed records"
           sub={

@@ -470,3 +470,17 @@ test("dataset switching scopes results and does not send research cookies to dem
   await page.getByRole("button", { name: "Real data", exact: true }).click();
   await expect(page.getByRole("region", { name: "Run result" })).toHaveCount(0);
 });
+
+test("LIVE with no readable dataset version says so instead of showing an empty database", async ({ page }) => {
+  await mockApi(page, { empty: true });
+  for (const view of ["", "&view=vehicles", "&view=processes"]) {
+    await page.goto(`/app/database?data=live${view}`);
+    await expect(page.getByText("No dataset version is available to this session")).toBeVisible();
+    await expect(page.getByText("No matching parameters")).toHaveCount(0);
+    await expect(page.getByText("No vehicles match this version and filter.")).toHaveCount(0);
+    await expect(page.getByRole("tab", { name: "Simulation inputs", exact: true })).toBeVisible();
+    await expect(page.locator(".db-stats")).toHaveCount(0);
+  }
+  await page.getByRole("tab", { name: /Bundled seed records/ }).click();
+  await expect(page.getByRole("heading", { name: "Bundled seed records" })).toBeVisible();
+});
