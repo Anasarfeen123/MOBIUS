@@ -934,7 +934,6 @@ body:has(.shell)::after {
 }
 .shell .seg-row-code {
   font-size: var(--t-11);
-  opacity: 0.8;
 }
 @media (max-width: 760px) {
   .shell .seg-row {
@@ -1400,8 +1399,8 @@ tr.clickable:focus-visible .db-open svg {
   height: 22px;
   padding: 0 8px;
   border-radius: var(--r-pill);
-  background: color-mix(in srgb, var(--hue, var(--ink-3)) 13%, transparent);
-  color: var(--hue, var(--ink-2));
+  background: var(--inset-bg);
+  color: var(--ink-2);
   font-size: var(--t-11);
   font-weight: 650;
   white-space: nowrap;
@@ -1715,7 +1714,7 @@ tr.clickable:focus-visible .db-open svg {
   border: 1px solid transparent;
   border-radius: var(--r-pill);
   background: none;
-  color: var(--ink-3);
+  color: var(--ink-2);
   font: inherit;
   font-size: var(--t-12);
   font-weight: 600;

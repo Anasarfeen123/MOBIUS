@@ -543,6 +543,7 @@ test("large catalog caps rendered rows and keeps search and sorting usable", asy
   const table = page.getByRole("region", { name: "Vehicle coverage table" });
   await expect(table.getByRole("row")).toHaveCount(41);
   await expect(page.getByRole("button", { name: "Next vehicles" })).toBeEnabled();
+  await page.getByText("Workspace settings", { exact: true }).click();
   await page.getByRole("button", { name: "Dark theme" }).click();
   const searched = performance.now();
   await page.getByRole("searchbox", { name: "Search vehicles" }).fill("4999");
