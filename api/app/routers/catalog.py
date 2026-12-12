@@ -3,17 +3,18 @@
 import base64
 import hmac
 import json
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
-from typing import Annotated, Any
+from datetime import date, datetime
+from typing import Annotated, Any, Literal
 from uuid import NAMESPACE_URL, UUID, uuid5
 
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, Depends, Query, Request, Response
 from pydantic import BaseModel
-from sqlalchemy import Connection, create_engine, text
+from sqlalchemy import Connection, text
+from sqlalchemy.engine import RowMapping
 from sqlalchemy.exc import SQLAlchemyError
 
-from app.config import get_settings
 from app.errors import MobiusError
 from app.execution import (
     INTERNAL_SESSION_COOKIE,
@@ -26,8 +27,10 @@ from app.execution import (
     internal_session_cookie_value,
     require_run_disclosure,
     resolve_snapshot,
+    run_failure,
 )
 from app.parameter_resolution import canonical_parameter, slider_step
+from app.provenance.snapshot import snapshot_hash
 from app.run_store import enqueue
 from app.schemas import CatalogObservationPage, RunCreate, Scenario
 
@@ -35,16 +38,12 @@ router = APIRouter(tags=["catalogue"])
 
 
 @contextmanager
-def database() -> Iterator[Connection]:
-    engine = create_engine(get_settings().database_url, pool_pre_ping=True)
+def database(execution: ExecutionService) -> Iterator[Connection]:
     try:
-        try:
-            with engine.connect() as connection:
-                yield connection
-        except SQLAlchemyError as exc:
-            raise MobiusError("DATABASE_UNAVAILABLE", "Database query failed", 503) from exc
-    finally:
-        engine.dispose()
+        with execution.db() as connection:
+            yield connection
+    except SQLAlchemyError as exc:
+        raise MobiusError("DATABASE_UNAVAILABLE", "Database query failed", 503) from exc
 
 
 _INTERNAL_ACCESS_MSG = (
@@ -105,10 +104,12 @@ def _decode_cursor(cursor: str | None) -> int:
     if cursor is None:
         return 0
     try:
-        payload = json.loads(base64.urlsafe_b64decode(cursor.encode("ascii")).decode("utf-8"))
-        offset = int(payload["offset"])
-        if offset < 0:
-            raise ValueError("negative offset")
+        if len(cursor) > 96:
+            raise ValueError("oversized cursor")
+        payload = json.loads(base64.b64decode(cursor, altchars=b"-_", validate=True))
+        offset = payload["offset"]
+        if type(offset) is not int or not 0 <= offset <= 2**63 - 1:
+            raise ValueError("invalid offset")
         return offset
     except (ValueError, KeyError, TypeError) as exc:
         raise MobiusError("VALIDATION_ERROR", "Invalid pagination cursor", 422) from exc
@@ -132,7 +133,7 @@ def _resolve_target_dataset(
                 SELECT 1 FROM mobius.dataset_version d
                 WHERE d.is_synthetic = :synthetic
                   AND NOT d.research_reference_only
-                  AND d.status = 'published'
+                  AND mobius.public_dataset_allowed(d.id)
                   AND EXISTS (SELECT 1 FROM {has_rows_table} t WHERE t.dataset_version_id = d.id)
                 LIMIT 1
             """),
@@ -145,7 +146,7 @@ def _resolve_target_dataset(
             SELECT d.label FROM mobius.dataset_version d
             WHERE d.is_synthetic = :synthetic
               AND (:allowed_internal OR NOT d.research_reference_only)
-              AND (:allowed_internal OR d.status = 'published' OR d.is_synthetic)
+              AND (:allowed_internal OR d.is_synthetic OR mobius.public_dataset_allowed(d.id))
               AND EXISTS (SELECT 1 FROM {has_rows_table} t WHERE t.dataset_version_id = d.id)
             ORDER BY d.created_at DESC, d.id DESC
             LIMIT 1
@@ -191,7 +192,7 @@ def internal_session_login(
     expected = getattr(execution, "internal_access_token", None)
     if expected:
         supplied = body.token or (request.headers.get("x-mobius-internal-token") or "")
-        if not supplied or not hmac.compare_digest(supplied, expected):
+        if not supplied or not hmac.compare_digest(supplied.encode(), expected.encode()):
             raise MobiusError("INTERNAL_ACCESS_DENIED", _INTERNAL_ACCESS_MSG, 403)
         response.set_cookie(
             key=INTERNAL_SESSION_COOKIE,
@@ -213,7 +214,32 @@ def internal_session_logout(response: Response) -> dict[str, Any]:
     return {"authorized": False}
 
 
-@router.get("/dataset-versions")
+class DatasetInventoryStatus(BaseModel):
+    status: Literal["PARTIAL", "RESEARCH_PROXY", "COMPLETE"]
+    cutoff_flows: int
+    breakeven_suitable: bool
+    comparison_suitable: bool
+
+
+class DatasetVersionSummary(BaseModel):
+    id: UUID
+    label: str
+    status: Literal["draft", "published", "retired"]
+    created_at: datetime
+    published_at: datetime | None
+    is_synthetic: bool
+    research_reference_only: bool
+    variant_count: int
+    pinned_count: int
+    cutoff_count: int
+    parent_label: str | None
+    public_disclosure_allowed: bool
+    production_eligible: bool
+    research_eligible: bool
+    inventory_completeness: DatasetInventoryStatus
+
+
+@router.get("/dataset-versions", response_model=list[DatasetVersionSummary])
 def dataset_versions(
     request: Request,
     response: Response,
@@ -222,30 +248,27 @@ def dataset_versions(
     allowed_internal, _ = enforce_internal_auth_state(request, execution)
     if getattr(execution, "allow_internal_educational_use", False):
         _set_no_store(response)
-    with database() as db:
+    with database(execution) as db:
         rows = db.execute(
             text("""SELECT d.id, d.label, d.status, d.created_at, d.published_at,
                            d.is_synthetic, d.research_reference_only,
-                           (SELECT count(*) FROM mobius.vehicle_variant v
-                            WHERE v.dataset_version_id = d.id) AS variant_count,
-                           (SELECT count(*) FROM mobius.vehicle_product_system ps
-                            JOIN mobius.vehicle_variant v ON v.id = ps.variant_id
-                            WHERE v.dataset_version_id = d.id
-                              AND ps.model_content_sha256 IS NOT NULL) AS pinned_count,
-                           (SELECT count(*) FROM mobius.exchange x
-                            JOIN mobius.process p ON p.id = x.process_id
-                            WHERE p.dataset_version_id = d.id
-                              AND x.is_cutoff IS TRUE
-                              AND p.code != 'lfp-eol-recovered-materials-verma-2026'
-                           ) AS cutoff_count
-                    FROM mobius.dataset_version d
+                           d.variant_count, d.pinned_count, d.cutoff_count,
+                           pub.id IS NOT NULL AS public_disclosure_allowed,
+                           CASE WHEN :allow_lineage OR pub_parent.id IS NOT NULL
+                                THEN parent.label END AS parent_label
+                    FROM mobius.v_dataset_inventory d
+                    LEFT JOIN mobius.v_public_dataset_catalogue pub ON pub.id = d.id
+                    LEFT JOIN mobius.dataset_version parent
+                        ON parent.label = d.parent_label AND parent.is_synthetic = d.is_synthetic
+                    LEFT JOIN mobius.v_public_dataset_catalogue pub_parent
+                        ON pub_parent.id = parent.id
                     WHERE d.is_synthetic = :synthetic
-                    AND (:allowed_internal
-                         OR (d.status = 'published' AND NOT d.research_reference_only))
-                    ORDER BY d.created_at DESC"""),
+                    AND (:allowed_internal OR pub.id IS NOT NULL)
+                    ORDER BY d.created_at DESC, d.id DESC"""),
             {
                 "synthetic": execution.adapter.synthetic,
                 "allowed_internal": allowed_internal or execution.adapter.synthetic,
+                "allow_lineage": allowed_internal,
             },
         ).mappings()
         approved_sets, research_sets = active_characterisation_sets(
@@ -265,7 +288,7 @@ def dataset_versions(
                 research_sets=research_sets,
                 include_internal=allowed_internal,
             )
-            if not execution.adapter.synthetic
+            if not execution.adapter.synthetic and (approved_sets or research_sets)
             else {"valid_published_datasets": set(), "valid_internal_datasets": set()}
         )
         valid_pub_ids = eval_summary["valid_published_datasets"]
@@ -280,7 +303,7 @@ def dataset_versions(
                 and has_pins
                 and bool(approved_sets)
                 and item["id"] in valid_pub_ids
-            ) or execution.adapter.synthetic
+            )
             item["research_eligible"] = bool(
                 allowed_internal
                 and item["status"] == "draft"
@@ -307,6 +330,95 @@ def dataset_versions(
         return out
 
 
+class RecordCounts(BaseModel):
+    added: int
+    removed: int
+    changed: int
+    unchanged: int
+
+
+class DatasetDifference(BaseModel):
+    dataset_version: str
+    base_dataset_version: str
+    processes: RecordCounts
+    parameters: RecordCounts
+
+
+@router.get("/dataset-versions/{version_id}/differences", response_model=DatasetDifference)
+def dataset_differences(
+    version_id: UUID,
+    request: Request,
+    execution: Annotated[ExecutionService, Depends(get_execution)],
+    base_id: UUID | None = None,
+) -> dict[str, Any]:
+    allowed_internal, _ = enforce_internal_auth_state(request, execution)
+    with database(execution) as db:
+        records = (
+            db.execute(
+                text("""
+                WITH pair AS MATERIALIZED (
+                    SELECT current.id, current.label, base.id AS base_id, base.label AS base_label
+                    FROM mobius.dataset_version current
+                    JOIN mobius.dataset_version base
+                        ON base.id = coalesce(CAST(:base_id AS uuid), current.parent_id)
+                       AND base.is_synthetic = current.is_synthetic
+                    WHERE current.id = :version_id AND current.is_synthetic = :synthetic
+                      AND (:internal OR current.is_synthetic OR (
+                          mobius.public_dataset_allowed(current.id)
+                          AND mobius.public_dataset_allowed(base.id)
+                      ))
+                ), records AS MATERIALIZED (
+                    SELECT 'processes' AS kind, p.dataset_version_id, p.code,
+                           to_jsonb(p) - ARRAY['id', 'dataset_version_id', 'created_at'] AS content
+                    FROM pair JOIN mobius.process p
+                        ON p.dataset_version_id IN (pair.id, pair.base_id)
+                    UNION ALL
+                    SELECT 'parameters', p.dataset_version_id, p.code,
+                           to_jsonb(p) - ARRAY['id', 'dataset_version_id', 'created_at', 'unit_id']
+                    FROM pair JOIN mobius.parameter p
+                        ON p.dataset_version_id IN (pair.id, pair.base_id)
+                ), changes AS (
+                    SELECT coalesce(new.kind, old.kind) AS kind,
+                           count(*) FILTER (WHERE old.code IS NULL) AS added,
+                           count(*) FILTER (WHERE new.code IS NULL) AS removed,
+                           count(*) FILTER (WHERE old.code IS NOT NULL AND new.code IS NOT NULL
+                               AND new.content IS DISTINCT FROM old.content) AS changed,
+                           count(*) FILTER (WHERE new.content = old.content) AS unchanged
+                    FROM (SELECT r.* FROM records r JOIN pair ON r.dataset_version_id = pair.id) new
+                    FULL JOIN (
+                        SELECT r.* FROM records r JOIN pair ON r.dataset_version_id = pair.base_id
+                    ) old USING (kind, code)
+                    GROUP BY coalesce(new.kind, old.kind)
+                )
+                SELECT pair.label, pair.base_label, kind.name,
+                       coalesce(changes.added, 0) AS added, coalesce(changes.removed, 0) AS removed,
+                       coalesce(changes.changed, 0) AS changed,
+                       coalesce(changes.unchanged, 0) AS unchanged
+                FROM pair CROSS JOIN (VALUES ('processes'), ('parameters')) AS kind(name)
+                LEFT JOIN changes ON changes.kind = kind.name
+            """),
+                {
+                    "version_id": version_id,
+                    "base_id": base_id,
+                    "synthetic": execution.adapter.synthetic,
+                    "internal": allowed_internal,
+                },
+            )
+            .mappings()
+            .all()
+        )
+    if not records:
+        raise MobiusError("NOT_AVAILABLE", "Dataset comparison does not exist", 404)
+    return {
+        "dataset_version": records[0]["label"],
+        "base_dataset_version": records[0]["base_label"],
+        **{
+            row["name"]: {key: row[key] for key in ("added", "removed", "changed", "unchanged")}
+            for row in records
+        },
+    }
+
+
 @router.get("/variants")
 def variants(
     request: Request,
@@ -327,68 +439,49 @@ def variants(
     if sort not in {"model", "variant", "powertrain", "model_year"}:
         raise MobiusError("VALIDATION_ERROR", "Unsupported sort field", 422)
     order_sql = {
-        "model": "v.model, v.variant, d.created_at DESC",
-        "variant": "v.variant, v.model, d.created_at DESC",
+        "model": "v.model, v.variant, v.dataset_created_at DESC",
+        "variant": "v.variant, v.model, v.dataset_created_at DESC",
         "powertrain": "v.powertrain_code, v.model, v.variant",
         "model_year": "v.model_year DESC NULLS LAST, v.model, v.variant",
     }[sort]
     limit_val = max(1, min(limit, 500)) if limit is not None else None
     offset_val = max(0, offset)
-    with database() as db:
+    with database(execution) as db:
         _require_internal_auth_if_draft(db, dataset_version, allowed_internal)
         rows = db.execute(
             text(f"""
                 SELECT v.id, v.dataset_version_id, v.subcategory_code, v.powertrain_code,
                        v.sub_type, v.make, v.model, v.variant, v.model_year,
-                       CASE WHEN d.is_synthetic
-                            OR (v.source_id IS NOT NULL AND l.may_redistribute_values IS TRUE)
-                            OR (:allowed_internal AND v.source_id IS NOT NULL
-                                AND l.may_store_values IS TRUE AND l.may_transform_values IS TRUE)
+                       CASE WHEN v.is_synthetic
+                            OR (v.vehicle_source_id IS NOT NULL
+                                AND v.may_redistribute_values IS TRUE)
+                            OR (:allowed_internal AND v.vehicle_source_id IS NOT NULL
+                                AND v.may_store_values IS TRUE AND v.may_transform_values IS TRUE)
                             THEN v.kerb_weight_kg ELSE NULL END AS kerb_weight_kg,
-                       s.functional_unit, d.label AS dataset_version,
-                       d.status AS dataset_status,
-                       EXISTS (
-                           SELECT 1 FROM mobius.vehicle_specification spec
-                           WHERE spec.variant_id = v.id
-                       ) AS has_specifications,
-                       EXISTS (
-                           SELECT 1 FROM mobius.vehicle_product_system ps
-                           WHERE ps.variant_id = v.id
-                       ) AS has_product_system,
-                       EXISTS (
-                           SELECT 1 FROM mobius.vehicle_product_system ps
-                           WHERE ps.variant_id = v.id
-                             AND ps.engine::text = :engine_kind
-                             AND ps.engine_version = :engine_version
-                             AND ps.synthetic = :synthetic
-                       ) AS has_compatible_product_system,
-                       (
-                           SELECT count(*) FROM mobius.vehicle_composition vc
-                           WHERE vc.variant_id = v.id
-                       ) AS comp_count,
-                       (
-                           SELECT coalesce(sum(vc.mass_kg), 0.0) FROM mobius.vehicle_composition vc
-                           WHERE vc.variant_id = v.id
-                       ) AS comp_mass
-                FROM mobius.vehicle_variant v
-                JOIN mobius.subcategory s ON s.code = v.subcategory_code
-                JOIN mobius.dataset_version d ON d.id = v.dataset_version_id
-                LEFT JOIN mobius.source vs ON vs.id = v.source_id
-                LEFT JOIN mobius.licence l ON l.id = vs.licence_id
+                       v.functional_unit, v.dataset_version, v.dataset_status,
+                       v.has_specifications, v.has_product_system,
+                       coalesce(v.engine::text = :engine_kind
+                                AND v.engine_version = :engine_version
+                                AND v.model_is_synthetic = :synthetic, false)
+                           AS has_compatible_product_system,
+                       v.composition_row_count AS comp_count,
+                       coalesce(v.composition_kg, 0.0) AS comp_mass
+                FROM mobius.v_vehicle_catalogue v
                 WHERE (CAST(:subcategory AS text) IS NULL OR v.subcategory_code = :subcategory)
                   AND (CAST(:powertrain AS text) IS NULL OR v.powertrain_code = :powertrain)
                   AND (CAST(:q AS text) IS NULL
                        OR v.model ILIKE '%' || :q || '%'
                        OR v.variant ILIKE '%' || :q || '%'
                        OR coalesce(v.make, '') ILIKE '%' || :q || '%')
-                  AND d.is_synthetic = :synthetic
-                  AND (:allowed_internal OR NOT d.research_reference_only)
-                  AND (:allowed_internal OR d.status = 'published' OR d.is_synthetic)
+                  AND v.is_synthetic = :synthetic
+                  AND (:allowed_internal OR NOT v.research_reference_only)
+                  AND (:allowed_internal OR v.is_synthetic
+                       OR mobius.public_dataset_allowed(v.dataset_version_id))
                   AND (:all_versions
-                       OR d.label = CAST(:dataset_version AS text)
+                       OR v.dataset_version = CAST(:dataset_version AS text)
                        OR (CAST(:dataset_version AS text) IS NULL
-                           AND ((d.status = 'published' AND NOT d.research_reference_only)
-                                OR d.is_synthetic)))
+                           AND ((v.dataset_status = 'published' AND NOT v.research_reference_only)
+                                OR v.is_synthetic)))
                 ORDER BY {order_sql}, v.id
                 LIMIT :limit_val OFFSET :offset_val
             """),
@@ -464,7 +557,7 @@ def parameters(
     allowed_internal, auth_denied = enforce_internal_auth_state(request, execution)
     if getattr(execution, "allow_internal_educational_use", False):
         _set_no_store(response)
-    with database() as db:
+    with database(execution) as db:
         _require_internal_auth_if_draft(db, dataset_version, allowed_internal)
         if auth_denied and dataset_version is None and not execution.adapter.synthetic:
             published_exists = db.execute(
@@ -472,7 +565,7 @@ def parameters(
                     SELECT 1 FROM mobius.dataset_version
                     WHERE is_synthetic = :synthetic
                       AND NOT research_reference_only
-                      AND status = 'published'
+                      AND mobius.public_dataset_allowed(dataset_version.id)
                       AND EXISTS (SELECT 1 FROM mobius.parameter p2
                                   WHERE p2.dataset_version_id = dataset_version.id)
                     LIMIT 1
@@ -503,13 +596,14 @@ def parameters(
                     (SELECT label FROM mobius.dataset_version
                      WHERE is_synthetic = :synthetic
                      AND NOT research_reference_only
-                     AND (:allowed_internal OR status = 'published' OR is_synthetic)
+                     AND (:allowed_internal OR is_synthetic
+                          OR mobius.public_dataset_allowed(dataset_version.id))
                        AND EXISTS (SELECT 1 FROM mobius.parameter p2
                                    WHERE p2.dataset_version_id = dataset_version.id)
                      ORDER BY created_at DESC, id DESC LIMIT 1))
                   AND d.is_synthetic = :synthetic
                   AND (:allowed_internal OR NOT d.research_reference_only)
-                  AND (:allowed_internal OR d.status = 'published' OR d.is_synthetic)
+                  AND (:allowed_internal OR d.is_synthetic OR mobius.public_dataset_allowed(d.id))
                 ORDER BY p.code, d.created_at DESC
             """),
             {
@@ -655,12 +749,14 @@ def parameters(
                     WHERE p.code = 'grid-cea-v22-fy2025-26'
                       AND d.is_synthetic = :synthetic
                       AND (:allowed_internal OR NOT d.research_reference_only)
-                      AND (:allowed_internal OR d.status = 'published' OR d.is_synthetic)
+                      AND (:allowed_internal OR d.is_synthetic
+                           OR mobius.public_dataset_allowed(d.id))
                       AND d.label = COALESCE(CAST(:version AS text),
                           (SELECT label FROM mobius.dataset_version
                            WHERE is_synthetic = :synthetic
                            AND NOT research_reference_only
-                           AND (:allowed_internal OR status = 'published' OR is_synthetic)
+                           AND (:allowed_internal OR is_synthetic
+                          OR mobius.public_dataset_allowed(dataset_version.id))
                              AND EXISTS (SELECT 1 FROM mobius.process p2
                                          WHERE p2.dataset_version_id = dataset_version.id
                                            AND p2.code = 'grid-cea-v22-fy2025-26')
@@ -759,7 +855,7 @@ def processes(
     limit_val = max(1, min(limit, 200))
     offset_val = _decode_cursor(cursor)
 
-    with database() as db:
+    with database(execution) as db:
         resolved_label = _resolve_target_dataset(
             db,
             dataset_version,
@@ -788,7 +884,8 @@ def processes(
                     WHERE d.label = :dataset_version
                       AND d.is_synthetic = :synthetic
                       AND (:allowed_internal OR NOT d.research_reference_only)
-                      AND (:allowed_internal OR d.status = 'published' OR d.is_synthetic)
+                      AND (:allowed_internal OR d.is_synthetic
+                           OR mobius.public_dataset_allowed(d.id))
                       AND (CAST(:q AS text) IS NULL
                            OR p.code ILIKE '%' || :q || '%'
                            OR p.name ILIKE '%' || :q || '%')
@@ -811,7 +908,8 @@ def processes(
                     WHERE d.label = :dataset_version
                       AND d.is_synthetic = :synthetic
                       AND (:allowed_internal OR NOT d.research_reference_only)
-                      AND (:allowed_internal OR d.status = 'published' OR d.is_synthetic)
+                      AND (:allowed_internal OR d.is_synthetic
+                           OR mobius.public_dataset_allowed(d.id))
                       AND (CAST(:q AS text) IS NULL
                            OR p.code ILIKE '%' || :q || '%'
                            OR p.name ILIKE '%' || :q || '%')
@@ -829,66 +927,60 @@ def processes(
                            p.stage::text AS category, d.label AS dataset_version,
                            p.verification::text AS verification, p.gwp_set,
                            p.boundary::text AS boundary,
-                           d.status::text AS dataset_status,
                            d.is_synthetic,
+                           (
+                               SELECT mobius.public_dataset_allowed(version.id)
+                               FROM mobius.dataset_version version
+                               WHERE version.label = :dataset_version
+                           ) AS dataset_public_allowed,
                            (
                                SELECT count(DISTINCT es.source_id)::int
                                FROM mobius.exchange e
                                JOIN mobius.exchange_source es ON es.exchange_id = e.id
                                JOIN mobius.source s ON s.id = es.source_id
                                JOIN mobius.licence l ON l.id = s.licence_id
-                               WHERE e.process_id = p.id
-                                 AND (d.is_synthetic
-                                      OR l.may_redistribute_values IS TRUE
-                                      OR (:allowed_internal AND l.may_store_values IS TRUE
-                                          AND l.may_transform_values IS TRUE))
+                               WHERE e.process_id = p.id AND es.role <> 'rejected_alternative'
+                                 AND (d.is_synthetic OR (l.may_store_values
+                                      AND (l.may_redistribute_values
+                                           OR (:allowed_internal AND l.may_transform_values))))
                            ) AS source_count,
                            (
                                SELECT count(*)::int
                                FROM mobius.exchange e
-                               WHERE e.process_id = p.id
+                               WHERE e.process_id = p.id AND NOT e.is_reference
                                  AND p.verification = 'verified'
                                  AND NOT EXISTS (
                                      SELECT 1 FROM mobius.exchange_source es
-                                     JOIN mobius.source s ON s.id = es.source_id
-                                     JOIN mobius.licence l ON l.id = s.licence_id
-                                     WHERE es.exchange_id = e.id
-                                       AND NOT (d.is_synthetic
-                                                OR l.may_redistribute_values IS TRUE
-                                                OR (:allowed_internal AND l.may_store_values IS TRUE
-                                                    AND l.may_transform_values IS TRUE))
+                                     LEFT JOIN mobius.source s ON s.id = es.source_id
+                                     LEFT JOIN mobius.licence l ON l.id = s.licence_id
+                                     WHERE es.exchange_id = e.id AND (d.is_synthetic
+                                         OR (l.may_store_values AND (l.may_redistribute_values
+                                             OR (:allowed_internal AND l.may_transform_values)))
+                                     ) IS NOT TRUE
                                  )
                            ) AS verified_observation_count,
                            (
                                SELECT count(*)::int
                                FROM mobius.exchange e
-                               WHERE e.process_id = p.id
+                               WHERE e.process_id = p.id AND NOT e.is_reference
                                  AND p.verification <> 'verified'
                                  AND NOT EXISTS (
                                      SELECT 1 FROM mobius.exchange_source es
-                                     JOIN mobius.source s ON s.id = es.source_id
-                                     JOIN mobius.licence l ON l.id = s.licence_id
-                                     WHERE es.exchange_id = e.id
-                                       AND NOT (d.is_synthetic
-                                                OR l.may_redistribute_values IS TRUE
-                                                OR (:allowed_internal AND l.may_store_values IS TRUE
-                                                    AND l.may_transform_values IS TRUE))
+                                     LEFT JOIN mobius.source s ON s.id = es.source_id
+                                     LEFT JOIN mobius.licence l ON l.id = s.licence_id
+                                     WHERE es.exchange_id = e.id AND (d.is_synthetic
+                                         OR (l.may_store_values AND (l.may_redistribute_values
+                                             OR (:allowed_internal AND l.may_transform_values)))
+                                     ) IS NOT TRUE
                                  )
-                           ) AS unverified_observation_count,
-                           EXISTS (
-                               SELECT 1 FROM mobius.exchange e
-                               JOIN mobius.exchange_source es ON es.exchange_id = e.id
-                               JOIN mobius.source s ON s.id = es.source_id
-                               JOIN mobius.licence l ON l.id = s.licence_id
-                               WHERE e.process_id = p.id
-                                 AND l.may_redistribute_values IS DISTINCT FROM TRUE
-                           ) AS has_nonredistributable_source
+                           ) AS unverified_observation_count
                     FROM mobius.process p
                     JOIN mobius.dataset_version d ON d.id = p.dataset_version_id
                     WHERE d.label = :dataset_version
                       AND d.is_synthetic = :synthetic
                       AND (:allowed_internal OR NOT d.research_reference_only)
-                      AND (:allowed_internal OR d.status = 'published' OR d.is_synthetic)
+                      AND (:allowed_internal OR d.is_synthetic
+                           OR mobius.public_dataset_allowed(d.id))
                       AND (CAST(:q AS text) IS NULL
                            OR p.code ILIKE '%' || :q || '%'
                            OR p.name ILIKE '%' || :q || '%')
@@ -907,8 +999,7 @@ def processes(
         page_rows = rows[:limit_val]
         items: list[dict[str, Any]] = []
         for r in page_rows:
-            has_restricted = bool(r["has_nonredistributable_source"])
-            if r["is_synthetic"] or (r["dataset_status"] == "published" and not has_restricted):
+            if r["is_synthetic"] or r["dataset_public_allowed"]:
                 dstatus = "public"
             elif allowed_internal:
                 dstatus = "internal_educational"
@@ -958,7 +1049,7 @@ def observations(
     limit_val = max(1, min(limit, 200))
     offset_val = _decode_cursor(cursor)
 
-    with database() as db:
+    with database(execution) as db:
         resolved_label = _resolve_target_dataset(
             db,
             dataset_version,
@@ -984,7 +1075,7 @@ def observations(
             d.label = :dataset_version
             AND d.is_synthetic = :synthetic
             AND (:allowed_internal OR NOT d.research_reference_only)
-            AND (:allowed_internal OR d.status = 'published' OR d.is_synthetic)
+            AND (:allowed_internal OR d.is_synthetic OR mobius.public_dataset_allowed(d.id))
             AND (CAST(:process_id AS uuid) IS NULL OR p.id = :process_id)
             AND (CAST(:verification AS text) IS NULL OR p.verification::text = :verification)
             AND (CAST(:q AS text) IS NULL
@@ -1007,7 +1098,7 @@ def observations(
                 text(f"""
                     SELECT e.id, e.process_id, p.code AS process_code,
                            e.flow_code AS code, e.direction::text AS direction,
-                           u.symbol AS unit, e.amount, e.is_cutoff,
+                           u.symbol AS unit, e.amount, e.is_cutoff, e.is_reference,
                            p.source_type::text AS source_type,
                            p.verification::text AS verification,
                            p.origin::text AS origin,
@@ -1020,19 +1111,19 @@ def observations(
                            l.code AS licence_code,
                            NOT EXISTS (
                                SELECT 1 FROM mobius.exchange_source xs
-                               JOIN mobius.source src ON src.id = xs.source_id
-                               JOIN mobius.licence lic ON lic.id = src.licence_id
+                               LEFT JOIN mobius.source src ON src.id = xs.source_id
+                               LEFT JOIN mobius.licence lic ON lic.id = src.licence_id
                                WHERE xs.exchange_id = e.id
-                                 AND lic.may_redistribute_values IS DISTINCT FROM TRUE
+                                 AND (lic.may_store_values IS DISTINCT FROM TRUE
+                                      OR lic.may_redistribute_values IS DISTINCT FROM TRUE)
                            ) AS may_redistribute_values,
                            NOT EXISTS (
                                SELECT 1 FROM mobius.exchange_source xs
-                               JOIN mobius.source src ON src.id = xs.source_id
-                               JOIN mobius.licence lic ON lic.id = src.licence_id
+                               LEFT JOIN mobius.source src ON src.id = xs.source_id
+                               LEFT JOIN mobius.licence lic ON lic.id = src.licence_id
                                WHERE xs.exchange_id = e.id
-                                 AND NOT (lic.may_redistribute_values IS TRUE
-                                          OR (lic.may_store_values IS TRUE
-                                              AND lic.may_transform_values IS TRUE))
+                                 AND (lic.may_store_values IS DISTINCT FROM TRUE
+                                      OR lic.may_transform_values IS DISTINCT FROM TRUE)
                            ) AS may_disclose_internally
                     FROM mobius.exchange e
                     JOIN mobius.process p ON p.id = e.process_id
@@ -1041,7 +1132,7 @@ def observations(
                     LEFT JOIN LATERAL (
                         SELECT exs.source_id, exs.locator
                         FROM mobius.exchange_source exs
-                        WHERE exs.exchange_id = e.id
+                        WHERE exs.exchange_id = e.id AND exs.role <> 'rejected_alternative'
                         ORDER BY CASE exs.role WHEN 'primary' THEN 0 ELSE 1 END, exs.source_id
                         LIMIT 1
                     ) es ON TRUE
@@ -1059,7 +1150,7 @@ def observations(
         has_more = len(rows) > limit_val
         items: list[dict[str, Any]] = []
         for r in rows[:limit_val]:
-            has_src = r["source_id"] is not None
+            has_src = r["source_id"] is not None and r["citation_key"] is not None
             may_redistribute = bool(r["is_synthetic"]) or bool(r["may_redistribute_values"])
             is_permitted = may_redistribute or (
                 allowed_internal and bool(r["may_disclose_internally"])
@@ -1112,6 +1203,13 @@ def observations(
                         "publication_status": r["publication_status"],
                     },
                     "source": source_obj,
+                    "is_reference": r["is_reference"],
+                    "observation_kind": (
+                        "reference_flow" if r["is_reference"] else "inventory_observation"
+                    ),
+                    "citation_status": (
+                        "withheld" if withheld_reason else "available" if has_src else "missing"
+                    ),
                     "derivation_status": "cutoff" if r["is_cutoff"] else r["transformation"],
                     "dataset_version": r["dataset_version"],
                 }
@@ -1134,18 +1232,23 @@ def source_detail(
     allowed_internal, _ = enforce_internal_auth_state(request, execution)
     if getattr(execution, "allow_internal_educational_use", False):
         _set_no_store(response)
-    with database() as db:
+    with database(execution) as db:
         row = (
             db.execute(
                 text("""
                     SELECT s.id, s.citation_key, s.title, s.publisher, s.edition, s.url,
                            s.published_on, l.code AS licence_code,
-                           l.may_store_values, l.may_transform_values, l.may_redistribute_values
+                           l.may_store_values, l.may_transform_values, l.may_redistribute_values,
+                           l.may_redistribute_documents
                     FROM mobius.source s
                     JOIN mobius.licence l ON l.id = s.licence_id
                     WHERE s.id = :id
+                      AND (
+                          (:internal AND l.may_store_values AND l.may_transform_values)
+                          OR mobius.public_source_allowed(s.id)
+                      )
                 """),
-                {"id": source_id},
+                {"id": source_id, "internal": allowed_internal},
             )
             .mappings()
             .first()
@@ -1153,48 +1256,38 @@ def source_detail(
         if row is None:
             raise MobiusError("NOT_AVAILABLE", "Source does not exist", 404)
 
-        docs = (
-            db.execute(
-                text("""
-                    SELECT sd.sha256, sd.preserved_on, 'primary' AS kind, NULL AS note
-                    FROM mobius.source_document sd
-                    WHERE sd.source_id = :id
-                    UNION ALL
-                    SELECT sd.sha256, l.created_at AS preserved_on,
-                           l.association_kind AS kind, l.note
-                    FROM mobius.source_document_link l
-                    JOIN mobius.source_document sd ON sd.id = l.source_document_id
-                    WHERE l.source_id = :id
-                    ORDER BY preserved_on DESC NULLS LAST, sha256
-                """),
-                {"id": source_id},
+        docs: Sequence[RowMapping] = ()
+        if allowed_internal or row["may_redistribute_documents"]:
+            docs = (
+                db.execute(
+                    text("""
+                        SELECT sha256, preserved_on, kind
+                        FROM mobius.v_source_document_provenance
+                        WHERE source_id = :id
+                          AND (public_document_allowed OR (:internal AND research_document_allowed))
+                        ORDER BY preserved_on DESC NULLS LAST, sha256
+                    """),
+                    {"id": source_id, "internal": allowed_internal},
+                )
+                .mappings()
+                .all()
             )
-            .mappings()
-            .all()
-        )
-        can_disclose_full = bool(row["may_redistribute_values"]) or (
-            allowed_internal and bool(row["may_store_values"]) and bool(row["may_transform_values"])
-        )
-        doc_sha = str(docs[0]["sha256"]) if (docs and can_disclose_full) else None
-        history = (
-            [
-                {
-                    "version": r["kind"],
-                    "date": r["preserved_on"].isoformat() if r["preserved_on"] else None,
-                    "note": r["note"] or f"SHA-256 {r['sha256'][:12]}...",
-                }
-                for r in docs
-            ]
-            if can_disclose_full
-            else []
-        )
+        doc_sha = str(docs[0]["sha256"]) if docs else None
+        history = [
+            {
+                "version": r["kind"],
+                "date": r["preserved_on"].isoformat() if r["preserved_on"] else None,
+                "note": f"SHA-256 {r['sha256'][:12]}...",
+            }
+            for r in docs
+        ]
         return {
             "id": str(row["id"]),
             "citation_key": row["citation_key"],
-            "title": row["title"] if can_disclose_full else "",
-            "publisher": row["publisher"] if can_disclose_full else "",
-            "edition": row["edition"] if can_disclose_full else None,
-            "url": row["url"] if can_disclose_full else None,
+            "title": row["title"],
+            "publisher": row["publisher"],
+            "edition": row["edition"],
+            "url": row["url"],
             "document_available": bool(doc_sha),
             "document_sha256": doc_sha,
             "licence_code": row["licence_code"],
@@ -1420,15 +1513,15 @@ def coverage_for(
     composition = (
         db.execute(
             text(
-                "SELECT count(*) AS count, sum(mass_kg) AS mass "
-                "FROM mobius.vehicle_composition WHERE variant_id = :id"
+                "SELECT composition_row_count AS count, composition_kg AS mass "
+                "FROM mobius.v_composition_balance WHERE variant_id = :id"
             ),
             {"id": variant_id},
         )
         .mappings()
-        .one()
+        .first()
     )
-    if composition["count"] == 0:
+    if composition is None or composition["count"] == 0:
         gaps.append(
             {
                 "code": "vehicle_composition",
@@ -1552,6 +1645,386 @@ def coverage_for(
     return {"variant_id": variant_id, "complete": not gaps, "gaps": gaps}
 
 
+class CompositionLine(BaseModel):
+    id: UUID
+    component: str
+    material_id: UUID
+    material_code: str
+    material_name: str
+    mass_kg: float | None
+    mass_low_kg: float | None
+    mass_high_kg: float | None
+    basis: str
+    origin: str
+    source_id: UUID | None
+    locator: str | None
+    withheld: bool
+
+
+class CompositionPage(BaseModel):
+    variant_id: UUID
+    dataset_version: str
+    kerb_weight_kg: float | None
+    composition_kg: float | None
+    relative_error: float | None
+    within_tolerance: bool | None
+    unresolved_material_cutoff: bool | None
+    unresolved_material_kg: float | None
+    items: list[CompositionLine]
+    total: int
+    next_cursor: UUID | None
+
+
+@router.get("/variants/{variant_id}/composition", response_model=CompositionPage)
+def variant_composition(
+    variant_id: UUID,
+    request: Request,
+    execution: Annotated[ExecutionService, Depends(get_execution)],
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    cursor: UUID | None = None,
+) -> dict[str, Any]:
+    allowed_internal, _ = enforce_internal_auth_state(request, execution)
+    params = {
+        "variant": variant_id,
+        "synthetic": execution.adapter.synthetic,
+        "internal": allowed_internal,
+        "cursor": cursor,
+        "limit": limit + 1,
+    }
+    with database(execution) as db:
+        # One statement keeps the summary and page on the same licence/row snapshot.
+        record = (
+            db.execute(
+                text("""
+                WITH vehicle AS MATERIALIZED (
+                    SELECT v.id, v.dataset_version_id, d.label,
+                           CASE WHEN d.is_synthetic OR (
+                               l.may_store_values AND l.may_redistribute_values
+                           ) THEN v.kerb_weight_kg END AS kerb,
+                           (d.is_synthetic OR l.may_transform_values IS TRUE) AS kerb_transform,
+                           ps.model_ref
+                    FROM mobius.vehicle_variant v
+                    JOIN mobius.dataset_version d ON d.id = v.dataset_version_id
+                    LEFT JOIN mobius.source s ON s.id = v.source_id
+                    LEFT JOIN mobius.licence l ON l.id = s.licence_id
+                    LEFT JOIN mobius.vehicle_product_system ps
+                        ON ps.variant_id = v.id AND ps.engine::text IN ('numpy-fallback', 'hybrid')
+                    WHERE v.id = :variant AND d.is_synthetic = :synthetic
+                      AND (:internal OR d.is_synthetic OR mobius.public_dataset_allowed(d.id))
+                ), lines AS MATERIALIZED (
+                    SELECT c.id, c.component, p.id AS material_id, p.code AS material_code,
+                           p.name AS material_name, c.basis, c.origin, c.mass_kg,
+                           c.mass_low_kg, c.mass_high_kg, c.source_id, c.locator,
+                           (:synthetic OR (l.may_store_values AND l.may_redistribute_values)
+                               IS TRUE) AS visible,
+                           (:synthetic OR (
+                               l.may_store_values AND l.may_redistribute_values
+                               AND l.may_transform_values
+                           ) IS TRUE) AS can_aggregate
+                    FROM vehicle v JOIN mobius.vehicle_composition c ON c.variant_id = v.id
+                    JOIN mobius.process p ON p.id = c.material_process_id
+                    LEFT JOIN mobius.source s ON s.id = c.source_id
+                    LEFT JOIN mobius.licence l ON l.id = s.licence_id
+                ), page AS (
+                    SELECT id, component, material_id, material_code, material_name,
+                           basis, origin, NOT visible AS withheld,
+                           CASE WHEN visible THEN mass_kg END AS mass_kg,
+                           CASE WHEN visible THEN mass_low_kg END AS mass_low_kg,
+                           CASE WHEN visible THEN mass_high_kg END AS mass_high_kg,
+                           CASE WHEN visible THEN source_id END AS source_id,
+                           CASE WHEN visible THEN locator END AS locator
+                    FROM lines WHERE CAST(:cursor AS uuid) IS NULL OR id > :cursor
+                    ORDER BY id LIMIT :limit
+                ), residual AS (
+                    SELECT count(*) AS n, CASE WHEN bool_and(
+                        u.symbol = 'kg' AND (
+                            :synthetic OR EXISTS (
+                                SELECT FROM mobius.exchange_source es
+                                JOIN mobius.source s ON s.id = es.source_id
+                                JOIN mobius.licence l ON l.id = s.licence_id
+                                WHERE es.exchange_id = e.id AND es.role = 'primary'
+                                  AND l.may_store_values AND l.may_redistribute_values
+                                  AND l.may_transform_values
+                            ) AND NOT EXISTS (
+                                SELECT FROM mobius.exchange_source es
+                                JOIN mobius.source s ON s.id = es.source_id
+                                JOIN mobius.licence l ON l.id = s.licence_id
+                                WHERE es.exchange_id = e.id AND es.role <> 'rejected_alternative'
+                                  AND NOT (l.may_store_values AND l.may_redistribute_values
+                                           AND l.may_transform_values)
+                            )
+                        )
+                    ) THEN sum(e.amount) END AS mass
+                    FROM vehicle v JOIN mobius.process p
+                        ON p.dataset_version_id = v.dataset_version_id AND p.code = v.model_ref
+                    JOIN mobius.exchange e ON e.process_id = p.id
+                    JOIN mobius.unit u ON e.unit_id = u.id
+                    WHERE e.is_cutoff AND e.flow_code = 'unresolved-vehicle-material-mass-cutoff'
+                )
+                SELECT v.label AS dataset_version, v.kerb AS kerb_weight_kg,
+                       v.kerb_transform,
+                       CASE WHEN bool_and(lines.can_aggregate) THEN sum(lines.mass_kg) END
+                           AS composition_kg,
+                       count(lines.id) AS total,
+                       CASE WHEN EXISTS (
+                           SELECT FROM mobius.process p
+                           WHERE p.dataset_version_id = v.dataset_version_id
+                             AND p.code = v.model_ref
+                       ) THEN residual.n > 0 END AS unresolved_material_cutoff,
+                       residual.mass AS unresolved_material_kg,
+                       (SELECT coalesce(jsonb_agg(to_jsonb(page) ORDER BY page.id), '[]')
+                        FROM page) AS items
+                FROM vehicle v CROSS JOIN residual LEFT JOIN lines ON true
+                GROUP BY v.label, v.kerb, v.kerb_transform, v.dataset_version_id, v.model_ref,
+                         residual.n, residual.mass
+            """),
+                params,
+            )
+            .mappings()
+            .one_or_none()
+        )
+    if record is None:
+        raise MobiusError("NOT_AVAILABLE", "Variant does not exist", 404)
+    result = dict(record)
+    kerb, mass = result["kerb_weight_kg"], result["composition_kg"]
+    kerb_transform = result.pop("kerb_transform")
+    error = abs(mass - kerb) / kerb if mass is not None and kerb and kerb_transform else None
+    items = result["items"][:limit]
+    return {
+        **result,
+        "variant_id": variant_id,
+        "relative_error": error,
+        "within_tolerance": error <= 0.03 if error is not None else None,
+        "items": items,
+        "next_cursor": items[-1]["id"] if len(result["items"]) > limit else None,
+    }
+
+
+class CorrectionSummary(BaseModel):
+    id: UUID
+    code: str
+    found_on: date
+    old_dataset_version: str | None
+    new_dataset_version: str | None
+    has_resolution: bool
+
+
+class CorrectionPage(BaseModel):
+    items: list[CorrectionSummary]
+    next_cursor: UUID | None
+
+
+@contextmanager
+def correction_database(request: Request, execution: ExecutionService) -> Iterator[Connection]:
+    allowed_internal, _ = enforce_internal_auth_state(request, execution)
+    if not allowed_internal or execution.adapter.synthetic:
+        raise MobiusError("INTERNAL_ACCESS_DENIED", _INTERNAL_ACCESS_MSG, 403)
+    with database(execution) as db:
+        if not db.execute(
+            text("""
+            SELECT has_table_privilege(current_user, 'mobius.correction', 'SELECT')
+                   AND (mobius.has_research_db_access()
+                        OR NOT row_security_active('mobius.correction'))
+            """)
+        ).scalar_one():
+            raise MobiusError("INTERNAL_ACCESS_DENIED", _INTERNAL_ACCESS_MSG, 403)
+        yield db
+
+
+@router.get("/corrections", response_model=CorrectionPage)
+def corrections(
+    request: Request,
+    execution: Annotated[ExecutionService, Depends(get_execution)],
+    dataset_version: str | None = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    cursor: UUID | None = None,
+) -> dict[str, Any]:
+    with correction_database(request, execution) as db:
+        rows = (
+            db.execute(
+                text("""
+                SELECT c.id, c.code, c.found_on, old.label AS old_dataset_version,
+                       successor.label AS new_dataset_version,
+                       c.resolution IS NOT NULL AS has_resolution
+                FROM mobius.correction c
+                LEFT JOIN mobius.dataset_version old ON old.id = c.old_dataset_version_id
+                LEFT JOIN mobius.dataset_version successor
+                    ON successor.id = c.new_dataset_version_id
+                WHERE (CAST(:cursor AS uuid) IS NULL OR c.id > :cursor)
+                  AND (CAST(:version AS text) IS NULL OR :version IN (old.label, successor.label))
+                  AND old.is_synthetic IS NOT TRUE AND successor.is_synthetic IS NOT TRUE
+                ORDER BY c.id LIMIT :limit
+            """),
+                {"version": dataset_version, "cursor": cursor, "limit": limit + 1},
+            )
+            .mappings()
+            .all()
+        )
+    return {
+        "items": rows[:limit],
+        "next_cursor": rows[limit - 1]["id"] if len(rows) > limit else None,
+    }
+
+
+class SourceVersionLicence(BaseModel):
+    code: str
+    may_store_values: bool
+    may_transform_values: bool
+    may_redistribute_values: bool
+
+
+class SourceVersionCitation(BaseModel):
+    id: UUID
+    citation_key: str
+    title: str
+    edition: str | None
+    locator: str | None
+
+
+class SourceVersionValue(BaseModel):
+    record_id: UUID
+    value: float | None
+    low: float | None
+    high: float | None
+    unit: str | None
+    verification: str
+    citation: SourceVersionCitation | None
+    licence: SourceVersionLicence | None
+    withheld: bool
+
+
+class SourceVersionChange(BaseModel):
+    kind: Literal["parameter", "exchange"]
+    identity: list[str]
+    previous: SourceVersionValue
+    successor: SourceVersionValue
+
+
+class SourceVersionChangePage(BaseModel):
+    correction_id: UUID
+    old_dataset_version: str
+    new_dataset_version: str
+    items: list[SourceVersionChange]
+    next_cursor: str | None
+
+
+@router.get(
+    "/corrections/{correction_id}/source-differences", response_model=SourceVersionChangePage
+)
+def correction_source_differences(
+    correction_id: UUID,
+    request: Request,
+    execution: Annotated[ExecutionService, Depends(get_execution)],
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    cursor: str | None = None,
+) -> dict[str, Any]:
+    with correction_database(request, execution) as db:
+        pair = (
+            db.execute(
+                text("""
+                SELECT old.id AS old_id, successor.id AS new_id,
+                       old.label AS old_dataset_version, successor.label AS new_dataset_version
+                FROM mobius.correction c
+                JOIN mobius.dataset_version old ON old.id = c.old_dataset_version_id
+                JOIN mobius.dataset_version successor ON successor.id = c.new_dataset_version_id
+                WHERE c.id = :id AND NOT old.is_synthetic AND NOT successor.is_synthetic
+                  AND old.id <> successor.id
+            """),
+                {"id": correction_id},
+            )
+            .mappings()
+            .one_or_none()
+        )
+        if pair is None:
+            raise MobiusError("NOT_AVAILABLE", "Correction version pair does not exist", 404)
+        offset = _decode_cursor(cursor)
+        items = (
+            db.execute(
+                text("""
+                WITH records AS (
+                    SELECT 'parameter' AS kind, ARRAY[p.code] AS identity, p.dataset_version_id,
+                           p.id, p.base_value AS value, p.low_value AS low, p.high_value AS high,
+                           p.unit_symbol AS unit, p.verification::text AS verification,
+                           p.source_id, p.locator, false AS secondary_restriction
+                    FROM mobius.parameter p
+                    WHERE p.dataset_version_id IN (:old_id, :new_id)
+                    UNION ALL
+                    SELECT 'exchange', ARRAY[p.code, e.direction::text, e.flow_code,
+                           e.is_reference::text, e.is_elementary::text,
+                           coalesce(provider.code, '')],
+                           p.dataset_version_id, e.id, e.amount, NULL, NULL, u.symbol,
+                           p.verification::text, es.source_id, es.locator,
+                           EXISTS (
+                               SELECT FROM mobius.exchange_source co
+                               LEFT JOIN mobius.source cs ON cs.id = co.source_id
+                               LEFT JOIN mobius.licence cl ON cl.id = cs.licence_id
+                               WHERE co.exchange_id = e.id AND co.role <> 'rejected_alternative'
+                                 AND (cl.may_store_values AND cl.may_transform_values
+                                      AND cl.may_redistribute_values) IS NOT TRUE
+                           )
+                    FROM mobius.process p
+                    JOIN mobius.exchange e ON e.process_id = p.id
+                    JOIN mobius.unit u ON u.id = e.unit_id
+                    LEFT JOIN mobius.process provider ON provider.id = e.provider_id
+                    LEFT JOIN mobius.exchange_source es
+                        ON es.exchange_id = e.id AND es.role = 'primary'
+                    WHERE p.dataset_version_id IN (:old_id, :new_id)
+                ), identified AS (
+                    SELECT records.*, count(*) OVER (
+                        PARTITION BY dataset_version_id, kind, identity
+                    ) AS matches
+                    FROM records
+                ), disclosed AS (
+                    SELECT r.kind, r.identity, r.dataset_version_id, r.id,
+                           jsonb_build_object(
+                               'value', CASE WHEN rights.share THEN r.value END,
+                               'low', CASE WHEN rights.share THEN r.low END,
+                               'high', CASE WHEN rights.share THEN r.high END,
+                               'unit', CASE WHEN rights.share THEN r.unit END,
+                               'verification', r.verification,
+                               'withheld', NOT rights.share,
+                               'citation', CASE WHEN rights.share THEN jsonb_build_object(
+                                   'id', s.id, 'citation_key', s.citation_key, 'title', s.title,
+                                   'edition', s.edition, 'locator', r.locator) END,
+                               'licence', jsonb_build_object(
+                                   'code', l.code, 'may_store_values', l.may_store_values,
+                                   'may_transform_values', l.may_transform_values,
+                                   'may_redistribute_values', l.may_redistribute_values)
+                           ) AS body
+                    FROM identified r JOIN mobius.source s ON s.id = r.source_id
+                    JOIN mobius.licence l ON l.id = s.licence_id
+                    CROSS JOIN LATERAL (
+                        SELECT l.may_redistribute_values AND NOT r.secondary_restriction AS share
+                    ) rights
+                    WHERE r.matches = 1 AND l.may_store_values AND l.may_transform_values
+                )
+                SELECT prev.kind, prev.identity,
+                       prev.body || jsonb_build_object('record_id', prev.id) AS previous,
+                       nxt.body || jsonb_build_object('record_id', nxt.id) AS successor
+                FROM disclosed prev JOIN disclosed nxt USING (kind, identity)
+                WHERE prev.dataset_version_id = :old_id AND nxt.dataset_version_id = :new_id
+                  AND prev.body IS DISTINCT FROM nxt.body
+                ORDER BY prev.kind, prev.identity LIMIT :limit OFFSET :offset
+            """),
+                {
+                    "old_id": pair["old_id"],
+                    "new_id": pair["new_id"],
+                    "limit": limit + 1,
+                    "offset": offset,
+                },
+            )
+            .mappings()
+            .all()
+        )
+    return {
+        "correction_id": correction_id,
+        "old_dataset_version": pair["old_dataset_version"],
+        "new_dataset_version": pair["new_dataset_version"],
+        "items": items[:limit],
+        "next_cursor": _encode_cursor(offset + limit) if len(items) > limit else None,
+    }
+
+
 @router.get("/variants/{variant_id}/coverage")
 def coverage(
     variant_id: UUID,
@@ -1563,12 +2036,12 @@ def coverage(
     allowed_internal, auth_denied = enforce_internal_auth_state(request, execution)
     if getattr(execution, "allow_internal_educational_use", False):
         _set_no_store(response)
-    with database() as db:
+    with database(execution) as db:
         if not allowed_internal:
             ds_row = (
                 db.execute(
                     text("""
-                        SELECT d.status, d.is_synthetic, d.research_reference_only
+                        SELECT d.is_synthetic, mobius.public_dataset_allowed(d.id) AS public_allowed
                         FROM mobius.vehicle_variant v
                         JOIN mobius.dataset_version d ON d.id = v.dataset_version_id
                         WHERE v.id = :id
@@ -1580,8 +2053,8 @@ def coverage(
             )
             if (
                 ds_row is not None
-                and not ds_row["is_synthetic"]
-                and (ds_row["status"] != "published" or ds_row["research_reference_only"])
+                and not (ds_row["is_synthetic"] and execution.adapter.synthetic)
+                and not ds_row["public_allowed"]
             ):
                 raise MobiusError(
                     "INTERNAL_ACCESS_DENIED",
@@ -1653,6 +2126,7 @@ def create_run(
             run_id,
             allow_internal_educational_use=allowed_internal,
             internal_auth_denied=auth_denied,
+            allow_synthetic=execution.adapter.synthetic,
         )
 
 
@@ -1669,6 +2143,7 @@ def run_status(
             run_id,
             allow_internal_educational_use=allowed_internal,
             internal_auth_denied=auth_denied,
+            allow_synthetic=execution.adapter.synthetic,
         )
 
 
@@ -1678,12 +2153,13 @@ def _run_status(
     *,
     allow_internal_educational_use: bool = False,
     internal_auth_denied: bool = False,
+    allow_synthetic: bool = False,
 ) -> dict[str, Any]:
     row = (
         db.execute(
             text("""
                 SELECT r.id, r.variant_id, r.dataset_version_id, r.status, r.snapshot_hash,
-                       d.label AS dataset_version, r.engine, r.created_at, r.finished_at, r.error,
+                       d.label AS dataset_version, r.engine, r.created_at, r.finished_at,
                        r.snapshot->>'disclosure_scope' AS run_disclosure_scope
                 FROM mobius.calc_run r
                 JOIN mobius.dataset_version d ON d.id = r.dataset_version_id
@@ -1703,10 +2179,16 @@ def _run_status(
         allow_internal_educational_use=allow_internal_educational_use,
         internal_auth_denied=internal_auth_denied,
         run_disclosure_scope=row["run_disclosure_scope"],
+        allow_synthetic=allow_synthetic,
     )
     payload = dict(row)
     payload.pop("dataset_version_id", None)
     payload.pop("run_disclosure_scope", None)
+    payload["error"] = (
+        run_failure(db, run_id, allow_internal=allow_internal_educational_use or allow_synthetic)
+        if row["status"] == "failed"
+        else None
+    )
     return {**payload, "mode": "live"}
 
 
@@ -1737,14 +2219,24 @@ def run_snapshot(
             row["variant_id"],
             allow_internal_educational_use=allowed_internal,
             internal_auth_denied=auth_denied,
+            allow_synthetic=execution.adapter.synthetic,
             run_disclosure_scope=(
                 row["snapshot"].get("disclosure_scope")
                 if isinstance(row["snapshot"], dict)
                 else None
             ),
         )
+        snapshot = row["snapshot"]
+        try:
+            valid_hash = (
+                isinstance(snapshot, dict) and snapshot_hash(snapshot) == row["snapshot_hash"]
+            )
+        except ValueError:
+            valid_hash = False
+        if not valid_hash:
+            raise MobiusError("SNAPSHOT_CORRUPT", "Stored snapshot hash does not match", 409)
         return {
             "run_id": run_id,
             "snapshot_hash": row["snapshot_hash"],
-            "snapshot": row["snapshot"],
+            "snapshot": snapshot,
         }
