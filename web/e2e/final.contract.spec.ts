@@ -36,6 +36,7 @@ async function fixtures() {
   const results: RunResult[] = raw.map((result) => ({
     ...result, mode: "live", engine: "hybrid", illustrative: true,
     disclosure_scope: "public", dataset_version: HISTORY, scenario_classification: "illustrative_synthetic",
+    fuel_boundary: { mode: "legacy_ttw", ar6_edition: "2021", mixed_gwp_disclosed: false },
     hybrid_detail: { characterisation_method: "Illustrative test methodology", hybrid_engine_version: "test-1",
       component_versions: { numpy: "fixture", openlca: "fixture" },
       numpy_kg_co2e: result.stages[4].kg_co2e, openlca_kg_co2e: result.fixed_kg_co2e, missing_stages: [], unharmonized_exchanges: [] },
@@ -221,6 +222,15 @@ test("API fixture journey reconciles lifecycle, sources, sensitivity and printab
   await expect(page.locator(".assessment-print").getByText("Vehicle specifications pinned to the run").first()).toBeVisible();
   const printableTotal = num(f.results[0].total_kg_co2e, 2);
   await expect(page.locator(".assessment-print").getByRole("row", { name: /Lifecycle total before credits/ })).toContainText(printableTotal);
+  // The report states the method and boundary the results hero shows, and how to replay the runs.
+  const printed = page.locator(".assessment-print");
+  await expect(printed).toContainText(/To reproduce, open MOBIUS Reports and load run IDs created-\S+, created-\S+\./);
+  for (const [term, value] of [
+    ["Characterization method", "Illustrative test methodology"],
+    ["Fuel-cycle boundary", "E0 operational benchmark"],
+    ["Grid gas factors", "IPCC AR6 GWP100 · 2021 edition"],
+    ["Mixed GWP bases", "Not reported"],
+  ]) await expect(printed.locator(".evidence-list > div", { has: page.locator("dt", { hasText: new RegExp(`^${term}$`) }) }).first().locator("dd")).toHaveText(value);
   await page.pdf({ path: test.info().outputPath("illustrative-assessment.pdf"), preferCSSPageSize: true });
   expect(errors).toEqual([]);
 });

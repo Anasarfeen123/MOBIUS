@@ -11,7 +11,7 @@ import { useData, useSource } from "../context/DataContext";
 import { ApiError } from "../data/source";
 import { canExportResults, publicSourceUrl, restrictedAnalysis } from "../lib/disclosure";
 import { km, num, pct } from "../lib/format";
-import { FU_LABEL, GRID_LABEL, STAGE_LABEL } from "../lib/labels";
+import { AR6_EDITION_LABEL, FU_LABEL, FUEL_BOUNDARY_LABEL, GRID_LABEL, STAGE_LABEL } from "../lib/labels";
 import { FIELD_LABEL, VALUE_LABEL } from "../lib/quality";
 import { useAsync } from "../lib/useAsync";
 import { EvidenceList, HybridEvidence, RunLimitations } from "./results/HybridEvidence";
@@ -53,6 +53,7 @@ function AssessmentReport({ bundle: b, snapshots }: { bundle: RunBundle; snapsho
       <p className="eyebrow">MOBIUS · {illustrative ? "DEMO · ILLUSTRATIVE · DO NOT QUOTE" : b.cached ? "CACHED · HISTORICAL" : "LIFECYCLE ASSESSMENT"}</p>
       <h2>{names.join(" vs ")}</h2>
       <p>Snapshot datasets {Array.from(new Set(results.map((run) => run.dataset_version))).join(" · ")}</p>
+      <p>To reproduce, open MOBIUS Reports and load run IDs {results.map((run) => run.run_id).join(", ")}. Each run replays its pinned snapshot; the SHA-256 below identifies it.</p>
     </header>
     <section>
       <h3>Lifecycle comparison</h3>
@@ -149,6 +150,10 @@ function AssessmentReport({ bundle: b, snapshots }: { bundle: RunBundle; snapsho
           "Dataset version": run.dataset_version,
           "Calculation engine": run.engine,
           "Scenario classification": run.scenario_classification,
+          "Characterization method": run.hybrid_detail?.characterisation_method || run.versions?.method,
+          "Fuel-cycle boundary": run.fuel_boundary?.mode ? FUEL_BOUNDARY_LABEL[run.fuel_boundary.mode] : undefined,
+          "Grid gas factors": run.fuel_boundary?.ar6_edition ? AR6_EDITION_LABEL[run.fuel_boundary.ar6_edition] : undefined,
+          ...(run.fuel_boundary ? { "Mixed GWP bases": run.fuel_boundary.mixed_gwp_disclosed ? "Disclosed" : "Not reported" } : {}),
           ...Object.fromEntries(Object.entries(run.versions).map(([key, value]) => [`Version · ${key}`, value])),
         }} />
         <RunLimitations run={run} />
