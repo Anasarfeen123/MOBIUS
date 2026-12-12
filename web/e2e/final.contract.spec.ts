@@ -50,7 +50,7 @@ async function fixtures() {
   return { variants: historical, results, comparison, sensitivity };
 }
 
-async function mockApi(page: Page, options: { fail?: boolean; empty?: boolean; engine?: boolean; logoutFails?: boolean; large?: boolean; identityHistory?: boolean; lineage?: boolean; session?: { revoked: boolean } } = {}) {
+async function mockApi(page: Page, options: { fail?: boolean; empty?: boolean; engine?: boolean; logoutFails?: boolean; large?: boolean; identityHistory?: boolean; lineage?: boolean; signInReadiness?: Promise<void>; session?: { revoked: boolean } } = {}) {
   const f = await fixtures();
   let authorized = false;
   let polls = 0;
@@ -66,6 +66,7 @@ async function mockApi(page: Page, options: { fail?: boolean; empty?: boolean; e
     const json = (value: unknown, status = 200, headers = {}) => route.fulfill({ json: value, status, headers: { "Cache-Control": "private, no-store", ...headers } });
     // A revoked session answers as the API does when the token is rotated: INTERNAL_ACCESS_DENIED.
     const forbidden = () => json({ error: { code: options.session?.revoked ? "INTERNAL_ACCESS_DENIED" : "FORBIDDEN", message: SECRET } }, 403);
+    if (path === "/health" && internal) await options.signInReadiness;
     if (path === "/health") return json({ status: "ok", database: true, engine: "hybrid", engine_reachable: options.engine !== false,
       synthetic_executable: demo, production_executable: !demo && options.engine !== false,
       internal_calculation_configured: !demo, internal_access_authorized: internal, internal_calculation_executable: internal });
@@ -711,11 +712,21 @@ test("a composition material opens its process and that process's observations",
 });
 
 test("switching dataset version clears values set against the previous version and says so", async ({ page }) => {
-  await mockApi(page);
+  let finishSignIn!: () => void;
+  const signInReadiness = new Promise<void>((resolve) => { finishSignIn = resolve; });
+  await mockApi(page, { signInReadiness });
   await page.goto("/app?data=live");
   await page.getByLabel("Internal research access").fill("mock-token");
   await page.getByRole("button", { name: "Unlock research data" }).click();
   const dataset = page.getByRole("combobox", { name: /Dataset version/ });
+  try {
+    // Keep the public scope mounted while the server confirms the research session.
+    await expect(dataset).toBeDisabled();
+    await expect(page.getByRole("radio", { name: /Passenger cars/ })).toBeDisabled();
+  } finally {
+    finishSignIn();
+  }
+  await expect(dataset.locator(`option[value="${PRIVATE}"]`)).toHaveCount(1);
   await dataset.selectOption(CURRENT);
   await configureRun(page);
   await page.getByRole("navigation", { name: "Parameter groups" }).getByText(/Electricity/).click();

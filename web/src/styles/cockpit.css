@@ -1581,6 +1581,12 @@
   display: grid;
   gap: 28px;
 }
+.vstep-selection {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
 .vstep-starter {
   display: flex;
   align-items: center;
