@@ -431,9 +431,6 @@ body:has(.shell)::after {
   font-size: clamp(1.75rem, 2.6vw, 2.375rem);
   font-weight: 680;
 }
-.hero-delta {
-  color: var(--accent);
-}
 .hero-metric {
   grid-template-columns: 40px minmax(0, 1fr);
   column-gap: 14px;
@@ -1150,9 +1147,6 @@ body:has(.shell)::before {
 }
 .shell .vcard {
   border-radius: 18px;
-}
-.shell .hero-delta {
-  color: var(--sage);
 }
 .choice-card .choice-top {
   align-self: stretch;

@@ -93,26 +93,32 @@ function ResultHero({ b, stale, onEdit, onRerun, canRerun, running }: { b: RunBu
   const kmPerYear = s.years > 0 ? r0.lifetime_km / s.years : 0;
   const iceTotal = (ice && b.results.find((r) => r.variant_id === ice.id)?.total_kg_co2e) ?? 0;
 
-  let headline: ReactNode;
+  const rankedPair = b.results.length === 2 && c?.comparable && ev && ice && !rankingRestricted;
+  // The comparison contract is EV total minus combustion total, with credits excluded.
+  const difference = c?.difference_kg_co2e ?? 0;
+  const lower = difference < 0 ? ev : ice;
+  const higher = difference < 0 ? ice : ev;
+  const tied = Math.abs(difference) < 1;
+  const comparisonStatement = rankedPair && lower && higher
+    ? tied
+      ? `The ${b.names[lower.id]} and the ${b.names[higher.id]} emit about the same.`
+      : `The ${b.names[lower.id]} is ${tonnes(Math.abs(difference))} t CO2e lower than the ${b.names[higher.id]}.`
+    : null;
+
+  let headline: ReactNode = "These two vehicles cannot be definitively ranked in this state.";
   if (b.results.length === 1) {
     headline = (
       <>
         The {b.names[r0.variant_id]} emits <span className="num">{tonnes(r0.total_kg_co2e)} t CO2e</span> over its lifetime.
       </>
     );
-  } else if (!c || !c.comparable || !ev || !ice || rankingRestricted) {
-    headline = <>These two vehicles cannot be definitively ranked in this state.</>;
-  } else {
-    const d = c.difference_kg_co2e;
-    const lower = d < 0 ? ev : ice;
-      headline =
-        Math.abs(d) < 1 ? (
-          <>The {b.names[ev.id]} and the {b.names[ice.id]} emit about the same.</>
-        ) : (
-          <>
-            The {b.names[lower.id]} is <span className="num hero-delta">{tonnes(Math.abs(d))} t CO2e lower</span>.
-          </>
-        );
+  } else if (comparisonStatement) {
+    headline = (
+      <>
+        {!tied && lower && <i className="hero-series-swatch" style={{ backgroundColor: b.colors[lower.id] }} aria-hidden="true" />}
+        {comparisonStatement}
+      </>
+    );
   }
 
   return (
@@ -225,29 +231,18 @@ function ResultHero({ b, stale, onEdit, onRerun, canRerun, running }: { b: RunBu
             </div>
           );
         })}
-        {b.results.length === 2 && c?.comparable && !rankingRestricted && (
-          <div className="hero-metric hero-metric-diff" data-hue="green" data-tone={c.difference_kg_co2e > 0 ? "worse" : "better"}>
+        {comparisonStatement && (
+          <div className="hero-metric hero-metric-diff">
             <span className="hero-metric-head">
               <span className="hero-icon" aria-hidden="true">
                 <Icon name="delta" />
               </span>
               <span className="label">Difference</span>
             </span>
-            <span className="value num">
-              {c.difference_kg_co2e > 0 ? "+" : c.difference_kg_co2e < 0 ? "−" : ""}
-              <CountingNumber value={Math.abs(c.difference_kg_co2e)} format={tonnes} />
-              <small>t CO2e</small>
-            </span>
+            <span className="value value-text">{comparisonStatement}</span>
             <span className="sub">
-              EV − petrol ·{" "}
-              {c.difference_kg_co2e === 0 ? (
-                "level"
-              ) : (
-                <>
-                  the EV is {iceTotal > 0 && <span className="num">{pct(Math.abs(c.difference_kg_co2e) / iceTotal, 0)} </span>}
-                  {c.difference_kg_co2e > 0 ? "higher" : "lower"}
-                </>
-              )}
+              EV − petrol: {difference > 0 ? "+" : difference < 0 ? "−" : ""}{tonnes(Math.abs(difference))} t CO2e
+              {difference !== 0 && iceTotal > 0 && <> · {pct(Math.abs(difference) / iceTotal, 0)} of petrol total</>}
             </span>
           </div>
         )}

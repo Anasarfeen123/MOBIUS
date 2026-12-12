@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import type { Run, RunResult, Scenario, Variant } from "../src/api/types";
 import { PAIRS, PARAMETERS, POWERTRAINS, SEGMENTS, VARIANTS } from "../src/data/fixtures";
-import { num } from "../src/lib/format";
+import { num, tonnes } from "../src/lib/format";
 import { compare, computeResult, tornado } from "../src/data/model";
 
 const CURRENT = "fixture-current";
@@ -255,6 +255,18 @@ test("API fixture journey reconciles lifecycle, sources, sensitivity and printab
   await configureRun(page);
   await page.getByRole("button", { name: /Run scenario/ }).first().click();
   await expect(page.getByRole("region", { name: "Run result" })).toContainText("Synthetic test data: not a MOBIUS result, do not quote.");
+  const petrolResult = f.results.find((run) => run.variant_id === f.variants.find((v) => v.powertrain_code === "ICE_PETROL")?.id)!;
+  const evResult = f.results.find((run) => run.variant_id === f.variants.find((v) => v.powertrain_code === "BEV")?.id)!;
+  const evMinusPetrol = evResult.total_kg_co2e - petrolResult.total_kg_co2e;
+  expect(evMinusPetrol).toBeGreaterThan(1);
+  expect(f.comparison.difference_kg_co2e).toBeCloseTo(evMinusPetrol);
+  const ranked = page.getByRole("region", { name: "Run result" });
+  const headline = `The Nexon petrol is ${tonnes(evMinusPetrol)} t CO2e lower than the Nexon.ev.`;
+  await expect(ranked.getByRole("heading", { name: headline })).toBeVisible();
+  const swatch = ranked.getByRole("heading", { name: headline }).locator(".hero-series-swatch");
+  await expect(swatch).toHaveAttribute("style", /--series-ice/);
+  await expect(ranked.locator(".hero-metric-diff")).toContainText(headline);
+  await expect(ranked.locator(".hero-metric-diff")).toContainText(`EV − petrol: +${tonnes(evMinusPetrol)} t CO2e`);
   await expect(page.getByRole("region", { name: "Lifecycle ribbon" })).toContainText("Synthetic · do not quote");
   await expect(page.getByText("NumPy contribution").first()).toBeVisible();
   await page.getByRole("tab", { name: "Lifecycle" }).click();

@@ -2147,9 +2147,13 @@
   color: var(--ink);
   text-wrap: balance;
 }
-.hero-delta {
-  white-space: nowrap;
-  color: var(--accent);
+.hero-series-swatch {
+  display: inline-block;
+  width: 0.45em;
+  height: 0.45em;
+  margin-inline-end: 0.28em;
+  border-radius: 50%;
+  vertical-align: 0.12em;
 }
 .hero-sub {
   position: relative;
