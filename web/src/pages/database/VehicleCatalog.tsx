@@ -63,8 +63,12 @@ function BaselineCoverage({ vehicle }: { vehicle: Variant }) {
       <h4>{displayName(vehicle)} · baseline coverage</h4>
       {check.error ? <ErrorState error={check.error} onRetry={check.reload} />
         : !check.data ? <p role="status">Checking coverage…</p>
-        : check.data.complete ? <p>Calculation-ready for the checked baseline. Scenario changes may introduce additional gaps.</p>
-        : <ul>{check.data.gaps.map((gap) => <li key={gap.code}>{gap.label} · {gap.reason}</li>)}</ul>}
+        : check.data.complete === true ? <p><strong>Complete</strong> for the checked baseline · required inputs reported complete. Scenario changes may introduce gaps.</p>
+        : check.data.gaps.length ? <>
+          <p><strong>Incomplete</strong> for the checked baseline · {check.data.gaps.length} {check.data.gaps.length === 1 ? "gap" : "gaps"} listed</p>
+          <ul>{check.data.gaps.map((gap) => <li key={gap.code}>{gap.label} · {gap.reason}</li>)}</ul>
+        </>
+        : <p><strong>Incomplete</strong> for the checked baseline · the check reported no specific gaps.</p>}
     </section>
   );
 }
@@ -110,6 +114,12 @@ export function VehicleCatalog() {
       : version.research_eligible && researchCalculations);
   const metadataOnly = (v: Variant) => version?.research_reference_only || v.has_product_system === false;
   const canCheck = (v: Variant) => !metadataOnly(v) && v.has_product_system === true && Boolean(eligible);
+  const linkage = (v: Variant) =>
+    v.has_product_system === true ? "Linked" : v.has_product_system === false ? "Not linked · metadata only" : "Unknown";
+  const baselineAccess = (v: Variant) => version?.research_reference_only ? "Not available · reference-only dataset"
+    : metadataOnly(v) ? "Not available · metadata only"
+    : canCheck(v) ? "Check available"
+    : v.has_product_system ? "Unavailable · execution not enabled" : "Coverage unavailable · linkage unknown";
   const offset = Math.min(page, Math.max(0, Math.ceil(rows.length / PAGE_SIZE) - 1)) * PAGE_SIZE;
   const filtered = Boolean(query.trim() || powertrain || filter !== "all");
   const references = [
@@ -154,9 +164,7 @@ export function VehicleCatalog() {
         </div>
         <Link to="/app?step=vehicles" className="catalog-studio">Choose vehicles in Simulation <span aria-hidden="true">↗</span></Link>
       </header>
-      {!cat.loading && !cat.error && !cat.data?.catalogueError && references.length === 2 &&
-        <ReferenceVehicles vehicles={references} onOpen={openRecord} />}
-      <div className="catalog-tools">
+      <div className="catalog-tools" role="search" aria-label="Filter vehicles">
         <label className="catalog-search">Search vehicles
           <input ref={search} className="catalog-control" type="search" value={query} placeholder="Make, model or variant"
             onChange={(event) => { setQuery(event.target.value); setPage(0); }} />
@@ -167,7 +175,7 @@ export function VehicleCatalog() {
             {powertrains.map((code) => <option key={code} value={code}>{powertrainName(code)}</option>)}
           </select>
         </label>
-        <label>Coverage
+        <label>Product system
           <select className="catalog-control" value={filter} onChange={(event) => { setFilter(event.target.value); setPage(0); }}>
             <option value="all">All vehicles</option>
             <option value="linked">Linked product systems</option>
@@ -181,6 +189,8 @@ export function VehicleCatalog() {
           </select>
         </label>
       </div>
+      {!cat.loading && !cat.error && !cat.data?.catalogueError && references.length === 2 &&
+        <ReferenceVehicles vehicles={references} onOpen={openRecord} />}
       {cat.loading ? <div className="catalog-state" role="status">Loading vehicles…</div>
         : cat.error ? <div className="catalog-state"><ErrorState error={cat.error} onRetry={cat.reload} /></div>
         : cat.data?.catalogueError ? <p className="catalog-state" role="status">{cat.data.catalogueError}</p>
@@ -196,7 +206,7 @@ export function VehicleCatalog() {
           <div className="catalog-table-region" role="region" aria-label="Vehicle coverage table">
             <table className="catalog-table" role="table">
               <thead role="rowgroup"><tr role="row">
-                {["Vehicle", "Powertrain", "Functional unit", "Specifications", "Coverage", ...(composition ? ["Composition"] : [])]
+                {["Vehicle", "Powertrain", "Functional unit", "Specifications", "Product system", "Baseline coverage", ...(composition ? ["Composition"] : [])]
                   .map((label) => <th key={label} role="columnheader" scope="col">{label}</th>)}
               </tr></thead>
               <tbody role="rowgroup">{rows.slice(offset, offset + PAGE_SIZE).map((v) => <tr key={v.id} role="row"
@@ -212,11 +222,11 @@ export function VehicleCatalog() {
                 <td role="cell"><span className="catalog-mobile-label" aria-hidden="true">Powertrain</span><Powertrain code={v.powertrain_code} /></td>
                 <td role="cell"><span className="catalog-mobile-label" aria-hidden="true">Functional unit</span>{FU_LABEL[v.functional_unit]}</td>
                 <td role="cell"><span className="catalog-mobile-label" aria-hidden="true">Specifications</span>{specificationStatus(v)}</td>
-                <td role="cell"><span className="catalog-mobile-label" aria-hidden="true">Coverage</span>
-                  {metadataOnly(v) ? "Metadata only"
-                    : canCheck(v) ? <button type="button" className="catalog-record-link" onClick={(event) => openRecord(event, v, "coverage")}>
-                      Check coverage<span className="sr-only"> for {displayName(v)}</span></button>
-                    : v.has_product_system ? "Linked · execution unavailable" : "Coverage unavailable"}</td>
+                <td role="cell"><span className="catalog-mobile-label" aria-hidden="true">Product system</span>{linkage(v)}</td>
+                <td role="cell"><span className="catalog-mobile-label" aria-hidden="true">Baseline coverage</span>
+                  {canCheck(v) ? <button type="button" className="catalog-record-link" onClick={(event) => openRecord(event, v, "coverage")}>
+                      Check baseline coverage<span className="sr-only"> for {displayName(v)}</span></button>
+                    : baselineAccess(v)}</td>
                 {composition && <td role="cell"><span className="catalog-mobile-label" aria-hidden="true">Composition</span>
                   <button type="button" className="catalog-record-link" onClick={(event) => openRecord(event, v, "composition")}>
                     Composition<span className="sr-only"> of {displayName(v)}</span></button></td>}
@@ -242,7 +252,8 @@ export function VehicleCatalog() {
           <div><dt>Model year</dt><dd>{picked.model_year ?? "Not recorded"}</dd></div>
           <div><dt>Functional unit</dt><dd>{FU_LABEL[picked.functional_unit]}</dd></div>
           <div><dt>Specifications</dt><dd>{specificationStatus(picked)}</dd></div>
-          <div><dt>Product system</dt><dd>{metadataOnly(picked) ? "Metadata only" : picked.has_product_system ? "Linked" : "Coverage unavailable"}</dd></div>
+          <div><dt>Product system</dt><dd>{linkage(picked)}</dd></div>
+          <div><dt>Baseline coverage</dt><dd>{canCheck(picked) && selection.view === "coverage" ? "See check result below" : baselineAccess(picked)}</dd></div>
           <div><dt>Dataset version</dt><dd><code>{picked.dataset_version}</code></dd></div>
         </dl>
         <div className="catalog-record-actions">

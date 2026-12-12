@@ -72,7 +72,7 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1px;
-  margin-inline: var(--editorial-inset);
+  margin: 16px var(--editorial-inset);
   border: 1px solid var(--editorial-rule);
   background: var(--editorial-rule);
 }
@@ -86,11 +86,11 @@
 .catalog-plate img {
   display: block;
   width: 100%;
-  height: auto;
-  max-height: 264px;
-  aspect-ratio: 16 / 9;
-  object-fit: cover;
-  object-position: center 46%;
+  height: 220px;
+  max-height: 220px;
+  object-fit: contain;
+  object-position: center;
+  background: var(--editorial-raised);
 }
 
 .catalog-plate figcaption {
@@ -234,7 +234,13 @@
   text-transform: uppercase;
 }
 
-.catalog-table tbody th { width: 37%; }
+.catalog-table thead th {
+  overflow-wrap: normal;
+  word-break: keep-all;
+  hyphens: none;
+}
+
+.catalog-table tbody th { width: 28%; }
 .catalog-table tbody tr[data-selected] { background: var(--editorial-raised); }
 .catalog-table tbody td { color: var(--editorial-secondary); }
 
@@ -313,8 +319,12 @@
 .catalog-record-actions:empty { display: none; }
 .catalog-record-evidence h4 { margin: 0 0 4px; }
 
-@container vehicle-register (max-width: 720px) {
-  .catalog-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@container vehicle-register (max-width: 860px) {
+  .catalog-masthead { padding-block: 16px; }
+  .catalog-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding-block: 14px; }
+  .catalog-plates { margin-block: 12px; }
+  .catalog-plate img { height: auto; aspect-ratio: 2 / 1; max-height: 150px; }
+  .catalog-plate figcaption { gap: 2px; padding: 8px 10px 10px; }
   .catalog-table,
   .catalog-table tbody { display: block; }
   .catalog-table thead {
@@ -328,8 +338,8 @@
   .catalog-table tbody tr {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px 16px;
-    padding: 14px var(--editorial-inset);
+    gap: 6px 14px;
+    padding: 11px var(--editorial-inset);
     border-top: 1px solid var(--editorial-rule);
   }
   .catalog-table tbody tr > :is(th, td) {
@@ -349,10 +359,13 @@
 }
 
 @container vehicle-register (max-width: 420px) {
-  .catalog-masthead { padding-block: 16px; }
+  .catalog-masthead { padding-block: 12px; gap: 10px; }
   .catalog-plates { margin-inline: 0; border-inline: 0; }
-  .catalog-plate figcaption { padding: 7px 9px 10px; }
-  .catalog-plate .catalog-record-link { min-height: 34px; }
+  .catalog-plate img { aspect-ratio: 16 / 9; max-height: 96px; }
+  .catalog-plate figcaption { padding: 6px 8px 8px; }
+  .catalog-plate .catalog-record-link { min-height: 44px; font-size: 16px; }
+  .catalog-plate .catalog-credit { font-size: 11px; }
+  .catalog-table .catalog-record-link { min-height: 44px; }
   .catalog-search { grid-column: 1 / -1; }
   .catalog-tools label:last-child { grid-column: 1 / -1; }
   .catalog-tools select { width: 100%; }
