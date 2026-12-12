@@ -26,6 +26,7 @@ test("live synthetic pair reaches results, sensitivity, a matching report and hi
     sessionStorage.clear();
   });
   await page.goto("/app?data=live");
+  await page.getByRole("combobox", { name: /Dataset version/ }).selectOption("synthetic-browser-v1");
   await expect(page.getByRole("radio", { name: /Passenger cars/ })).toBeVisible();
   await page.getByRole("radio", { name: /Passenger cars/ }).click();
   await page.getByRole("radio", { name: /Compact SUV/ }).click();
@@ -53,6 +54,22 @@ test("live synthetic pair reaches results, sensitivity, a matching report and hi
   const runs = [...api.results.values()];
   const comparison = api.comparisons.at(-1)!;
   expect(comparison.scientific_suitability?.comparison_suitable).toBe(true);
+
+  await page.getByRole("tab", { name: "Data & sources" }).click();
+  const sources = page.getByRole("tabpanel", { name: "Data & sources" });
+  const petrolRun = runs.find((run) => run.run_id === comparison.run_ids[1])!;
+  const citation = petrolRun.inputs.find((input) => input.source)!;
+  const [detail] = await Promise.all([
+    page.waitForResponse((response) =>
+      new URL(response.url()).pathname === `/api/v1/sources/${citation.source!.id}`
+    ),
+    sources.getByRole("rowheader", { name: citation.label, exact: true }).first().click(),
+  ]);
+  expect(detail.status()).toBe(200);
+  expect((await detail.json()).citation_key).toBe(citation.source!.citation_key);
+  const inspector = page.getByRole("dialog", { name: /Source Inspector/ });
+  await expect(inspector).toContainText(citation.source!.locator);
+  await inspector.getByRole("button", { name: "Close inspector" }).click();
 
   await page.getByRole("tab", { name: "Sensitivity" }).click();
   // The result shows first; the sensitivity re-runs every sourced range and fills in after (about 12 s here).
@@ -95,15 +112,15 @@ test("live synthetic pair reaches results, sensitivity, a matching report and hi
     await expect(replayed.getByRole("row", { name: /Lifecycle total before credits/ })).toContainText(num(run.total_kg_co2e, 2));
     await expect(replayed).toContainText(run.snapshot_hash);
   }
-  // The replayed charts keep the run's own dataset version (a replay, not a recalculation), and a source the
-  // API withholds from this session is said to be undisclosed rather than offered as a retryable failure.
+  // The replayed charts keep the run's own dataset version (a replay, not a recalculation), and the
+  // replayed citation resolves to its full source record (403/404 handling is covered by unit tests).
   await replay.getByRole("link", { name: "View snapshot charts" }).click();
   await expect(replay.getByRole("heading", { name: "Historical results" })).toBeVisible();
   await expect(replay.getByText(runs[0].dataset_version).first()).toBeVisible({ timeout: 60_000 });
   await replay.getByRole("region", { name: /Top inputs/ }).getByRole("row").nth(1).click();
   const drawer = replay.getByRole("dialog");
   await expect(drawer).toContainText("Citation key");
-  await expect(drawer.getByText("Not disclosed to this session").first()).toBeVisible();
-  await expect(drawer.getByRole("button", { name: "Retry source details" })).toHaveCount(0);
+  await expect(drawer.getByText("Not disclosed to this session")).toHaveCount(0);
+  await expect(drawer).toContainText(/Store: (allowed|restricted)/);
   await fresh.close();
 });
