@@ -1,87 +1,67 @@
 # Release readiness, 12 Dec 2026
 
-Release coordination after Codex. All checks below ran on local, throwaway PostgreSQL 16 containers and local builds. Nothing touched Supabase, Render or any shared database. Synthetic and fixture results here are interface and integration evidence only; none of them validates a Nexon result.
+Reconciled against `main` at `cf658cf` (merge of #103) and the GitHub discussion on #101 and #105, as of 12 Dec, 12:30 UTC.
 
-## Decisions
+All test evidence here comes from local, throwaway PostgreSQL 16 containers and local builds. Synthetic and fixture results are interface and integration evidence only. None of them validates a Nexon result. Nothing in this document is production-approved.
 
-| Question | Decision | Why |
+Each item below is marked as one of:
+- **Verified:** done and checked, with evidence in this document.
+- **Pending:** agreed or planned, not yet done or checked.
+- **Blocked:** cannot proceed until the named dependency is resolved.
+
+## Status at a glance
+
+| Area | Status | Basis |
 |---|---|---|
-| Merge #100 → #103 → #99 → #102 → #104 → #98 | **GO, after Anas approves** | Integration build passes every suite. Stacks are intact, all orders are conflict-free, and there are no review comments. |
-| Merge #101 | **NO-GO until a policy decision** | It conflicts in intent with #100 (below). It passes on its own base, but its test fails once #100 is present. |
-| Deploy (Supabase migrations, Render API and web) | **NO-GO** | No production access was available. The protected-restore preflights, backup and restore rehearsal, live roles and migration baseline are all unverified. |
-| Illustrative judge demonstration | **GO** | An illustrative production build runs the Nexon pair end to end, labelled "do not quote", with zero API or external requests. |
-| Scientifically validated release | **NO-GO** | No approved Nexon calculation, no approved method sign-off, no pinned production product systems, and no V6 openLCA parity. |
+| Frontend PRs #99, #102, #104 | **Merged.** Verified on main. | Section 3 |
+| Backend PRs #100, #103 | **Merged.** Verified on the integration build before merging. #103 was updated with main and passed CI 5/5. | Sections 2 and 3 |
+| #101 audit role | **Pending rework** to the agreed policy (section 4.1) | Udarsh |
+| #106 explorer use of #103 reads | **Open; not merged.** An intermittent vehicle-picker race reproduces under a CPU limit (section 3.3). | Claude |
+| #107 demo runbook (Siddharth), #108 mixed-GWP export guard (Adnan) | **Open,** CI 5/5. Not reviewed here. | Their owners |
+| #98 correction demo (Siddharth) | **Open,** behind main | Siddharth |
+| Deployment (Supabase migrations 0026–0032, Render) | **NO-GO.** Restore, preflights and reconciliation are pending (section 5). | Udarsh, Siddharth; Anas approves |
+| Illustrative judge demonstration | **GO.** Verified: no API or external requests, labelled "do not quote". | Section 10 |
+| Scientifically validated Nexon release | **NO-GO.** Blocked (sections 4.2 and 7). | Adnan, Susnata, Udarsh |
 
-## Update: frontend PRs merged (12 Dec, afternoon)
+## 1. Repository status
 
-Anas authorised Claude to merge the frontend PRs. #99, #102 and #104 were updated with main, rechecked, and merged in dependency order with CI green on each final head.
+`main` is at `cf658cf`.
 
-| PR | Merge commit |
-|---|---|
-| #99 | `278904d` (head `68acbc9`) |
-| #102 | `6dc31c4` (head `926b5f6`) |
-| #104 | `e3ab2c8` (head `424d154`). GitHub moved its base to main automatically; its diff against main was checked to equal its own file list. |
+| PR | State | Head | Merge commit | Notes |
+|---|---|---|---|---|
+| #99 research workflow fixes | Merged | `68acbc9` | `278904d` | Research-proxy rankings held: `RESEARCH_PROXY_RANKING_APPROVED = false` |
+| #102 explorer integration | Merged | `926b5f6` | `6dc31c4` | Updated with main before merging |
+| #104 release-candidate fixes | Merged | `424d154` | `e3ab2c8` | Retargeted to main automatically; diff checked |
+| #100 database architecture | Merged | `f6b02c5` | `2b80758` | Migrations 0026–0032 are now on main. **Not applied to any deployed database.** |
+| #103 backend hardening | Merged | `1fd4362` | `cf658cf` | Updated with main; CI 5/5 on the final head |
+| #101 audit role (Udarsh, fork) | Open | `ef50a44` | — | Pending rework (section 4.1). Fork: CI does not run on it. |
+| #105 this document | Open, draft | — | — | Keep as a draft until reviewed |
+| #106 #103 reads in the explorer | Open, draft | `306ffa2` | — | Held for the race in section 3.3 |
+| #107 demo runbook | Open | `4b53956` | — | Siddharth |
+| #108 mixed-GWP export guard | Open | `f63e225` | — | Adnan |
+| #98 correction demo | Open | `766bb40` | — | Siddharth; behind main |
 
-- **Checks on main `e3ab2c8`:** typecheck and lint clean, unit 124/124, build OK, mocked browser 47/47, real-API synthetic browser 1/1 on a throwaway Postgres.
-- **One intermittent CI failure on #102's update:** `research controls submit the E20 boundary…` timed out waiting for the Nexon petrol checkbox. It passed on rerun, and passed 40/40 locally under parallel load. The cause was not found, so it is recorded here rather than dismissed.
-- **#106 (draft):** uses #103's `observation_kind` and `citation_status`, and adds the correction source comparison. It needs #100 and #103.
-- **Unchanged:** #100, #101 and #103 still need their owners' decisions; Claude does not merge them.
+Correction to the first handoff: it said "seven PRs" but listed six. #101 was not in that integration build; it was tested separately (section 3).
 
-## 1. Repository audit (fetched 12 Dec)
+## 2. Merge history and what remains
 
-`main` is `a0465c0` (#97). It has not moved since the last integration test, and none of the PR heads below changed.
+Merged in this order on 12 Dec, each with CI green on its final head: #99 → #102 → #104 → #100 → #103. Anas authorised these merges.
 
-| PR | Head | Base | Author / owner | CI | Reviews |
-|---|---|---|---|---|---|
-| #100 database architecture | `f6b02c5` | main | Codex (on Anas's account) | 5/5 pass | none |
-| #103 backend hardening | `6ff7c21` | #100 branch (contains `f6b02c5`) | Codex | 5/5 pass | none |
-| #101 audit-role RLS | `b66bbb6` | main | Udarsh (fork) | **not run** (fork) | none |
-| #99 research workflow fixes | `68acbc9` | main | Anas (Claude) | 5/5 pass | none |
-| #102 explorer integration | `7687c94` | main | Anas (Claude) | 5/5 pass | none |
-| #104 release-candidate fixes | `4c3a1c4` | #102 branch (contains `7687c94`) | Anas (Claude) | 5/5 pass | none |
-| #98 correction demo | `766bb40` | main, 2 commits behind | Siddharth | 5/5 pass | none |
+Before merging, #102, #104 and #103 were each updated with main (normal pushes, no force) and CI was rerun. Apart from conflict-free merges of main, no PR's content changed.
 
-**New since the last test:** #101 (opened 08:25) was missing from my earlier integration build.
+Remaining, in order:
+1. **#106**, after the picker race is fixed or shown to be environmental.
+2. **#101**, after Udarsh reworks it to the agreed policy and its CI runs through a `t4/` integration branch (it is a fork).
+3. **#107, #108 and #98**, on their owners' and reviewers' schedule. They are independent of each other.
 
-**Correction to the previous handoff:** it said "main with all seven PRs" but listed six (#100, #103, #99, #102, #104, #98). It was six PRs; with #101 there are now seven.
+## 3. Integration test results (pre-merge integration build)
 
-## 2. Merge order and dependencies
-
-```
-main a0465c0
- ├─ #100 ── #103            (backend; #103 stacked on #100: retarget to main after #100 merges)
- ├─ #99                     (independent web)
- ├─ #102 ── #104            (web; #104 stacked on #102: retarget to main after #102 merges)
- ├─ #98                     (independent web; labelled demo fixture)
- └─ #101                    (security; conflicts in intent with #100, see below)
-```
-
-Recommended order: **#100 → #103 → #99 → #102 → #104 → #98**.
-- #99, #102 and #104 do not need #100: without it, the explorer says "not provided by this API". They are only complete with it.
-- #98 is independent and merges cleanly in any position. Put it last because it is a non-blocking demo. Its fixture panel must stay labelled, since #103 now offers the real correction source comparison.
-- #99 no longer needs Adnan's approval to merge. `68acbc9` holds research-proxy rankings behind `RESEARCH_PROXY_RANKING_APPROVED = false`; his approval is needed only to flip that switch.
-
-### The #100 / #101 conflict
-
-- **#100 (0028 and the overlay):** with the Supabase quarantine overlay installed, `mobius.has_research_db_access()` is true only for `mobius_team_researcher` or `mobius_migrator`. A restrictive `publication_disclosure` policy then shows `mobius_auditor` only published, publicly allowed datasets.
-- **#101:** grants `mobius_auditor` to `mobius_audit_ro` (with INHERIT), so Udarsh's audit login can read allowlisted, non-quarantined records. Its test inserts an allowlisted **draft** and expects to see it.
-- **Combined:** the audit login sees zero dataset versions, and #101's test fails (`assert vis_id in set()`). On main plus #101 alone it passes. Neither change is a bug; they encode different audit policies.
-
-Options, for Anas with Udarsh:
-1. **Keep #100's boundary.** The audit login reads only publicly allowed data; #101's test is changed to expect that; draft audits use a research login. This is the least privilege, but it does not meet Udarsh's stated need.
-2. **Narrow audit path (recommended if drafts must be audited).** Add a new migration, 0033, after #100. It lets `mobius_auditor` read rows that are not quarantined (the pre-#100 audit boundary) while keeping private-schema and write denials. #101's test stays as written. This needs a reviewed migration; I can write it once the policy is chosen.
-3. **Grant the audit login `mobius_team_researcher`.** Not recommended: it is broader than an audit needs.
-
-Since #101 is a fork PR, run its CI through a `t4/` integration branch before merging, whichever option is chosen.
-
-## 3. Integration test results
-
-Build: `integration/release-2026-12-12` = main + #100 + #103 + #101 + #99 + #102 + #104 + #98 (test-only; do not merge).
+Build: `integration/release-2026-12-12` = main at `a0465c0` + #100 + #103 + #101 + #99 + #102 + #104 + #98 (test-only; do not merge).
 
 | Check | Result |
 |---|---|
 | Ruff format and lint, mypy | Clean (183 files; 66 source files typed) |
-| Backend pytest, fresh `mobius_test` set up as CI does (0001–0032, seeds, exporter fixture, roles ×2, runtime login) | **914 passed, 1 failed (#101's test, conflict above), 2 skipped** (live openLCA 2.7.1 IPC) |
+| Backend pytest, fresh `mobius_test` set up as CI does (0001–0032, seeds, exporter fixture, roles ×2, runtime login) | **914 passed, 1 failed (#101's test; see section 4.1), 2 skipped** (live openLCA 2.7.1 IPC) |
 | Backend pytest on main + #101 alone | #101's test passes |
 | Web typecheck, lint, build | Clean |
 | Web unit (vitest) | 130 / 130 |
@@ -121,76 +101,148 @@ API checks against the integrated API (labelled QA fixture, internal token):
 
 Not covered: a restore of **deployed** data. That needs production access.
 
-## 4. Backend work after Codex
+
+### 3.1 Checks on main after the frontend merges (`e3ab2c8`)
+
+| Check | Result |
+|---|---|
+| Typecheck, lint, build | Clean |
+| Unit tests | 124 / 124 |
+| Browser tests, mocked API | 47 / 47 |
+| Browser test, real API (synthetic PostgreSQL) | 1 / 1 |
+| Main CI | Pass |
+
+### 3.2 #106 against the #103 API (`6ff7c21`)
+
+Run on a throwaway PostgreSQL with the labelled QA fixture. No page, console or HTTP errors; no horizontal overflow at 390 px.
+- The correction source comparison lists a changed exchange and a parameter whose successor value is withheld.
+- The restricted locator never appears.
+- The reference flow is tagged and explained in the Source Inspector.
+
+### 3.3 Known issue: vehicle-picker race (open)
+
+**Symptom:** after research sign-in and a switch of dataset version, the "Nexon petrol" checkbox sometimes never appears.
+
+**Where it has happened:**
+- CI: once on #102 (`research controls submit…`, passed on rerun) and once on #106 (`switching dataset version clears…`).
+- Locally, with the CPU capped at about 1.5 cores, it reproduced in a third test (`dataset switching scopes results…`):
+  - the full mocked suite failed in 1 of 3 runs;
+  - 15 targeted runs of the three affected tests had 2 failures, both in this test.
+
+The tests involved existed before #106, so the race is in code already on main. Root-cause work is in progress. #106 stays open until the race is fixed with a regression test, or shown to be environmental.
+
+## 4. Decisions recorded
+
+### 4.1 Auditor policy (#100 / #101)
+
+**The conflict (verified):**
+- With the Supabase quarantine overlay installed, #100 lets `mobius_auditor` read only published, publicly allowed datasets.
+- #101's test expects the audit login to read an allowlisted draft.
+- Combined, the test fails: 914 passed, 1 failed on the integration build. On main plus #101 alone, it passes.
+
+**Agreed policy:** Udarsh agreed with Anas to keep #100's stricter publication boundary. This was relayed by Anas on 12 Dec; it is not yet written on #101 or #105.
+- Keep #101's PostgreSQL 16+ membership inheritance fix: `ALTER ROLE mobius_audit_ro INHERIT` and `GRANT mobius_auditor TO mobius_audit_ro WITH INHERIT TRUE`, plus the private-schema revokes.
+- Change #101's regression test to the agreed policy. The audit login reads published, allowed data. It does not see drafts or quarantined data, and it keeps the write and private-schema denials.
+- Audit drafts with a separately authorised research login.
+- Dedicated draft-auditor access is deferred until after the finale.
+
+**Status: pending.** Udarsh is implementing and verifying it; nobody has verified it yet. Until then #101 stays open.
+
+**Live database note:** #101's description says its role changes "have been applied to the live Supabase database". This is Udarsh's own statement; it has not been verified here.
+- The deployed database does not yet have #100's migrations, so its current audit visibility follows the older boundary.
+- Udarsh should confirm that the deployed role state matches the agreed policy once #100 is deployed.
+
+### 4.2 Scientific response (Adnan, Track 2, on #105)
+
+- **Research-proxy rankings: no.** Keep `RESEARCH_PROXY_RANKING_APPROVED = false` until the scientific owner explicitly approves both the use and its presentation. The flag is false on main.
+- **Method:** `IPCC-AR6-GWP100-ERRATA-2025` is Track 2's **research recommendation** for new gas-resolved research calculations. It is **not** production sign-off.
+  - The live `AR6-100` method differs from it in 17 factors.
+  - The pinned package remains a research candidate.
+  - Joint Track 1 / Track 2 sign-off is **pending**.
+- **Product systems:** none is pinned for either Nexon. The paired draft (`nexon-research-scenario-20261211-evidence-v2`, per #108) cannot be fully exported to JSON-LD because structural flow mappings are missing: **8 ICE and 33 BEV**.
+- **BEV use stage:** has no source-supported energy-use intensity.
+- **Blocked as a result:**
+  - a complete seven-stage comparison;
+  - pinned Nexon product systems;
+  - Nexon NumPy/openLCA parity;
+  - publication of product systems and of rankings.
+- Adnan reports that no database or openLCA objects were changed.
+
+None of the above is production-approved.
+
+## 5. Backend and database work
 
 | Item | Status | Owner |
 |---|---|---|
-| Publication guards, scientific integrity, catalogue and provenance reads, composition, lineage, corrections (0026–0032) | Completed and independently verified (above) | merged with #100 |
-| Source-version comparison, reference-flow fields, characterisation metadata, rollout runbook (#103) | Completed and independently verified | merged with #103 |
-| Audit-login read access | Implemented, but conflicts with #100 | **Decision: Anas with Udarsh.** Then Claude writes 0033 if option 2. |
-| Frontend use of `observation_kind`, `citation_status`, the source-comparison read | Implemented in the API, not yet used by the UI. Not release-blocking: the current UI stays truthful without them. | Claude, after merge, if wanted |
-| Curator review writes (actor identity, transitions, audit format) | Not started; read-only by design | Siddharth, Susnata, Anas agree first |
-| Production schema reconciliation and preflights on a protected restore of deployed data | Blocked by production access | Siddharth and Udarsh (access), Anas (approval) |
-| Resolve deployed preflight blockers; regenerate strict-sync manifests | Blocked by production access | Udarsh with Susnata or Adnan |
-| AR6 / method approval, approved product systems, OEM evidence | Blocked by scientific approval | Adnan, Susnata, Udarsh |
-| V6 live openLCA 2.7.1 parity and IPC test | Blocked by external runtime | Adnan with Udarsh |
-| Real-API browser CI job | Not started | Siddharth (agreed owner). Claude can draft it if he hands it over. |
-| Offline CACHED package of verified runs | Not started; blocked by the absence of verified runs | Siddharth |
+| Migrations 0026–0032, publication and scientific-integrity guards, catalogue, provenance, composition, lineage and correction reads | **Verified** on clean and restored local databases; merged (#100) | — |
+| Source-version comparison, observation metadata, characterisation metadata, rollout runbook | **Verified** locally; merged (#103) | — |
+| Audit-role rework to the agreed policy | **Pending** | Udarsh |
+| Supabase schema reconciliation against `main` | **Pending** | Udarsh |
+| Protected restore of deployed data | **Pending** | Udarsh, with Siddharth for access |
+| Migration rehearsal 0026–0032 on that restore | **Pending** | Udarsh |
+| `publication_preflight()` and `scientific_integrity_preflight()` counts on that restore | **Pending** | Udarsh |
+| Historical integrity on that restore (run, result, snapshot hash and lineage fingerprints) | **Pending** | Udarsh |
+| Strict-sync manifests | **Pending,** only after the schemas align | Udarsh |
+| Live Supabase migration | **Not authorised.** Needs explicit deployment approval from Anas after the items above. | Anas |
+| Curator review writes | Not started; reads only by design | Siddharth, Susnata, Anas to agree first |
+| Real-API browser CI job | Not started | Siddharth |
+| Offline CACHED package | Not started; there are no verified runs to package | Siddharth |
 
-What I can do without stepping on anyone: write the 0033 audit migration once the policy is chosen; integrate the #103 reads in the UI after merge; draft the CI job only if Siddharth agrees.
+## 6. Production readiness checklist
 
-## 5. Production readiness checklist
+I had no access to the MOBIUS Supabase project; the connector lists only an unrelated, inactive project. Every row below needs evidence from the protected environment.
 
-Every item needs evidence from the protected environment. I could not reach the MOBIUS Supabase project: the connector lists only an unrelated, inactive project.
-
-| # | Item | State | Evidence needed, and from whom |
+| # | Item | Status | Evidence needed, and from whom |
 |---|---|---|---|
-| 1 | Supabase schema reconciliation | Not verified | Udarsh or Siddharth: `PGSERVICE=<observer> psql -X -f db/audit_supabase_schema.sql` on deployed data, plus the same on a protected restore, and the `diff -u` of the two. Also the recorded migration ledger, or the installed baseline if there is no ledger. |
-| 2 | Migration compatibility | Verified on a main-schema restore only | Same runbook on a restore of **deployed** data. Preflight counts by rule; both must be 0, or carry a reviewed disposition. Watch for the known synthetic `eta_chg = 0` `PARAMETER_DOMAIN` blocker. |
-| 3 | Rollback | Forward-only; application-image rollback verified locally | Recovery operator, restore command and measured restore time for the encrypted backup |
-| 4 | Protected backup and restore | Not verified | Backup reference for both schemas plus storage objects; a restore rehearsal in a separate environment with run, result and lineage fingerprints reconciled |
-| 5 | Dataset versions and provenance | Repository: 89 curated records, 79 verified, 8 unverified | Deployed `dataset_version` list with status, parent links and the quarantine and allowlist counts |
-| 6 | Approved characterisation method | Not approved; AR6 2021 and errata 2025 are pinned as candidates | Written sign-off from Adnan and Susnata on the method ID and edition |
-| 7 | Pinned product systems | None approved for production | Adnan: one linked product system per Nexon; Udarsh pins with `python -m app.production_model` |
-| 8 | Nexon calculation readiness | Not ready | Udarsh: both Nexon variants loaded with verified specs, composition (LFP 45 kWh) and sources. Susnata: end of life, maintenance, plastics and rubber, battery and copper GWP basis. |
-| 9 | Render configuration | Web image verified locally; the API service's config is not in the repo | Siddharth: API service env (`MOBIUS_ENGINE=numpy`, database URL via secret, `MOBIUS_ALLOW_INTERNAL_EDUCATIONAL_USE`, internal token as a secret) and web `API_UPSTREAM`. Confirm that no research token is set on a public deployment unless intended. |
-| 10 | API and frontend compatibility | Verified (integration build) | Deploy API and web from the same merge commit |
-| 11 | Production authentication | Verified locally (token, cookie, logout, rotation, 403s) | Runtime login versus research login tested separately on the deployed database; anon and authenticated roles denied application schemas; service-role and Data API exposure checked in the dashboard |
-| 12 | Real-API browser CI | Missing | Siddharth: a CI job that starts `tests.synthetic_server` on a CI Postgres and runs `MOBIUS_SYNTHETIC_BROWSER=1 npx playwright test` |
+| 1 | Supabase schema reconciliation | Pending | Udarsh: `db/audit_supabase_schema.sql` on deployed data and on a protected restore, the `diff -u` of the two, and the migration ledger or installed baseline |
+| 2 | Migration compatibility | Verified on a local main-schema restore only. Pending on deployed data. | Udarsh: the runbook on a restore of deployed data, with preflight counts by rule (0, or a reviewed disposition). Watch for the known synthetic `eta_chg = 0` `PARAMETER_DOMAIN` blocker. |
+| 3 | Rollback | Forward-only. Rolling back the application image was verified locally. | Recovery operator, restore command and measured restore time for the encrypted backup |
+| 4 | Backup and restore | Pending | A backup of both schemas plus storage, and a restore rehearsal with fingerprints reconciled |
+| 5 | Dataset versions and provenance | Repository: 89 curated records (79 verified, 8 unverified) | The deployed `dataset_version` list with status, parent links and quarantine and allowlist counts |
+| 6 | Characterisation method | Research recommendation only (section 4.2) | Joint Track 1 / Track 2 sign-off |
+| 7 | Pinned product systems | Blocked | 8 ICE and 33 BEV mappings, BEV energy-use evidence, then Adnan builds them and Udarsh pins them |
+| 8 | Nexon calculation readiness | Blocked | Items 6 and 7, plus the Nexon inventory (section 7) |
+| 9 | Render configuration | Web image verified locally. API service settings unverified. | Siddharth: API environment (`MOBIUS_ENGINE=numpy`, secrets set), web `API_UPSTREAM`, research token policy |
+| 10 | API and frontend compatibility | Verified on the integration build. Main has both. | Deploy the API and web from the same `main` commit |
+| 11 | Production authentication | Verified locally. Audit role pending (section 4.1). | Runtime, research and audit logins tested on the deployed database; `anon` and `authenticated` denied the application schemas |
+| 12 | Real-API browser CI | Missing | Siddharth |
 
-## 6. Scientific validation blockers
+## 7. Scientific validation blockers
 
-1. Method approval: AR6 basis and edition (Adnan, Susnata). Until then, runs are research or illustrative.
-2. Approved, pinned product systems for both Nexons (Adnan, then Udarsh).
-3. Nexon inventory: specs, composition, LFP battery, end of life, maintenance, assembly and distribution, plastics and rubber (Susnata, Udarsh).
-4. V6 openLCA parity (Adnan). Currently 17/18 V-checks, with V6 blocked externally.
-5. Research-proxy ranking semantics (Adnan). The switch stays off until he approves.
-6. Eight fresh-run evidence gaps and two held FCEV profiles, per Codex's handover (Adnan, Susnata, Udarsh).
+1. Joint Track 1 / Track 2 method sign-off. Today there is only a research recommendation of `IPCC-AR6-GWP100-ERRATA-2025`.
+2. Missing structural flow mappings: 8 ICE and 33 BEV (Adnan).
+3. No source-supported BEV energy-use intensity (Susnata and Udarsh for evidence; Adnan to use it).
+4. As a result, there is no complete seven-stage comparison, no pinned Nexon product systems and no Nexon NumPy/openLCA parity.
+5. Research-proxy rankings are not approved (Adnan); the flag stays false.
+6. Remaining Nexon inventory records: end of life, maintenance, plastics and rubber, and the GWP basis of the battery and copper records (Susnata).
+7. V6 openLCA parity in general (Adnan).
 
-## 7. Task assignments
+Until all of these are resolved, every result is research or illustrative.
+
+## 8. Task assignments
 
 | Person | Next action |
 |---|---|
-| Anas | Approve the merge window for #100 → #103 → #99 → #102 → #104 → #98. Decide the #101 audit policy with Udarsh. Approve (or not) a deployment window after items 1–4 have evidence. |
-| Udarsh | Policy choice on #101; run the schema audit and preflights on a protected restore of deployed data; load and verify both Nexons; pin product systems; strict-sync manifests after schemas align |
-| Adnan | Method sign-off; product systems; V6 parity; the research-proxy ranking decision |
-| Susnata | Remaining Nexon records and GWP-basis confirmations; the method sign-off with Adnan |
-| Siddharth | Render API config evidence; real-API CI job; offline cache packaging once verified runs exist; curator-write workflow agreement |
-| Claude | After merge approval: merge in order and retarget the stacks. Write 0033 if option 2 is chosen. Integrate the #103 reads in the UI if wanted. Rerun this suite on main after each merge. |
+| Anas | Review this document. Approve a deployment window only after section 6 items 1–4 have evidence. |
+| Udarsh | Rework #101 to the agreed policy and post agreement on #101. Reconciliation, protected restore, rehearsal, preflight counts and historical integrity (section 5). Strict-sync manifests after the schemas align. Confirm the live audit-role state. |
+| Adnan | Structural flow mappings (8 ICE, 33 BEV). Method sign-off with Susnata. Product systems once evidence exists. Review of #108. |
+| Susnata | Joint method sign-off. BEV energy-use evidence and the remaining Nexon records. |
+| Siddharth | Real-API CI job. Render settings. Backup and restore rehearsal before any deploy. #107. Rebase #98. |
+| Claude | Fix or diagnose the picker race (section 3.3), then #106. Rerun the suite on main after each merge. Integrate #101 through a `t4/` branch once it's reworked. |
 
-## 8. Release acceptance checklist
+## 9. Release acceptance checklist
 
-- [ ] Anas approves the merge order. Each PR merges with CI green, and the stacked PRs are retargeted to `main` before merging.
-- [ ] #101 policy decided; its CI run through a `t4/` branch; full backend suite green with #100.
-- [ ] Full suite rerun on `main` after the last merge: backend, web unit, mocked browser, real-API synthetic browser, research journey.
-- [ ] Deployed schema audit plus protected-restore diff reviewed; both preflights at 0 or dispositioned.
-- [ ] Encrypted backup taken and restore rehearsed with fingerprints reconciled.
-- [ ] Roles verified on the deployed database: runtime, research, audit, anon, authenticated.
-- [ ] API and web deployed from the same commit; `/health` blockers reviewed.
+- [x] #99, #102, #104, #100 and #103 merged, with CI green on their final heads.
+- [ ] Vehicle-picker race fixed with a regression test, or shown to be environmental. Then #106 merged.
+- [ ] #101 reworked to the agreed policy; its CI run through a `t4/` branch; full backend suite green on main.
+- [ ] Full suite on main after the last merge: backend, web unit, mocked browser, real-API browser, research journey.
+- [ ] Deployed schema reconciled with main; a protected restore rehearsed; both preflights at 0 or dispositioned; historical fingerprints reconciled.
+- [ ] Explicit deployment approval from Anas. Only then: Supabase migrations, then the API and web from the same commit.
+- [ ] Roles verified on the deployed database: runtime, research, audit, `anon`, `authenticated`.
 - [ ] Real-API browser CI job running.
-- [ ] Scientific sign-offs recorded: method, product systems, Nexon inventory, V6 parity. Until then, every result stays labelled research or illustrative.
+- [ ] Scientific sign-offs recorded: joint method, mappings, BEV energy evidence, product systems, parity. Until then, every result stays labelled research or illustrative.
 
-## 9. Demo procedure (no deployed API needed)
+## 10. Demo procedure (no deployed API needed)
 
 ```sh
 cd web
@@ -203,6 +255,6 @@ npx vite preview --port 4173        # serve dist/ locally; open http://localhost
 - The Nexon petrol / Nexon.ev pair runs once its three unsourced inputs are entered as labelled assumptions (Missing data step). The result is then marked exploratory, and the report and CSV keep the do-not-quote label.
 - `?data=illustrative` works only on a dev server; production builds ignore it by design.
 - Keep the browser able to reach the local server: steps load their code on demand, so a browser switched fully offline mid-session can stall.
-- Walkthrough script: `docs/tracks/track-4/release-candidate-2026-12-12.md` (in #104).
+- Walkthrough script: `docs/tracks/track-4/release-candidate-2026-12-12.md` (on main via #104).
 
 **Offline packaging and real-API CI:** both are Siddharth's. The locally served illustrative build already covers the demo fallback. A CACHED package needs verified runs, and none exist yet. I have not duplicated either.
