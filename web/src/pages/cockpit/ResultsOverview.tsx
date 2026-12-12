@@ -213,6 +213,7 @@ export function KeyFigures({ b }: { b: RunBundle }) {
         </table>
       </div>
       <UseByYear b={b} />
+      <InventoryByStage b={b} />
     </Panel>
   );
 }
@@ -277,6 +278,80 @@ export function UseByYear({ b }: { b: RunBundle }) {
           </table>
         </div>
       </details>
+    </section>
+  );
+}
+
+// ------------------------------------------------------------------ inventory coverage by stage
+// Same words as the dataset readiness strip (Database.tsx), which this file may not import from.
+const INVENTORY_STATUS: Record<string, string> = {
+  COMPLETE: "Complete",
+  PARTIAL: "Partial: unresolved inputs cut off",
+  RESEARCH_PROXY: "Research proxy: foreign, generic or unpublished inputs",
+  BLOCKED: "Blocked",
+};
+
+/** One stage's flows in words; null when the API reported nothing for that stage. */
+export function stageCoverageText(c: { connected: number; cutoff: number; recovered_coproduct: number } | undefined): string | null {
+  if (!c) return null;
+  const parts = [`${c.connected} connected`];
+  if (c.cutoff) parts.push(`${c.cutoff} cut off`);
+  if (c.recovered_coproduct) parts.push(`${c.recovered_coproduct} recovered co-product`);
+  return parts.join(" · ");
+}
+
+/**
+ * Which inventory flows each run actually linked, stage by stage (inventory_completeness.stage_coverage).
+ * A stage the API did not report stays "Not reported"; it is never read as zero or as complete.
+ */
+export function InventoryByStage({ b }: { b: RunBundle }) {
+  const runs = b.results.filter((r) => r.inventory_completeness);
+  if (!runs.length) return null;
+  const stages = STAGES.filter((s) => runs.some((r) => r.inventory_completeness!.stage_coverage?.[s]));
+  // Flows the engine could not place in one of the seven stages are shown under their own key, never dropped.
+  const other = [...new Set(runs.flatMap((r) => Object.keys(r.inventory_completeness!.stage_coverage ?? {})))]
+    .filter((k) => !(STAGES as string[]).includes(k));
+  return (
+    <section className="use-years inv-stage" aria-labelledby="inv-stage-title">
+      <h4 id="inv-stage-title">Inventory behind these figures</h4>
+      <p className="small ink-3">Flows linked to a process in each run, by stage, as the engine reported them. A cut-off flow is left out of the total.</p>
+      <div className="table-wrap" tabIndex={0} role="region" aria-label="Inventory flows by stage">
+        <table className="table">
+          <thead>
+            <tr>
+              <th scope="col">Stage</th>
+              {runs.map((r) => <th key={r.run_id} scope="col">{b.names[r.variant_id]}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Inventory status</th>
+              {runs.map((r) => {
+                const c = r.inventory_completeness!;
+                return <td key={r.run_id} data-status={c.status}>{INVENTORY_STATUS[c.status] ?? c.status}
+                  <span className="keyfig-hint">{c.connected_flows} of {c.total_flows} {c.total_flows === 1 ? "flow" : "flows"} connected{c.cutoff_flows ? ` · ${c.cutoff_flows} cut off` : ""}</span></td>;
+              })}
+            </tr>
+            {stages.map((s) => (
+              <tr key={s}>
+                <th scope="row"><span className="keyfig-name"><i style={{ background: `var(--stage-${s})` }} />{STAGE_LABEL[s]}</span></th>
+                {runs.map((r) => <td key={r.run_id}>{stageCoverageText(r.inventory_completeness!.stage_coverage?.[s]) ?? <span className="ink-3">Not reported</span>}</td>)}
+              </tr>
+            ))}
+            {other.map((k) => (
+              <tr key={k}>
+                <th scope="row">Stage “{k}”</th>
+                {runs.map((r) => <td key={r.run_id}>{stageCoverageText(r.inventory_completeness!.stage_coverage?.[k]) ?? <span className="ink-3">Not reported</span>}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {stages.length < STAGES.length && (
+        <p className="small ink-3">
+          No inventory flows were reported for {STAGES.filter((s) => !stages.includes(s)).map((s) => STAGE_LABEL[s]).join(", ")}.
+        </p>
+      )}
     </section>
   );
 }
