@@ -49,7 +49,7 @@ async function fixtures() {
   return { variants: historical, results, comparison, sensitivity };
 }
 
-async function mockApi(page: Page, options: { fail?: boolean; empty?: boolean; engine?: boolean; logoutFails?: boolean; large?: boolean; identityHistory?: boolean; lineage?: boolean } = {}) {
+async function mockApi(page: Page, options: { fail?: boolean; empty?: boolean; engine?: boolean; logoutFails?: boolean; large?: boolean; identityHistory?: boolean; lineage?: boolean; session?: { revoked: boolean } } = {}) {
   const f = await fixtures();
   let authorized = false;
   let polls = 0;
@@ -61,9 +61,10 @@ async function mockApi(page: Page, options: { fail?: boolean; empty?: boolean; e
     const path = url.pathname.replace(/^\/demo-api/, "").replace(/^\/api\/v1/, "");
     const method = req.method();
     // The mock checks browser auth intent via the same-origin credential transport.
-    const internal = authorized && !demo && Boolean((await req.allHeaders()).cookie?.includes("mock-session"));
+    const internal = authorized && !options.session?.revoked && !demo && Boolean((await req.allHeaders()).cookie?.includes("mock-session"));
     const json = (value: unknown, status = 200, headers = {}) => route.fulfill({ json: value, status, headers: { "Cache-Control": "private, no-store", ...headers } });
-    const forbidden = () => json({ error: { code: "FORBIDDEN", message: SECRET } }, 403);
+    // A revoked session answers as the API does when the token is rotated: INTERNAL_ACCESS_DENIED.
+    const forbidden = () => json({ error: { code: options.session?.revoked ? "INTERNAL_ACCESS_DENIED" : "FORBIDDEN", message: SECRET } }, 403);
     if (path === "/health") return json({ status: "ok", database: true, engine: "hybrid", engine_reachable: options.engine !== false,
       synthetic_executable: demo, production_executable: !demo && options.engine !== false,
       internal_calculation_configured: !demo, internal_access_authorized: internal, internal_calculation_executable: internal });
@@ -681,4 +682,21 @@ test("the simulation loads the version's parameters once, from the catalog", asy
   await configureRun(page);
   await expect(page.getByLabel("Lifetime distance", { exact: true })).toBeVisible();
   expect(requests).toEqual([CURRENT]);
+});
+
+test("a research session the API stops accepting is noticed and the page drops research data", async ({ page }) => {
+  const session = { revoked: false };
+  await mockApi(page, { lineage: true, session });
+  await page.goto("/app?data=live");
+  await page.getByLabel("Internal research access").fill("mock-token");
+  await page.getByRole("button", { name: "Unlock research data" }).click();
+  await page.goto("/app/database?data=live");
+  await page.getByRole("combobox", { name: /Catalog dataset version/ }).selectOption(PRIVATE);
+  await expect(page.getByLabel(/^Dataset version .* lineage$/)).toContainText("FIX-001");
+  session.revoked = true;
+  // The next research read is refused; the page rechecks /health and stops presenting the session as signed in.
+  await page.getByRole("combobox", { name: /Catalog dataset version/ }).selectOption(CURRENT);
+  await expect(page.getByText("Your research session has ended. Sign in again under Internal research access in Simulation")).toBeVisible();
+  await expect(page.getByRole("combobox", { name: /Catalog dataset version/ }).locator(`option[value="${PRIVATE}"]`)).toHaveCount(0);
+  await expect(page.getByText(SECRET)).toHaveCount(0);
 });
