@@ -4,7 +4,11 @@ from typing import Any
 
 import pytest
 
-from app.engine.flow_registry import FlowRegistryError, register_product_flows
+from app.engine.flow_registry import (
+    FlowRegistryError,
+    _category_matches,
+    register_product_flows,
+)
 
 
 class FakeClient:
@@ -25,3 +29,17 @@ def test_unresolved_mapping_configuration_fails_without_writes() -> None:
         register_product_flows(client)
 
     assert client.put_calls == 0
+
+
+def test_mobius_foreground_label_matches_uncategorized_openlca_product_flow() -> None:
+    flow = type("Flow", (), {"category": None})()
+    mapping = {"flow_type": "product", "flow_category": "MOBIUS/Foreground"}
+
+    assert _category_matches(flow, mapping)
+
+
+def test_mobius_foreground_label_does_not_match_uncategorized_elementary_flow() -> None:
+    flow = type("Flow", (), {"category": None})()
+    mapping = {"flow_type": "elementary", "flow_category": "MOBIUS/Foreground"}
+
+    assert not _category_matches(flow, mapping)

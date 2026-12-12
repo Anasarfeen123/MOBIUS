@@ -18,6 +18,18 @@ class FlowRegistryError(RuntimeError):
     """Raised when verified mappings are unavailable or disagree with openLCA."""
 
 
+def _category_matches(flow: Any, mapping: dict[str, Any]) -> bool:
+    actual = flow.category
+    configured = mapping["flow_category"]
+    # MOBIUS foreground flows are imported without an openLCA category. The
+    # mapping value is a MOBIUS-side grouping label, not a Commons category.
+    return actual == configured or (
+        mapping.get("flow_type") == "product"
+        and configured == "MOBIUS/Foreground"
+        and actual is None
+    )
+
+
 def _get_required(client: Any, entity_type: type, entity_id: str, label: str) -> Any:
     entity = client.get(entity_type, entity_id)
     if entity is None:
@@ -59,7 +71,7 @@ def register_product_flows(
             raise FlowRegistryError(
                 f"Configured flow mapping for {code} does not match openLCA flow {flow_id}."
             )
-        if flow.category != mapping["flow_category"]:
+        if not _category_matches(flow, mapping):
             raise FlowRegistryError(f"Flow category mismatch for configured flow {code}.")
         factors = flow.flow_properties or []
         property_factors = [

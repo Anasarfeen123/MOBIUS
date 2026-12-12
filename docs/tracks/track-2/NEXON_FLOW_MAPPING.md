@@ -20,3 +20,36 @@ These counts describe the research snapshot examined in PR #69. The Nexon bluepr
 - Test both engines on the same verified inventory and characterization basis before claiming equivalent results. NumPy can run without the Commons setup once the inputs and method have been verified.
 
 The standalone openLCA runner can check process contributions for a system whose use phase is calculated separately. The production run queue and its gates are documented in [the production run path](../../integration/production-run-path.md). Raw source exports and builders with restricted values are held separately from this integration.
+
+## Final hosted Nexon dataset: structural mapping resolution (12 Dec 2026)
+
+Read-only inspection of `postgres` / `mobius`, dataset
+`nexon-research-scenario-20261211-evidence-v2`, resolves the identity question
+for the readiness report's 8 ICE and 33 BEV structural mapping gaps. These are
+35 distinct flow codes (six shared between powertrains) used in 54 input
+exchanges. Each exchange has exactly one provider. Across all 35 codes, the
+provider reference output has the same flow code as the input and an identical
+unit symbol. There are no provider/reference-flow/unit mismatches in this
+structural set.
+
+The defensible mapping is one unique **MOBIUS foreground product flow per
+exact provider reference-flow code**. These codes name products/services inside
+the research model; they are not requests to substitute a similarly named
+ecoinvent/Commons market flow. The mapping review preserves each provider's
+source key, process code, reference unit and consumer set in the generated
+[structural mapping manifest](../../../data/exports/foreground/nexon-research-scenario-20261211-evidence-v2/structural_flow_mapping_candidates.csv).
+The accompanying JSON-LD candidate bundle contains deterministic UUIDv5 flow
+IDs and was imported to `FLCAC_COMMONS_MERGED - Copy` only. IPC readback
+confirmed all 35 flow IDs, names, product-flow types, reference properties and
+their unit groups; Supabase and the original Commons database were not changed.
+The flow registry now treats `MOBIUS/Foreground` as a MOBIUS-side grouping
+label when an imported product flow has no openLCA category, matching the
+existing foreground-flow catalogue convention. The exception does not apply
+to elementary flows.
+
+These mappings remain **research candidates**, not production approvals. The
+existing shared mapping registry is attested to `FLCAC_COMMONS_MERGED`; adding
+the copy's IDs to the active registry requires the copy's operator/Desktop
+identity attestation. Track 3 owns adoption into the hosted export path after
+Track 2 supplies this manifest. No Nexon JSON-LD export or calculation is
+claimed by this mapping review.
