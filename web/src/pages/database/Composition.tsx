@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { CompositionLine, CompositionPage, Variant } from "../../api/types";
 import { useData } from "../../context/DataContext";
+import { useInspector } from "../../context/InspectorContext";
 import { num, pct } from "../../lib/format";
 import { displayName } from "../../lib/names";
 import { useAsync } from "../../lib/useAsync";
@@ -32,6 +33,7 @@ function Balance({ page: p }: { page: CompositionPage }) {
 
 export function CompositionPanel({ variant }: { variant: Variant }) {
   const { source } = useData();
+  const { inspect } = useInspector();
   const [cursors, setCursors] = useState<string[]>([""]);
   const load = useAsync(async () => {
     const pages: CompositionPage[] = [];
@@ -48,13 +50,15 @@ export function CompositionPanel({ variant }: { variant: Variant }) {
         {load.data.items.length === 0 ? <p className="small">No composition lines are recorded for this vehicle in {load.data.first.dataset_version}.</p>
           : <div className="table-wrap" tabIndex={0} role="region" aria-label={`${name} composition lines`}>
             <table className="table">
-              <thead><tr>{["Component", "Material", "Mass", "Basis", "Origin", "Locator"].map((col) => <th key={col} scope="col">{col}</th>)}</tr></thead>
+              <thead><tr>{["Component", "Material", "Mass", "Basis", "Origin", "Locator", "Evidence"].map((col) => <th key={col} scope="col">{col}</th>)}</tr></thead>
               <tbody>{load.data.items.map((line) => <tr key={line.id}>
                 <th scope="row">{line.component}</th>
                 <td>{line.material_name} <code className="small">{line.material_code}</code></td>
                 <td className="num">{massCell(line)}</td>
                 <td>{line.basis}</td><td>{line.origin}</td>
                 <td>{line.withheld ? "Withheld" : line.locator ?? "None recorded"}</td>
+                <td><button type="button" className="link-btn" onClick={() => inspect({ kind: "composition", line, datasetVersion: load.data!.first.dataset_version, variantName: name })}>
+                  Inspect<span className="sr-only"> {line.component}</span></button></td>
               </tr>)}</tbody>
             </table>
           </div>}

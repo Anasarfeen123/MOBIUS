@@ -117,6 +117,29 @@ function FieldsBlock({ q }: { q: QualityFields | null }) {
 
 function Body({ t }: { t: InspectTarget }) {
   switch (t.kind) {
+    case "composition": {
+      const line = t.line;
+      // The line carries only a source UUID and locator; the source metadata comes from GET /sources/{id}.
+      const source = line.source_id ? { id: line.source_id, citation_key: "", title: "", locator: line.locator ?? "" } : null;
+      return <>
+        <div className="stack">
+          <p className="small ink-3">{t.datasetVersion} · {t.variantName} · {line.material_code}</p>
+          {line.withheld
+            ? <Banner tone="info" title="Mass withheld.">The licence of this line's source does not allow its value or source to be shown here.</Banner>
+            : <div className="figure">{line.mass_kg == null ? "—" : num(line.mass_kg)}<small>kg</small></div>}
+          {!line.withheld && line.mass_kg == null && <p>No mass is recorded for this line.</p>}
+          <dl className="kv">
+            <dt>Material</dt><dd>{line.material_name}</dd>
+            <dt>Range</dt><dd>{line.mass_low_kg != null && line.mass_high_kg != null ? `${num(line.mass_low_kg)}–${num(line.mass_high_kg)} kg` : "None recorded"}</dd>
+            <dt>Basis</dt><dd>{line.basis}</dd>
+            <dt>Origin</dt><dd>{line.origin}</dd>
+          </dl>
+        </div>
+        <section className="stack"><h3>Source</h3>{line.withheld
+          ? <Banner tone="info" title="Source withheld.">Withheld with the value (licence).</Banner>
+          : <SourceBlock key={line.id} source={source} />}</section>
+      </>;
+    }
     case "observation": {
       const row = t.observation;
       return <>
@@ -255,6 +278,8 @@ function titleOf(t: InspectTarget): string {
   switch (t.kind) {
     case "observation":
       return t.observation.label;
+    case "composition":
+      return `${t.line.component} · ${t.line.material_name}`;
     case "parameter":
       return t.parameter.label;
     case "input":

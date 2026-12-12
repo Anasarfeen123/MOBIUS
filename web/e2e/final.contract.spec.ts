@@ -93,7 +93,7 @@ async function mockApi(page: Page, options: { fail?: boolean; empty?: boolean; e
     ] }) : forbidden();
     const compositionMatch = options.lineage ? /^\/variants\/([^/]+)\/composition$/.exec(path) : null;
     if (compositionMatch) {
-      const line = { material_id: "m", basis: "measured", origin: "india", mass_low_kg: null, mass_high_kg: null, withheld: false, source_id: "s" };
+      const line = { material_id: "m", basis: "measured", origin: "india", mass_low_kg: null, mass_high_kg: null, withheld: false, source_id: "catalog-source" };
       const page = (items: object[], extra: object) => json({ variant_id: compositionMatch[1], dataset_version: PRIVATE, kerb_weight_kg: 1250,
         unresolved_material_cutoff: null, unresolved_material_kg: null, total: 3, next_cursor: null, ...extra, items });
       if (compositionMatch[1] === f.variants[0].id) return url.searchParams.get("cursor") === "second-lines"
@@ -577,6 +577,16 @@ test("database explorer shows lineage, corrections and composition from the arch
   await expect(balance).toContainText("Unresolved material cut-off" + "Unknown");
   await expect(page.getByRole("row", { name: /Restricted part/ })).toContainText("Withheld");
   await expect(panel).toBeVisible();
+  // Each line opens the Source Inspector: the source loads by UUID, a withheld line shows neither value nor source.
+  await page.getByRole("button", { name: "Inspect Body" }).click();
+  const drawer = page.getByRole("dialog");
+  await expect(drawer).toContainText("Inventory fixture source");
+  await expect(drawer).toContainText("Table 1");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Inspect Restricted part" }).click();
+  await expect(drawer).toContainText("Mass withheld.");
+  await expect(drawer).toContainText("Source withheld.");
+  await expect(drawer).not.toContainText("Inventory fixture source");
   await expect(page.locator("body")).not.toContainText(SECRET);
 });
 
