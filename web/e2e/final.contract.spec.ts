@@ -473,6 +473,13 @@ test("dataset switching scopes results and does not send research cookies to dem
 
 test("LIVE with no readable dataset version says so instead of showing an empty database", async ({ page }) => {
   await mockApi(page, { empty: true });
+  const unversioned: string[] = [];
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (url.pathname === "/api/v1/parameters" && !url.searchParams.has("dataset_version")) unversioned.push(url.href);
+  });
+  await page.goto("/app?data=live");
+  await expect(page.getByText("Which vehicles are you comparing?")).toBeVisible();
   for (const view of ["", "&view=vehicles", "&view=processes"]) {
     await page.goto(`/app/database?data=live${view}`);
     await expect(page.getByText("No dataset version is available to this session")).toBeVisible();
@@ -483,4 +490,6 @@ test("LIVE with no readable dataset version says so instead of showing an empty 
   }
   await page.getByRole("tab", { name: /Bundled seed records/ }).click();
   await expect(page.getByRole("heading", { name: "Bundled seed records" })).toBeVisible();
+  // With no readable version, nothing asks the API for an unversioned (and so refused) parameter list.
+  expect(unversioned).toEqual([]);
 });
