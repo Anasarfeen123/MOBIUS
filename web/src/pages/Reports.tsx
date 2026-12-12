@@ -34,10 +34,10 @@ function ReportTable({ title, headings, rows }: { title: string; headings: strin
 function Citation({ source, hash }: { source?: SourceRef | null; hash?: string }) {
   if (!source) return "No source supplied";
   const url = publicSourceUrl(source);
-  return <>{[source.title, source.publisher, source.edition, source.citation_key, source.locator, source.licence_code].filter(Boolean).join(" · ")}
+  return <span className="report-citation">{[source.title, source.publisher, source.edition, source.citation_key, source.locator, source.licence_code].filter(Boolean).join(" · ")}
     {hash && <><br />Document SHA-256 {hash}</>}
     {url && <><br /><a href={url}>{url}</a></>}
-  </>;
+  </span>;
 }
 
 function AssessmentReport({ bundle: b, snapshots }: { bundle: RunBundle; snapshots: PublicSnapshot[] }) {
