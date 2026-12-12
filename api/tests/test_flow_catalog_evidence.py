@@ -37,7 +37,7 @@ def test_catalog_fossil_co2_candidate_maps_only_in_research_scope() -> None:
     ]
 
     mappings = load_verified_flow_mappings(
-        active_database_name="FLCAC_COMMONS_MERGED",
+        active_database_name="FLCAC_COMMONS_MERGED - Copy",
         active_desktop_version="2.7.1",
         allow_research=True,
     )

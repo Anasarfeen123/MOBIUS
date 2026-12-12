@@ -294,7 +294,7 @@ def test_v16_flow_integrity() -> None:
     # The verified generic CO2 proxy is distinct from the unresolved fossil
     # descriptor; aggregate CO2e remains unmapped.
     mappings = load_verified_flow_mappings(
-        active_database_name="FLCAC_COMMONS_MERGED",
+        active_database_name="FLCAC_COMMONS_MERGED - Copy",
         active_desktop_version="2.7.1",
         allow_research=True,
     )

@@ -145,7 +145,7 @@ def test_source_confirmed_fossil_co2_mapping_is_characterized_and_research_scope
     from app.engine.flow_mapping_config import load_verified_flow_mappings
 
     mappings = load_verified_flow_mappings(
-        active_database_name="FLCAC_COMMONS_MERGED",
+        active_database_name="FLCAC_COMMONS_MERGED - Copy",
         active_desktop_version="2.7.1",
         allow_research=True,
     )
