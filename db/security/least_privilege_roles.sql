@@ -217,6 +217,6 @@ BEGIN
         REVOKE ALL ON SCHEMA mobius_private FROM mobius_audit_ro;
         REVOKE ALL ON ALL TABLES IN SCHEMA mobius_private FROM mobius_audit_ro;
         ALTER ROLE mobius_audit_ro INHERIT;
-        GRANT mobius_auditor TO mobius_audit_ro;
+        GRANT mobius_auditor TO mobius_audit_ro WITH INHERIT TRUE;
     END IF;
 END $$;

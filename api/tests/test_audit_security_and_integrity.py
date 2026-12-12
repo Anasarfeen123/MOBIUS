@@ -661,6 +661,12 @@ def test_mobius_audit_ro_rls_and_privilege_isolation() -> None:
                     text(
                         "DO $$ BEGIN "
                         "IF NOT EXISTS ("
+                        "SELECT 1 FROM pg_roles WHERE rolname = 'mobius_auditor'"
+                        ") THEN "
+                        "CREATE ROLE mobius_auditor "
+                        "NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT; "
+                        "END IF; "
+                        "IF NOT EXISTS ("
                         "SELECT 1 FROM pg_roles WHERE rolname = 'mobius_audit_ro'"
                         ") THEN "
                         "CREATE ROLE mobius_audit_ro "
@@ -670,6 +676,38 @@ def test_mobius_audit_ro_rls_and_privilege_isolation() -> None:
                     )
                 )
                 raw_cur = conn.connection.cursor()
+                # Reproduce PG 16+ failure: grant WITH INHERIT FALSE, then ALTER ROLE INHERIT
+                raw_cur.execute("REVOKE mobius_auditor FROM mobius_audit_ro;")
+                raw_cur.execute("ALTER ROLE mobius_audit_ro NOINHERIT;")
+                raw_cur.execute("GRANT mobius_auditor TO mobius_audit_ro WITH INHERIT FALSE;")
+                raw_cur.execute("ALTER ROLE mobius_audit_ro INHERIT;")
+                raw_cur.execute("REVOKE ALL ON SCHEMA mobius FROM mobius_audit_ro;")
+                assert (
+                    conn.execute(
+                        text("SELECT has_schema_privilege('mobius_audit_ro', 'mobius', 'USAGE')")
+                    ).scalar()
+                    is False
+                )
+
+                # Apply provisioning script and verify inherit_option + USAGE + idempotence
+                raw_cur.execute(roles_sql)
+                inherit_opt = conn.execute(
+                    text(
+                        "SELECT am.inherit_option "
+                        "FROM pg_auth_members am "
+                        "JOIN pg_roles r ON r.oid = am.roleid "
+                        "JOIN pg_roles m ON m.oid = am.member "
+                        "WHERE r.rolname = 'mobius_auditor' AND m.rolname = 'mobius_audit_ro'"
+                    )
+                ).scalar()
+                assert inherit_opt is True
+                assert (
+                    conn.execute(
+                        text("SELECT has_schema_privilege('mobius_audit_ro', 'mobius', 'USAGE')")
+                    ).scalar()
+                    is True
+                )
+                # Rerun script to verify idempotence
                 raw_cur.execute(roles_sql)
                 raw_cur.execute(rls_sql)
 
