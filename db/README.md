@@ -38,6 +38,11 @@ covers the upgrade sequence and sync compatibility. Run
 `psql -X -v ON_ERROR_STOP=1 -f db/audit_supabase_schema.sql` with an authorized
 read-only connection to compare deployed schemas and effective access.
 
+Migration 0033 keeps ordinary auditor membership inside the publication boundary,
+including local installations without the cloud overlay. Use a separately authorized
+research login for internal draft reviews. Reapply the role setup after migrating to
+repair PostgreSQL 16+ membership inheritance on an existing audit login.
+
 ## Protect integrated drafts
 
 `make migrate` is a fresh-schema operation, not a general repeatable migration runner.

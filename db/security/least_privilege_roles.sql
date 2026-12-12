@@ -215,6 +215,27 @@ BEGIN
         EXECUTE format('GRANT SELECT ON ALL SEQUENCES IN SCHEMA mobius TO %I', r);
         EXECUTE format('GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA mobius TO %I', r);
     END LOOP;
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'mobius_audit_ro') THEN
+        -- Enabling inheritance must not activate unrelated privileges on this login.
+        IF EXISTS (
+            SELECT FROM pg_roles WHERE rolname = 'mobius_audit_ro'
+                AND (rolsuper OR rolbypassrls OR rolcreaterole OR rolcreatedb OR rolreplication)
+        ) OR EXISTS (
+            SELECT FROM pg_auth_members
+            WHERE member = 'mobius_audit_ro'::regrole AND roleid <> 'mobius_auditor'::regrole
+        ) OR EXISTS (
+            SELECT FROM pg_auth_members
+            WHERE member = 'mobius_auditor'::regrole
+        ) THEN
+            RAISE EXCEPTION 'mobius_audit_ro requires a dedicated, unprivileged audit role';
+        END IF;
+        REVOKE ALL ON SCHEMA mobius, mobius_private FROM mobius_audit_ro;
+        REVOKE ALL ON ALL TABLES IN SCHEMA mobius, mobius_private FROM mobius_audit_ro;
+        REVOKE ALL ON ALL SEQUENCES IN SCHEMA mobius, mobius_private FROM mobius_audit_ro;
+        REVOKE ALL ON ALL FUNCTIONS IN SCHEMA mobius, mobius_private FROM mobius_audit_ro;
+        ALTER ROLE mobius_audit_ro INHERIT;
+        GRANT mobius_auditor TO mobius_audit_ro WITH INHERIT TRUE, SET FALSE, ADMIN FALSE;
+    END IF;
 END $$;
 
 -- Preserve the split introduced by migration 0028 on fresh installs and reruns.
