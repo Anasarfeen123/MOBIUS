@@ -306,11 +306,15 @@ def build_dataset_graph_manifest(
     extra_calc_run_ids: tuple[str, ...] = (),
     public_allowlist_labels: tuple[str, ...] = (),
     quarantine_reasons: dict[str, str] | None = None,
-    include_private_tables: bool = True,
+    include_private_tables: bool = False,
     reviewer: str,
     basis: str,
 ) -> dict[str, Any]:
     """Build an exact, hash-bound manifest for complete dependency-bound dataset graphs."""
+    if include_private_tables or public_allowlist_labels:
+        raise ValueError(
+            "Private or public-runtime scope needs explicit row-level review"
+        )
     from datetime import UTC, datetime
 
     src_map, doc_map = _natural_id_maps(source, target)
@@ -542,6 +546,10 @@ def transfer_dataset_graph(
     authorized_digest: str | None = None,
 ) -> dict[str, Any]:
     """Validate and atomically transfer a dependency-bound dataset graph manifest."""
+    if execute:
+        raise RuntimeError(
+            "MOBIUS_GRAPH_WRITES_REQUIRE_REVIEWED_CLOSURE: use a reviewed dependency-complete replacement"
+        )
     if manifest.get("destination") != destination:
         raise ValueError("Wrong destination")
     entries = manifest.get("entries", [])
