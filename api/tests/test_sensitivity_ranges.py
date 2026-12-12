@@ -112,9 +112,13 @@ def test_tornado_api_missing_bound_returns_source_required(monkeypatch):
             return nullcontext()
 
     def pair(db, ids, execution):
-        return (({"snapshot": ev}, {}), ({"snapshot": ice}, {}))
+        return (
+            ({"snapshot": ev, "variant_id": uuid4()}, {}),
+            ({"snapshot": ice, "variant_id": uuid4()}, {}),
+        )
 
     monkeypatch.setattr(analysis, "_pair", pair)
+    monkeypatch.setattr(analysis, "require_consistent_composition", lambda db, variant_id: None)
     app.dependency_overrides[get_execution] = Service
     try:
         ids = [str(uuid4()), str(uuid4())]
@@ -161,8 +165,8 @@ def test_tornado_lets_queued_runs_go_first_and_is_computed_once_per_pair(monkeyp
 
     def pair(db, ids, execution):
         return (
-            ({"snapshot": ev}, {"total_kg_co2e": 10.0}),
-            ({"snapshot": ice}, {"total_kg_co2e": 20.0}),
+            ({"snapshot": ev, "variant_id": uuid4()}, {"total_kg_co2e": 10.0}),
+            ({"snapshot": ice, "variant_id": uuid4()}, {"total_kg_co2e": 20.0}),
         )
 
     def calculate(adapter, snap, timeout):
@@ -171,6 +175,7 @@ def test_tornado_lets_queued_runs_go_first_and_is_computed_once_per_pair(monkeyp
         return SimpleNamespace(engine_result=SimpleNamespace(total_kg_co2e=km / 1000))
 
     monkeypatch.setattr(analysis, "_pair", pair)
+    monkeypatch.setattr(analysis, "require_consistent_composition", lambda db, variant_id: None)
     monkeypatch.setattr(analysis, "calculate_isolated", calculate)
     analysis._TORNADO_CACHE.clear()
     app.dependency_overrides[get_execution] = Service

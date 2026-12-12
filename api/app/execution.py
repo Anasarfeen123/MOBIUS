@@ -496,10 +496,40 @@ def check_variant_all_specs(
     return None
 
 
+ARCHIVED_COMPOSITION_REASON = (
+    "Archived composition has a material link outside this dataset version"
+)
+
+
+def has_unresolved_composition(db: Connection, variant_id: UUID) -> bool:
+    """An inaccessible provider also prevents validation of a versioned composition."""
+    return bool(
+        db.execute(
+            text("""
+            SELECT EXISTS (
+                SELECT FROM mobius.vehicle_composition c
+                JOIN mobius.vehicle_variant v ON v.id = c.variant_id
+                LEFT JOIN mobius.process p ON p.id = c.material_process_id
+                WHERE c.variant_id = :id
+                  AND p.dataset_version_id IS DISTINCT FROM v.dataset_version_id
+            )
+        """),
+            {"id": variant_id},
+        ).scalar_one()
+    )
+
+
+def require_consistent_composition(db: Connection, variant_id: UUID) -> None:
+    if has_unresolved_composition(db, variant_id):
+        raise MobiusError("SOURCE_REQUIRED", ARCHIVED_COMPOSITION_REASON, 409)
+
+
 def variant_readiness_blocker(db: Connection, *, row: Any, allow_internal: bool) -> str | None:
     """Verify non-synthetic variant sources, specs, mass balance, and boundaries."""
     dataset_status = str(row["dataset_status"])
     internal_mode = allow_internal and dataset_status == "draft"
+    if has_unresolved_composition(db, row["variant_id"]):
+        return ARCHIVED_COMPOSITION_REASON
     if (
         row["vehicle_source_id"] is None
         or row["vehicle_store"] is not True
@@ -820,6 +850,7 @@ def resolve_snapshot(
         and row["status"] not in {"published", "draft"}
     ):
         raise MobiusError("SOURCE_REQUIRED", "Dataset is not eligible for this engine", 409)
+    require_consistent_composition(db, variant_id)
     if str(row["model_ref"] or "").startswith(MODEL_PREFIX):
         return resolve_aggregate_snapshot(
             db,
@@ -960,6 +991,14 @@ def resolve_snapshot(
     ).scalar_one_or_none()
     if required is None:
         raise MobiusError("SOURCE_REQUIRED", "Category parameter profile is missing", 409)
+    # Older city-bus and sedan profiles name hydrogen inputs differently from the engine.
+    legacy_hydrogen_profile = (
+        not synthetic
+        and row["powertrain_code"] == "FCEV"
+        and set(required) == {"h2_ef", "h2_fe", "k_rw"}
+    )
+    if legacy_hydrogen_profile:
+        required = ["fe_test", "k_rw", "h2_wtt_kg_co2e_per_kg"]
     # Lifetime is shared by the pair and its sourced range drives sensitivity.
     applicable_parameters = set(required) | {"lifetime_km"}
     param_rows = (
@@ -989,6 +1028,14 @@ def resolve_snapshot(
     if len({item["code"] for item in canonical_rows}) != len(canonical_rows):
         raise MobiusError("SOURCE_REQUIRED", "Ambiguous parameter aliases", 409)
     indexed = {item["code"]: item for item in canonical_rows}
+    if legacy_hydrogen_profile:
+        hydrogen = indexed.get("h2_wtt_kg_co2e_per_kg")
+        if hydrogen is None or hydrogen.get("locator") in {None, "", "research_99_coverage"}:
+            raise MobiusError(
+                "SOURCE_REQUIRED",
+                "Hydrogen WTT pathway evidence is missing for a fresh FCEV calculation",
+                409,
+            )
     try:
         validate_powertrain_parameter_units(row["powertrain_code"], indexed)
     except ValueError as exc:

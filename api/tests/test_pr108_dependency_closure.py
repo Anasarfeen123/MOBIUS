@@ -72,8 +72,13 @@ def test_uslci_v3_petrol_variant_uuid_is_deterministic() -> None:
 def test_0034_ledger_append_only_in_test_db() -> None:
     import psycopg
 
-    conn = psycopg.connect(os.environ["MOBIUS_TEST_DATABASE_URL"], autocommit=True)
-    rel = conn.execute(
-        "SELECT to_regclass('mobius_private.evidence_qualification_ledger')"
-    ).fetchone()
-    assert rel is not None and rel[0] is not None
+    dsn = os.environ["MOBIUS_TEST_DATABASE_URL"].replace(
+        "postgresql+psycopg://", "postgresql://", 1
+    )
+    with psycopg.connect(dsn) as conn:
+        rel = conn.execute(
+            "SELECT to_regclass('mobius_private.evidence_qualification_ledger')"
+        ).fetchone()
+        assert rel is not None and rel[0] is not None
+        with pytest.raises(psycopg.errors.RaiseException, match="append-only"), conn.transaction():
+            conn.execute("TRUNCATE mobius_private.evidence_qualification_ledger")

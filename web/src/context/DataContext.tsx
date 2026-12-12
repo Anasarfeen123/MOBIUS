@@ -270,7 +270,7 @@ export function DataProvider({ children, source }: { children: ReactNode; source
     if (!state.source || state.source.mode !== "live") return false;
     try {
       const active = state.source instanceof LiveSource && dataset === "real"
-        ? new LiveSource(state.source.base)
+        ? state.source.withSessionCredentials()
         : state.source;
       const h = await active.health();
       const summary = summarizeHealth(h);

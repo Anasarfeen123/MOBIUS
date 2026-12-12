@@ -8,6 +8,8 @@ import { VEHICLE_PHOTOS, type VehiclePhoto } from "../../data/vehiclePhotos";
 import { FU_LABEL, POWERTRAIN_SHORT } from "../../lib/labels";
 import { displayName } from "../../lib/names";
 import { useAsync } from "../../lib/useAsync";
+import { LiveSource } from "../../data/source";
+import { OwnerCatalogue } from "./OwnerCatalogue";
 import { CompositionPanel } from "./Composition";
 import "./vehicle-catalog.css";
 
@@ -158,6 +160,10 @@ export function VehicleCatalog() {
   }
 
   return (
+    <>
+    {mode === "live" && internalAuthorized && source instanceof LiveSource && (
+      <OwnerCatalogue source={source} />
+    )}
     <section className="editorial-surface vehicle-register" aria-labelledby={titleId}>
       <header className="catalog-masthead">
         <div>
@@ -271,5 +277,6 @@ export function VehicleCatalog() {
         {selection.view === "composition" && composition && <CompositionPanel key={picked.id} variant={picked} />}
       </section>}
     </section>
+    </>
   );
 }

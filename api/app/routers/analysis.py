@@ -27,6 +27,7 @@ from app.execution import (
     get_execution,
     merge_inventory_completeness,
     merge_scientific_suitability,
+    require_consistent_composition,
     require_run_disclosure,
     result_method_metadata,
     run_failure,
@@ -424,6 +425,7 @@ def rerun(run_id: UUID, request: Request, execution: Execution) -> dict[str, Any
             run_disclosure_scope=run["snapshot"].get("disclosure_scope"),
             allow_synthetic=execution.adapter.synthetic,
         )
+        require_consistent_composition(db, run["variant_id"])
         snapshot = run["snapshot"]
         if snapshot_hash(snapshot) != run["snapshot_hash"]:
             raise MobiusError("SNAPSHOT_CORRUPT", "Stored snapshot hash does not match", 409)
@@ -785,6 +787,8 @@ def sensitivity(
             allow_internal_educational_use=allowed_internal,
             internal_auth_denied=auth_denied,
         )
+        require_consistent_composition(db, ev[0]["variant_id"])
+        require_consistent_composition(db, ice[0]["variant_id"])
     _apply_restricted_cache_headers(
         response,
         restricted=(

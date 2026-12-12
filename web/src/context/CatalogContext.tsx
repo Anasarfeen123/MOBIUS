@@ -51,13 +51,15 @@ function readStoredVersion(): string | null {
 }
 
 export function pickDefaultDatasetVersion(versions: DatasetVersion[]): string | undefined {
-  const nonRetired = versions.filter((v) => v.status !== "retired");
+  const active = versions.filter((v) => v.status !== "retired");
+  const nonSynthetic = active.filter((v) => !v.is_synthetic);
+  const candidates = nonSynthetic.length ? nonSynthetic : active;
   return (
-    nonRetired.find((v) => v.production_eligible && !v.research_reference_only)?.label ??
-    nonRetired.find((v) => v.research_eligible && !v.research_reference_only)?.label ??
-    nonRetired.find((v) => !v.research_reference_only && (v.variant_count ?? 0) > 0)?.label ??
-    nonRetired.find((v) => !v.research_reference_only)?.label ??
-    nonRetired[0]?.label
+    candidates.find((v) => v.production_eligible && !v.research_reference_only)?.label ??
+    candidates.find((v) => v.research_eligible && !v.research_reference_only)?.label ??
+    candidates.find((v) => !v.research_reference_only && (v.variant_count ?? 0) > 0)?.label ??
+    candidates.find((v) => !v.research_reference_only)?.label ??
+    candidates[0]?.label
   );
 }
 

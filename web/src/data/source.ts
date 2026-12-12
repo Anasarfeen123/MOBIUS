@@ -1,3 +1,4 @@
+import type { OwnerCatalogueData } from "../pages/database/OwnerCatalogue";
 // One interface, three implementations: LIVE (/api/v1), CACHED (/cache/*.json snapshots of
 // verified runs), ILLUSTRATIVE (in-browser fixtures). See docs/design/13_Decisions.md.
 import type {
@@ -131,6 +132,9 @@ export class LiveSource implements DataSource {
   readonly mode = "live" as const;
   /** `base` picks the API: the default one, or the demo API (`DEMO_BASE`) that serves only synthetic data. */
   constructor(readonly base: string = BASE, private readonly anonymous = false) {}
+  withSessionCredentials(): LiveSource {
+    return this.anonymous ? new LiveSource(this.base) : this;
+  }
   private get = <T,>(path: string, init?: RequestInit) => http<T>(path, { ...init, credentials: this.anonymous ? "omit" : "same-origin" }, this.base);
   sourceDetail = (id: string) => this.get<SourceRef>(`/api/v1/sources/${encodeURIComponent(id)}`);
   health = () => this.get<Health>("/health");
@@ -201,6 +205,7 @@ export class LiveSource implements DataSource {
     this.get<Comparison>("/api/v1/comparisons", { method: "POST", body: JSON.stringify({ run_ids: ids }) });
   tornado = (ids: [string, string]) =>
     this.get<Tornado>("/api/v1/sensitivity/tornado", { method: "POST", body: JSON.stringify({ run_ids: ids }) });
+  ownerCatalogue = () => this.get<OwnerCatalogueData>("/api/v1/internal/owner-catalogue");
   internalSessionStatus = () => this.get<InternalSessionStatus>("/api/v1/internal/session");
   internalLogin = (token: string) =>
     http<{ authorized: boolean }>("/api/v1/internal/session", { method: "POST", body: JSON.stringify({ token }) }, this.base);
