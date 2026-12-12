@@ -297,7 +297,7 @@ const animated = (page: Page, selector: string) =>
 
 test("result charts draw in once, and not at all under reduced motion", async ({ browser }) => {
   for (const reducedMotion of ["no-preference", "reduce"] as const) {
-    const ctx = await browser.newContext({ reducedMotion });
+    const ctx = await browser.newContext({ reducedMotion, viewport: { width: 1440, height: 900 } });
     const page = await ctx.newPage();
     await runNexonPair(page);
     await expect(page.locator(".ribbon-track").first()).toBeVisible();
@@ -317,6 +317,7 @@ test("result charts draw in once, and not at all under reduced motion", async ({
     await check(".gap-bar");
     await page.getByRole("tab", { name: "Overview" }).click();
     // Motion is for marks only: value labels are never animated, so a resize or re-render cannot hide them.
+    await expect(page.locator(".tornado-value").first()).toBeAttached();
     const values = await page.evaluate(() => [...document.querySelectorAll(".tornado-value")].map((t) => [getComputedStyle(t).opacity, getComputedStyle(t).animationName]));
     expect(values.length).toBeGreaterThan(0);
     for (const [opacity, name] of values) {
