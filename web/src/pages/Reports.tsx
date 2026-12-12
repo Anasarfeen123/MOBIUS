@@ -4,7 +4,7 @@ import { Link, useLocation } from "react-router-dom";
 import { STAGES, type PublicSnapshot, type SourceRef } from "../api/types";
 import { Page } from "../components/AppShell";
 import { Icon } from "../components/Icon";
-import { Banner, ErrorState, Panel } from "../components/ui";
+import { Banner, Empty, ErrorState, Panel } from "../components/ui";
 import { outcomeText } from "../components/charts/Breakeven";
 import { useAssessment } from "../context/AssessmentContext";
 import { useData, useSource } from "../context/DataContext";
@@ -218,11 +218,16 @@ export function Reports() {
   const snapshots = snapshotReady ? snapshotLoad.data?.items ?? [] : [];
   return <Page title="Reports" crumbs={[{ to: "/", label: "MOBIUS" }, { label: "Reports" }]}>
     <Panel title="Lifecycle assessment report" sub="Print or save a PDF from a completed run.">
-      <div className="row">
+      {ids.length > 0 ? <div className="row">
         <Link className="btn btn-glass" to="/app?step=results">Open simulation results</Link>
         {allowed && requested && <Link className="btn btn-glass" to="/app/snapshot" state={{ snapshotRunIds: ids }}>View snapshot charts</Link>}
         {allowed && <button className="btn btn-primary" type="button" disabled={!printable} onClick={() => window.print()}><Icon name="download" /> Print or save PDF</button>}
-      </div>
+      </div> : (
+        <Empty icon="download" title="No assessment report yet"
+          action={<Link className="btn btn-glass" to="/app?step=results">Open simulation results</Link>}>
+          Run a scenario or open a saved public snapshot to create a report.
+        </Empty>
+      )}
       {mode !== "illustrative" && !internalAuthorized && <form className="report-lookup" onSubmit={(event) => {
         event.preventDefault();
         const entered = [...new Set(entry.trim().split(/[\s,]+/).filter(Boolean))];
@@ -236,7 +241,7 @@ export function Reports() {
         <label htmlFor="report-run-ids">Historical run IDs</label>
         <div className="row"><input className="input" id="report-run-ids" value={entry} onChange={(event) => { setEntry(event.target.value); setEntryError(null); }}
           placeholder="One or two run IDs" aria-invalid={entryError ? true : undefined} aria-describedby={entryError ? "report-run-ids-error" : undefined} />
-          <button className="btn btn-glass" type="submit" disabled={!entry.trim()}>Load snapshot</button></div>
+          <button className={`btn ${allowed ? "btn-glass" : "btn-primary"}`} type="submit" disabled={!entry.trim()}>Load snapshot</button></div>
         {entryError && <p id="report-run-ids-error" className="field-error" role="alert">{entryError}</p>}
         {requested && state.runIds.length > 0 && <button type="button" className="link-btn" onClick={() => setRequested(null)}>Return to current runs</button>}
         {!!history.data?.length && <label>Public cached run
@@ -247,7 +252,6 @@ export function Reports() {
         </label>}
       </form>}
     </Panel>
-    {!ids.length && <p>Run a scenario or open a saved public snapshot to create a report.</p>}
     {ids.length > 0 && !b && !bundle.error && <p role="status">Loading assessment snapshot…</p>}
     {ids.length > 0 && bundle.error && <ErrorState error={lookupError(bundle.error, Boolean(requested))} onRetry={bundle.reload} />}
     {b?.results.length ? <>
