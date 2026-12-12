@@ -50,6 +50,10 @@ export interface DatasetVersion {
   pinned_count?: number;
   production_eligible?: boolean;
   research_eligible?: boolean;
+  /** Label of the version this one derives from; null when none is recorded (architecture contract, d67fb6a). */
+  parent_label?: string | null;
+  /** Whether the version may be read publicly (architecture contract, d67fb6a). */
+  public_disclosure_allowed?: boolean;
   /** Unresolved cut-off flows across the version's pinned product systems. */
   cutoff_count?: number;
   /** Version-level inventory summary from GET /dataset-versions. */
@@ -59,6 +63,72 @@ export interface DatasetVersion {
     breakeven_suitable: boolean;
     comparison_suitable: boolean;
   } | null;
+}
+
+// ---------------------------------------------------------------- composition, lineage, corrections
+// Additive reads from docs/integration/database-frontend-contract.md (t4/database-architecture-integration, d67fb6a).
+// An API without them answers 404; the UI then says the API does not provide them.
+export interface CompositionLine {
+  id: string;
+  component: string;
+  material_id: string;
+  material_code: string;
+  material_name: string;
+  /** Null when the mass is withheld or not recorded. */
+  mass_kg: number | null;
+  mass_low_kg: number | null;
+  mass_high_kg: number | null;
+  basis: string;
+  origin: string;
+  source_id: string | null;
+  locator: string | null;
+  withheld: boolean;
+}
+
+export interface CompositionPage {
+  variant_id: string;
+  dataset_version: string;
+  kerb_weight_kg: number | null;
+  /** Null when any component mass is withheld or missing. */
+  composition_kg: number | null;
+  /** Fraction, not percent. */
+  relative_error: number | null;
+  /** The 3% mass-balance check; null when it cannot be evaluated. */
+  within_tolerance: boolean | null;
+  /** Null is unknown; false does not certify completeness elsewhere in the graph. */
+  unresolved_material_cutoff: boolean | null;
+  unresolved_material_kg: number | null;
+  items: CompositionLine[];
+  total: number;
+  next_cursor: string | null;
+}
+
+export interface RecordCounts {
+  added: number;
+  removed: number;
+  changed: number;
+  unchanged: number;
+}
+
+export interface DatasetDifference {
+  dataset_version: string;
+  base_dataset_version: string;
+  processes: RecordCounts;
+  parameters: RecordCounts;
+}
+
+export interface CorrectionSummary {
+  id: string;
+  code: string;
+  found_on: string;
+  old_dataset_version: string | null;
+  new_dataset_version: string | null;
+  has_resolution: boolean;
+}
+
+export interface CorrectionPage {
+  items: CorrectionSummary[];
+  next_cursor: string | null;
 }
 
 // ---------------------------------------------------------------- taxonomy
