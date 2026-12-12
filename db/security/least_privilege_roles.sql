@@ -216,6 +216,7 @@ BEGIN
     IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'mobius_audit_ro') THEN
         REVOKE ALL ON SCHEMA mobius_private FROM mobius_audit_ro;
         REVOKE ALL ON ALL TABLES IN SCHEMA mobius_private FROM mobius_audit_ro;
+        ALTER ROLE mobius_audit_ro INHERIT;
         GRANT mobius_auditor TO mobius_audit_ro;
     END IF;
 END $$;

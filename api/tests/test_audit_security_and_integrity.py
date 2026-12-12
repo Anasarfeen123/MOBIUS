@@ -664,7 +664,7 @@ def test_mobius_audit_ro_rls_and_privilege_isolation() -> None:
                         "SELECT 1 FROM pg_roles WHERE rolname = 'mobius_audit_ro'"
                         ") THEN "
                         "CREATE ROLE mobius_audit_ro "
-                        "NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE INHERIT; "
+                        "NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT; "
                         "END IF; "
                         "END $$;"
                     )
