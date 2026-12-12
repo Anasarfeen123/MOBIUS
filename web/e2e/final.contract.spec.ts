@@ -210,6 +210,17 @@ test("API fixture journey reconciles lifecycle, sources, sensitivity and printab
   await page.getByRole("tab", { name: "Sensitivity" }).click();
   await page.getByText(/Excluded parameters/).click();
   await expect(page.getByText("No sourced range in test fixture")).toBeVisible();
+  // The exported inputs leave the app without its banner, so each row must carry its own status.
+  await page.getByRole("tab", { name: "Data & sources" }).click();
+  const download = page.waitForEvent("download");
+  await page.getByRole("tabpanel", { name: "Data & sources" }).getByRole("button", { name: "CSV", exact: true }).click();
+  const rows = (await readFile((await (await download).path())!, "utf8")).replace(/^\uFEFF/, "").trim().split("\r\n");
+  expect(rows[0]).toMatch(/,run_id,snapshot_hash,dataset_version,data_status,publication_eligible$/);
+  expect(rows.length).toBeGreaterThan(2);
+  for (const row of rows.slice(1)) {
+    expect(row).toMatch(/,created-[^,]+,[^,]+,[^,]+,/);
+    expect(row.endsWith(',"ILLUSTRATIVE: not MOBIUS results, do not quote",')).toBe(true);
+  }
   await page.getByRole("link", { name: "Assessment report" }).click();
   await expect(page.getByRole("button", { name: "Print or save PDF" })).toBeEnabled();
   await page.evaluate(() => { window.print = () => { document.body.dataset.printInvoked = "true"; }; });
