@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { CorrectionDemo } from "./CorrectionDemo";
 import { Page } from "../components/AppShell";
 import { Icon } from "../components/Icon";
 import { Panel, ErrorState } from "../components/ui";
@@ -150,6 +151,7 @@ export function CuratorReview() {
           ))}
         </div>
       </Panel>
+      <CorrectionDemo />
     </Page>
   );
 }
