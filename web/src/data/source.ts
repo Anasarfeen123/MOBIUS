@@ -69,7 +69,7 @@ export interface DataSource {
   corrections?(datasetVersion?: string, cursor?: string): Promise<CorrectionPage>;
   /** Stored parameter and exchange changes across a correction's version pair; authorized research only. */
   correctionSourceDifferences?(correctionId: string, cursor?: string): Promise<SourceDifferencePage>;
-  coverage(variantId: string, scenario?: Scenario): Promise<Coverage>;
+  coverage(variantId: string, scenario?: Scenario, datasetVersion?: string): Promise<Coverage>;
   createRun(body: RunCreate): Promise<Run>;
   rerun?(runId: string): Promise<Run>;
   run(id: string): Promise<Run>;
@@ -192,8 +192,12 @@ export class LiveSource implements DataSource {
           ? { ...p, base: null, low: null, high: null, source: source && { ...source, locator: "" } }
           : p;
       });
-  coverage = (id: string, scenario?: Scenario) =>
-    this.get<Coverage>(`/api/v1/variants/${encodeURIComponent(id)}/coverage${scenario ? `?scenario=${encodeURIComponent(JSON.stringify(scenario))}` : ""}`);
+  coverage = (id: string, scenario?: Scenario, datasetVersion?: string) => {
+    const query = new URLSearchParams();
+    if (scenario) query.set("scenario", JSON.stringify(scenario));
+    if (datasetVersion) query.set("dataset_version", datasetVersion);
+    return this.get<Coverage>(`/api/v1/variants/${encodeURIComponent(id)}/coverage${query.size ? `?${query}` : ""}`);
+  };
   createRun = (body: RunCreate) => this.get<Run>("/api/v1/runs", { method: "POST", body: JSON.stringify(body) });
   rerun = (id: string) => this.get<Run>(`/api/v1/runs/${encodeURIComponent(id)}/rerun`, { method: "POST" });
   run = (id: string) => this.get<Run>(`/api/v1/runs/${encodeURIComponent(id)}`);
@@ -205,7 +209,9 @@ export class LiveSource implements DataSource {
     this.get<Comparison>("/api/v1/comparisons", { method: "POST", body: JSON.stringify({ run_ids: ids }) });
   tornado = (ids: [string, string]) =>
     this.get<Tornado>("/api/v1/sensitivity/tornado", { method: "POST", body: JSON.stringify({ run_ids: ids }) });
-  ownerCatalogue = () => this.get<OwnerCatalogueData>("/api/v1/internal/owner-catalogue");
+  ownerCatalogue = (token: string) => this.get<OwnerCatalogueData>("/api/v1/internal/owner-catalogue", {
+    headers: { "X-Mobius-Owner-Token": token },
+  });
   internalSessionStatus = () => this.get<InternalSessionStatus>("/api/v1/internal/session");
   internalLogin = (token: string) =>
     http<{ authorized: boolean }>("/api/v1/internal/session", { method: "POST", body: JSON.stringify({ token }) }, this.base);

@@ -57,20 +57,38 @@ function ReferenceVehicles({ vehicles, onOpen }: { vehicles: Variant[]; onOpen: 
   );
 }
 
-function BaselineCoverage({ vehicle }: { vehicle: Variant }) {
+function BaselineCoverage({ vehicle, datasetVersion }: { vehicle: Variant; datasetVersion: string }) {
   const { source } = useData();
-  const check = useAsync(async () => source?.coverage(vehicle.id), [source, vehicle.id]);
+  const check = useAsync(async () => {
+    if (!source || vehicle.dataset_version !== datasetVersion) return null;
+    const coverage = await source.coverage(vehicle.id, undefined, datasetVersion);
+    if (coverage.dataset_version && coverage.dataset_version !== datasetVersion) {
+      throw new Error("Vehicle details belong to another dataset.");
+    }
+    return coverage;
+  }, [source, vehicle.id, vehicle.dataset_version, datasetVersion]);
   return (
     <section className="catalog-record-evidence" aria-live="polite">
       <h4>{displayName(vehicle)} · baseline coverage</h4>
       {check.error ? <ErrorState error={check.error} onRetry={check.reload} />
         : !check.data ? <p role="status">Checking coverage…</p>
-        : check.data.complete === true ? <p><strong>Complete</strong> for the checked baseline · required inputs reported complete. Scenario changes may introduce gaps.</p>
-        : check.data.gaps.length ? <>
+        : check.data?.complete === true ? <p><strong>Complete</strong> for the checked baseline · required inputs reported complete. Scenario changes may introduce gaps.</p>
+        : check.data?.gaps.length ? <>
           <p><strong>Incomplete</strong> for the checked baseline · {check.data.gaps.length} {check.data.gaps.length === 1 ? "gap" : "gaps"} listed</p>
           <ul>{check.data.gaps.map((gap) => <li key={gap.code}>{gap.label} · {gap.reason}</li>)}</ul>
         </>
-        : <p><strong>Incomplete</strong> for the checked baseline · the check reported no specific gaps.</p>}
+        : check.data && <p><strong>Incomplete</strong> for the checked baseline · the check reported no specific gaps.</p>}
+      {check.data?.product_system && <p>Product system: {check.data.product_system.engine}
+        {" · "}{check.data.product_system.characterisation}</p>}
+      {!!check.data?.specifications?.length && <details>
+        <summary>Recorded vehicle specifications</summary>
+        <dl>{check.data.specifications.map((spec) => <div key={spec.code}>
+          <dt>{spec.code.replaceAll("_", " ")}</dt>
+          <dd>{spec.withheld ? "Withheld by source policy" : spec.value === null ? "Unavailable" : `${spec.value} ${spec.unit ?? ""}`}
+            {spec.evidence_grade && ` · ${spec.evidence_grade.replaceAll("_", " ")}`}
+            {spec.locator && ` · ${spec.locator}`}</dd>
+        </div>)}</dl>
+      </details>}
     </section>
   );
 }
@@ -273,7 +291,8 @@ export function VehicleCatalog() {
           {composition && <button type="button" className="catalog-control" aria-pressed={selection.view === "composition"}
             onClick={() => setSelection({ vehicle: picked, view: "composition" })}>Composition and mass balance</button>}
         </div>
-        {selection.view === "coverage" && canCheck(picked) && <BaselineCoverage key={picked.id} vehicle={picked} />}
+        {selection.view === "coverage" && canCheck(picked) && <BaselineCoverage
+          key={`${picked.id}:${picked.dataset_version}`} vehicle={picked} datasetVersion={picked.dataset_version} />}
         {selection.view === "composition" && composition && <CompositionPanel key={picked.id} variant={picked} />}
       </section>}
     </section>

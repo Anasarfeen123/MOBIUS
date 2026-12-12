@@ -209,6 +209,8 @@ export interface SourceRef {
   title: string;
   publisher?: string;
   edition?: string | null;
+  published_on?: string | null;
+  may_redistribute_documents?: boolean;
   locator: string;
   licence_code?: string;
   may_redistribute_values?: boolean;
@@ -314,8 +316,27 @@ export interface CoverageGap {
 
 export interface Coverage {
   variant_id: string;
+  dataset_version?: string;
   complete: boolean;
   gaps: CoverageGap[];
+  specifications?: {
+    code: string;
+    value: number | null;
+    unit: string | null;
+    evidence_class: string | null;
+    evidence_grade: string | null;
+    source_id: string | null;
+    locator: string | null;
+    withheld: boolean;
+  }[];
+  product_system?: {
+    engine: "openlca-ipc" | "numpy-fallback" | "hybrid";
+    engine_version: string;
+    synthetic: boolean;
+    boundary: string;
+    characterisation: string;
+    model_content_sha256: string | null;
+  } | null;
 }
 
 // ---------------------------------------------------------------- scenario & runs

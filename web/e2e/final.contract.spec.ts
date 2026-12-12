@@ -602,8 +602,10 @@ test("reference and retired vehicles stay visible without entering calculation s
 test("owner catalogue requires an authorized session and defaults to current records", async ({ page }) => {
   await mockApi(page);
   await page.route("**/api/v1/internal/owner-catalogue", async (route) => {
-    const cookie = (await route.request().allHeaders()).cookie;
-    if (!cookie?.includes("mock-session")) return route.fulfill({ status: 404 });
+    const headers = await route.request().allHeaders();
+    if (!headers.cookie?.includes("mock-session") || headers["x-mobius-owner-token"] !== "mock-owner-token") {
+      return route.fulfill({ status: 404 });
+    }
     const vehicle = {
       id: "owner-reference", make: "TVS", model: "Jupiter 110", variant: "Drum alloy",
       model_year: 2026, category: "2W_SCOOTER", powertrain: "ICE_PETROL",
@@ -636,6 +638,12 @@ test("owner catalogue requires an authorized session and defaults to current rec
   await page.getByRole("button", { name: "Unlock research data" }).click();
   await expect(page.getByLabel("Internal research access")).toHaveCount(0);
   await page.goto("/app/database?data=live&view=vehicles");
+  await expect(page.getByText("Owner-reviewed vehicle catalogue")).toHaveCount(0);
+  await page.getByLabel("Owner catalogue access").fill("mock-token");
+  await page.getByRole("button", { name: "Unlock owner catalogue" }).click();
+  await expect(page.getByRole("alert")).toContainText("Owner catalogue access is unavailable");
+  await page.getByLabel("Owner catalogue access").fill("mock-owner-token");
+  await page.getByRole("button", { name: "Unlock owner catalogue" }).click();
   await expect(page.getByText("Owner-reviewed vehicle catalogue")).toBeVisible();
   await page.getByText(/TVS · Jupiter 110 · Drum alloy/).click();
   await expect(page.getByText(/105 kg · exact oem declared/)).toBeVisible();
