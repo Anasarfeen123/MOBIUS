@@ -1,9 +1,8 @@
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { CorrectionSummary, DatasetDifference, DatasetVersion, RecordCounts, SourceDifference, SourceDifferenceSide } from "../../api/types";
 import { ErrorState } from "../../components/ui";
 import { useData } from "../../context/DataContext";
 import { ApiError } from "../../data/source";
-import { num } from "../../lib/format";
 import { useAsync } from "../../lib/useAsync";
 
 /**
@@ -45,10 +44,33 @@ const recordName = (d: SourceDifference) => {
 const recordType = (d: SourceDifference) =>
   d.kind === "parameter" ? "Parameter" : d.identity[3] === "true" ? "Reference flow (structural)" : "Inventory exchange";
 
-function Side({ side }: { side: SourceDifferenceSide }) {
+/** Decimal places that print a stored number exactly (its shortest round-trip form), capped at 20. */
+export function decimalsOf(n: number): number {
+  if (!Number.isFinite(n)) return 0;
+  const [mantissa, exponent] = String(Math.abs(n)).split("e");
+  const fraction = (mantissa.split(".")[1] ?? "").length;
+  return Math.min(20, Math.max(0, fraction - Number(exponent ?? 0)));
+}
+
+/**
+ * Every stored quantity of one compared record, printed at one shared precision: enough decimals that
+ * two different stored values never print the same (0.000001 and 0.000002 stay distinct), and the
+ * same decimals for value, low and high on both sides so the columns compare digit for digit.
+ */
+export function sharedDecimals(sides: SourceDifferenceSide[]): number {
+  return Math.max(0, ...sides.flatMap((side) => side.withheld ? [] : [side.value, side.low, side.high])
+    .filter((v): v is number => v != null).map(decimalsOf));
+}
+
+export function exact(n: number, decimals: number): string {
+  return new Intl.NumberFormat("en-GB", { minimumFractionDigits: decimals, maximumFractionDigits: decimals }).format(n);
+}
+
+function Side({ side, decimals }: { side: SourceDifferenceSide; decimals: number }) {
+  const f = (n: number) => exact(n, decimals);
   const value = side.withheld ? `Withheld (licence ${side.licence.code})`
     : side.value == null ? "No value"
-    : `${num(side.value, 4)}${side.low != null || side.high != null ? ` (${side.low == null ? "?" : num(side.low, 4)}–${side.high == null ? "?" : num(side.high, 4)})` : ""} ${side.unit ?? ""}`;
+    : `${f(side.value)}${side.low != null || side.high != null ? ` (${side.low == null ? "?" : f(side.low)}–${side.high == null ? "?" : f(side.high)})` : ""} ${side.unit ?? ""}`;
   return <>
     <div>{value}</div>
     <div className="small ink-3">
@@ -74,26 +96,88 @@ function changes(a: SourceDifferenceSide, b: SourceDifferenceSide) {
   return out.length ? out.join(", ") : "other stored fields";
 }
 
-function SourceComparison({ correction }: { correction: CorrectionSummary }) {
+interface PagedState<T> {
+  key: string;
+  items: T[];
+  next: string | null;
+  /** The first page has arrived for this key. */
+  ready: boolean;
+  /** A page request is in flight. */
+  loading: boolean;
+  error: Error | null;
+}
+
+/**
+ * A cursor-paged list that appends only the page it asked for. One request at a time: while a page
+ * is loading, `loadMore` does nothing and `loading` lets the caller disable its button; a cursor is
+ * never requested twice, and a reply for an earlier key (a different correction or version) or an earlier mount is dropped.
+ */
+export function usePagedList<T>(key: string, fetchPage: (cursor?: string) => Promise<{ items: T[]; next_cursor: string | null }>) {
+  const empty = (k: string): PagedState<T> => ({ key: k, items: [], next: null, ready: false, loading: true, error: null });
+  const [state, setState] = useState<PagedState<T>>(() => empty(key));
+  const fetchRef = useRef(fetchPage);
+  fetchRef.current = fetchPage;
+  // Each reset (a new key, or a remount in StrictMode) starts a new generation; replies from an older one are dropped.
+  const generation = useRef(0);
+  const inFlight = useRef(false);
+  const requested = useRef(new Set<string>());
+
+  const request = useCallback((cursor: string) => {
+    if (inFlight.current || requested.current.has(cursor)) return;
+    inFlight.current = true;
+    requested.current.add(cursor);
+    const gen = generation.current;
+    setState((prev) => ({ ...prev, loading: true, error: null }));
+    fetchRef.current(cursor || undefined).then(
+      (page) => {
+        if (generation.current !== gen) return;
+        inFlight.current = false;
+        setState((prev) => ({ ...prev, items: [...prev.items, ...page.items], next: page.next_cursor, ready: true, loading: false }));
+      },
+      (e: unknown) => {
+        if (generation.current !== gen) return;
+        inFlight.current = false;
+        // A failed cursor may be asked for again by Retry.
+        requested.current.delete(cursor);
+        setState((prev) => ({ ...prev, loading: false, error: e instanceof Error ? e : new Error(String(e)) }));
+      },
+    );
+  }, []);
+
+  useEffect(() => {
+    generation.current += 1;
+    inFlight.current = false;
+    requested.current = new Set();
+    setState(empty(key));
+    request("");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, request]);
+
+  const current = state.key === key ? state : empty(key);
+  return {
+    ...current,
+    loadMore: () => current.next && request(current.next),
+    retry: () => request(current.ready ? current.next ?? "" : ""),
+  };
+}
+
+function MoreButton({ list, label }: { list: { next: string | null; loading: boolean; ready: boolean; loadMore: () => void }; label: string }) {
+  if (!list.ready || !list.next) return null;
+  return <button type="button" className="btn btn-glass btn-sm" disabled={list.loading} aria-busy={list.loading || undefined} onClick={list.loadMore}>
+    {list.loading ? "Loading…" : label}
+  </button>;
+}
+
+export function SourceComparison({ correction }: { correction: CorrectionSummary }) {
   const { source } = useData();
-  const [pages, setPages] = useState<string[]>([""]);
-  const load = useAsync(async () => {
-    const items: SourceDifference[] = [];
-    let next: string | null = null;
-    for (const cursor of pages) {
-      const page = await source!.correctionSourceDifferences!(correction.id, cursor || undefined);
-      items.push(...page.items);
-      next = page.next_cursor;
-    }
-    return { items, next };
-  }, [source, correction.id, pages.join(",")]);
-  if (load.error) return <Unavailable error={load.error} what="Source value comparisons" onRetry={load.reload} />;
-  if (!load.data) return <p role="status">Comparing stored source values…</p>;
+  const load = usePagedList<SourceDifference>(correction.id, (cursor) => source!.correctionSourceDifferences!(correction.id, cursor));
+  if (load.error && !load.ready) return <Unavailable error={load.error} what="Source value comparisons" onRetry={load.retry} />;
+  if (!load.ready) return <p role="status">Comparing stored source values…</p>;
   const caveat = <p className="small ink-3">
     Stored parameters and exchanges matched across the two versions. Additions, deletions and ambiguous matches are not listed.
     Licence rights are today's. A listed change is not proof that this correction caused it.
   </p>;
-  if (!load.data.items.length) return <>
+  if (!load.items.length) return <>
     <p className="small">No matched parameter or exchange differs between {correction.old_dataset_version} and {correction.new_dataset_version}.</p>
     {caveat}
   </>;
@@ -103,16 +187,17 @@ function SourceComparison({ correction }: { correction: CorrectionSummary }) {
         <caption>{correction.old_dataset_version} → {correction.new_dataset_version}</caption>
         <thead><tr><th scope="col">Record</th><th scope="col">Type</th><th scope="col">{correction.old_dataset_version}</th>
           <th scope="col">{correction.new_dataset_version}</th><th scope="col">Changed</th></tr></thead>
-        <tbody>{load.data.items.map((d) => <tr key={`${d.previous.record_id}:${d.successor.record_id}`}>
+        <tbody>{load.items.map((d) => <tr key={`${d.previous.record_id}:${d.successor.record_id}`}>
           <th scope="row"><code>{recordName(d)}</code></th>
           <td>{recordType(d)}</td>
-          <td><Side side={d.previous} /></td>
-          <td><Side side={d.successor} /></td>
+          <td className="num"><Side side={d.previous} decimals={sharedDecimals([d.previous, d.successor])} /></td>
+          <td className="num"><Side side={d.successor} decimals={sharedDecimals([d.previous, d.successor])} /></td>
           <td>{changes(d.previous, d.successor)}</td>
         </tr>)}</tbody>
       </table>
     </div>
-    {load.data.next && <button type="button" className="btn btn-glass btn-sm" onClick={() => setPages((prev) => [...prev, load.data!.next!])}>More changed records</button>}
+    {load.error && <Unavailable error={load.error} what="More source value comparisons" onRetry={load.retry} />}
+    <MoreButton list={load} label="More changed records" />
     {caveat}
   </>;
 }
@@ -131,27 +216,18 @@ function CorrectionItem({ item }: { item: CorrectionSummary }) {
   </li>;
 }
 
-function Corrections({ version }: { version: string }) {
+export function Corrections({ version }: { version: string }) {
   const { source } = useData();
-  const [pages, setPages] = useState<string[]>([""]);
-  const load = useAsync(async () => {
-    const all: CorrectionSummary[] = [];
-    let next: string | null = null;
-    for (const cursor of pages) {
-      const page = await source!.corrections!(version, cursor || undefined);
-      all.push(...page.items);
-      next = page.next_cursor;
-    }
-    return { version, items: all, next };
-  }, [source, version, pages.join(",")]);
-  if (load.error) return <Unavailable error={load.error} what="Correction summaries" onRetry={load.reload} />;
-  if (!load.data || load.data.version !== version) return <p role="status">Loading corrections…</p>;
-  if (!load.data.items.length) return <p className="small">No corrections are recorded for {version}.</p>;
+  const load = usePagedList<CorrectionSummary>(version, (cursor) => source!.corrections!(version, cursor));
+  if (load.error && !load.ready) return <Unavailable error={load.error} what="Correction summaries" onRetry={load.retry} />;
+  if (!load.ready) return <p role="status">Loading corrections…</p>;
+  if (!load.items.length) return <p className="small">No corrections are recorded for {version}.</p>;
   return <>
     <ul className="lineage-corrections">
-      {load.data.items.map((item) => <CorrectionItem key={item.id} item={item} />)}
+      {load.items.map((item) => <CorrectionItem key={item.id} item={item} />)}
     </ul>
-    {load.data.next && <button type="button" className="btn btn-glass btn-sm" onClick={() => setPages((prev) => [...prev, load.data!.next!])}>More corrections</button>}
+    {load.error && <Unavailable error={load.error} what="More correction summaries" onRetry={load.retry} />}
+    <MoreButton list={load} label="More corrections" />
   </>;
 }
 

@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import type { CatalogObservation, QualityFields, SourceRef } from "../api/types";
 import { useData } from "../context/DataContext";
 import { publicSourceUrl } from "../lib/disclosure";
+import { isReferenceFlow } from "../lib/observation";
 import { useAsync } from "../lib/useAsync";
 import { useInspector, type InspectTarget } from "../context/InspectorContext";
 import { mass, num, pct } from "../lib/format";
@@ -78,6 +79,8 @@ function SourceBlock({ source: embedded, withheld, verification, citationStatus,
       </Banner>
     );
   return (
+    <>
+    {referenceFlow && <p className="small ink-3 structural-inherited">This citation is linked to the process's reference definition. It is not evidence of a measurement of this flow.</p>}
     <dl className="kv">
       <dt>Source</dt>
       <dd>{source.title || <span className="ink-3">{withheld ? "Withheld with the value (licence)" : "—"}</span>}</dd>
@@ -118,6 +121,7 @@ function SourceBlock({ source: embedded, withheld, verification, citationStatus,
         {withheld ? "Withheld (licence)" : source.url ? <SourceLink source={source} /> : "Unavailable"}
       </dd>
     </dl>
+    </>
   );
 }
 
@@ -169,12 +173,21 @@ function Body({ t }: { t: InspectTarget }) {
             ? <Banner tone="info" title="Value withheld.">{withheldReason(row.withheld)}</Banner>
             : <div className="figure">{row.value == null ? "—" : num(row.value)}<small>{row.unit}</small></div>}
           {row.derivation_status === "cutoff" && <p>Cut-off flow. Its amount is an inventory entry. The calculation excludes its associated emissions.</p>}
-          {row.observation_kind === "reference_flow" && <p>Reference flow. It defines the process's unit quantity; it is not a measured inventory observation.</p>}
-          <QualityBadges quality={row.quality} />
+          {isReferenceFlow(row) ? <>
+            <p className="structural-note">
+              <span className="badge badge-structural">Reference flow · structural</span>{" "}
+              It defines the process's unit quantity. It is part of the model's structure, not a measured inventory observation,
+              and has no independent evidence of its own.
+            </p>
+            <div>
+              <p className="small ink-3 structural-inherited">Labels as recorded; they may be inherited from the process record and do not describe a measurement of this flow.</p>
+              <QualityBadges quality={row.quality} />
+            </div>
+          </> : <QualityBadges quality={row.quality} />}
         </div>
         <section className="stack"><h3>Source</h3><SourceBlock key={row.id} source={row.source} withheld={Boolean(row.withheld)} verification={row.quality?.verification}
-          citationStatus={row.citation_status} referenceFlow={row.observation_kind === "reference_flow"} /></section>
-        <section className="stack"><h3>Quality fields</h3><FieldsBlock q={row.quality} /></section>
+          citationStatus={row.citation_status} referenceFlow={isReferenceFlow(row)} /></section>
+        <section className="stack"><h3>{isReferenceFlow(row) ? "Quality fields (as recorded, may be the process's)" : "Quality fields"}</h3><FieldsBlock q={row.quality} /></section>
       </>;
     }
     case "parameter": {
@@ -313,28 +326,94 @@ function titleOf(t: InspectTarget): string {
   }
 }
 
+const FOCUSABLE =
+  'a[href], area[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), summary, iframe, [contenteditable="true"], [tabindex]:not([tabindex="-1"])';
+
+/** Focusable elements inside `root`, in tab order, skipping hidden ones. */
+function focusables(root: HTMLElement): HTMLElement[] {
+  return Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
+    (el) => !el.closest("[inert], [hidden]") && getComputedStyle(el).visibility !== "hidden" && getComputedStyle(el).display !== "none",
+  );
+}
+
+/**
+ * While the dialog is open, everything outside it is inert: each sibling of the dialog and of each of
+ * its ancestors, up to <body>. Returns a function that restores every element's previous state.
+ */
+function inertOutside(dialog: HTMLElement): () => void {
+  const changed: HTMLElement[] = [];
+  for (let node: HTMLElement | null = dialog; node && node !== document.body; node = node.parentElement) {
+    const parent: HTMLElement | null = node.parentElement;
+    if (!parent) break;
+    for (const sibling of Array.from(parent.children) as HTMLElement[]) {
+      if (sibling === node || sibling.hasAttribute("inert") || sibling.classList.contains("scrim")) continue;
+      sibling.setAttribute("inert", "");
+      changed.push(sibling);
+    }
+  }
+  return () => changed.forEach((el) => el.removeAttribute("inert"));
+}
+
 export function SourceInspector() {
   const { target, close } = useInspector();
   const closeRef = useRef<HTMLButtonElement>(null);
-  const opener = useRef<Element | null>(null);
+  const dialogRef = useRef<HTMLElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
+  const open = target !== null;
+
+  // Opening: remember the trigger, make the page behind inert, and move focus into the dialog.
+  // Closing: restore the page and return focus to the trigger. Retargeting an open dialog keeps both.
+  useEffect(() => {
+    if (!open) return;
+    const active = document.activeElement;
+    opener.current = active instanceof HTMLElement && active !== document.body ? active : null;
+    const restore = dialogRef.current ? inertOutside(dialogRef.current) : () => {};
+    closeRef.current?.focus();
+    return () => {
+      restore();
+      const trigger = opener.current;
+      if (trigger?.isConnected) trigger.focus();
+    };
+  }, [open]);
 
   useEffect(() => {
-    if (!target) return;
-    opener.current = document.activeElement;
-    closeRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      (opener.current as HTMLElement | null)?.focus?.();
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        close();
+        return;
+      }
+      const dialog = dialogRef.current;
+      if (e.key !== "Tab" || !dialog) return;
+      // Contain Tab and Shift+Tab: wrap at either end, and pull focus back in if it ever escaped.
+      const items = focusables(dialog);
+      if (items.length === 0) {
+        e.preventDefault();
+        return;
+      }
+      const first = items[0];
+      const last = items[items.length - 1];
+      const current = document.activeElement as HTMLElement | null;
+      if (!current || !dialog.contains(current)) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+      } else if (e.shiftKey && current === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && current === last) {
+        e.preventDefault();
+        first.focus();
+      }
     };
-  }, [target, close]);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, close]);
 
   if (!target) return null;
   return (
     <>
       <div className="scrim" onClick={close} />
-      <aside className="glass glass-raised drawer" role="dialog" aria-modal="true" aria-label={`Source Inspector: ${titleOf(target)}`}>
+      <aside ref={dialogRef} className="glass glass-raised drawer" role="dialog" aria-modal="true" aria-label={`Source Inspector: ${titleOf(target)}`}>
         <header>
           <div>
             <h2>{titleOf(target)}</h2>

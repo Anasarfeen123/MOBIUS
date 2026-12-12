@@ -3,6 +3,21 @@ import { expect, test, type Page } from "@playwright/test";
 import type { Run, RunResult, Scenario, Variant } from "../src/api/types";
 import { PAIRS, PARAMETERS, POWERTRAINS, SEGMENTS, VARIANTS } from "../src/data/fixtures";
 import { num } from "../src/lib/format";
+
+// Opt-in visual QA: SHOTS_DIR=<dir> [SHOTS_WIDTH=390|820|1440] [SHOTS_THEME=light|dark] saves screenshots.
+const SHOTS = process.env.SHOTS_DIR;
+const SHOTS_WIDTH = Number(process.env.SHOTS_WIDTH || 1440);
+const SHOTS_THEME = process.env.SHOTS_THEME || "light";
+async function prepareShots(page: Page) {
+  if (!SHOTS) return;
+  await page.addInitScript((theme) => localStorage.setItem("mobius.theme", theme), SHOTS_THEME);
+  await page.setViewportSize({ width: SHOTS_WIDTH, height: SHOTS_WIDTH < 600 ? 844 : 1000 });
+}
+async function shot(page: Page, name: string) {
+  if (!SHOTS) return;
+  await page.waitForTimeout(700); // let entrance transitions settle
+  await page.screenshot({ path: `${SHOTS}/${name}-${SHOTS_WIDTH}-${SHOTS_THEME}.png` });
+}
 import { compare, computeResult, tornado } from "../src/data/model";
 
 const CURRENT = "fixture-current";
@@ -775,6 +790,7 @@ test("a research session the API stops accepting is noticed and the page drops r
 });
 
 test("observations separate structural reference flows from inventory values with a missing citation", async ({ page }) => {
+  await prepareShots(page);
   await mockApi(page, { lineage: true });
   await page.goto("/app/database?data=live&view=processes&process=vehicle");
   const table = page.getByRole("region", { name: "Process observations" });
@@ -784,14 +800,26 @@ test("observations separate structural reference flows from inventory values wit
   const inspector = page.getByRole("dialog");
   await expect(inspector).toContainText("Reference flow: no citation.");
   await expect(inspector).toContainText("not a measured inventory");
+  await expect(inspector).toContainText("may be inherited from the process record");
   await expect(inspector).not.toContainText("Citation missing.");
+  await expect(table.getByRole("row", { name: /nexon-vehicle/ })).toContainText("Structural · not an observation");
+  await shot(page, "106-reference-flow-inspector");
+  // Keyboard only: Tab and Shift+Tab stay inside the dialog, the page behind is inert, Escape returns focus.
+  const insideDialog = () => page.evaluate(() => Boolean(document.activeElement?.closest('[role="dialog"]')));
+  for (let i = 0; i < 12; i += 1) {
+    await page.keyboard.press(i % 3 === 2 ? "Shift+Tab" : "Tab");
+    expect(await insideDialog()).toBe(true);
+  }
+  expect(await page.evaluate(() => Boolean(document.querySelector("main")?.closest("[inert]")))).toBe(true);
   await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Inspect nexon-vehicle" })).toBeFocused();
   await page.getByRole("button", { name: "Inspect paint" }).click();
   await expect(inspector).toContainText("Citation missing.");
   await expect(inspector).not.toContainText("Reference flow");
 });
 
 test("a correction compares stored source values across its versions without revealing withheld ones", async ({ page }) => {
+  await prepareShots(page);
   await mockApi(page, { lineage: true });
   await page.goto("/app?data=live");
   await page.getByLabel("Internal research access").fill("mock-token");
@@ -805,7 +833,9 @@ test("a correction compares stored source values across its versions without rev
   const table = page.getByRole("region", { name: "Source values changed by FIX-001" });
   const param = table.getByRole("row", { name: /charging_efficiency/ });
   await expect(param).toContainText("Parameter");
-  await expect(param).toContainText("0.85 (0.8–0.9) fraction");
+  // Value and range share one precision, so stored digits compare column for column.
+  await expect(param).toContainText("0.85 (0.80–0.90) fraction");
+  await expect(param).toContainText("0.88 (0.80–0.90) fraction");
   await expect(param).toContainText("fixture-primary · Table 3");
   await expect(param).toContainText("value, locator");
   const reference = table.getByRole("row", { name: /nexon-vehicle/ });
@@ -817,6 +847,8 @@ test("a correction compares stored source values across its versions without rev
   await expect(steel).toContainText("Withheld (licence RESTRICTED-FIXTURE)");
   await expect(steel).toContainText("values not comparable (withheld), licence");
   await expect(lineage).toContainText("A listed change is not proof that this correction caused it.");
+  await (SHOTS ? page.getByRole("region", { name: /Source values changed by/ }).scrollIntoViewIfNeeded() : Promise.resolve());
+  await shot(page, "106-correction-comparison");
   await expect(lineage).not.toContainText(SECRET);
   await lineage.getByRole("button", { name: "Hide source values for FIX-001" }).click();
   await expect(table).toHaveCount(0);
