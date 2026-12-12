@@ -901,16 +901,28 @@ button.db-stat:hover {
   .review-intro { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* Selected dataset version: four facts from GET /dataset-versions, side by side. */
-.version-readiness {
+/* Status and provenance stay together for the selected catalogue version. */
+.version-picker {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
-  gap: 10px 20px;
-  margin: 12px 0 0;
+  gap: var(--s-1);
+  max-width: 32rem;
+  margin-block-end: var(--s-2);
+}
+.version-picker select { font-family: var(--mono); }
+.version-readiness {
+  margin: var(--s-3) 0 0;
   font-size: var(--t-13);
 }
-.version-readiness dt { color: var(--ink-3); }
-.version-readiness dd { margin: 2px 0 0; color: var(--ink); }
+.version-readiness dd {
+  display: grid;
+  gap: var(--s-1);
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.version-readiness .badge {
+  align-items: baseline;
+}
 
 /* Parent link, record differences and corrections under the version readiness. */
 .version-lineage { margin-top: 16px; display: grid; gap: 8px; }

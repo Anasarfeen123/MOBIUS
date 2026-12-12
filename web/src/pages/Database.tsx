@@ -151,13 +151,30 @@ function VersionReadiness({ version: v }: { version: DatasetVersion }) {
   const inventory = v.inventory_completeness;
   const calculation = v.research_reference_only ? "Reference only: not for calculation"
     : v.production_eligible ? "Production runs" : v.research_eligible ? "Authorized research runs only" : "Not calculation-ready";
-  return <dl className="version-readiness" aria-label={`Dataset version ${v.label} readiness`}>
-    <div><dt>Status</dt><dd>{v.is_synthetic ? "Synthetic demo · " : ""}{v.status}{v.published_at ? ` · published ${v.published_at.slice(0, 10)}` : ` · created ${v.created_at.slice(0, 10)}`}</dd></div>
-    <div><dt>Vehicles</dt><dd>{v.variant_count ?? "Unavailable"}{v.pinned_count != null ? ` · ${v.pinned_count} with a pinned product system` : ""}</dd></div>
-    <div><dt>Inventory</dt><dd>{inventory ? `${INVENTORY_LABEL[inventory.status] ?? inventory.status}${inventory.cutoff_flows ? ` · ${inventory.cutoff_flows} cut-off flows` : ""}` : "Unavailable"}</dd></div>
-    <div><dt>Calculation</dt><dd>{calculation}</dd></div>
+  return <dl className="version-readiness readout-strip" aria-label={`Dataset version ${v.label} readiness`}>
+    <div className="readout-cell"><dt className="readout-label">Status</dt><dd>
+      <span className="badge badge-neutral"><i />{v.is_synthetic ? "Synthetic demo · " : ""}{v.status}</span>
+      <span className="readout-meta">{v.published_at ? `published ${v.published_at.slice(0, 10)}` : `created ${v.created_at.slice(0, 10)}`}</span>
+    </dd></div>
+    <div className="readout-cell"><dt className="readout-label">Vehicles</dt><dd>
+      <span>{v.variant_count ?? "Unavailable"}</span>
+      {v.pinned_count != null && <span className="readout-meta">{v.pinned_count} with a pinned product system</span>}
+    </dd></div>
+    <div className="readout-cell"><dt className="readout-label">Inventory</dt><dd>
+      <span className={`badge ${inventory && inventory.status !== "COMPLETE" ? "badge-adapted" : "badge-neutral"}`}><i />
+        {inventory ? INVENTORY_LABEL[inventory.status] ?? inventory.status : "Unavailable"}
+      </span>
+      {!!inventory?.cutoff_flows && <span className="readout-meta">{inventory.cutoff_flows} cut-off flows</span>}
+    </dd></div>
+    <div className="readout-cell"><dt className="readout-label">Calculation</dt><dd>
+      <span className={`badge ${v.production_eligible && !v.research_reference_only ? "badge-verified" : "badge-adapted"}`}><i />{calculation}</span>
+    </dd></div>
     {/* Dataset access only: publication eligibility of a result comes from that run's scientific_suitability. */}
-    {v.public_disclosure_allowed !== undefined && <div><dt>Public catalogue access</dt><dd>{v.public_disclosure_allowed ? "Allowed (not a publication approval for results)" : "Not allowed: authorized sessions only"}</dd></div>}
+    {v.public_disclosure_allowed !== undefined && <div className="readout-cell"><dt className="readout-label">Public catalogue access</dt><dd>
+      <span className={`badge ${v.public_disclosure_allowed ? "badge-neutral" : "badge-adapted"}`}><i />
+        {v.public_disclosure_allowed ? "Allowed (not a publication approval for results)" : "Not allowed: authorized sessions only"}
+      </span>
+    </dd></div>}
   </dl>;
 }
 
@@ -262,7 +279,7 @@ export function Database() {
   return (
     <Page title="Lifecycle database" crumbs={[{ to: "/", label: "MOBIUS" }, { label: "Database" }]}>
       {mode === "live" && !cat.versionsError && cat.versions.length > 0 && <Panel title="Dataset version history">
-        <label>Catalog dataset version <select className="input" value={cat.selectedVersion ?? ""} onChange={(event) => { close(); cat.selectVersion(event.target.value); }}>
+        <label className="version-picker">Catalog dataset version <select className="input" value={cat.selectedVersion ?? ""} onChange={(event) => { close(); cat.selectVersion(event.target.value); }}>
           {cat.versions.map((version) => <option key={version.id} value={version.label}>
             {version.label} · {version.is_synthetic ? "Demo" : version.research_reference_only ? "Reference only" : version.status}
           </option>)}
@@ -280,7 +297,7 @@ export function Database() {
             { value: "inputs", label: cat.data && !noDataset ? `Simulation inputs · ${all.length}` : "Simulation inputs" },
             { value: "vehicles", label: "Vehicles & coverage" },
             { value: "processes", label: "Processes & observations" },
-            { value: "seed", label: `Bundled seed records · ${seed.records.length}` },
+            { value: "seed", label: `Bundled seed records · ${seed.records.length} · repository snapshot` },
           ]}
         />
       </div>
@@ -298,6 +315,7 @@ export function Database() {
           title="Bundled seed records"
           sub={
             <>
+              <span className="badge badge-neutral"><i /> Bundled · not the live catalogue</span><br />
               Repository snapshot with source and quality fields. Use the other views to browse the selected dataset.
               <InfoTip label="About the seed records" title="Seed records">
                 Every number as the tracks entered it, with its source document, page and quality fields. Open a row for the locator, range,
