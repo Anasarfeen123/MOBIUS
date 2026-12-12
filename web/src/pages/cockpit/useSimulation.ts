@@ -50,12 +50,13 @@ export function useSimulation() {
     variants.length > 0 && variants.every((v) => v.dataset_version === variants[0].dataset_version)
       ? variants[0].dataset_version
       : null;
-  const selectedParameters = useAsync(
-    () => source.parameters(selectedVersion ?? undefined),
-    [source, selectedVersion],
-  );
   // LIVE follows the database: the chosen vehicles' version, else the version the database serves.
   const liveVersion = selectedVersion ?? catalog.data?.datasetVersion ?? null;
+  // Ask for the version in use; with none readable in LIVE, an unversioned request can only be refused.
+  const selectedParameters = useAsync(
+    async () => mode === "live" && !liveVersion ? [] : source.parameters(liveVersion ?? undefined),
+    [source, mode, liveVersion],
+  );
   useEffect(() => {
     if (mode === "live" && liveVersion && state.scenario.dataset_version !== liveVersion) {
       const overrides = { ...state.scenario.overrides };
