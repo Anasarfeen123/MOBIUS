@@ -31,7 +31,7 @@ The initial milestone is the Vehicles & coverage view at `/app/database?view=veh
 
 ## Verification
 
-- ESLint and TypeScript passed. Vitest passed all 161 tests across 25 files. Vite built the production bundle. Vite reported two chunks above 500 kB, the application entry and the lazy public-site 3D hero.
+- ESLint and TypeScript passed. Vitest passed all 161 tests across 25 files. Vite built the production bundle and its preview loaded the live synthetic catalogue with the theme tokens applied. Vite reported two chunks above 500 kB, the application entry and the lazy public-site 3D hero.
 - The default Playwright suite has 54 tests, including three new catalogue cases. A complete run passed 54/54. Repeated runs exposed intermittent timeouts in existing Simulation contract journeys involving a vehicle selection or Run control detaching during a click. Catalogue coverage included the 5,000-row contract, version scope, composition navigation, empty and unavailable data, search reset and keyboard focus.
 - Compared the live browser catalogue with the local FastAPI synthetic dataset returned over HTTP. Observed coverage loading, aborted the read, retried successfully, then verified a composition response and rendered mass balance. Records retained the synthetic label. A separate public session against the local research API reached the explicit no-readable-dataset state. A non-synthetic assessment was unavailable to that session.
 - Checked the dark and light layouts, keyboard focus entry and return, reduced motion, and overflow at 320, 390, 768 and 1440px. The measured primary catalogue muted text and petrol/electric labels exceeded 4.5:1 on the raised surface in both themes. Full assistive-technology and cross-browser validation remain follow-up work.
