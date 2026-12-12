@@ -187,6 +187,19 @@ body:has(.shell)::before {
 .shell .nav .nav-link.active svg {
   color: var(--ink);
 }
+@media (max-width: 900px) {
+  .shell .nav .nav-link.active {
+    box-shadow: inset 0 -2px var(--spark);
+  }
+  .shell .step-tabs {
+    background:
+      linear-gradient(to right, var(--layer-nav) 55%, transparent) left / 20px 100% no-repeat local,
+      linear-gradient(to left, var(--layer-nav) 55%, transparent) right / 20px 100% no-repeat local,
+      linear-gradient(to right, var(--edge-strong), transparent) left / 12px 100% no-repeat scroll,
+      linear-gradient(to left, var(--edge-strong), transparent) right / 12px 100% no-repeat scroll,
+      var(--layer-nav);
+  }
+}
 
 /* Step bar: the current step is marigold, done steps green, gaps orange. */
 .shell .step-tab[aria-current="step"] .step-tab-num,

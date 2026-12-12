@@ -270,6 +270,23 @@ for (const [width, path] of [[820, "/app/curate"], [820, "/app/database"], [820,
   });
 }
 
+test("mobile navigation shows labels and theme changes are available in workspace settings", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto("/app");
+  const nav = page.getByRole("navigation", { name: "Application" });
+  for (const label of ["Simulation", "Database", "Methodology", "Reports", "Data review"]) {
+    await expect(nav.getByRole("link", { name: label }).getByText(label, { exact: true })).toBeVisible();
+  }
+  await expect(page.getByRole("note").filter({ hasText: "Not MOBIUS results · do not quote" })).toBeVisible();
+  await page.getByText("Workspace settings", { exact: true }).click();
+  await page.getByRole("button", { name: "Dark theme" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await nav.getByRole("link", { name: "Reports" }).click();
+  await expect(page.getByRole("heading", { name: "Reports", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "No assessment report yet" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});
+
 test("results fit at phone width", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await fresh(page);

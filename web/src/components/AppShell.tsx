@@ -25,21 +25,21 @@ function readNavCollapsed(): boolean {
   return window.innerWidth <= 1360;
 }
 
-type NavItem = { to: string; label: string; icon: IconName; end?: boolean; meta?: string; hue?: string };
+type NavItem = { to: string; label: string; icon: IconName; end?: boolean; meta?: string };
 const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   {
     label: "Workspace",
     items: [
-      { to: "/app", label: "Simulation", icon: "assess", end: true, hue: "green" },
-      { to: "/app/database", label: "Database", icon: "database", hue: "life" },
-      { to: "/app/methodology", label: "Methodology", icon: "methodology", hue: "battery" },
+      { to: "/app", label: "Simulation", icon: "assess", end: true },
+      { to: "/app/database", label: "Database", icon: "database" },
+      { to: "/app/methodology", label: "Methodology", icon: "methodology" },
     ],
   },
   {
     label: "Evidence",
     items: [
-      { to: "/app/reports", label: "Reports", icon: "reports", hue: "fuel" },
-      { to: "/app/curate", label: "Data review", icon: "curator", hue: "elec" },
+      { to: "/app/reports", label: "Reports", icon: "reports" },
+      { to: "/app/curate", label: "Data review", icon: "curator" },
     ],
   },
 ];
@@ -220,9 +220,9 @@ export function AppShell() {
               {g.items.map((n) => {
                 const tip = [n.label, n.meta, n.to === "/app" && scenario.chosen.length ? scenario.status.text : null].filter(Boolean).join(" · ");
                 return (
-                  <NavLink key={n.to} to={n.to} end={n.end} className="nav-link" aria-label={n.label} data-tip={tip} data-hue={n.hue}>
+                  <NavLink key={n.to} to={n.to} end={n.end} className="nav-link" aria-label={n.label} data-tip={tip}>
                     <Icon name={n.icon} />
-                    <span>{n.label}</span>
+                    <span className="nav-link-label">{n.label}</span>
                     {n.meta && <span className="meta">{n.meta}</span>}
                     {n.to === "/app" && scenario.status.tone !== "idle" && <i className="nav-badge" data-tone={scenario.status.tone} aria-hidden="true" />}
                   </NavLink>
@@ -243,7 +243,14 @@ export function AppShell() {
         </div>
       </aside>
       <div className="main">
-        {mobile && <div className="mobile-workspace-controls">{controls}</div>}
+        {mobile && (
+          <aside className="mobile-workspace-controls" aria-label="Workspace controls">
+            <details>
+              <summary>Workspace settings <Icon name="chevron" /></summary>
+              <div className="mobile-workspace-options">{controls}</div>
+            </details>
+          </aside>
+        )}
         {logoutError && <p className="mode-strip" role="status">{logoutError}</p>}
         {researchEnded && <p className="mode-strip" role="status">{researchEnded}</p>}
         {mode ? (
@@ -334,7 +341,7 @@ export function TopBar({
         <div className="status-capsule">
           {actions}
           {mode && (
-            <span className="mode-seg">
+            <span className="mode-seg" data-mode={mode}>
               <ModePill mode={mode} demo={dataset === "demo"} synthetic={syntheticCalculations} />
               {(mode !== "live" || !calculations) && <ModeNote mode={mode} />}
             </span>

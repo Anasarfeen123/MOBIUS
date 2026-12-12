@@ -1594,14 +1594,23 @@ tr.clickable:focus-visible .db-open svg {
   }
 }
 
-/* Phones hide the mode pill (the strip states the mode), so a capsule holding only that pill would be an
-   empty outline under the title. */
 @media (max-width: 640px) {
-  .topbar .end .mode-seg {
-    display: none;
+  .topbar .status-capsule,
+  .topbar .mode-seg {
+    min-width: 0;
+    max-width: 100%;
+    height: auto;
+    flex-wrap: wrap;
   }
-  .status-capsule:has(> .mode-seg:only-child) {
-    display: none;
+  .topbar .mode-pill {
+    height: auto;
+    min-height: 28px;
+    padding-block: var(--s-1);
+  }
+  .topbar .mode-seg[data-mode="illustrative"] .mode-note {
+    display: inline;
+    white-space: normal;
+    padding-inline: var(--s-2);
   }
 }
 
