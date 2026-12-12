@@ -120,6 +120,8 @@ def test_strict_sync_blocks_override_private_and_cli_fence(tmp_path: Path) -> No
     sub_env = {
         **os.environ,
         "PYTHONPATH": f"{repo_root}{os.pathsep}{existing_pp}" if existing_pp else repo_root,
+        "MOBIUS_PG_HOST": "127.0.0.1",
+        "MOBIUS_PG_PORT": "1",
     }
     proc = subprocess.run(
         [
@@ -377,6 +379,143 @@ def test_stored_result_stage_key_nan_and_float_tolerance() -> None:
     eng.dispose()
 
 
+@pytest.mark.parametrize(
+    ("invalid", "expected"),
+    [
+        ("destination", "Destination must match manifest and review destination"),
+        ("dry_destination", "Destination must match manifest and review destination"),
+        ("dry_manifest", "Manifest must be a JSON object"),
+        ("authorization", "Review digest not authorized"),
+        ("manifest", "Reviewed manifest mismatch"),
+        ("backup", "Backup receipt must confirm verified_restore=true"),
+        ("missing_backup", "Verified backup and rehearsal receipt files are required"),
+        ("rehearsal", "Rehearsal receipt must record mode='committed'"),
+    ],
+)
+def test_strict_sync_cli_invalid_request_never_connects(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, invalid: str, expected: str
+) -> None:
+    import json
+
+    row = {"id": str(uuid4())}
+    manifest, review, auth = _make_strict_bundle(
+        row, key={"id": row["id"]}, destination="local:mobius_test"
+    )
+    backup = {
+        "destination": "local:mobius_test",
+        "verified_restore": True,
+        "backup_sha256": "c" * 64,
+        "pre_target_fingerprint": review["target_fingerprint"],
+    }
+    rehearsal = {
+        "mode": "committed",
+        "manifest_sha256": strict_graph_sync.digest(manifest),
+        "review_sha256": strict_graph_sync.digest(review),
+        "authorized_review_digest": auth,
+        "rehearsal_restored_from_backup_sha256": backup["backup_sha256"],
+        "post_target_fingerprint": "d" * 64,
+        "txid": "1",
+        "inserted": 1,
+    }
+    if invalid == "backup":
+        backup["verified_restore"] = False
+    elif invalid == "rehearsal":
+        rehearsal["mode"] = "dry_run"
+    elif invalid == "manifest":
+        review["manifest_sha256"] = "0" * 64
+        auth = strict_graph_sync.digest(review)
+    elif invalid == "authorization":
+        auth = "0" * 64
+    destination = "wrong" if invalid in {"destination", "dry_destination"} else "local:mobius_test"
+    if invalid == "dry_manifest":
+        manifest = []
+    paths = [
+        tmp_path / name
+        for name in ("manifest.json", "review.json", "backup.json", "rehearsal.json")
+    ]
+    for path, value in zip(paths, (manifest, review, backup, rehearsal), strict=True):
+        path.write_text(json.dumps(value), encoding="utf-8")
+    if invalid == "missing_backup":
+        paths[2].unlink()
+
+    def forbidden(*args: object, **kwargs: object) -> None:
+        raise AssertionError("Database connection opened before offline validation")
+
+    monkeypatch.setattr(strict_graph_sync, "local_conn", forbidden)
+    monkeypatch.setattr(strict_graph_sync, "remote_conn", forbidden)
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "strict_graph_sync",
+            "--manifest",
+            str(paths[0]),
+            "--review",
+            str(paths[1]),
+            "--authorized-review-digest",
+            auth,
+            "--destination",
+            destination,
+            "--target-mode",
+            "local",
+            "--target-db",
+            "mobius_test",
+            "--backup-receipt",
+            str(paths[2]),
+            "--rehearsal-receipt",
+            str(paths[3]),
+            *([] if invalid.startswith("dry_") else ["--execute"]),
+        ],
+    )
+    with pytest.raises((ValueError, TypeError, FileNotFoundError), match=expected):
+        strict_graph_sync.main()
+
+
+def test_strict_sync_dry_run_needs_no_execution_receipts(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import json
+
+    row = {"id": str(uuid4())}
+    manifest, review, auth = _make_strict_bundle(
+        row, key={"id": row["id"]}, destination="local:mobius_test"
+    )
+    mfile = tmp_path / "manifest.json"
+    rfile = tmp_path / "review.json"
+    mfile.write_text(json.dumps(manifest), encoding="utf-8")
+    rfile.write_text(json.dumps(review), encoding="utf-8")
+
+    def reached_live_stage(*args: object, **kwargs: object) -> None:
+        raise AssertionError("offline validation succeeded")
+
+    monkeypatch.setattr(strict_graph_sync, "local_conn", reached_live_stage)
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "strict_graph_sync",
+            "--manifest",
+            str(mfile),
+            "--review",
+            str(rfile),
+            "--authorized-review-digest",
+            auth,
+            "--destination",
+            "local:mobius_test",
+            "--target-mode",
+            "local",
+            "--target-db",
+            "mobius_test",
+            "--backup-receipt",
+            str(tmp_path / "absent-backup.json"),
+            "--rehearsal-receipt",
+            str(tmp_path / "absent-rehearsal.json"),
+        ],
+    )
+    with pytest.raises(AssertionError, match="offline validation succeeded"):
+        strict_graph_sync.main()
+
+
 @pytest.mark.skipif(
     os.environ.get("MOBIUS_TEST_DATABASE") != "1",
     reason="requires MOBIUS_TEST_DATABASE=1",
@@ -388,12 +527,7 @@ def test_strict_sync_cli_execute_positive_pg_integration(tmp_path: Path) -> None
     from psycopg.rows import dict_row
     from sqlalchemy.engine import make_url
 
-    test_url = make_url(
-        os.environ.get(
-            "MOBIUS_TEST_DATABASE_URL",
-            "postgresql+psycopg://mobius:mobius@127.0.0.1:55441/mobius_test",
-        )
-    )
+    test_url = make_url(os.environ["MOBIUS_TEST_DATABASE_URL"])
     pg_host = test_url.host or "127.0.0.1"
     pg_port = str(test_url.port or 5432)
     pg_user = test_url.username or "mobius"

@@ -882,6 +882,7 @@ def validate_cli_destination_and_receipts(
     backup_receipt: dict[str, Any],
     rehearsal_receipt: dict[str, Any],
     target_conn: Any | None = None,
+    require_receipts: bool = True,
 ) -> dict[str, Any]:
     if (
         not destination
@@ -925,6 +926,9 @@ def validate_cli_destination_and_receipts(
                 )
             if meta["addr"] in {"127.0.0.1", "::1"}:
                 raise ValueError("Supabase target mode resolved to loopback address")
+
+    if not require_receipts:
+        return {}
 
     if not isinstance(backup_receipt, dict):
         raise TypeError("Backup receipt must be a JSON object")
@@ -997,6 +1001,37 @@ def main() -> None:
 
     manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
     review = json.loads(args.review.read_text(encoding="utf-8"))
+    if not isinstance(manifest, dict):
+        raise TypeError("Manifest must be a JSON object")
+    if not isinstance(review, dict):
+        raise TypeError("Review must be a JSON object")
+
+    # Check destination identity before reading execution receipts or connecting.
+    validate_cli_destination_and_receipts(
+        target_mode=args.target_mode,
+        target_db=args.target_db,
+        supabase_user=args.supabase_user,
+        destination=args.destination,
+        manifest=manifest,
+        review=review,
+        authorized_review_digest=args.authorized_review_digest,
+        backup_receipt={},
+        rehearsal_receipt={},
+        require_receipts=False,
+    )
+    if (
+        not HASH_RE.fullmatch(args.authorized_review_digest)
+        or digest(review) != args.authorized_review_digest
+    ):
+        raise ValueError("Review digest not authorized")
+    if digest(manifest) != review.get("manifest_sha256"):
+        raise ValueError("Reviewed manifest mismatch")
+    if not isinstance(manifest.get("entries"), list):
+        raise TypeError("Manifest entries must be a list")
+    if not isinstance(review.get("row_approvals"), list) or not isinstance(
+        review.get("existing_scope_rows"), list
+    ):
+        raise TypeError("Explicit review lists required")
 
     if args.execute:
         if not args.backup_receipt.is_file() or not args.rehearsal_receipt.is_file():
@@ -1011,6 +1046,19 @@ def main() -> None:
         backup_receipt = {}
         rehearsal_receipt = {}
 
+    receipt_binding = validate_cli_destination_and_receipts(
+        target_mode=args.target_mode,
+        target_db=args.target_db,
+        supabase_user=args.supabase_user,
+        destination=args.destination,
+        manifest=manifest,
+        review=review,
+        authorized_review_digest=args.authorized_review_digest,
+        backup_receipt=backup_receipt,
+        rehearsal_receipt=rehearsal_receipt,
+        require_receipts=args.execute,
+    )
+
     with local_conn(LocalPgConfig(), args.source_db, readonly=True) as src:
         tgt_ctx = (
             local_conn(LocalPgConfig(), args.target_db, readonly=not args.execute)
@@ -1020,20 +1068,19 @@ def main() -> None:
             )
         )
         with tgt_ctx as tgt:
-            receipt_binding: dict[str, Any] | None = None
-            if args.execute:
-                receipt_binding = validate_cli_destination_and_receipts(
-                    target_mode=args.target_mode,
-                    target_db=args.target_db,
-                    supabase_user=args.supabase_user,
-                    destination=args.destination,
-                    manifest=manifest,
-                    review=review,
-                    authorized_review_digest=args.authorized_review_digest,
-                    backup_receipt=backup_receipt,
-                    rehearsal_receipt=rehearsal_receipt,
-                    target_conn=tgt,
-                )
+            validate_cli_destination_and_receipts(
+                target_mode=args.target_mode,
+                target_db=args.target_db,
+                supabase_user=args.supabase_user,
+                destination=args.destination,
+                manifest=manifest,
+                review=review,
+                authorized_review_digest=args.authorized_review_digest,
+                backup_receipt=backup_receipt,
+                rehearsal_receipt=rehearsal_receipt,
+                target_conn=tgt,
+                require_receipts=args.execute,
+            )
             result = execute_reviewed_graph_transfer(
                 src,
                 tgt,
@@ -1051,8 +1098,7 @@ def main() -> None:
                     )
                 if (
                     receipt_binding is not None
-                    and committed_fp
-                    != receipt_binding["rehearsal_post_target_fingerprint"]
+                    and committed_fp != receipt_binding["rehearsal_post_target_fingerprint"]
                 ):
                     raise RuntimeError(
                         "Post-commit provenance fingerprint differs from rehearsal receipt"
