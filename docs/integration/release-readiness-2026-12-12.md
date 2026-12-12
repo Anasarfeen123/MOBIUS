@@ -12,6 +12,21 @@ Release coordination after Codex. All checks below ran on local, throwaway Postg
 | Illustrative judge demonstration | **GO** | An illustrative production build runs the Nexon pair end to end, labelled "do not quote", with zero API or external requests. |
 | Scientifically validated release | **NO-GO** | No approved Nexon calculation, no approved method sign-off, no pinned production product systems, and no V6 openLCA parity. |
 
+## Update: frontend PRs merged (12 Dec, afternoon)
+
+Anas authorised Claude to merge the frontend PRs. #99, #102 and #104 were updated with main, rechecked, and merged in dependency order with CI green on each final head.
+
+| PR | Merge commit |
+|---|---|
+| #99 | `278904d` (head `68acbc9`) |
+| #102 | `6dc31c4` (head `926b5f6`) |
+| #104 | `e3ab2c8` (head `424d154`). GitHub moved its base to main automatically; its diff against main was checked to equal its own file list. |
+
+- **Checks on main `e3ab2c8`:** typecheck and lint clean, unit 124/124, build OK, mocked browser 47/47, real-API synthetic browser 1/1 on a throwaway Postgres.
+- **One intermittent CI failure on #102's update:** `research controls submit the E20 boundary…` timed out waiting for the Nexon petrol checkbox. It passed on rerun, and passed 40/40 locally under parallel load. The cause was not found, so it is recorded here rather than dismissed.
+- **#106 (draft):** uses #103's `observation_kind` and `citation_status`, and adds the correction source comparison. It needs #100 and #103.
+- **Unchanged:** #100, #101 and #103 still need their owners' decisions; Claude does not merge them.
+
 ## 1. Repository audit (fetched 12 Dec)
 
 `main` is `a0465c0` (#97). It has not moved since the last integration test, and none of the PR heads below changed.
