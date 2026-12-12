@@ -251,10 +251,6 @@
 .choice-card:hover {
   border-color: var(--edge-strong);
 }
-.choice-card[aria-checked="true"] {
-  border-color: var(--selected-edge);
-  box-shadow: inset 0 0 0 0.5px var(--selected-edge);
-}
 .choice-top {
   display: flex;
   align-items: center;
@@ -274,9 +270,6 @@
   border-radius: 50%;
   border: 1.5px solid var(--edge-strong);
   flex: none;
-}
-.choice-card[aria-checked="true"] .radio-dot {
-  border: 5px solid var(--action-bg);
 }
 .choice-text {
   font-size: var(--t-12);
@@ -1670,12 +1663,6 @@
   margin: 0;
   transition: border-width 160ms var(--ease), border-color 160ms var(--ease);
 }
-.seg-row[aria-checked="true"] {
-  color: var(--ink);
-}
-.seg-row[aria-checked="true"] .radio-dot {
-  border: 5px solid var(--action-bg);
-}
 .seg-row[aria-checked="true"] .seg-row-name {
   font-weight: 650;
 }
@@ -1736,10 +1723,31 @@
   color: var(--ink);
   border-color: var(--edge-strong);
 }
-.pill-option[aria-checked="true"] {
-  border-color: var(--action-bg);
-  background: var(--action-bg);
-  color: var(--action-ink);
+/* The same outline and marker identify selected controls across the simulation. */
+.shell :is(.seg-row, .pill-option, .choice-card, .vcard)[aria-checked="true"] {
+  background: var(--selected-bg);
+  color: var(--ink);
+  border-color: var(--selected-edge);
+  box-shadow: inset 0 0 0 0.5px var(--selected-edge);
+}
+.shell :is(.seg-row, .choice-card)[aria-checked="true"] .radio-dot {
+  border: 1px solid var(--selected-edge);
+  background: radial-gradient(circle, var(--spark) 0 4px, transparent 4.5px);
+}
+.pill-option[aria-checked="true"]::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin-inline-end: var(--s-2);
+  border-radius: 50%;
+  background: var(--spark);
+  display: inline-block;
+  vertical-align: 0.1em;
+}
+.shell .vcard[aria-checked="true"] .vcard-check {
+  background: var(--spark);
+  border-color: var(--spark);
+  color: var(--spark-on);
 }
 .pill-option:focus-visible {
   outline: 2px solid var(--accent);
@@ -1771,10 +1779,6 @@
   border-color: var(--edge-strong);
   box-shadow: var(--shadow);
   transform: translateY(-2px);
-}
-.vcard[aria-checked="true"] {
-  border-color: var(--c);
-  box-shadow: 0 0 0 1px var(--c), var(--shadow);
 }
 .vcard:focus-visible {
   outline: 2px solid var(--accent);
@@ -1875,10 +1879,6 @@
 .vcard-check svg {
   width: 14px;
   height: 14px;
-}
-.vcard[aria-checked="true"] .vcard-check {
-  border-color: var(--c);
-  background: var(--c);
 }
 .vcard-body {
   display: grid;
@@ -2006,12 +2006,6 @@
 /* ------------------------------------------------------------------ colour by role
    Cards take colour from what they mean: a vehicle's series colour, red where input is needed,
    amber when a run is blocked or out of date, green when ready, violet for illustrative help. */
-.vcard[aria-checked="true"] {
-  background: color-mix(in srgb, var(--c) 6%, var(--panel-solid));
-}
-.vcard[aria-checked="true"] .vcard-check {
-  color: var(--ink-inverse);
-}
 .vstep-starter {
   border: 1px solid color-mix(in srgb, var(--mode-illustrative) 22%, transparent);
   background: var(--mode-strip-illustrative);

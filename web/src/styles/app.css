@@ -25,12 +25,6 @@ body:has(.shell)::after {
 .shell .nav {
   background: var(--surface);
 }
-.shell .nav-link.active {
-  color: var(--accent);
-  background: var(--accent-wash);
-  border-color: transparent;
-  box-shadow: none;
-}
 .shell .nav-group-label {
   color: var(--ink-3);
 }
@@ -161,14 +155,6 @@ body:has(.shell)::after {
 }
 .choice-card:hover {
   border-color: var(--edge-strong);
-}
-.choice-card[aria-checked="true"] {
-  background: var(--emph-bg);
-  border-color: var(--emph-edge);
-  box-shadow: inset 0 0 0 1px var(--emph-edge);
-}
-.choice-card[aria-checked="true"] .radio-dot {
-  border-color: var(--action-bg);
 }
 .choice-top {
   font-size: var(--t-14);
@@ -446,21 +432,6 @@ body:has(.shell)::after {
 .shell .nav-link svg {
   color: var(--hue, currentColor);
 }
-.shell .nav-link.active {
-  color: var(--ink);
-  background: color-mix(in srgb, var(--hue, var(--accent)) 12%, transparent);
-}
-.shell .nav-link.active svg {
-  color: var(--hue, var(--accent));
-}
-.choice-card[aria-checked="true"] {
-  background: color-mix(in srgb, var(--hue, var(--accent)) 7%, var(--surface-2));
-  border-color: color-mix(in srgb, var(--hue, var(--accent)) 45%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--hue, var(--accent)) 45%, transparent);
-}
-.choice-card[aria-checked="true"] .radio-dot {
-  border-color: var(--hue, var(--action-bg));
-}
 .viz-line { stroke: var(--hue, var(--series-ev)); }
 .viz-area { fill: color-mix(in srgb, var(--hue, var(--series-ev)) 16%, transparent); }
 .viz-dot { fill: var(--hue, var(--series-ev)); }
@@ -609,17 +580,6 @@ body:has(.shell)::after {
   background: transparent;
   box-shadow: none;
 }
-.choice-card[aria-checked="true"] {
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--hue, var(--ink)) 9%, transparent), transparent 70%),
-    var(--surface);
-  border-color: color-mix(in srgb, var(--hue, var(--ink)) 60%, transparent);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--hue, var(--ink)) 60%, transparent);
-}
-.choice-card[aria-checked="true"] .radio-dot {
-  border-color: var(--hue, var(--ink));
-  background: radial-gradient(circle, var(--hue, var(--ink)) 0 4px, transparent 4.5px);
-}
 .choice-card[aria-checked="true"] .choice-text {
   color: var(--ink-2);
 }
@@ -750,14 +710,6 @@ body:has(.shell)::after {
 .step-kicker,
 .hero-kicker,
 .results-kicker {
-  color: var(--sage);
-}
-.shell .nav-link.active {
-  color: var(--ink);
-  background: var(--sage-wash);
-  box-shadow: inset 2px 0 0 var(--sage);
-}
-.shell .nav-link.active svg {
   color: var(--sage);
 }
 .results-tabs .tab[aria-selected="true"] {
@@ -991,9 +943,6 @@ body:has(.shell)::after {
 .shell .summary dl > div + div,
 .shell .decision {
   border-color: var(--edge);
-}
-[data-theme="dark"] .shell .nav-link.active {
-  background: rgba(120, 190, 145, 0.1);
 }
 
 /* Step bar: pills keep their own width instead of stretching across wide screens;

@@ -91,16 +91,6 @@
   color: var(--ink);
   background: var(--control-bg-hover);
 }
-.nav-link.active {
-  color: var(--ink);
-  font-weight: 650;
-  background: var(--panel-solid);
-  border-color: var(--edge);
-  box-shadow: 0 1px 2px rgba(17, 22, 19, 0.05);
-}
-.nav-link.active svg {
-  color: var(--accent);
-}
 .nav-link .meta {
   margin-left: auto;
   font-size: var(--t-11);
@@ -440,15 +430,6 @@
 }
 .nav-link svg {
   transition: color 200ms var(--ease);
-}
-.nav-link.active {
-  color: var(--ink);
-  background: var(--panel-solid);
-  border-color: var(--edge);
-  box-shadow: 0 1px 2px rgba(17, 22, 19, 0.05), 0 6px 14px -10px rgba(17, 22, 19, 0.25);
-}
-.nav-link.active svg {
-  color: var(--accent);
 }
 
 .scenario-card {

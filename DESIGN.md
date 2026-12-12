@@ -330,7 +330,7 @@ Depth is frost plus soft shadow. Panels are 84% white over the grey ground with 
 
 **The Frost Fallback Rule.** Without backdrop-filter, or under prefers-reduced-transparency, panels become `panel-solid`. Legibility never depends on blur.
 
-**The Outline Selects Rule.** Selection is a near-black outline on white, not a fill. Fills are reserved for the primary action, the current step number and checked ticks.
+**The Outline Selects Rule.** Simulation options use a 1.5px ink outline on the sheet and a marigold dot or check. The current sidebar destination uses a marigold rail, and tabs use a marigold underline.
 
 ## Shapes
 
