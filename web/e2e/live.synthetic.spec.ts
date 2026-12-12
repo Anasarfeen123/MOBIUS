@@ -54,6 +54,21 @@ test("live synthetic pair reaches results, sensitivity, a matching report and hi
   const comparison = api.comparisons.at(-1)!;
   expect(comparison.scientific_suitability?.comparison_suitable).toBe(true);
 
+  await page.getByRole("tab", { name: "Data & sources" }).click();
+  const sources = page.getByRole("tabpanel", { name: "Data & sources" });
+  const petrolRun = runs.find((run) => run.run_id === comparison.run_ids[1])!;
+  const citation = petrolRun.inputs.find((input) => input.source)!;
+  const detailResponse = page.waitForResponse((response) =>
+    new URL(response.url()).pathname === `/api/v1/sources/${citation.source!.id}`
+  );
+  await sources.getByRole("row").filter({ has: sources.getByRole("rowheader", { name: citation.label, exact: true }) }).first().click();
+  const detail = await detailResponse;
+  expect(detail.status()).toBe(200);
+  expect((await detail.json()).citation_key).toBe(citation.source!.citation_key);
+  const inspector = page.getByRole("dialog", { name: /Source Inspector/ });
+  await expect(inspector).toContainText(citation.source!.locator);
+  await inspector.getByRole("button", { name: "Close inspector" }).click();
+
   await page.getByRole("tab", { name: "Sensitivity" }).click();
   // The result shows first; the sensitivity re-runs every sourced range and fills in after (about 12 s here).
   const sensitivity = page.getByRole("tabpanel", { name: "Sensitivity" });
