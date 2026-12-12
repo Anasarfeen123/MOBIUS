@@ -958,23 +958,21 @@
   background: repeating-linear-gradient(135deg, var(--hatch-a) 0 4px, var(--hatch-b) 4px 8px);
 }
 .ribbon-seg {
-  /* A frosted band: the stage hue mixed into the panel, a crisper hue edge, a lit top. */
   position: relative;
   min-width: 3px;
   border: 0;
-  padding: 0 8px;
+  padding: 0;
   display: flex;
+  justify-content: center;
   align-items: center;
   overflow: hidden;
+  container-type: inline-size;
   cursor: pointer;
   color: var(--seg-ink);
   font-size: var(--t-12);
   font-weight: 650;
   font-variant-numeric: tabular-nums;
   background: color-mix(in srgb, var(--c) var(--seg-mix), var(--seg-base));
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--c) 85%, black 10%),
-    inset 0 1px 0 rgba(255, 255, 255, 0.35);
   transition:
     flex-basis var(--slow) var(--ease),
     opacity var(--med) var(--ease),
@@ -986,14 +984,17 @@
   color: var(--ink-inverse);
 }
 .ribbon-seg:first-child {
-  border-radius: 12px 0 0 12px;
+  border-radius: var(--r-xs) 0 0 var(--r-xs);
 }
 .ribbon-seg:last-child {
-  border-radius: 0 12px 12px 0;
+  border-radius: 0 var(--r-xs) var(--r-xs) 0;
 }
 .ribbon-seg span {
   position: relative;
   white-space: nowrap;
+}
+@container (max-width: 25px) {
+  .ribbon-seg span { display: none; }
 }
 .ribbon[data-lens] .ribbon-seg:not([data-on="true"]) {
   opacity: 0.22;
@@ -1009,13 +1010,14 @@
   flex-wrap: wrap;
   gap: 4px;
 }
-.ribbon-legend button {
+.ribbon-legend button,
+.ribbon-legend .ribbon-credit-note {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  height: 28px;
-  padding: 0 10px;
-  border-radius: var(--r-pill);
+  gap: var(--s-1);
+  min-height: 28px;
+  padding: 0 var(--s-1);
+  border-radius: var(--r-sm);
   border: 1px solid transparent;
   background: transparent;
   color: var(--ink-2);
@@ -1023,11 +1025,43 @@
   font-weight: 580;
   cursor: pointer;
 }
-.ribbon-legend button i {
+.ribbon-legend button i,
+.ribbon-legend .ribbon-credit-note i,
+.ribbon-notes i {
   width: 9px;
   height: 9px;
   border-radius: 3px;
   background: var(--c);
+}
+@media (min-width: 900px) {
+  .ribbon-legend {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  .ribbon-legend > * { flex: none; }
+}
+.ribbon-legend .ribbon-credit-note { cursor: default; }
+.ribbon-credit-note i {
+  background: repeating-linear-gradient(135deg, var(--hatch-a) 0 3px, var(--hatch-b) 3px 6px);
+}
+.stage-index { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.ribbon-notes {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-3);
+  font-size: var(--t-12);
+  font-variant-numeric: tabular-nums;
+}
+.ribbon-notes li { display: flex; align-items: center; gap: 3px; }
+.ribbon-notes li > i { height: 6px; }
+.tornado-direction {
+  justify-content: flex-end;
+  padding-block: var(--s-1);
 }
 .ribbon-legend button:hover,
 .ribbon-legend button[aria-pressed="true"] {

@@ -15,16 +15,15 @@ export function Tornado({ data, synthetic = false }: { data: TornadoData; synthe
   const right = 24;
   const barH = 14;
   const rowH = 30;
-  const top = 18;
-  const axisH = 26;
+  const top = 8;
+  const axisH = 44;
   const H = top + data.bars.length * rowH + axisH;
   const vals = data.bars.flatMap((b) => [b.low_difference, b.high_difference, 0]);
   const ext = Math.max(1, ...vals.map(Math.abs));
   const ticks = niceTicks(-ext, ext, W < 480 ? 4 : 6);
   const x = linear(ticks[0], ticks.at(-1)!, left, W - right);
-  // Left of zero the Lower EV − petrol Δ (the EV series hue); right of zero it shrinks (the petrol hue).
-  const grows = "var(--series-ev)";
-  const shrinks = "var(--series-ice)";
+  const lowerInk = "color-mix(in srgb, var(--ink-3) 45%, var(--chart-surface))";
+  const higherInk = "var(--ink)";
 
   const table = (
     <div className="table-wrap">
@@ -82,27 +81,18 @@ export function Tornado({ data, synthetic = false }: { data: TornadoData; synthe
         <p className="muted">No parameter has a sourced range yet, so nothing is sampled.</p>
       ) : (
         <div ref={tt.ref} className="chart-svg">
+          <div className="legend tornado-direction" aria-label="Direction of change">
+            <span><i style={{ background: lowerInk }} aria-hidden="true" /> Lower difference</span>
+            <span><i style={{ background: higherInk }} aria-hidden="true" /> Higher difference</span>
+          </div>
           <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Tornado sensitivity chart">
-            {W >= 560 ? (
-              <text x={x(0)} y={10} textAnchor="middle" className="tick">
-                <tspan style={{ fill: grows }}>← Lower EV − petrol Δ</tspan>
-                <tspan style={{ fill: "var(--ink-3)" }}> · </tspan>
-                <tspan style={{ fill: shrinks }}>Higher EV − petrol Δ →</tspan>
-              </text>
-            ) : (
-              <>
-                <text x={x(0) - 6} y={10} textAnchor="end" className="tick">
-                  <tspan style={{ fill: grows }}>← Lower Δ</tspan>
-                </text>
-                <text x={x(0) + 6} y={10} textAnchor="start" className="tick">
-                  <tspan style={{ fill: shrinks }}>Higher Δ →</tspan>
-                </text>
-              </>
-            )}
+            <text x={W / 2} y={H - 4} textAnchor="middle" className="tick">
+              Change in EV − petrol (kg CO2e)
+            </text>
             {ticks.map((t) => (
               <g key={t} className="tick">
                 <line x1={x(t)} x2={x(t)} y1={top} y2={H - axisH} stroke={t === 0 ? "var(--axis)" : "var(--grid)"} />
-                <text x={x(t)} y={H - 8} textAnchor="middle">
+                <text x={x(t)} y={H - 24} textAnchor="middle">
                   {t > 0 ? "+" : ""}
                   {compact(t)}
                 </text>
@@ -122,8 +112,8 @@ export function Tornado({ data, synthetic = false }: { data: TornadoData; synthe
                   <text x={0} y={y + barH / 2 + 4} className="label-strong">
                     {b.label}
                   </text>
-                  {lo < 0 && <path className="mark" d={hbar(x(0), x(lo), y, barH)} fill={grows} />}
-                  {hi > 0 && <path className="mark" d={hbar(x(0), x(hi), y, barH)} fill={shrinks} />}
+                  {lo < 0 && <path className="mark" d={hbar(x(0), x(lo), y, barH)} fill={lowerInk} />}
+                  {hi > 0 && <path className="mark" d={hbar(x(0), x(hi), y, barH)} fill={higherInk} />}
                   <rect
                     className="hit"
                     x={x(lo) - 4}

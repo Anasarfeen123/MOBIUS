@@ -35,6 +35,7 @@ export function LifecycleRibbon({ series, stale = false }: { series: RibbonSerie
   if (series.some(({ run }) => run.stages.some((stage) => stage.kg_co2e < 0) || run.hybrid_detail?.missing_stages?.length)) {
     return <StageBars series={series} colors={series.map((item) => item.color)} title="Lifecycle ribbon · signed stage view" />;
   }
+  const stageNumber = (stage: (typeof STAGES)[number]) => String(STAGES.indexOf(stage) + 1).padStart(2, "0");
   const maxTotal = Math.max(...series.map((s) => s.run.total_kg_co2e));
   const maxCredit = Math.max(0, ...series.map((s) => -s.run.eol_credit_kg_co2e));
   const scale = maxTotal + maxCredit || 1;
@@ -74,7 +75,9 @@ export function LifecycleRibbon({ series, stale = false }: { series: RibbonSerie
       className="span-2"
     >
       <div className="ribbon" data-lens={lens ?? undefined} style={{ opacity: stale ? 0.55 : 1 }}>
-        {series.map((s) => (
+        {series.map((s) => {
+          const smallStages = s.run.stages.filter((stage) => stage.kg_co2e > 0 && stage.kg_co2e / scale < 0.12);
+          return (
           <div className="ribbon-row" key={s.run.run_id}>
             {/* No vehicle swatch here: in the ribbon, colour means stage only. */}
             <span className="who">{s.name}</span>
@@ -110,7 +113,7 @@ export function LifecycleRibbon({ series, stale = false }: { series: RibbonSerie
                     onBlur={() => setStage(null)}
                     onClick={() => inspect({ kind: "stage", stage: st, run: s.run, variantName: s.name })}
                   >
-                    {share >= 0.08 && <span>{pct(share, 0)}</span>}
+                    {w >= 12 && <span>{pct(share, 0)}</span>}
                   </button>
                 );
               })}
@@ -126,8 +129,21 @@ export function LifecycleRibbon({ series, stale = false }: { series: RibbonSerie
                 </>
               )}
             </span>
+            {(smallStages.length > 0 || s.run.eol_credit_kg_co2e < 0) && (
+              <ul className="ribbon-notes" aria-label={`${s.name} narrow stages and separate credits`}>
+                {smallStages.map((stage) => (
+                  <li key={stage.stage} title={`${STAGE_LABEL[stage.stage]} · ${amount(stage.kg_co2e, s.run)}`}>
+                    <i aria-hidden="true" style={{ background: stageColor(stage.stage) }} />
+                    <span className="sr-only">{STAGE_LABEL[stage.stage]} </span>
+                    <span aria-hidden="true">{stageNumber(stage.stage)}</span> {pct(stage.kg_co2e / s.run.total_kg_co2e, 1)}
+                  </li>
+                ))}
+                {s.run.eol_credit_kg_co2e < 0 && <li className="ribbon-credit-note"><i aria-hidden="true" /> Credits {amount(s.run.eol_credit_kg_co2e, s.run)} · separate</li>}
+              </ul>
+            )}
           </div>
-        ))}
+          );
+        })}
         <div className="ribbon-legend" role="group" aria-label="Stage lens">
           {STAGES.map((st) => (
             <button
@@ -140,14 +156,12 @@ export function LifecycleRibbon({ series, stale = false }: { series: RibbonSerie
               onBlur={() => setStage(null)}
               onClick={() => setStage(lens === st ? null : st)}
             >
-              <i style={{ ["--c" as string]: stageColor(st) }} />
+              <i aria-hidden="true" style={{ ["--c" as string]: stageColor(st) }} />
+              <span className="stage-index" aria-hidden="true">{stageNumber(st)}</span>
               {STAGE_LABEL[st]}
             </button>
           ))}
-          <button type="button" aria-pressed={false} disabled style={{ cursor: "default" }}>
-            <i style={{ ["--c" as string]: "var(--credit)" }} />
-            EoL credits (separate)
-          </button>
+          <span className="ribbon-credit-note"><i aria-hidden="true" /> EoL credits (separate)</span>
         </div>
       </div>
     </ChartFrame>
