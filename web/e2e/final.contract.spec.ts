@@ -139,9 +139,17 @@ async function mockApi(page: Page, options: { fail?: boolean; empty?: boolean; e
         label: "Residual inventory fixture", unit: "kg", value: 4.125, withheld: null, derivation_status: "cutoff",
         may_redistribute_values: true, dataset_version: version,
         quality: PARAMETERS[0].quality, source: { id: "catalog-source", title: "Inventory fixture source", locator: "PDF page 9", citation_key: "fixture-primary" } };
-      return json({ total: 2, next_cursor: null, items: [row, { ...row, id: "restricted-observation", code: "restricted-flow",
+      const restricted = { ...row, id: "restricted-observation", code: "restricted-flow",
         label: "Restricted fixture flow", value: 12345.67, may_redistribute_values: false,
-        source: { id: "never-fetch", title: SECRET, locator: SECRET, url: "https://example.invalid/private.pdf", citation_key: "fixture-restricted" } }] });
+        source: { id: "never-fetch", title: SECRET, locator: SECRET, url: "https://example.invalid/private.pdf", citation_key: "fixture-restricted" } };
+      if (!options.lineage) return json({ total: 2, next_cursor: null, items: [row, restricted] });
+      // #103 adds observation_kind and citation_status.
+      const kinds = { is_reference: false, observation_kind: "inventory_observation", citation_status: "available" };
+      return json({ total: 4, next_cursor: null, items: [{ ...row, ...kinds }, { ...restricted, ...kinds },
+        { ...row, ...kinds, id: "reference-observation", code: "nexon-vehicle", label: "Reference output", unit: "item", value: 1,
+          derivation_status: "measured", source: null, is_reference: true, observation_kind: "reference_flow", citation_status: "missing" },
+        { ...row, ...kinds, id: "missing-citation", code: "paint", label: "Paint", unit: "kg", value: 9, derivation_status: "measured",
+          source: null, citation_status: "missing" }] });
     }
     if (path === "/sources/catalog-source") return json({ id: "catalog-source", title: "Inventory fixture source",
       citation_key: "fixture-primary", publisher: "Fixture publisher", edition: "Fixture edition", licence_code: "PUBLIC-FIXTURE",
@@ -734,4 +742,21 @@ test("a research session the API stops accepting is noticed and the page drops r
   await expect(page.getByText("Your research session has ended. Sign in again under Internal research access in Simulation")).toBeVisible();
   await expect(page.getByRole("combobox", { name: /Catalog dataset version/ }).locator(`option[value="${PRIVATE}"]`)).toHaveCount(0);
   await expect(page.getByText(SECRET)).toHaveCount(0);
+});
+
+test("observations separate structural reference flows from inventory values with a missing citation", async ({ page }) => {
+  await mockApi(page, { lineage: true });
+  await page.goto("/app/database?data=live&view=processes&process=vehicle");
+  const table = page.getByRole("region", { name: "Process observations" });
+  await expect(table.getByRole("rowheader", { name: /nexon-vehicle/ })).toContainText("Reference flow");
+  await expect(table.getByRole("rowheader", { name: /^paint$/ })).not.toContainText("Reference flow");
+  await page.getByRole("button", { name: "Inspect nexon-vehicle" }).click();
+  const inspector = page.getByRole("dialog");
+  await expect(inspector).toContainText("Reference flow: no citation.");
+  await expect(inspector).toContainText("not a measured inventory");
+  await expect(inspector).not.toContainText("Citation missing.");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Inspect paint" }).click();
+  await expect(inspector).toContainText("Citation missing.");
+  await expect(inspector).not.toContainText("Reference flow");
 });

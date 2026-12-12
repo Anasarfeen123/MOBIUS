@@ -242,6 +242,10 @@ export interface CatalogObservation {
   source: SourceRef | null;
   derivation_status: string;
   dataset_version: string;
+  /** #103 additions; absent on APIs before it. */
+  is_reference?: boolean;
+  observation_kind?: "reference_flow" | "inventory_observation";
+  citation_status?: "available" | "missing" | "withheld";
 }
 
 export type ParameterStatus = "sourced" | "assumption" | "source_required";

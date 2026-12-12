@@ -2,7 +2,7 @@
 // (context/InspectorContext.tsx) and this first rendering from real fixture/API metadata.
 // The source link is built from the registry URL (data/records/sources.yaml) and the record's locator.
 import { useEffect, useRef } from "react";
-import type { QualityFields, SourceRef } from "../api/types";
+import type { CatalogObservation, QualityFields, SourceRef } from "../api/types";
 import { useData } from "../context/DataContext";
 import { publicSourceUrl } from "../lib/disclosure";
 import { useAsync } from "../lib/useAsync";
@@ -40,11 +40,31 @@ function SourceLink({ source }: { source: SourceRef }) {
   );
 }
 
-function SourceBlock({ source: embedded, withheld, verification }: { source: SourceRef | null; withheld?: boolean; verification?: string }) {
+function SourceBlock({ source: embedded, withheld, verification, citationStatus, referenceFlow }: {
+  source: SourceRef | null; withheld?: boolean; verification?: string;
+  /** Observation citation state from the API (#103); undefined on older APIs. */
+  citationStatus?: CatalogObservation["citation_status"]; referenceFlow?: boolean;
+}) {
   const { source: api } = useData();
   const details = useAsync(async () => !withheld && embedded?.id && api?.sourceDetail
     ? api.sourceDetail(embedded.id) : null, [api, embedded?.id, withheld]);
   const source = embedded && !withheld && details.data?.id === embedded.id ? { ...embedded!, ...details.data, locator: embedded!.locator || details.data?.locator || "" } : embedded;
+  if (!source && referenceFlow)
+    return (
+      <Banner tone="info" title="Reference flow: no citation.">
+        This flow sets the unit quantity the process is expressed in. It is part of the model's structure, not a
+        measured inventory value, so the API links no citation to it. Its recorded verification is shown above.
+      </Banner>
+    );
+  if (!source && citationStatus === "withheld")
+    return <Banner tone="info" title="Citation withheld.">The licence of this value's source does not allow its citation to be shown here.</Banner>;
+  if (!source && citationStatus === "missing")
+    return (
+      <Banner tone="warning" title="Citation missing.">
+        The API reports no source linked to this inventory value{verification === "verified"
+          ? ". Its process is recorded as verified, but the citation for this value cannot be shown." : "."}
+      </Banner>
+    );
   if (!source)
     // The API can label a value verified without attaching its citation (e.g. a process reference flow).
     // Say exactly that rather than calling a verified value an unverified gap.
@@ -149,9 +169,11 @@ function Body({ t }: { t: InspectTarget }) {
             ? <Banner tone="info" title="Value withheld.">{withheldReason(row.withheld)}</Banner>
             : <div className="figure">{row.value == null ? "—" : num(row.value)}<small>{row.unit}</small></div>}
           {row.derivation_status === "cutoff" && <p>Cut-off flow. Its amount is an inventory entry. The calculation excludes its associated emissions.</p>}
+          {row.observation_kind === "reference_flow" && <p>Reference flow. It defines the process's unit quantity; it is not a measured inventory observation.</p>}
           <QualityBadges quality={row.quality} />
         </div>
-        <section className="stack"><h3>Source</h3><SourceBlock key={row.id} source={row.source} withheld={Boolean(row.withheld)} verification={row.quality?.verification} /></section>
+        <section className="stack"><h3>Source</h3><SourceBlock key={row.id} source={row.source} withheld={Boolean(row.withheld)} verification={row.quality?.verification}
+          citationStatus={row.citation_status} referenceFlow={row.observation_kind === "reference_flow"} /></section>
         <section className="stack"><h3>Quality fields</h3><FieldsBlock q={row.quality} /></section>
       </>;
     }

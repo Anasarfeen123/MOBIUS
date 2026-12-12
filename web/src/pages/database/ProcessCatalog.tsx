@@ -41,7 +41,8 @@ function Observations({ process, load }: { process: CatalogProcess; load: Observ
             <thead><tr><th scope="col">Flow</th><th scope="col">Value</th><th scope="col">Treatment</th><th scope="col">Evidence</th></tr></thead>
             <tbody>{data.items.map((row) => <tr key={row.id}>
               <th scope="row">{unresolvedMass(row.code, row.unit, row.derivation_status)
-                ? "Unresolved composition mass" : row.code}</th>
+                ? "Unresolved composition mass" : row.code}
+                {row.observation_kind === "reference_flow" && <span className="badge badge-neutral" title="Defines the process's unit quantity; structural, not a measured observation" style={{ marginLeft: 8 }}>Reference flow</span>}</th>
               <td>{row.withheld ? "Withheld (licence)" : row.value == null ? "—" : `${num(row.value, 3)} ${row.unit}`}</td>
               <td>{row.derivation_status === "cutoff" ? "Cut off · emissions excluded" : row.derivation_status}</td>
               <td><button className="link-btn" onClick={() => inspect({ kind: "observation", observation: row })}>
