@@ -857,7 +857,123 @@ def execute_reviewed_graph_transfer(
         "manifest_sha256": digest(manifest),
         "review_sha256": digest(review),
         "post_target_fingerprint": post_target_fp,
+        "post_commit_verified": False,
         "committed_at": datetime.now(UTC).isoformat(),
+    }
+
+
+def _is_sha256_hex(value: Any) -> bool:
+    return (
+        isinstance(value, str)
+        and len(value) == 64
+        and all(ch in "0123456789abcdef" for ch in value)
+    )
+
+
+def validate_cli_destination_and_receipts(
+    *,
+    target_mode: str,
+    target_db: str,
+    supabase_user: str,
+    destination: str,
+    manifest: dict[str, Any],
+    review: dict[str, Any],
+    authorized_review_digest: str,
+    backup_receipt: dict[str, Any],
+    rehearsal_receipt: dict[str, Any],
+    target_conn: Any | None = None,
+) -> dict[str, Any]:
+    if (
+        not destination
+        or manifest.get("destination") != destination
+        or review.get("destination") != destination
+    ):
+        raise ValueError("Destination must match manifest and review destination")
+
+    dest_lower = destination.lower()
+    if target_mode == "local":
+        if "supabase" in dest_lower or "jldfgzzhcathebqtpnwu" in dest_lower:
+            raise ValueError("Local target mode cannot target a Supabase destination")
+        if target_db.lower() not in dest_lower:
+            raise ValueError(
+                f"Local destination {destination!r} must identify target_db {target_db!r}"
+            )
+    elif target_mode == "supabase":
+        if "supabase" not in dest_lower:
+            raise ValueError("Supabase target mode requires a Supabase destination")
+        if "." in supabase_user:
+            project_ref = supabase_user.split(".", 1)[1].lower()
+            if project_ref and project_ref not in dest_lower:
+                raise ValueError(
+                    f"Supabase destination {destination!r} must identify project ref {project_ref!r}"
+                )
+    else:
+        raise ValueError(f"Unsupported target_mode: {target_mode}")
+
+    if target_conn is not None:
+        meta = target_conn.execute(
+            "SELECT current_database() AS db, current_user AS usr, inet_server_addr()::text AS addr"
+        ).fetchone()
+        if not meta or meta["db"] != target_db:
+            raise ValueError(
+                f"Live destination database {meta['db'] if meta else None!r} != expected {target_db!r}"
+            )
+        if target_mode == "supabase":
+            if meta["usr"] != supabase_user:
+                raise ValueError(
+                    f"Live Supabase user {meta['usr']!r} != expected {supabase_user!r}"
+                )
+            if meta["addr"] in {"127.0.0.1", "::1"}:
+                raise ValueError("Supabase target mode resolved to loopback address")
+
+    if not isinstance(backup_receipt, dict):
+        raise TypeError("Backup receipt must be a JSON object")
+    if backup_receipt.get("destination") != destination:
+        raise ValueError("Backup receipt destination mismatch")
+    if backup_receipt.get("verified_restore") is not True:
+        raise ValueError("Backup receipt must confirm verified_restore=true")
+    backup_sha = backup_receipt.get("backup_sha256")
+    if not _is_sha256_hex(backup_sha):
+        raise ValueError("Backup receipt missing valid backup_sha256")
+    if backup_receipt.get("pre_target_fingerprint") != review.get("target_fingerprint"):
+        raise ValueError(
+            "Backup receipt pre_target_fingerprint does not match review target_fingerprint"
+        )
+    backup_path_val = backup_receipt.get("backup_path")
+    if isinstance(backup_path_val, str) and backup_path_val:
+        bp = Path(backup_path_val)
+        if bp.is_file():
+            actual_sha = hashlib.sha256(bp.read_bytes()).hexdigest()
+            if actual_sha != backup_sha:
+                raise ValueError("Backup file SHA-256 does not match backup receipt")
+
+    if not isinstance(rehearsal_receipt, dict):
+        raise TypeError("Rehearsal receipt must be a JSON object")
+    if rehearsal_receipt.get("mode") != "committed":
+        raise ValueError("Rehearsal receipt must record mode='committed'")
+    if rehearsal_receipt.get("manifest_sha256") != digest(manifest):
+        raise ValueError("Rehearsal receipt manifest_sha256 mismatch")
+    if rehearsal_receipt.get("review_sha256") != digest(review):
+        raise ValueError("Rehearsal receipt review_sha256 mismatch")
+    if rehearsal_receipt.get("authorized_review_digest") != authorized_review_digest:
+        raise ValueError("Rehearsal receipt authorized_review_digest mismatch")
+    if rehearsal_receipt.get("rehearsal_restored_from_backup_sha256") != backup_sha:
+        raise ValueError("Rehearsal receipt is not bound to the verified backup_sha256")
+    if not _is_sha256_hex(rehearsal_receipt.get("post_target_fingerprint")):
+        raise ValueError("Rehearsal receipt missing valid post_target_fingerprint")
+    if not rehearsal_receipt.get("txid"):
+        raise ValueError("Rehearsal receipt missing txid")
+    if rehearsal_receipt.get("inserted") != len(manifest.get("entries", [])):
+        raise ValueError(
+            "Rehearsal receipt inserted count does not match manifest entries"
+        )
+
+    return {
+        "destination": destination,
+        "backup_sha256": backup_sha,
+        "rehearsal_post_target_fingerprint": rehearsal_receipt[
+            "post_target_fingerprint"
+        ],
     }
 
 
@@ -879,20 +995,21 @@ def main() -> None:
     parser.add_argument("--execute", action="store_true")
     args = parser.parse_args()
 
-    if args.execute and (
-        not args.backup_receipt.is_file() or not args.rehearsal_receipt.is_file()
-    ):
-        raise FileNotFoundError(
-            "Verified backup and rehearsal receipt files are required for --execute"
-        )
-
-    if args.execute:
-        raise RuntimeError(
-            "MOBIUS_STRICT_CLI_WRITE_FENCE: validate actual destination and bind "
-            "backup/rehearsal receipt contents before re-enabling writes"
-        )
     manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
     review = json.loads(args.review.read_text(encoding="utf-8"))
+
+    if args.execute:
+        if not args.backup_receipt.is_file() or not args.rehearsal_receipt.is_file():
+            raise FileNotFoundError(
+                "Verified backup and rehearsal receipt files are required for --execute"
+            )
+        backup_receipt = json.loads(args.backup_receipt.read_text(encoding="utf-8"))
+        rehearsal_receipt = json.loads(
+            args.rehearsal_receipt.read_text(encoding="utf-8")
+        )
+    else:
+        backup_receipt = {}
+        rehearsal_receipt = {}
 
     with local_conn(LocalPgConfig(), args.source_db, readonly=True) as src:
         tgt_ctx = (
@@ -903,6 +1020,20 @@ def main() -> None:
             )
         )
         with tgt_ctx as tgt:
+            receipt_binding: dict[str, Any] | None = None
+            if args.execute:
+                receipt_binding = validate_cli_destination_and_receipts(
+                    target_mode=args.target_mode,
+                    target_db=args.target_db,
+                    supabase_user=args.supabase_user,
+                    destination=args.destination,
+                    manifest=manifest,
+                    review=review,
+                    authorized_review_digest=args.authorized_review_digest,
+                    backup_receipt=backup_receipt,
+                    rehearsal_receipt=rehearsal_receipt,
+                    target_conn=tgt,
+                )
             result = execute_reviewed_graph_transfer(
                 src,
                 tgt,
@@ -912,6 +1043,24 @@ def main() -> None:
                 destination=args.destination,
                 execute=args.execute,
             )
+            if args.execute and result.get("mode") == "committed":
+                committed_fp = strict_provenance_fingerprint(tgt)
+                if committed_fp != result["post_target_fingerprint"]:
+                    raise RuntimeError(
+                        "Post-commit provenance fingerprint mismatch after transaction commit"
+                    )
+                if (
+                    receipt_binding is not None
+                    and committed_fp
+                    != receipt_binding["rehearsal_post_target_fingerprint"]
+                ):
+                    raise RuntimeError(
+                        "Post-commit provenance fingerprint differs from rehearsal receipt"
+                    )
+                result["post_commit_verified"] = True
+                result["backup_sha256"] = (
+                    receipt_binding["backup_sha256"] if receipt_binding else None
+                )
     payload = json.dumps(result, indent=2)
     if args.receipt_out is not None:
         args.receipt_out.write_text(payload, encoding="utf-8")

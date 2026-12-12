@@ -127,9 +127,11 @@ def test_strict_sync_blocks_override_private_and_cli_fence(tmp_path: Path) -> No
             "--authorized-review-digest",
             "a" * 64,
             "--destination",
-            "dest",
+            "local:mobius_test",
             "--target-mode",
             "local",
+            "--target-db",
+            "mobius_test",
             "--backup-receipt",
             str(bfile),
             "--rehearsal-receipt",
@@ -140,7 +142,71 @@ def test_strict_sync_blocks_override_private_and_cli_fence(tmp_path: Path) -> No
         text=True,
     )
     assert proc.returncode != 0
-    assert "MOBIUS_STRICT_CLI_WRITE_FENCE" in proc.stderr
+    assert "Destination must match manifest and review destination" in proc.stderr
+
+    # Negative unit checks for validate_cli_destination_and_receipts
+    valid_b = {
+        "destination": "local:mobius_test",
+        "verified_restore": True,
+        "backup_sha256": "c" * 64,
+        "pre_target_fingerprint": "b" * 64,
+    }
+    valid_h = {
+        "mode": "committed",
+        "manifest_sha256": strict_graph_sync.digest(man),
+        "review_sha256": strict_graph_sync.digest(rev),
+        "authorized_review_digest": auth,
+        "rehearsal_restored_from_backup_sha256": "c" * 64,
+        "post_target_fingerprint": "d" * 64,
+        "txid": "12345",
+        "inserted": 1,
+    }
+    sman, srev, sauth = _make_strict_bundle(row, key={"id": ds_id}, destination="local:mobius_test")
+    valid_h["manifest_sha256"] = strict_graph_sync.digest(sman)
+    valid_h["review_sha256"] = strict_graph_sync.digest(srev)
+    valid_h["authorized_review_digest"] = sauth
+
+    with pytest.raises(ValueError, match="Local target mode cannot target a Supabase destination"):
+        sman_supa, srev_supa, sauth_supa = _make_strict_bundle(
+            row, key={"id": ds_id}, destination="supabase:jldfgzzhcathebqtpnwu"
+        )
+        strict_graph_sync.validate_cli_destination_and_receipts(
+            target_mode="local",
+            target_db="mobius_test",
+            supabase_user="postgres.jldfgzzhcathebqtpnwu",
+            destination="supabase:jldfgzzhcathebqtpnwu",
+            manifest=sman_supa,
+            review=srev_supa,
+            authorized_review_digest=sauth_supa,
+            backup_receipt={**valid_b, "destination": "supabase:jldfgzzhcathebqtpnwu"},
+            rehearsal_receipt=valid_h,
+        )
+
+    with pytest.raises(ValueError, match="verified_restore=true"):
+        strict_graph_sync.validate_cli_destination_and_receipts(
+            target_mode="local",
+            target_db="mobius_test",
+            supabase_user="postgres.jldfgzzhcathebqtpnwu",
+            destination="local:mobius_test",
+            manifest=sman,
+            review=srev,
+            authorized_review_digest=sauth,
+            backup_receipt={**valid_b, "verified_restore": False},
+            rehearsal_receipt=valid_h,
+        )
+
+    with pytest.raises(ValueError, match="backup_sha256"):
+        strict_graph_sync.validate_cli_destination_and_receipts(
+            target_mode="local",
+            target_db="mobius_test",
+            supabase_user="postgres.jldfgzzhcathebqtpnwu",
+            destination="local:mobius_test",
+            manifest=sman,
+            review=srev,
+            authorized_review_digest=sauth,
+            backup_receipt=valid_b,
+            rehearsal_receipt={**valid_h, "rehearsal_restored_from_backup_sha256": "e" * 64},
+        )
 
 
 def test_strict_sync_source_and_document_remap_guards() -> None:
@@ -301,3 +367,202 @@ def test_stored_result_stage_key_nan_and_float_tolerance() -> None:
         with pytest.raises(MobiusError, match="Stored stages and payload disagree"):
             stored_result(_ProxyConn(db, "missing"), rid, svc, allow_internal_educational_use=True)
     eng.dispose()
+
+
+@pytest.mark.skipif(
+    os.environ.get("MOBIUS_TEST_DATABASE") != "1",
+    reason="requires MOBIUS_TEST_DATABASE=1",
+)
+def test_strict_sync_cli_execute_positive_pg_integration(tmp_path: Path) -> None:
+    import json
+
+    import psycopg
+    from psycopg.rows import dict_row
+
+    admin_dsn = "postgresql://mobius:mobius@127.0.0.1:55441/postgres"
+    src_db = "mobius_sync_cli_src_tmp"
+    reh_db = "mobius_sync_cli_reh_tmp"
+    dst_db = "mobius_sync_cli_dst_tmp"
+
+    with psycopg.connect(admin_dsn, autocommit=True) as admin:
+        for d in (src_db, reh_db, dst_db):
+            admin.execute(f"DROP DATABASE IF EXISTS {d}")
+            admin.execute(f"CREATE DATABASE {d}")
+
+    schema_sql = subprocess.run(
+        [
+            "pg_dump",
+            "--schema-only",
+            "--no-owner",
+            "--no-privileges",
+            "-n",
+            "mobius",
+            "-n",
+            "mobius_private",
+            "-h",
+            "127.0.0.1",
+            "-p",
+            "55441",
+            "-U",
+            "mobius",
+            "mobius_test",
+        ],
+        env={**os.environ, "PGPASSWORD": "mobius"},
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+    schema_sql = "\n".join(
+        line
+        for line in schema_sql.splitlines()
+        if not line.startswith(("\\restrict ", "\\unrestrict ", "SET transaction_timeout"))
+    )
+
+    try:
+        for d in (src_db, reh_db, dst_db):
+            with psycopg.connect(
+                f"postgresql://mobius:mobius@127.0.0.1:55441/{d}", autocommit=True
+            ) as dconn:
+                dconn.execute("CREATE EXTENSION IF NOT EXISTS pgcrypto")
+            res_p = subprocess.run(
+                [
+                    "psql",
+                    "-h",
+                    "127.0.0.1",
+                    "-p",
+                    "55441",
+                    "-U",
+                    "mobius",
+                    "-d",
+                    d,
+                    "-v",
+                    "ON_ERROR_STOP=1",
+                    "-q",
+                ],
+                input=schema_sql,
+                env={**os.environ, "PGPASSWORD": "mobius"},
+                capture_output=True,
+                text=True,
+            )
+            assert res_p.returncode == 0, res_p.stderr
+
+        src_dsn = f"postgresql://mobius:mobius@127.0.0.1:55441/{src_db}"
+        reh_dsn = f"postgresql://mobius:mobius@127.0.0.1:55441/{reh_db}"
+        dst_dsn = f"postgresql://mobius:mobius@127.0.0.1:55441/{dst_db}"
+
+        new_ds_id = str(uuid4())
+        with psycopg.connect(src_dsn, autocommit=True, row_factory=dict_row) as sconn:
+            sconn.execute(
+                """
+                INSERT INTO mobius.dataset_version (
+                    id, label, status, is_synthetic, research_reference_only
+                )
+                VALUES (%s, %s, 'draft', false, false)
+                """,
+                (new_ds_id, "cli-positive-sync-test-2026"),
+            )
+            live_ds_row = dict(
+                sconn.execute(
+                    "SELECT * FROM mobius.dataset_version WHERE id = %s", (new_ds_id,)
+                ).fetchone()
+            )
+            src_fp = strict_graph_sync.strict_provenance_fingerprint(sconn)
+
+        with psycopg.connect(dst_dsn, row_factory=dict_row) as dconn:
+            tgt_fp = strict_graph_sync.strict_provenance_fingerprint(dconn)
+
+        dest = f"local:{dst_db}"
+        manifest, review, auth_digest = _make_strict_bundle(
+            live_ds_row,
+            table="mobius.dataset_version",
+            key={"id": new_ds_id},
+            destination=dest,
+            sf=src_fp,
+            tf=tgt_fp,
+        )
+
+        # Rehearsal commit against reh_db
+        with (
+            psycopg.connect(src_dsn, row_factory=dict_row) as sconn,
+            psycopg.connect(reh_dsn, row_factory=dict_row) as rconn,
+        ):
+            reh_res = strict_graph_sync.execute_reviewed_graph_transfer(
+                sconn,
+                rconn,
+                manifest=manifest,
+                review=review,
+                authorized_review_digest=auth_digest,
+                destination=dest,
+                execute=True,
+            )
+        assert reh_res["mode"] == "committed"
+
+        backup_sha = "a" * 64
+        backup_receipt = {
+            "destination": dest,
+            "verified_restore": True,
+            "backup_sha256": backup_sha,
+            "pre_target_fingerprint": tgt_fp,
+        }
+        rehearsal_receipt = {
+            **reh_res,
+            "authorized_review_digest": auth_digest,
+            "rehearsal_restored_from_backup_sha256": backup_sha,
+        }
+
+        mfile = tmp_path / "manifest.json"
+        rfile = tmp_path / "review.json"
+        bfile = tmp_path / "backup_receipt.json"
+        hfile = tmp_path / "rehearsal_receipt.json"
+        out_file = tmp_path / "commit_receipt.json"
+        mfile.write_text(json.dumps(manifest, default=str), encoding="utf-8")
+        rfile.write_text(json.dumps(review, default=str), encoding="utf-8")
+        bfile.write_text(json.dumps(backup_receipt), encoding="utf-8")
+        hfile.write_text(json.dumps(rehearsal_receipt), encoding="utf-8")
+
+        proc = subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "scripts.consolidation.strict_graph_sync",
+                "--manifest",
+                str(mfile),
+                "--review",
+                str(rfile),
+                "--authorized-review-digest",
+                auth_digest,
+                "--destination",
+                dest,
+                "--source-db",
+                src_db,
+                "--target-mode",
+                "local",
+                "--target-db",
+                dst_db,
+                "--backup-receipt",
+                str(bfile),
+                "--rehearsal-receipt",
+                str(hfile),
+                "--receipt-out",
+                str(out_file),
+                "--execute",
+            ],
+            capture_output=True,
+            text=True,
+        )
+        assert proc.returncode == 0, proc.stderr
+        committed = json.loads(out_file.read_text(encoding="utf-8"))
+        assert committed["mode"] == "committed"
+        assert committed["post_commit_verified"] is True
+        assert committed["inserted"] == 1
+
+        with psycopg.connect(dst_dsn, row_factory=dict_row) as dconn:
+            row = dconn.execute(
+                "SELECT label FROM mobius.dataset_version WHERE id = %s", (new_ds_id,)
+            ).fetchone()
+            assert row is not None
+            assert row["label"] == "cli-positive-sync-test-2026"
+    finally:
+        with psycopg.connect(admin_dsn, autocommit=True) as admin:
+            for d in (src_db, reh_db, dst_db):
+                admin.execute(f"DROP DATABASE IF EXISTS {d}")
