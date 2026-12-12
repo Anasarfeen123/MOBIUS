@@ -676,12 +676,16 @@ def evaluate_pinned_variants(
             msg = (
                 exc.message
                 if isinstance(exc, MobiusError)
-                else f"Invalid product system {row['model_ref']}: {exc}"
+                else "Product system could not be validated"
             )
             if include_internal:
                 int_validation_errors.append(msg)
             if row["dataset_status"] == "published":
-                pub_validation_errors.append(msg)
+                pub_validation_errors.append(
+                    "Pinned hash mismatch for a published product system"
+                    if msg.startswith("Pinned hash mismatch")
+                    else "Published product system failed readiness checks"
+                )
     return {
         "valid_published": valid_published,
         "valid_internal": valid_internal,
@@ -1280,54 +1284,42 @@ def resolve_snapshot(
         not synthetic and row["vehicle_value_disclosure"] is not True
     )
     if not synthetic:
-        used_source_ids = {
-            item["source_id"] for item in indexed.values() if item["source_id"] is not None
-        }
-        used_source_ids.update(item["source_id"] for item in specs if item["source_id"] is not None)
-        used_source_ids.update(
-            item["source_id"] for item in composition_rows if item["source_id"] is not None
-        )
-        used_source_ids.update(
-            item["source_id"] for item in process_rows if item["source_id"] is not None
-        )
-        for source_id in used_source_ids:
-            permissions = (
-                db.execute(
-                    text("""
-                        SELECT l.may_store_values, l.may_transform_values,
-                               l.may_redistribute_values
-                        FROM mobius.source s JOIN mobius.licence l ON l.id = s.licence_id
-                        WHERE s.id = :source
-                    """),
-                    {"source": source_id},
-                )
-                .mappings()
-                .first()
+        permissions = (
+            db.execute(
+                text("""
+                SELECT count(*) AS found,
+                       bool_and(l.may_store_values AND l.may_transform_values) AS can_use,
+                       bool_and(l.may_redistribute_values) AS can_disclose
+                FROM mobius.source s JOIN mobius.licence l ON l.id = s.licence_id
+                WHERE s.id = ANY(:source_ids)
+            """),
+                {"source_ids": list(source_ids)},
             )
-            if (
-                permissions is None
-                or permissions["may_store_values"] is not True
-                or permissions["may_transform_values"] is not True
-            ):
+            .mappings()
+            .one()
+        )
+        if source_ids and (
+            permissions["found"] != len(source_ids) or permissions["can_use"] is not True
+        ):
+            raise MobiusError(
+                "SOURCE_REQUIRED",
+                "Source licence does not permit internal calculation and transformation",
+                409,
+            )
+        if source_ids and permissions["can_disclose"] is not True:
+            any_nonredistributable = True
+            if not allow_internal_educational_use:
+                if internal_auth_denied:
+                    raise MobiusError(
+                        "INTERNAL_ACCESS_DENIED",
+                        _INTERNAL_AUTH_MSG,
+                        403,
+                    )
                 raise MobiusError(
                     "SOURCE_REQUIRED",
-                    "Source licence does not permit internal calculation and transformation",
+                    "Source licence does not permit this calculation and display",
                     409,
                 )
-            if permissions["may_redistribute_values"] is not True:
-                any_nonredistributable = True
-                if not allow_internal_educational_use:
-                    if internal_auth_denied:
-                        raise MobiusError(
-                            "INTERNAL_ACCESS_DENIED",
-                            _INTERNAL_AUTH_MSG,
-                            403,
-                        )
-                    raise MobiusError(
-                        "SOURCE_REQUIRED",
-                        "Source licence does not permit this calculation and display",
-                        409,
-                    )
     source_refs = {
         code: {
             "id": str(item["source_id"]),
@@ -2367,10 +2359,10 @@ class ExecutionService:
                 else:
                     fail(db, claim, exc.code, exc.message)
             log.warning("run failed id=%s code=%s", claim.id, exc.code)
-        except Exception:
+        except Exception as exc:
             with self.engine.begin() as db:
                 fail(db, claim, "ENGINE_ERROR", "Calculation or persistence failed")
-            log.exception("run failed id=%s code=ENGINE_ERROR", claim.id)
+            log.error("run failed id=%s code=ENGINE_ERROR type=%s", claim.id, type(exc).__name__)
         return True
 
     async def loop(self, stop: asyncio.Event) -> None:
@@ -2381,8 +2373,8 @@ class ExecutionService:
                     await asyncio.wait_for(stop.wait(), timeout=self.poll_s)
             except TimeoutError:
                 continue
-            except Exception:
-                log.exception("worker polling failed")
+            except Exception as exc:
+                log.error("worker polling failed type=%s", type(exc).__name__)
                 await asyncio.sleep(self.poll_s)
 
 
