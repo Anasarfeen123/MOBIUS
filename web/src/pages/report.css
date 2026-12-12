@@ -10,7 +10,9 @@
 .report-table { overflow-x: auto; margin-block: .6rem 1rem; }
 .report-table table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .report-table caption { text-align: left; font-weight: 700; padding-bottom: .35rem; }
-.report-table :is(th, td) { border-bottom: 1px solid var(--edge-strong); padding: .45rem .55rem; text-align: start; vertical-align: top; }
+.report-table :is(th, td) { border-bottom: 1px solid var(--edge-strong); padding: .45rem .55rem; text-align: start; vertical-align: top; overflow-wrap: normal; }
+/* Values and units must never split mid-number ("25 / 00"); only citations, which carry long hashes and URLs, may break anywhere. */
+.report-table .report-citation { overflow-wrap: anywhere; }
 .report-table thead { background: var(--thead-bg); }
 .report-lookup { display: grid; gap: .4rem; max-width: 38rem; margin-top: 1rem; }
 .report-lookup :is(input, select) { max-width: 100%; padding: .45rem; }

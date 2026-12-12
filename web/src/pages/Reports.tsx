@@ -8,14 +8,15 @@ import { Banner, ErrorState, Panel } from "../components/ui";
 import { outcomeText } from "../components/charts/Breakeven";
 import { useAssessment } from "../context/AssessmentContext";
 import { useData, useSource } from "../context/DataContext";
+import { ApiError } from "../data/source";
 import { canExportResults, publicSourceUrl, restrictedAnalysis } from "../lib/disclosure";
 import { km, num, pct } from "../lib/format";
-import { FU_LABEL, GRID_LABEL, STAGE_LABEL } from "../lib/labels";
+import { AR6_EDITION_LABEL, FU_LABEL, FUEL_BOUNDARY_LABEL, GRID_LABEL, STAGE_LABEL } from "../lib/labels";
 import { FIELD_LABEL, VALUE_LABEL } from "../lib/quality";
 import { useAsync } from "../lib/useAsync";
 import { EvidenceList, HybridEvidence, RunLimitations } from "./results/HybridEvidence";
 import { readSnapshotIds } from "./results/snapshotNavigation";
-import { scientificRestriction } from "./results/suitability";
+import { researchProxyHold, scientificRestriction } from "./results/suitability";
 import { useRunBundle, type RunBundle } from "./results/useRunBundle";
 import "./report.css";
 
@@ -34,10 +35,10 @@ function ReportTable({ title, headings, rows }: { title: string; headings: strin
 function Citation({ source, hash }: { source?: SourceRef | null; hash?: string }) {
   if (!source) return "No source supplied";
   const url = publicSourceUrl(source);
-  return <>{[source.title, source.publisher, source.edition, source.citation_key, source.locator, source.licence_code].filter(Boolean).join(" · ")}
+  return <span className="report-citation">{[source.title, source.publisher, source.edition, source.citation_key, source.locator, source.licence_code].filter(Boolean).join(" · ")}
     {hash && <><br />Document SHA-256 {hash}</>}
     {url && <><br /><a href={url}>{url}</a></>}
-  </>;
+  </span>;
 }
 
 function AssessmentReport({ bundle: b, snapshots }: { bundle: RunBundle; snapshots: PublicSnapshot[] }) {
@@ -52,6 +53,7 @@ function AssessmentReport({ bundle: b, snapshots }: { bundle: RunBundle; snapsho
       <p className="eyebrow">MOBIUS · {illustrative ? "DEMO · ILLUSTRATIVE · DO NOT QUOTE" : b.cached ? "CACHED · HISTORICAL" : "LIFECYCLE ASSESSMENT"}</p>
       <h2>{names.join(" vs ")}</h2>
       <p>Snapshot datasets {Array.from(new Set(results.map((run) => run.dataset_version))).join(" · ")}</p>
+      <p>To reproduce, open MOBIUS Reports and load run IDs {results.map((run) => run.run_id).join(", ")}. Each run replays its pinned snapshot; the SHA-256 below identifies it.</p>
     </header>
     <section>
       <h3>Lifecycle comparison</h3>
@@ -65,6 +67,7 @@ function AssessmentReport({ bundle: b, snapshots }: { bundle: RunBundle; snapsho
       {comparison?.comparable && !comparisonRestricted
         ? <p>EV minus petrol lifecycle emissions {num(comparison.difference_kg_co2e, 2)} kg CO2e.</p>
         : <p>{comparisonRestricted ? "Scientific limitations prevent a definitive vehicle ranking." : "An EV versus petrol comparison is unavailable for these runs."}</p>}
+      {comparisonRestricted && researchProxyHold(results, comparison) && <p>Definitive ranking on hold for research-proxy inventories. This inventory relies on research proxies (foreign, generic or unpublished inputs). The API rates it for comparison, but definitive rankings and crossovers for such inventories await the scientific owner's approval. Totals and stage results are shown as calculated.</p>}
       {comparison?.reasons?.length ? <ul>{comparison.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul> : null}
     </section>
     <section>
@@ -148,6 +151,10 @@ function AssessmentReport({ bundle: b, snapshots }: { bundle: RunBundle; snapsho
           "Dataset version": run.dataset_version,
           "Calculation engine": run.engine,
           "Scenario classification": run.scenario_classification,
+          "Characterization method": run.hybrid_detail?.characterisation_method || run.versions?.method,
+          "Fuel-cycle boundary": run.fuel_boundary?.mode ? FUEL_BOUNDARY_LABEL[run.fuel_boundary.mode] : undefined,
+          "Grid gas factors": run.fuel_boundary?.ar6_edition ? AR6_EDITION_LABEL[run.fuel_boundary.ar6_edition] : undefined,
+          ...(run.fuel_boundary ? { "Mixed GWP bases": run.fuel_boundary.mixed_gwp_disclosed ? "Disclosed" : "Not reported" } : {}),
           ...Object.fromEntries(Object.entries(run.versions).map(([key, value]) => [`Version · ${key}`, value])),
         }} />
         <RunLimitations run={run} />
@@ -169,6 +176,14 @@ function AssessmentReport({ bundle: b, snapshots }: { bundle: RunBundle; snapsho
   </article>;
 }
 
+/** A typed run ID the API rejects or cannot find is an input problem, not an outage: say so. */
+function lookupError(error: Error, typed: boolean): Error {
+  if (!typed || !(error instanceof ApiError)) return error;
+  if (error.code === "VALIDATION_ERROR") return new ApiError(error.status, error.code, "This is not a valid run ID. Check the ID and try again.");
+  if (error.code === "NOT_AVAILABLE") return new ApiError(error.status, error.code, "No run with this ID is available. Check the ID and try again.");
+  return error;
+}
+
 export function Reports() {
   const { state, stale } = useAssessment();
   const { internalAuthorized, mode } = useData();
@@ -179,6 +194,7 @@ export function Reports() {
     return ids.length ? ids : null;
   });
   const [entry, setEntry] = useState("");
+  const [entryError, setEntryError] = useState<string | null>(null);
   const ids = requested ?? state.runIds;
   const bundle = useRunBundle(ids);
   const b = bundle.data;
@@ -208,11 +224,19 @@ export function Reports() {
       </div>
       {mode !== "illustrative" && !internalAuthorized && <form className="report-lookup" onSubmit={(event) => {
         event.preventDefault();
-        setRequested([...new Set(entry.trim().split(/[\s,]+/).filter(Boolean))].slice(0, 2));
+        const entered = [...new Set(entry.trim().split(/[\s,]+/).filter(Boolean))];
+        if (entered.length > 2) {
+          setEntryError(`Enter one or two run IDs. ${entered.length} were entered.`);
+          return;
+        }
+        setEntryError(null);
+        setRequested(entered);
       }}>
         <label htmlFor="report-run-ids">Historical run IDs</label>
-        <div className="row"><input id="report-run-ids" value={entry} onChange={(event) => setEntry(event.target.value)} placeholder="One or two run IDs" />
+        <div className="row"><input id="report-run-ids" value={entry} onChange={(event) => { setEntry(event.target.value); setEntryError(null); }}
+          placeholder="One or two run IDs" aria-invalid={entryError ? true : undefined} aria-describedby={entryError ? "report-run-ids-error" : undefined} />
           <button className="btn btn-glass" type="submit" disabled={!entry.trim()}>Load snapshot</button></div>
+        {entryError && <p id="report-run-ids-error" className="field-error" role="alert">{entryError}</p>}
         {requested && state.runIds.length > 0 && <button type="button" className="link-btn" onClick={() => setRequested(null)}>Return to current runs</button>}
         {!!history.data?.length && <label>Public cached run
           <select value="" onChange={(event) => setEntry((prev) => [prev, event.target.value].filter(Boolean).join(", "))}>
@@ -224,7 +248,7 @@ export function Reports() {
     </Panel>
     {!ids.length && <p>Run a scenario or open a saved public snapshot to create a report.</p>}
     {ids.length > 0 && !b && !bundle.error && <p role="status">Loading assessment snapshot…</p>}
-    {ids.length > 0 && bundle.error && <ErrorState error={bundle.error} onRetry={bundle.reload} />}
+    {ids.length > 0 && bundle.error && <ErrorState error={lookupError(bundle.error, Boolean(requested))} onRetry={bundle.reload} />}
     {b?.results.length ? <>
       {!exportable
         ? <Banner tone="warning" title="Report export is restricted">A report requires publicly redistributable results and evidence. Internal research and runs with unknown or restricted disclosure permissions cannot be printed or exported.</Banner>
