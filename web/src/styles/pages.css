@@ -946,3 +946,14 @@ button.db-stat:hover {
 @media (max-width: 760px) {
   .review-meter { grid-template-columns: 1fr; justify-items: start; }
 }
+
+/* Selected dataset version: four facts from GET /dataset-versions, side by side. */
+.version-readiness {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 10px 20px;
+  margin: 12px 0 0;
+  font-size: var(--t-13);
+}
+.version-readiness dt { color: var(--ink-3); }
+.version-readiness dd { margin: 2px 0 0; color: var(--ink); }

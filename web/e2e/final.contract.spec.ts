@@ -20,7 +20,8 @@ const ids = ["snapshot-petrol", "snapshot-ev"];
 
 function versions(auth: boolean) {
   return [
-    { id: CURRENT, label: CURRENT, status: "published", production_eligible: true },
+    { id: CURRENT, label: CURRENT, status: "published", production_eligible: true, variant_count: 2, pinned_count: 2, cutoff_count: 3,
+      inventory_completeness: { status: "PARTIAL", cutoff_flows: 3, breakeven_suitable: false, comparison_suitable: false } },
     { id: HISTORY, label: HISTORY, status: "retired" },
     ...(auth ? [
       { id: PRIVATE, label: PRIVATE, status: "draft", research_eligible: true },
@@ -493,4 +494,19 @@ test("LIVE with no readable dataset version says so instead of showing an empty 
   await expect(page.getByRole("heading", { name: "Bundled seed records" })).toBeVisible();
   // With no readable version, nothing asks the API for an unversioned (and so refused) parameter list.
   expect(unversioned).toEqual([]);
+});
+
+test("database explorer states the selected version's status, vehicles, inventory and eligibility from the API", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/app/database?data=live");
+  const readiness = page.getByLabel(/^Dataset version .* readiness$/);
+  await expect(readiness).toContainText("published");
+  await expect(readiness).toContainText("2 · 2 with a pinned product system");
+  await expect(readiness).toContainText("Partial: unresolved inputs cut off · 3 cut-off flows");
+  await expect(readiness).toContainText("Production runs");
+  await page.getByRole("combobox", { name: /Catalog dataset version/ }).selectOption(HISTORY);
+  await expect(readiness).toContainText("retired");
+  // A version that sends no inventory summary says so rather than implying a complete one.
+  await expect(readiness).toContainText("InventoryUnavailable");
+  await expect(readiness).toContainText("Not calculation-ready");
 });

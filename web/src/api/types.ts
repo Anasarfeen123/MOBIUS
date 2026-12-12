@@ -50,6 +50,15 @@ export interface DatasetVersion {
   pinned_count?: number;
   production_eligible?: boolean;
   research_eligible?: boolean;
+  /** Unresolved cut-off flows across the version's pinned product systems. */
+  cutoff_count?: number;
+  /** Version-level inventory summary from GET /dataset-versions. */
+  inventory_completeness?: {
+    status: InventoryCompletenessStatus;
+    cutoff_flows: number;
+    breakeven_suitable: boolean;
+    comparison_suitable: boolean;
+  } | null;
 }
 
 // ---------------------------------------------------------------- taxonomy

@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import type { ParameterDef } from "../api/types";
+import type { DatasetVersion, ParameterDef } from "../api/types";
 import { POWERTRAIN_HUE } from "../lib/names";
 import { Page } from "../components/AppShell";
 import { Icon } from "../components/Icon";
@@ -144,6 +144,26 @@ function UsedBy({ p }: { p: ParameterDef }) {
   );
 }
 
+const INVENTORY_LABEL: Record<string, string> = {
+  COMPLETE: "Complete",
+  PARTIAL: "Partial: unresolved inputs cut off",
+  RESEARCH_PROXY: "Research proxy: foreign, generic or unpublished inputs",
+  BLOCKED: "Blocked",
+};
+
+/** What the API says about the selected version: status, vehicles, inventory and what it can calculate. */
+function VersionReadiness({ version: v }: { version: DatasetVersion }) {
+  const inventory = v.inventory_completeness;
+  const calculation = v.research_reference_only ? "Reference only: not for calculation"
+    : v.production_eligible ? "Production runs" : v.research_eligible ? "Authorized research runs only" : "Not calculation-ready";
+  return <dl className="version-readiness" aria-label={`Dataset version ${v.label} readiness`}>
+    <div><dt>Status</dt><dd>{v.is_synthetic ? "Synthetic demo · " : ""}{v.status}{v.published_at ? ` · published ${v.published_at.slice(0, 10)}` : ` · created ${v.created_at.slice(0, 10)}`}</dd></div>
+    <div><dt>Vehicles</dt><dd>{v.variant_count ?? "Unavailable"}{v.pinned_count != null ? ` · ${v.pinned_count} with a pinned product system` : ""}</dd></div>
+    <div><dt>Inventory</dt><dd>{inventory ? `${INVENTORY_LABEL[inventory.status] ?? inventory.status}${inventory.cutoff_flows ? ` · ${inventory.cutoff_flows} cut-off flows` : ""}` : "Unavailable"}</dd></div>
+    <div><dt>Calculation</dt><dd>{calculation}</dd></div>
+  </dl>;
+}
+
 /** Catalogue of the parameters the simulation reads, and the curated seed records behind them. */
 export function Database() {
   const cat = useCatalog();
@@ -157,6 +177,7 @@ export function Database() {
   // The version the parameters came from: the database's on LIVE, the bundled draft otherwise.
   const datasetVersion = cat.data?.datasetVersion ?? "Unavailable";
   const paramsFailed = cat.data?.missing.includes("parameters") ?? false;
+  const selected = cat.versions.find((version) => version.label === cat.selectedVersion);
   // LIVE with no version this session may read: nothing was loaded, so zero counts would misstate the database.
   const noDataset = mode === "live" && !cat.loading && !cat.error && !cat.versionsError && cat.versions.length === 0;
   const used = params.get("used") ?? "all";
@@ -250,6 +271,7 @@ export function Database() {
           </option>)}
         </select></label>
         <p>{cat.versions.length} accessible versions. Vehicle counts and records below describe the selected version.</p>
+        {selected && <VersionReadiness version={selected} />}
       </Panel>}
       <div className="db-views">
         <Tabs
