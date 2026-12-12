@@ -348,6 +348,16 @@ def check_variant_required_specs(
         ),
         {"sub": subcategory_code, "pt": powertrain_code},
     ).scalar_one_or_none()
+    if req_specs is None and not (
+        subcategory_code == "CAR_COMPACT_SUV" and powertrain_code in ("ICE_PETROL", "BEV")
+    ):
+        req_specs = db.execute(
+            text(
+                "SELECT required_specifications FROM mobius.category_profile "
+                "WHERE subcategory_code = :sub AND powertrain_code = :pt"
+            ),
+            {"sub": subcategory_code, "pt": powertrain_code},
+        ).scalar_one_or_none()
     if req_specs is None:
         return "Category parameter profile is missing", None
 
@@ -373,8 +383,13 @@ def check_variant_required_specs(
                    s.evidence_grade,
                    s.legacy_classification_exempt
                )
-               OR (req.code = 'kerb_weight_kg'
-                   AND (:kerb IS NULL OR :kerb <> s.value))
+                OR (
+                    req.code = 'kerb_weight_kg'
+                    AND (
+                        CAST(:kerb AS double precision) IS NULL
+                        OR CAST(:kerb AS double precision) <> s.value
+                    )
+                )
             LIMIT 1
         """),
         {

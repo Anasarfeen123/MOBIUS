@@ -52,8 +52,9 @@ def validate_model(model: dict[str, Any], expected_pin: str) -> dict[str, float]
         if not isfinite(amount) or amount < 0 or not item.get("locator"):
             raise ValueError(f"Invalid characterized {stage} provider")
         stages[stage] = amount
-    if sum(stages.values()) <= 0:
-        raise ValueError("ITF aggregate model has no positive impact")
+    total = sum(stages.values())
+    if not isfinite(total) or total <= 0:
+        raise ValueError("ITF aggregate model total must be finite and positive")
     return stages
 
 

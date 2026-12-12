@@ -327,8 +327,8 @@ def stored_result(
         or validated.dataset_version != run["dataset_version"]
         or validated.engine != run["engine"]
         or snapshot_hash(run["snapshot"]) != run["snapshot_hash"]
-        or validated.total_kg_co2e != row["total_kg_co2e"]
-        or validated.eol_credit_kg_co2e != row["eol_credit_kg_co2e"]
+        or not (abs(validated.total_kg_co2e - row["total_kg_co2e"]) <= 1e-6)
+        or not (abs(validated.eol_credit_kg_co2e - row["eol_credit_kg_co2e"]) <= 1e-6)
     ):
         raise MobiusError("RESULT_INVALID", "Stored result and run disagree", 500)
     stages = (
@@ -340,8 +340,11 @@ def stored_result(
         .all()
     )
     stored = {item["stage"]: item["kg_co2e"] for item in stages}
-    if len(stored) != 7 or any(
-        abs(stored[stage.stage] - stage.kg_co2e) > 1e-6 for stage in validated.stages
+    expected_stages = {stage.stage for stage in validated.stages}
+    if (
+        set(stored) != expected_stages
+        or len(stored) != 7
+        or any(not (abs(stored[stage.stage] - stage.kg_co2e) <= 1e-6) for stage in validated.stages)
     ):
         raise MobiusError("RESULT_INVALID", "Stored stages and payload disagree", 500)
     return run, payload

@@ -83,12 +83,18 @@ class LocalPgConfig:
             "MOBIUS_PG_CONTAINER", "mobius-codex-battery-20261206"
         )
     )
-    host: str = "127.0.0.1"
+    host: str = field(
+        default_factory=lambda: os.environ.get("MOBIUS_PG_HOST", "127.0.0.1")
+    )
     port: int = field(
         default_factory=lambda: int(os.environ.get("MOBIUS_PG_PORT", "55441"))
     )
-    user: str = "mobius"
-    password: str = "mobius"
+    user: str = field(
+        default_factory=lambda: os.environ.get("MOBIUS_PG_USER", "mobius")
+    )
+    password: str = field(
+        default_factory=lambda: os.environ.get("MOBIUS_PG_PASSWORD", "mobius")
+    )
 
     def dsn(self, dbname: str) -> str:
         """Return libpq DSN for a database on the local PostgreSQL instance."""
@@ -165,7 +171,7 @@ def local_conn(
         cfg.dsn(dbname), autocommit=autocommit, row_factory=dict_row
     ) as conn:
         if readonly and not autocommit:
-            conn.execute("SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY")
+            conn.read_only = True
         yield conn
 
 
@@ -224,7 +230,7 @@ def remote_conn(
         base_delay=base_delay,
     ) as conn:
         if readonly and not autocommit:
-            conn.execute("SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY")
+            conn.read_only = True
         yield conn
 
 
