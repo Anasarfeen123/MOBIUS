@@ -283,6 +283,14 @@
 
 /* Workspace status uses ink and pattern; the public site keeps its existing annotation ink. */
 .shell {
+  --r-lg: 12px;
+  --r-md: 8px;
+  --r-sm: 8px;
+  --r-xs: 4px;
+  --t-15: 0.9375rem;
+  --t-20: 1.25rem;
+  --t-readout: 2.75rem;
+  --label-tracking: 0.07em;
   --mode-illustrative: var(--ink-2);
   --mode-hatch: repeating-linear-gradient(
     45deg,

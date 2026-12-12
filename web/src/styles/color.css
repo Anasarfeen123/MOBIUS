@@ -42,113 +42,134 @@
   --glow-c: rgba(230, 90, 150, 0.06);
 }
 
+
+/* The workspace palette is scoped to the application so the public site retains its own material. */
 body:has(.shell) {
-  /* layers: each a step lighter than the ground */
-  --bg: #ebe8e1;
-  --bg-2: #ebe8e1;
-  --haze: rgba(59, 130, 246, 0.1);
-  --haze-warm: rgba(233, 166, 26, 0.13);
-  --dot: rgba(40, 34, 26, 0.1);
+  --accent: var(--sage);
+  --accent-fill: #3f8f60;
+  --accent-line: rgba(35, 96, 63, 0.32);
+  --accent-wash: rgba(63, 143, 96, 0.1);
+  --action-bg: var(--forest);
+  --action-hover: var(--sage);
+  --action-ink: var(--ink-inverse);
+  --bg: #efece6;
+  --bg-2: var(--bg);
+  --card-hover: 0 10px 28px -16px rgba(30, 24, 16, 0.3);
+  --chart-surface: var(--panel-solid);
+  --control-bg: var(--panel-solid);
+  --control-edge: var(--edge-strong);
+  --dot: color-mix(in srgb, var(--ink) 2.5%, transparent);
+  --edge: color-mix(in srgb, var(--ink) 8%, transparent);
+  --edge-strong: color-mix(in srgb, var(--ink) 14%, transparent);
+  --emph-bg: rgba(0, 0, 0, 0.035);
+  --emph-edge: rgba(0, 0, 0, 0.2);
+  --focus: var(--accent);
+  --grid: color-mix(in srgb, var(--ink) 6%, transparent);
+  --hue-battery: #6a4ce2;
+  --hue-elec: #0d8577;
+  --hue-fuel: #4a4f4c;
+  --hue-green: #23603f;
+  --hue-life: #2c69aa;
+  --hue-rose: #b0446a;
+  --icon-badge: rgba(36, 30, 22, 0.06);
+  --ink: #111613;
+  --ink-2: #3d4540;
+  --ink-3: #5c655f;
+  --inset-bg: var(--layer-inner);
+  --layer-card: #fff;
+  --layer-inner: #f6f4ef;
   --layer-nav: #e5e1d9;
   --layer-top: #f9f8f5;
-  --layer-card: #ffffff;
-  --layer-inner: #f5f3ee;
-  --surface: var(--layer-card);
-  --surface-2: var(--layer-inner);
+  --overlay: #ffffff;
   --panel: var(--layer-card);
+  --panel-raised: var(--panel-solid);
   --panel-solid: var(--layer-card);
-  --control-bg: #ffffff;
-  --thead-bg: #f5f3ee;
-  --inset-bg: #f5f3ee;
   --row-hover: #f8f6f1;
-  --edge: rgba(36, 30, 22, 0.1);
-  --edge-strong: rgba(36, 30, 22, 0.2);
-  --ink: #15130f;
-  --ink-2: #45403a;
-  --ink-3: #6a645b;
-
-  /* action: forest green, kept for buttons, done steps and changed values only */
-  --sage: #23603f;
-  --sage-wash: rgba(35, 96, 63, 0.08);
+  --sage: #2e5e45;
   --sage-line: rgba(35, 96, 63, 0.32);
-  --action-bg: #1f5a3b;
-  --action-ink: #ffffff;
-  --action-hover: #174a30;
-  --accent: #1f5a3b;
-  --accent-fill: #3f8f60;
-  --accent-wash: rgba(63, 143, 96, 0.1);
-  --accent-line: rgba(35, 96, 63, 0.32);
-
-  /* selection: marigold */
-  --selected-edge: var(--spark);
-  --selected-bg: var(--spark-wash);
-  --focus: #b47600;
-
-  /* categories */
-  --hue-fuel: #4a4f4c;
+  --sage-wash: rgba(35, 96, 63, 0.08);
+  --selected-bg: var(--panel-solid);
+  --selected-edge: var(--ink);
+  --series-ev: #0d8577;
   --series-ice: #3b403d;
-  --icon-badge: rgba(36, 30, 22, 0.06);
-  --card-hover: 0 10px 28px -16px rgba(30, 24, 16, 0.3);
-}
-[data-theme="dark"] body:has(.shell) {
-  --bg: #0c0d0f;
-  --bg-2: #0c0d0f;
-  --haze: rgba(80, 140, 255, 0.1);
-  --haze-warm: rgba(242, 189, 69, 0.06);
-  --dot: rgba(232, 230, 224, 0.06);
-  --layer-nav: #101114;
-  --layer-top: #15161a;
-  --layer-card: #17181c;
-  --layer-inner: #1e2025;
+  --stage-assembly: #3e9682;
+  --stage-components: #bb7440;
+  --stage-distribution: #b39a3e;
+  --stage-end_of_life: #7468b5;
+  --stage-maintenance: #4f8f4a;
+  --stage-materials: #4f79a6;
+  --stage-use: #a5627f;
   --surface: var(--layer-card);
   --surface-2: var(--layer-inner);
-  --panel: var(--layer-card);
-  --panel-solid: var(--layer-card);
-  --panel-raised: #1c1d22;
-  --overlay: #1b1c21;
-  --edge: rgba(232, 230, 224, 0.1);
-  --edge-strong: rgba(232, 230, 224, 0.18);
-  --ink: #f1efe9;
-  --ink-2: #c4c0b7;
-  --ink-3: #959088;
+  --thead-bg: var(--inset-bg);
+  --track: rgba(0, 0, 0, 0.1);
+  --warn-card-bg: rgba(176, 109, 0, 0.06);
+  --warn-card-edge: rgba(176, 109, 0, 0.3);
+}
 
-  --sage: #8fd3a5;
-  --sage-wash: rgba(120, 200, 150, 0.09);
-  --sage-line: rgba(120, 200, 150, 0.34);
-  --action-bg: #7fcf98;
-  --action-ink: #04130a;
-  --action-hover: #a1dfb4;
+[data-theme="dark"] body:has(.shell) {
   --accent: #93d6a8;
   --accent-fill: #62b37e;
-  --accent-wash: rgba(120, 200, 150, 0.1);
   --accent-line: rgba(120, 200, 150, 0.36);
-  --control-bg: #121317;
-  --thead-bg: #1c1d22;
-  --inset-bg: var(--layer-inner);
-  --row-hover: #1c1d22;
-  --chart-surface: #17181c;
-
-  --selected-edge: var(--spark);
-  --selected-bg: var(--spark-wash);
-  --focus: #f2c14e;
-
-  --hue-fuel: #d9d1bc;
-  --series-ice: #d9d1bc;
-  --icon-badge: rgba(232, 230, 224, 0.06);
+  --accent-wash: rgba(120, 200, 150, 0.1);
+  --action-bg: #7fcf98;
+  --action-hover: #a1dfb4;
+  --action-ink: #04130a;
+  --axis: rgba(255, 255, 255, 0.22);
+  --b-neutral-bg: rgba(255, 255, 255, 0.06);
+  --bg: #0c0d0f;
   --card-hover: 0 14px 34px -18px rgba(0, 0, 0, 0.8);
+  --control-bg-hover: rgba(255, 255, 255, 0.05);
+  --control-edge: rgba(255, 255, 255, 0.14);
+  --dot: color-mix(in srgb, var(--ink) 4%, transparent);
+  --edge: rgba(232, 230, 224, 0.1);
+  --edge-strong: rgba(232, 230, 224, 0.18);
+  --emph-bg: rgba(255, 255, 255, 0.04);
+  --emph-edge: rgba(255, 255, 255, 0.2);
+  --hue-battery: #ab9df2;
+  --hue-elec: #5fd3c0;
+  --hue-fuel: #d9d1bc;
+  --hue-green: #86d19d;
+  --hue-life: #82b4ea;
+  --hue-rose: #e78fae;
+  --icon-badge: rgba(232, 230, 224, 0.06);
+  --ink: #f1efe9;
+  --ink-2: #c4c0b7;
+  --ink-3: #a39f97;
+  --layer-card: #17181c;
+  --layer-inner: #1e2025;
+  --layer-nav: #101114;
+  --layer-top: #15161a;
+  --overlay: #1b1c21;
+  --panel-raised: #1c1d22;
+  --row-hover: #1c1d22;
+  --sage: #8fd3a5;
+  --sage-line: rgba(120, 200, 150, 0.34);
+  --sage-wash: rgba(120, 200, 150, 0.09);
+  --seg-base: #0f0f0f;
+  --seg-ink: #f4f5f1;
+  --seg-mix: 80%;
+  --series-ev: #5fd3c0;
+  --series-ice: #d9d1bc;
+  --stage-assembly: #5fae9a;
+  --stage-components: #c98a5a;
+  --stage-distribution: #c9b067;
+  --stage-end_of_life: #8f84c9;
+  --stage-maintenance: #6fa86a;
+  --stage-materials: #6f93b8;
+  --stage-use: #b47a96;
+  --track: rgba(255, 255, 255, 0.12);
+  --warn-card-bg: rgba(242, 181, 58, 0.07);
+  --warn-card-edge: rgba(242, 181, 58, 0.3);
 }
 
-/* Ground: cool blue light from the top left, warm marigold low right, a faint dot grid. */
+/* The workspace paper grid. */
 body:has(.shell)::before {
   background-color: var(--bg);
   background-image:
-    radial-gradient(70vw 50vh at 12% -10%, var(--haze), transparent 70%),
-    radial-gradient(45vw 40vh at 100% 110%, var(--haze-warm), transparent 70%),
-    radial-gradient(var(--dot) 1px, transparent 1.4px);
-  background-size:
-    100% 100%,
-    100% 100%,
-    22px 22px;
+    linear-gradient(to right, var(--dot) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--dot) 1px, transparent 1px);
+  background-size: var(--s-6) var(--s-6);
 }
 
 /* Cards: a soft top sheen and a real offset shadow, so layers read as layers. */

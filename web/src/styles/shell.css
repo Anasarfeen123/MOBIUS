@@ -427,9 +427,10 @@
 }
 .nav-group-label {
   padding: 0 10px 4px;
-  font-family: var(--mono);
-  font-size: 0.625rem;
-  letter-spacing: 0.1em;
+  font-family: var(--font);
+  font-size: var(--t-11);
+  font-weight: 650;
+  letter-spacing: var(--label-tracking);
   text-transform: uppercase;
   color: var(--ink-3);
 }
@@ -468,9 +469,10 @@
   box-shadow: var(--shadow);
 }
 .scenario-card-label {
-  font-family: var(--mono);
-  font-size: 0.625rem;
-  letter-spacing: 0.1em;
+  font-family: var(--font);
+  font-size: var(--t-11);
+  font-weight: 650;
+  letter-spacing: var(--label-tracking);
   text-transform: uppercase;
   color: var(--ink-3);
 }

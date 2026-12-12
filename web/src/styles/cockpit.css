@@ -1827,9 +1827,11 @@
   gap: 6px;
   padding: 5px 10px;
   border-radius: 999px;
-  font-family: var(--mono);
+  font-family: var(--font);
   font-size: var(--t-11);
-  letter-spacing: 0.04em;
+  font-weight: 650;
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
   backdrop-filter: blur(8px);
 }
 .vcard-type,
