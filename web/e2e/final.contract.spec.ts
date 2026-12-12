@@ -38,6 +38,7 @@ async function fixtures() {
   const results: RunResult[] = raw.map((result) => ({
     ...result, mode: "live", engine: "hybrid", illustrative: true,
     disclosure_scope: "public", dataset_version: HISTORY, scenario_classification: "illustrative_synthetic",
+    fuel_boundary: { mode: "legacy_ttw", ar6_edition: "2021", mixed_gwp_disclosed: false },
     hybrid_detail: { characterisation_method: "Illustrative test methodology", hybrid_engine_version: "test-1",
       component_versions: { numpy: "fixture", openlca: "fixture" },
       numpy_kg_co2e: result.stages[4].kg_co2e, openlca_kg_co2e: result.fixed_kg_co2e, missing_stages: [], unharmonized_exchanges: [] },
@@ -181,6 +182,8 @@ async function mockApi(page: Page, options: { fail?: boolean; empty?: boolean; e
       const [, id, isResult] = runMatch;
       if (id === "pending") return json({ error: { code: "RUN_NOT_READY", message: SECRET } }, 409);
       if (id === "failure") return json({ error: { code: "RUN_FAILED", message: SECRET } }, 409);
+      if (id === "malformed") return json({ error: { code: "VALIDATION_ERROR", message: SECRET } }, 422);
+      if (id === "missing") return json({ error: { code: "NOT_AVAILABLE", message: SECRET } }, 404);
       const result = created.get(id)?.result ?? f.results.find((r) => r.run_id === id);
       if (id === "misrouted-research") return json({ ...f.results[0], run_id: id, disclosure_scope: "internal_educational", limitations: [SECRET] });
       if (!result) return forbidden();
@@ -233,6 +236,17 @@ test("API fixture journey reconciles lifecycle, sources, sensitivity and printab
   await page.getByRole("tab", { name: "Sensitivity" }).click();
   await page.getByText(/Excluded parameters/).click();
   await expect(page.getByText("No sourced range in test fixture")).toBeVisible();
+  // The exported inputs leave the app without its banner, so each row must carry its own status.
+  await page.getByRole("tab", { name: "Data & sources" }).click();
+  const download = page.waitForEvent("download");
+  await page.getByRole("tabpanel", { name: "Data & sources" }).getByRole("button", { name: "CSV", exact: true }).click();
+  const rows = (await readFile((await (await download).path())!, "utf8")).replace(/^\uFEFF/, "").trim().split("\r\n");
+  expect(rows[0]).toMatch(/,run_id,snapshot_hash,dataset_version,data_status,publication_eligible$/);
+  expect(rows.length).toBeGreaterThan(2);
+  for (const row of rows.slice(1)) {
+    expect(row).toMatch(/,created-[^,]+,[^,]+,[^,]+,/);
+    expect(row.endsWith(',"ILLUSTRATIVE: not MOBIUS results, do not quote",')).toBe(true);
+  }
   await page.getByRole("link", { name: "Assessment report" }).click();
   await expect(page.getByRole("button", { name: "Print or save PDF" })).toBeEnabled();
   await page.evaluate(() => { window.print = () => { document.body.dataset.printInvoked = "true"; }; });
@@ -245,6 +259,15 @@ test("API fixture journey reconciles lifecycle, sources, sensitivity and printab
   await expect(page.locator(".assessment-print").getByText("Vehicle specifications pinned to the run").first()).toBeVisible();
   const printableTotal = num(f.results[0].total_kg_co2e, 2);
   await expect(page.locator(".assessment-print").getByRole("row", { name: /Lifecycle total before credits/ })).toContainText(printableTotal);
+  // The report states the method and boundary the results hero shows, and how to replay the runs.
+  const printed = page.locator(".assessment-print");
+  await expect(printed).toContainText(/To reproduce, open MOBIUS Reports and load run IDs created-\S+, created-\S+\./);
+  for (const [term, value] of [
+    ["Characterization method", "Illustrative test methodology"],
+    ["Fuel-cycle boundary", "E0 operational benchmark"],
+    ["Grid gas factors", "IPCC AR6 GWP100 · 2021 edition"],
+    ["Mixed GWP bases", "Not reported"],
+  ]) await expect(printed.locator(".evidence-list > div", { has: page.locator("dt", { hasText: new RegExp(`^${term}$`) }) }).first().locator("dd")).toHaveText(value);
   await page.pdf({ path: test.info().outputPath("illustrative-assessment.pdf"), preferCSSPageSize: true });
   expect(errors).toEqual([]);
 });
@@ -376,6 +399,18 @@ test("historical lookup handles pending, failed and inaccessible runs", async ({
   await expect(page.locator("body")).not.toContainText(SECRET);
   await load("misrouted-research");
   await expect(page.getByText("Access to this resource is restricted.")).toBeVisible();
+  await expect(page.locator("body")).not.toContainText(SECRET);
+  // A mistyped ID is an input problem, not an outage, and extra IDs are refused rather than dropped.
+  await load("malformed");
+  await expect(page.getByRole("alert")).toContainText("This is not a valid run ID.");
+  await load("missing");
+  await expect(page.getByRole("alert")).toContainText("No run with this ID is available.");
+  let requests = 0;
+  page.on("request", (request) => { if (/\/runs\/(?:a|b|c)\//.test(request.url())) requests++; });
+  await load("a, b c");
+  await expect(page.getByText("Enter one or two run IDs. 3 were entered.")).toBeVisible();
+  await expect(page.getByLabel("Historical run IDs")).toHaveAttribute("aria-invalid", "true");
+  expect(requests).toBe(0);
   await expect(page.locator("body")).not.toContainText(SECRET);
   await load(ids.join(", "));
   await expect(page.getByRole("button", { name: "Print or save PDF" })).toBeEnabled();
