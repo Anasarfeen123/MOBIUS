@@ -8,7 +8,7 @@ Except for `/health` and `/openapi.json`, paths below start with `/api/v1`.
 
 | Request | Parameters and response |
 |---|---|
-| `GET /health` | Use `database` for live catalogue reachability. Use `production_executable`, `internal_executable` or `synthetic_executable` for the selected calculation mode. Render the corresponding blocker list. |
+| `GET /health` | Use `database` for live catalogue reachability. Use `production_executable`, `internal_calculation_executable` or `synthetic_executable` for the selected calculation mode. Render the corresponding blocker list. |
 | `GET /taxonomy/segments`, `/taxonomy/powertrains`, `/taxonomy/pairs` | Arrays of database taxonomy records. Pairs give valid subcategory–powertrain combinations and required inputs. Taxonomy is available without a calculation-ready variant. |
 | `GET /dataset-versions` | Version array, newest first. Includes UUID `id`, `label`, `status`, dates, synthetic/reference flags, variant/pin/cutoff counts, readiness flags, nullable `parent_label` and boolean `public_disclosure_allowed`. |
 | `GET /dataset-versions/{version_id}/differences` | Optional `base_id` UUID. Default is the immediate parent. Returns `DatasetDifference` as shown below. Both versions must be visible in the same mode. |
@@ -128,3 +128,74 @@ The version diff counts process and parameter records by code. A changed process
 Errors use `{error:{code,message,details}}`. Expect 404 for a missing or hidden composition or version comparison, 403 for unauthorized correction access, 422 for malformed IDs, cursor or request parameters, and 503 for an unavailable database. Historical calculations can also return `409 RUN_NOT_READY`, `RUN_FAILED`, `SNAPSHOT_CORRUPT` or `VERSION_MISMATCH`. A `409 SOURCE_REQUIRED` or a coverage gap calls for the documented missing input or evidence.
 
 Claude's stabilization branch can continue using existing fields. The additive frontend work is to consume parent links, compose the material list and nullable mass balance, and replace the fixture correction/version panel with these authorized responses. Preserve the seven stabilization commits and keep report/CSV disclosure checks and synthetic warnings.
+
+## Release-candidate additions
+
+`GET /api/v1/observations` adds three fields to every item.
+
+| Field | Values |
+|---|---|
+| `is_reference` | Boolean from the exchange record. |
+| `observation_kind` | `reference_flow` or `inventory_observation`. A reference output defines the process's unit quantity. |
+| `citation_status` | `available`, `missing`, or `withheld`. Process-level verification is preserved. Only primary or supporting source links can supply an observation citation. |
+
+For a reference output without a citation, render the structural type and preserve its recorded verification. For an inventory observation with a missing citation, explain that the citation is missing. Keep the exact locator when present and authorized.
+
+`GET /api/v1/runs/{id}/results` adds `characterisation` with `method_id`, `edition`, `version`, `approval_status` and `status`. The first three may be null. Editions are `2021` and `errata_2025` for the corresponding pinned AR6 method IDs. `approval_status` is `approved`, `proposed`, `research`, `illustrative` or `unknown`. `status` is `pinned`, `illustrative` or `unavailable`. `versions.method` also carries the method identifier when known, so the existing report can show it. The synthetic identity-matrix fixture reports `synthetic-gwp100`, version `synthetic-matrix-v1`, with illustrative status. Metadata is projected from the immutable snapshot and historical execution result. Its presence does not change scientific suitability, authorization or publication eligibility.
+
+`GET /api/v1/corrections/{correction_id}/source-differences?limit=50&cursor=<opaque>` compares the version pair recorded on a correction. Use a valid research session and a database login with correction read access. Both versions must be visible. The route compares matched parameters by code and uniquely matched exchanges by process code, direction, flow code, reference and elementary flags, and provider code. Use the two binding IDs for record links. Ambiguous matches, missing source links and additions/deletions are outside this read. All rights are evaluated against the current licence record. The comparison shows stored record changes and does not infer a historical licence state or prove a causal connection to the correction text.
+
+```json
+{
+  "correction_id": "00000000-0000-4000-8000-000000000003",
+  "old_dataset_version": "fixture-parent",
+  "new_dataset_version": "fixture-successor",
+  "items": [
+    {
+      "kind": "parameter",
+      "identity": ["fixture-parameter"],
+      "previous": {
+        "record_id": "00000000-0000-4000-8000-000000000004",
+        "value": 1,
+        "low": null,
+        "high": null,
+        "unit": "kg",
+        "verification": "verified",
+        "citation": {
+          "id": "00000000-0000-4000-8000-000000000006",
+          "citation_key": "fixture",
+          "title": "Fixture source",
+          "edition": null,
+          "locator": "fixture table"
+        },
+        "licence": {
+          "code": "FIXTURE",
+          "may_store_values": true,
+          "may_transform_values": true,
+          "may_redistribute_values": true
+        },
+        "withheld": false
+      },
+      "successor": {
+        "record_id": "00000000-0000-4000-8000-000000000005",
+        "value": null,
+        "low": null,
+        "high": null,
+        "unit": null,
+        "verification": "verified",
+        "citation": null,
+        "licence": {
+          "code": "FIXTURE-RESTRICTED",
+          "may_store_values": true,
+          "may_transform_values": true,
+          "may_redistribute_values": false
+        },
+        "withheld": true
+      }
+    }
+  ],
+  "next_cursor": null
+}
+```
+
+The comparison limit is 1–100. The next cursor belongs to the same correction and filters. Responses use 403 for missing research access, 404 for an unavailable pair, 422 for malformed parameters, and 503 for unavailable database access. Treat the route as session-bound. Curator review writes remain with the existing controlled curation workflow.
