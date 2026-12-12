@@ -37,9 +37,11 @@ test("live synthetic pair reaches results, sensitivity, a matching report and hi
   await expect(page.getByText("Complete · 0 assumed")).toBeVisible();
   await page.getByRole("button", { name: /Run scenario/ }).first().click();
   const result = page.getByRole("region", { name: "Run result" });
-  // The isolated API rates this research-proxy pair comparison-suitable, so the UI must rank it.
-  await expect(result.getByText("Difference", { exact: true })).toBeVisible({ timeout: 120_000 });
-  await expect(result.getByText(/^EV − petrol · the EV is/)).toBeVisible();
+  // The API rates this research-proxy pair comparison-suitable, but ranking such inventories is held
+  // until the scientific owner approves: no definitive ranking, and the reason is stated.
+  await expect(result.getByText("Definitive ranking on hold for research-proxy inventories")).toBeVisible({ timeout: 120_000 });
+  await expect(result.getByRole("heading", { name: "These two vehicles cannot be definitively ranked in this state." })).toBeVisible();
+  await expect(result.getByText("Difference", { exact: true })).toHaveCount(0);
   // Synthetic runs are illustrative even in LIVE mode: the warning must stay on the result.
   await expect(result.locator(".hero-illus")).toContainText(": not MOBIUS results, do not quote.");
   await expect(result.locator(".hero-illus")).toBeVisible();
@@ -70,7 +72,8 @@ test("live synthetic pair reaches results, sensitivity, a matching report and hi
     await expect(report).toContainText(run.run_id);
     await expect(report).toContainText(run.snapshot_hash);
   }
-  await expect(report).toContainText(`EV minus petrol lifecycle emissions ${num(comparison.difference_kg_co2e, 2)} kg CO2e.`);
+  await expect(report).toContainText("Definitive ranking on hold for research-proxy inventories.");
+  await expect(report).not.toContainText(`EV minus petrol lifecycle emissions ${num(comparison.difference_kg_co2e, 2)}`);
   await expect(report.getByText("Publication eligibility").first()).toBeVisible();
   expect(await page.locator(".assessment-print").count()).toBe(1);
 

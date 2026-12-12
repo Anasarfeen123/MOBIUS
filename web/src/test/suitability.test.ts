@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Comparison, InventoryCompleteness, RunResult, ScientificSuitability } from "../api/types";
-import { scientificRestriction } from "../pages/results/suitability";
+import { RESEARCH_PROXY_RANKING_APPROVED, researchProxyHold, scientificRestriction } from "../pages/results/suitability";
 
 const inventory = (over: Partial<InventoryCompleteness>): InventoryCompleteness => ({
   status: "COMPLETE", connected_flows: 2, cutoff_flows: 0, recovered_coproduct_flows: 0, total_flows: 2,
@@ -15,19 +15,27 @@ const cmp = (over: Partial<Comparison>) => ({ scientific_suitability: suitable, 
 
 describe("scientific restriction", () => {
   // Shape returned by the isolated synthetic API on 12 Dec: foreign-proxy inventory rated suitable.
-  it("follows the API when a research-proxy inventory is rated suitable", () => {
+  it("holds a research-proxy ranking until approved, even when the API rates it suitable", () => {
     const inv = inventory({ status: "RESEARCH_PROXY" });
     const runs = [run({ inventory_completeness: inv }), run({ inventory_completeness: inv })];
-    expect(scientificRestriction(runs, cmp({ inventory_completeness: inv }), "comparison")).toBe(false);
-    expect(scientificRestriction(runs, cmp({ inventory_completeness: inv }), "breakeven")).toBe(false);
+    expect(RESEARCH_PROXY_RANKING_APPROVED).toBe(false);
+    expect(scientificRestriction(runs, cmp({ inventory_completeness: inv }), "comparison")).toBe(true);
+    expect(scientificRestriction(runs, cmp({ inventory_completeness: inv }), "breakeven")).toBe(true);
+    expect(researchProxyHold(runs, null)).toBe(true);
+    expect(researchProxyHold([run({ inventory_completeness: inventory({}) })], null)).toBe(false);
   });
 
-  it("restricts a research-proxy inventory the API rates unsuitable or does not rate", () => {
+  it("once approved, follows the API verdict for a research-proxy inventory", () => {
+    const inv = inventory({ status: "RESEARCH_PROXY" });
+    const runs = [run({ inventory_completeness: inv }), run({ inventory_completeness: inv })];
+    expect(scientificRestriction(runs, cmp({ inventory_completeness: inv }), "comparison", true)).toBe(false);
+    expect(scientificRestriction(runs, cmp({ inventory_completeness: inv }), "breakeven", true)).toBe(false);
+    expect(researchProxyHold(runs, null, true)).toBe(false);
     const unrated = { ...inventory({ status: "RESEARCH_PROXY" }), comparison_suitable: undefined } as unknown as InventoryCompleteness;
-    expect(scientificRestriction([run({ inventory_completeness: unrated })], null, "comparison")).toBe(true);
+    expect(scientificRestriction([run({ inventory_completeness: unrated })], null, "comparison", true)).toBe(true);
     const unsuitable = inventory({ status: "RESEARCH_PROXY", breakeven_suitable: false });
-    expect(scientificRestriction([run({ inventory_completeness: unsuitable })], null, "comparison")).toBe(false);
-    expect(scientificRestriction([run({ inventory_completeness: unsuitable })], null, "breakeven")).toBe(true);
+    expect(scientificRestriction([run({ inventory_completeness: unsuitable })], null, "comparison", true)).toBe(false);
+    expect(scientificRestriction([run({ inventory_completeness: unsuitable })], null, "breakeven", true)).toBe(true);
   });
 
   it("always restricts partial and blocked inventories, even if flagged suitable", () => {

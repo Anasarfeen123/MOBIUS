@@ -12,7 +12,7 @@ import { useAssessment } from "../../context/AssessmentContext";
 import { useData } from "../../context/DataContext";
 import { canExportResults, publicSourceUrl } from "../../lib/disclosure";
 import { EvidenceList, HybridEvidence, RunLimitations } from "../results/HybridEvidence";
-import { scientificRestriction } from "../results/suitability";
+import { researchProxyHold, scientificRestriction } from "../results/suitability";
 import { useInspector } from "../../context/InspectorContext";
 import { useStageLens } from "../../context/StageLens";
 import { km, num, pct, shortHash, tonnes } from "../../lib/format";
@@ -81,6 +81,7 @@ function ResultHero({ b, stale, onEdit, onRerun, canRerun, running }: { b: RunBu
   const suitability = c?.scientific_suitability ?? b.results.find((r) => r.scientific_suitability)?.scientific_suitability;
   const rankingRestricted = scientificRestriction(b.results, c, "comparison");
   const breakevenRestricted = rankingRestricted || scientificRestriction(b.results, c, "breakeven");
+  const proxyHold = rankingRestricted && researchProxyHold(b.results, c);
   const limitations = Array.from(
     new Set([...b.results.flatMap((r) => r.limitations ?? []), ...(c?.limitations ?? [])]),
   );
@@ -191,6 +192,7 @@ function ResultHero({ b, stale, onEdit, onRerun, canRerun, running }: { b: RunBu
       )}
 
       {b.cached && <Banner tone="info" title="Cached historical results">These results replay saved snapshots.</Banner>}
+      {proxyHold && c?.comparable && <Banner tone="warning" title="Definitive ranking on hold for research-proxy inventories">This inventory relies on research proxies (foreign, generic or unpublished inputs). The API rates it for comparison, but definitive rankings and crossovers for such inventories await the scientific owner's approval. Totals and stage results are shown as calculated.</Banner>}
       {breakevenRestricted && c?.comparable && <Banner tone="warning" title="Definitive breakeven unavailable">Review the scientific limits and inventory coverage in Calculation evidence.</Banner>}
       <div className="hero-metrics">
         {b.results.map((r) => {
