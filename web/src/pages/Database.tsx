@@ -1,6 +1,6 @@
 import { useMemo } from "react";
-import { useSearchParams } from "react-router-dom";
-import type { ParameterDef } from "../api/types";
+import { Link, useSearchParams } from "react-router-dom";
+import type { DatasetVersion, ParameterDef } from "../api/types";
 import { POWERTRAIN_HUE } from "../lib/names";
 import { Page } from "../components/AppShell";
 import { Icon } from "../components/Icon";
@@ -11,6 +11,7 @@ import { useData } from "../context/DataContext";
 import { publicSourceUrl } from "../lib/disclosure";
 import { ProcessCatalog } from "./database/ProcessCatalog";
 import { VehicleCatalog } from "./database/VehicleCatalog";
+import { VersionLineage } from "./database/Lineage";
 import { useCatalog } from "../context/CatalogContext";
 import { useInspector } from "../context/InspectorContext";
 import { downloadText, toCsv } from "../lib/csv";
@@ -144,6 +145,28 @@ function UsedBy({ p }: { p: ParameterDef }) {
   );
 }
 
+const INVENTORY_LABEL: Record<string, string> = {
+  COMPLETE: "Complete",
+  PARTIAL: "Partial: unresolved inputs cut off",
+  RESEARCH_PROXY: "Research proxy: foreign, generic or unpublished inputs",
+  BLOCKED: "Blocked",
+};
+
+/** What the API says about the selected version: status, vehicles, inventory and what it can calculate. */
+function VersionReadiness({ version: v }: { version: DatasetVersion }) {
+  const inventory = v.inventory_completeness;
+  const calculation = v.research_reference_only ? "Reference only: not for calculation"
+    : v.production_eligible ? "Production runs" : v.research_eligible ? "Authorized research runs only" : "Not calculation-ready";
+  return <dl className="version-readiness" aria-label={`Dataset version ${v.label} readiness`}>
+    <div><dt>Status</dt><dd>{v.is_synthetic ? "Synthetic demo · " : ""}{v.status}{v.published_at ? ` · published ${v.published_at.slice(0, 10)}` : ` · created ${v.created_at.slice(0, 10)}`}</dd></div>
+    <div><dt>Vehicles</dt><dd>{v.variant_count ?? "Unavailable"}{v.pinned_count != null ? ` · ${v.pinned_count} with a pinned product system` : ""}</dd></div>
+    <div><dt>Inventory</dt><dd>{inventory ? `${INVENTORY_LABEL[inventory.status] ?? inventory.status}${inventory.cutoff_flows ? ` · ${inventory.cutoff_flows} cut-off flows` : ""}` : "Unavailable"}</dd></div>
+    <div><dt>Calculation</dt><dd>{calculation}</dd></div>
+    {/* Dataset access only: publication eligibility of a result comes from that run's scientific_suitability. */}
+    {v.public_disclosure_allowed !== undefined && <div><dt>Public catalogue access</dt><dd>{v.public_disclosure_allowed ? "Allowed (not a publication approval for results)" : "Not allowed: authorized sessions only"}</dd></div>}
+  </dl>;
+}
+
 /** Catalogue of the parameters the simulation reads, and the curated seed records behind them. */
 export function Database() {
   const cat = useCatalog();
@@ -157,6 +180,9 @@ export function Database() {
   // The version the parameters came from: the database's on LIVE, the bundled draft otherwise.
   const datasetVersion = cat.data?.datasetVersion ?? "Unavailable";
   const paramsFailed = cat.data?.missing.includes("parameters") ?? false;
+  const selected = cat.versions.find((version) => version.label === cat.selectedVersion);
+  // LIVE with no version this session may read: nothing was loaded, so zero counts would misstate the database.
+  const noDataset = mode === "live" && !cat.loading && !cat.error && !cat.versionsError && cat.versions.length === 0;
   const used = params.get("used") ?? "all";
   const f = (QUALITY_ORDER as string[]).includes(params.get("quality") ?? "") ? (params.get("quality") as Quality) : "ALL";
   const sort = params.get("sort") ?? "";
@@ -248,6 +274,8 @@ export function Database() {
           </option>)}
         </select></label>
         <p>{cat.versions.length} accessible versions. Vehicle counts and records below describe the selected version.</p>
+        {selected && <VersionReadiness version={selected} />}
+        {selected && <VersionLineage key={selected.id} version={selected} />}
       </Panel>}
       <div className="db-views">
         <Tabs
@@ -255,14 +283,23 @@ export function Database() {
           value={view}
           onChange={(v) => { close(); set({ view: v === "inputs" ? null : v, q: null, used: null, quality: null, sort: null }); }}
           items={[
-            { value: "inputs", label: cat.data ? `Simulation inputs · ${all.length}` : "Simulation inputs" },
+            { value: "inputs", label: cat.data && !noDataset ? `Simulation inputs · ${all.length}` : "Simulation inputs" },
             { value: "vehicles", label: "Vehicles & coverage" },
             { value: "processes", label: "Processes & observations" },
             { value: "seed", label: `Bundled seed records · ${seed.records.length}` },
           ]}
         />
       </div>
-      {view === "processes" ? <ProcessCatalog /> : view === "vehicles" ? <VehicleCatalog key={cat.selectedVersion} /> : view === "seed" ? (
+      {noDataset && view !== "seed" ? (
+        <Panel className="db-panel">
+          <Empty icon="database" title="No dataset version is available to this session">
+            {cat.internalConfigured && !internalAuthorized ? <>
+              No dataset version is published yet. Draft and research versions need internal research access:{" "}
+              <Link to="/app">sign in under Simulation › Vehicles</Link>. The bundled seed records stay browsable.
+            </> : "The API lists no dataset version this session may read. The bundled seed records stay browsable."}
+          </Empty>
+        </Panel>
+      ) : view === "processes" ? <ProcessCatalog /> : view === "vehicles" ? <VehicleCatalog key={cat.selectedVersion} /> : view === "seed" ? (
         <Panel
           title="Bundled seed records"
           sub={
