@@ -53,9 +53,12 @@ export function useSimulation() {
   // LIVE follows the database: the chosen vehicles' version, else the version the database serves.
   const liveVersion = selectedVersion ?? catalog.data?.datasetVersion ?? null;
   // Ask for the version in use; with none readable in LIVE, an unversioned request can only be refused.
+  // The catalog has already loaded this version's parameters; reuse them rather than request them again.
+  const catalogParameters = catalog.data && liveVersion && catalog.data.datasetVersion === liveVersion
+    && !catalog.data.missing.includes("parameters") ? catalog.data.parameters : null;
   const selectedParameters = useAsync(
-    async () => mode === "live" && !liveVersion ? [] : source.parameters(liveVersion ?? undefined),
-    [source, mode, liveVersion],
+    async () => mode === "live" && !liveVersion ? [] : catalogParameters ?? source.parameters(liveVersion ?? undefined),
+    [source, mode, liveVersion, catalogParameters],
   );
   // Values chosen against one dataset version's evidence do not carry to another: the API refuses
   // overrides for parameters the new version lacks, and would silently apply the rest.

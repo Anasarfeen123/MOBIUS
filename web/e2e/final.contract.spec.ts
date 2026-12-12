@@ -669,3 +669,16 @@ test("switching dataset version clears values set against the previous version a
   await page.getByRole("button", { name: /Run scenario/ }).first().click();
   expect((await submit).postDataJSON().scenario.overrides).toEqual({});
 });
+
+test("the simulation loads the version's parameters once, from the catalog", async ({ page }) => {
+  await mockApi(page);
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (url.pathname === "/api/v1/parameters") requests.push(url.searchParams.get("dataset_version") ?? "none");
+  });
+  await page.goto("/app?data=live");
+  await configureRun(page);
+  await expect(page.getByLabel("Lifetime distance", { exact: true })).toBeVisible();
+  expect(requests).toEqual([CURRENT]);
+});
