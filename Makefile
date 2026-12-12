@@ -19,13 +19,19 @@ down: ## Stop the stack
 logs: ## Follow logs
 	$(COMPOSE) logs -f
 
+# 0034 references a cluster role; provision it before executing the immutable SQL.
+define apply_migration
+if [[ "$$f" == db/migrations/0034_* ]]; then $(PSQL) -q -f /db/security/bootstrap_evidence_reader.sql || exit 1; fi; \
+  echo "→ $$f"; $(PSQL) -q -f /$$f || exit 1
+endef
+
 migrate: ## Apply db/migrations in order
-	@for f in db/migrations/*.sql; do echo "→ $$f"; $(PSQL) -q -f /$$f || exit 1; done
+	@for f in db/migrations/*.sql; do $(apply_migration); done
 
 migrate-after: ## Upgrade from a confirmed migration number (AFTER=0014); never guess the number
 	@[[ "$(AFTER)" =~ ^[0-9]{4}$ ]] || { echo 'Set AFTER to the last confirmed applied migration (four digits).' >&2; exit 2; }
 	@compgen -G "db/migrations/$(AFTER)_*.sql" >/dev/null || { echo 'Unknown migration number.' >&2; exit 2; }
-	@for f in db/migrations/*.sql; do base=$$(basename "$$f"); if [[ "$${base:0:4}" > "$(AFTER)" ]]; then echo "→ $$f"; $(PSQL) -q -f /$$f || exit 1; fi; done
+	@for f in db/migrations/*.sql; do base=$$(basename "$$f"); if [[ "$${base:0:4}" > "$(AFTER)" ]]; then $(apply_migration); fi; done
 
 db-audit: ## Read-only counts and blocker totals for all dataset versions (migrations through 0031)
 	$(PSQL) -f /db/audit_database.sql

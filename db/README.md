@@ -43,6 +43,12 @@ including local installations without the cloud overlay. Use a separately author
 research login for internal draft reviews. Reapply the role setup after migrating to
 repair PostgreSQL 16+ membership inheritance on an existing audit login.
 
+Migration 0034 requires the cluster role `mobius_private_reader`. For manual SQL
+installation, apply [the role bootstrap](security/bootstrap_evidence_reader.sql)
+before 0034 using the database administrator. The Make targets handle this step.
+The bootstrap grants no privileges and preserves an existing role. Apply the
+standard role setup separately according to the deployment policy.
+
 ## Protect integrated drafts
 
 `make migrate` is a fresh-schema operation, not a general repeatable migration runner.
