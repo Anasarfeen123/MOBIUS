@@ -635,3 +635,253 @@ def test_disabled_internal_mode_blocks_draft_and_ref_datasets_and_refuses_ref_ru
             )
             db.execute(text("DELETE FROM mobius.dataset_version WHERE id = :id"), {"id": ref_ds_id})
         engine.dispose()
+
+
+def test_mobius_audit_ro_rls_and_privilege_isolation() -> None:
+    """Verify PR #100/#101 policy: mobius_audit_ro sees published only, research sees drafts."""
+    from pathlib import Path
+
+    from sqlalchemy.exc import ProgrammingError
+
+    url = os.environ["MOBIUS_TEST_DATABASE_URL"]
+    repo_root = Path(__file__).resolve().parents[2]
+    roles_sql = (repo_root / "db" / "security" / "least_privilege_roles.sql").read_text(
+        encoding="utf-8"
+    )
+    rls_sql = (repo_root / "db" / "security" / "supabase_quarantine_rls.sql").read_text(
+        encoding="utf-8"
+    )
+
+    engine = create_engine(url)
+    try:
+        with engine.connect() as conn:
+            trans = conn.begin()
+            try:
+                conn.execute(
+                    text(
+                        "DO $$ BEGIN "
+                        "IF NOT EXISTS ("
+                        "SELECT 1 FROM pg_roles WHERE rolname = 'mobius_auditor'"
+                        ") THEN "
+                        "CREATE ROLE mobius_auditor "
+                        "NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT; "
+                        "END IF; "
+                        "IF NOT EXISTS ("
+                        "SELECT 1 FROM pg_roles WHERE rolname = 'mobius_audit_ro'"
+                        ") THEN "
+                        "CREATE ROLE mobius_audit_ro "
+                        "NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT; "
+                        "END IF; "
+                        "END $$;"
+                    )
+                )
+                raw_cur = conn.connection.cursor()
+                # 1-4. Reproduce PG 16+ failure: INHERIT FALSE then ALTER ROLE INHERIT
+                raw_cur.execute("REVOKE mobius_auditor FROM mobius_audit_ro;")
+                raw_cur.execute("ALTER ROLE mobius_audit_ro NOINHERIT;")
+                raw_cur.execute("GRANT mobius_auditor TO mobius_audit_ro WITH INHERIT FALSE;")
+                raw_cur.execute("ALTER ROLE mobius_audit_ro INHERIT;")
+                raw_cur.execute("REVOKE ALL ON SCHEMA mobius FROM mobius_audit_ro;")
+                assert (
+                    conn.execute(
+                        text("SELECT pg_has_role('mobius_audit_ro', 'mobius_auditor', 'USAGE')")
+                    ).scalar()
+                    is False
+                )
+
+                # Remove obsolete direct writes and inherit only the read-only group.
+                raw_cur.execute("GRANT UPDATE ON mobius.dataset_version TO mobius_audit_ro;")
+                raw_cur.execute(roles_sql)
+                membership = conn.execute(
+                    text(
+                        "SELECT am.inherit_option, am.set_option, am.admin_option "
+                        "FROM pg_auth_members am "
+                        "JOIN pg_roles r ON r.oid = am.roleid "
+                        "JOIN pg_roles m ON m.oid = am.member "
+                        "WHERE r.rolname = 'mobius_auditor' AND m.rolname = 'mobius_audit_ro'"
+                    )
+                ).one()
+                assert tuple(membership) == (True, False, False)
+                assert (
+                    conn.execute(
+                        text("SELECT pg_has_role('mobius_audit_ro', 'mobius_auditor', 'USAGE')")
+                    ).scalar()
+                    is True
+                )
+                # Seed valid published non-synthetic fixture before quarantine overlay
+                raw_cur.execute(roles_sql)
+                pub_lbl = f"test-audit-pub-{uuid4().hex[:8]}"
+                lic_id = str(uuid4())
+                src_id = str(uuid4())
+                conn.execute(
+                    text(
+                        "INSERT INTO mobius.licence (id, code, original_licence, "
+                        "may_store_values, may_transform_values, may_redistribute_values, "
+                        "may_redistribute_documents, attribution, reviewed_on) "
+                        "VALUES (:id, :code, 'Fixture', true, true, true, false, 'Test', "
+                        "current_date)"
+                    ),
+                    {"id": lic_id, "code": f"lic-{lic_id[:8]}"},
+                )
+                conn.execute(
+                    text(
+                        "INSERT INTO mobius.source (id, citation_key, title, source_type, "
+                        "licence_id) VALUES (:id, :ck, 'Audit Fixture', 'team', :lid)"
+                    ),
+                    {"id": src_id, "ck": f"src-{src_id[:8]}", "lid": lic_id},
+                )
+                pub_id = str(
+                    conn.execute(
+                        text(
+                            "INSERT INTO mobius.dataset_version (label, is_synthetic) "
+                            "VALUES (:lbl, false) RETURNING id"
+                        ),
+                        {"lbl": pub_lbl},
+                    ).scalar()
+                )
+                conn.execute(
+                    text(
+                        "INSERT INTO mobius.parameter (dataset_version_id, code, description, "
+                        "unit_symbol, base_value, assumption_note, source_id, locator, "
+                        "verification) VALUES (:dv, :code, 'Fixture', 'fraction', 1, "
+                        "'Fixture', :src, 'fixture', 'verified')"
+                    ),
+                    {"dv": pub_id, "code": f"p-{pub_id[:8]}", "src": src_id},
+                )
+                conn.execute(
+                    text("UPDATE mobius.dataset_version SET status = 'published' WHERE id = :id"),
+                    {"id": pub_id},
+                )
+                # A local install has the same publication boundary without the cloud overlay.
+                local_draft = conn.execute(
+                    text("INSERT INTO mobius.dataset_version (label) VALUES (:label) RETURNING id"),
+                    {"label": f"test-local-audit-draft-{uuid4()}"},
+                ).scalar_one()
+                conn.execute(text("SET LOCAL ROLE mobius_audit_ro"))
+                assert (
+                    conn.execute(text("SELECT mobius.has_research_db_access()")).scalar() is False
+                )
+                assert (
+                    conn.execute(
+                        text("SELECT id FROM mobius.dataset_version WHERE id=:id"),
+                        {"id": local_draft},
+                    ).first()
+                    is None
+                )
+                conn.execute(text("RESET ROLE"))
+                raw_cur.execute(rls_sql)
+                draft_id = str(uuid4())
+                quar_id = str(uuid4())
+                conn.execute(
+                    text(
+                        "INSERT INTO mobius.dataset_version (id, label, status) "
+                        "VALUES (:d_id, :d_lbl, 'draft'), (:q_id, :q_lbl, 'draft')"
+                    ),
+                    {
+                        "d_id": draft_id,
+                        "d_lbl": f"audit-draft-{draft_id[:8]}",
+                        "q_id": quar_id,
+                        "q_lbl": f"audit-quar-{quar_id[:8]}",
+                    },
+                )
+                conn.execute(
+                    text(
+                        "DELETE FROM mobius_private.quarantined_dataset "
+                        "WHERE dataset_version_id IN (:p_id, :d_id)"
+                    ),
+                    {"p_id": pub_id, "d_id": draft_id},
+                )
+                conn.execute(
+                    text(
+                        "INSERT INTO mobius_private.public_runtime_dataset_allowlist "
+                        "(dataset_version_id, label, tier_reason) "
+                        "VALUES (:p_id, :p_lbl, 'test'), (:d_id, :d_lbl, 'test')"
+                    ),
+                    {
+                        "p_id": pub_id,
+                        "p_lbl": pub_lbl,
+                        "d_id": draft_id,
+                        "d_lbl": f"audit-draft-{draft_id[:8]}",
+                    },
+                )
+                conn.execute(
+                    text(
+                        "INSERT INTO mobius_private.quarantined_dataset "
+                        "(dataset_version_id, label, reason) VALUES (:id, :lbl, 'test')"
+                    ),
+                    {"id": quar_id, "lbl": f"audit-quar-{quar_id[:8]}"},
+                )
+
+                # 5-8, 10-14. Auditor sees published only; drafts/quarantined/private/writes denied
+                conn.execute(text("SET LOCAL ROLE mobius_audit_ro"))
+                visible_ids = {
+                    str(r[0])
+                    for r in conn.execute(text("SELECT id FROM mobius.dataset_version")).fetchall()
+                }
+                assert pub_id in visible_ids
+                assert draft_id not in visible_ids
+                assert quar_id not in visible_ids
+
+                bad_stmts = (
+                    "INSERT INTO mobius.dataset_version (id, label, status) "
+                    f"VALUES ('{uuid4()}', 'bad', 'draft')",
+                    f"UPDATE mobius.dataset_version SET label = 'bad' WHERE id = '{pub_id}'",
+                    f"DELETE FROM mobius.dataset_version WHERE id = '{pub_id}'",
+                    "TRUNCATE mobius.dataset_version",
+                    "CREATE TABLE mobius.audit_ro_forbidden (id int)",
+                    "SELECT * FROM mobius_private.quarantined_dataset",
+                )
+                for stmt in bad_stmts:
+                    sp = conn.begin_nested()
+                    with pytest.raises(ProgrammingError):
+                        conn.execute(text(stmt))
+                    sp.rollback()
+                assert (
+                    conn.execute(
+                        text("SELECT pg_has_role('mobius_audit_ro', 'mobius_app', 'MEMBER')")
+                    ).scalar()
+                    is False
+                )
+                assert (
+                    conn.execute(
+                        text(
+                            "SELECT pg_has_role("
+                            "'mobius_audit_ro', 'mobius_team_researcher', 'MEMBER')"
+                        )
+                    ).scalar()
+                    is False
+                )
+
+                # 9. Separately authorized research login can read permitted draft records
+                conn.execute(text("RESET ROLE"))
+                conn.execute(
+                    text(
+                        "CREATE ROLE audit_research_login NOLOGIN INHERIT; "
+                        "GRANT mobius_auditor, mobius_team_researcher "
+                        "TO audit_research_login WITH INHERIT TRUE;"
+                    )
+                )
+                conn.execute(text("SET LOCAL ROLE audit_research_login"))
+                research_ids = {
+                    str(r[0])
+                    for r in conn.execute(text("SELECT id FROM mobius.dataset_version")).fetchall()
+                }
+                assert draft_id in research_ids
+                assert not conn.execute(
+                    text("SELECT has_schema_privilege(current_user, 'mobius_private', 'USAGE')")
+                ).scalar()
+                with pytest.raises(ProgrammingError), conn.begin_nested():
+                    conn.execute(text("UPDATE mobius.dataset_version SET label='forbidden'"))
+
+                # 15-16. Runtime & public isolation
+                conn.execute(text("RESET ROLE"))
+                assert (
+                    conn.execute(
+                        text("SELECT has_schema_privilege('mobius_app', 'mobius_private', 'USAGE')")
+                    ).scalar()
+                    is False
+                )
+            finally:
+                trans.rollback()
+    finally:
+        engine.dispose()

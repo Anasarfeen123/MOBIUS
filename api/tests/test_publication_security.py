@@ -89,9 +89,11 @@ def test_publication_lifecycle_and_approval() -> None:
         with pytest.raises(psycopg.DatabaseError, match="EMPTY_VERSION"), conn.transaction():
             _publish(conn, version)
         param = _parameter(conn, version)
-        # A role with an UPDATE grant still needs publication authority.
-        conn.execute("GRANT UPDATE ON mobius.dataset_version TO mobius_auditor")
-        conn.execute("SET LOCAL ROLE mobius_auditor")
+        # A research login may see the draft, but a fixture UPDATE grant still cannot publish.
+        conn.execute("CREATE ROLE test_publication_research NOLOGIN INHERIT")
+        conn.execute("GRANT mobius_auditor, mobius_team_researcher TO test_publication_research")
+        conn.execute("GRANT UPDATE ON mobius.dataset_version TO test_publication_research")
+        conn.execute("SET LOCAL ROLE test_publication_research")
         with pytest.raises(psycopg.errors.InsufficientPrivilege), conn.transaction():
             _publish(conn, version)
         conn.execute("SET LOCAL ROLE mobius_curator")
