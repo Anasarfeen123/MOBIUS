@@ -274,9 +274,9 @@ export function Cockpit() {
               {sim.variants.map((v, i) => (
                 <Fragment key={v.id}>
                   {i > 0 && <span className="topbar-vs">vs</span>}
-                  <span className="topbar-car" data-hue={POWERTRAIN_HUE[v.powertrain_code]}>
+                  <span className="topbar-car" data-hue={POWERTRAIN_HUE[v.powertrain_code]} title={displayName(v)}>
                     <i aria-hidden="true" />
-                    {displayName(v)}
+                    <span className="topbar-car-name">{displayName(v)}</span>
                   </span>
                 </Fragment>
               ))}
