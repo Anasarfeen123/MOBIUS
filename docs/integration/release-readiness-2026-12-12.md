@@ -31,10 +31,10 @@ Four separate decisions. A pass on one says nothing about the others. In particu
 | #105 this document | Anas / Claude | Open, **draft** | 5/5 pass | Not applicable | Not applicable |
 | #106 #103 reads in the explorer | Anas; Codex fixed the race | Open, **draft**; head `9205fa0` | **5/5 pass** (run [48974794092](https://github.com/Anasarfeen123/MOBIUS/actions/runs/48974794092)); browser tests 49 passed | **Engineering complete.** Race fixed with a regression test (section 3.3). | Not applicable: display only |
 | #107 offline demo runbook | Siddharth | Open, ready for review; head `44365a9` | 5/5 pass | Docs only. Now requires a dump receipt and a label check. | Not applicable |
-| #108 mixed-GWP export guard | Adnan | Open, ready for review; head `19c3613` | 5/5 pass | Correctly scoped (section 4.3). Review fixes offered to Adnan's branch in draft #111. | Its own checklist states that the seven-stage comparison, export, V6 parity and the numerical cross-check are **blocked**. Not validated. |
+| #108 mixed-GWP export guard | Adnan | Open; head `19c3613`. **Do not merge:** Adnan is still working on it. | 5/5 pass | Correctly scoped as reviewed (section 4.3). Review fixes offered in draft #111, pending Adnan's decision. | Its own checklist states that the seven-stage comparison, export, V6 parity and the numerical cross-check are **blocked**. Not validated. |
 | #109 CI for #101 | Codex | Open, **draft**, CI-only | 5/5 pass | CI receipt for #101's head `90106a9`. **Not a merge candidate.** #101 is what merges. | Not applicable |
 | #110 CI for rebased #98 | Claude | Open, **draft**, CI-only | **5/5 pass** | CI receipt for `c65385b`. **Not a merge candidate.** Close once #98 carries `c65385b` and passes fresh CI. | Not applicable |
-| #111 #108 review fixes | Claude | Open, **draft**, targets #108's branch | Pending | `approval_status`, research-candidate wording, dataset check before any DB read. Adnan decides. | Not applicable: no scientific decision |
+| #111 #108 review fixes | Claude | Open, **draft**, targets #108's branch | 5/5 pass | `approval_status`, research-candidate wording, dataset check before any DB read. **Pending Adnan's decision**; not to be merged by anyone else. | Not applicable: no scientific decision |
 
 ## 1. Repository status
 
@@ -51,10 +51,10 @@ Four separate decisions. A pass on one says nothing about the others. In particu
 | #105 this document | Open, draft | — | — | Keep as a draft until reviewed |
 | #106 #103 reads in the explorer | Open, draft | `9205fa0` | — | Engineering complete; CI 5/5; race fixed (section 3.3). |
 | #107 demo runbook | Open | `44365a9` | — | Siddharth |
-| #108 mixed-GWP export guard | Open | `19c3613` | — | Adnan |
+| #108 mixed-GWP export guard | Open | `19c3613` | — | Adnan. Do not merge (Adnan's instruction): fixes in progress. |
 | #98 correction demo | Open | `766bb40` | — | Siddharth; 51 behind main. Clean rebase `c65385b` in #110. Needed by #107's demo step 3. |
 | #109, #110 | Open, draft | `90106a9`, `c65385b` | — | CI-only receipts for #101 and #98. Not merge candidates. |
-| #111 | Open, draft | `0a62ed7` | — | Review fixes into #108's branch |
+| #111 | Open, draft | `0a62ed7` | — | Review fixes into #108's branch; pending Adnan's decision |
 
 Correction to the first handoff: it said "seven PRs" but listed six. #101 was not in that integration build; it was tested separately (section 3).
 
@@ -67,7 +67,8 @@ Before merging, #102, #104 and #103 were each updated with main (normal pushes, 
 Remaining, in order:
 1. **#101**, after Codex runs its CI through a `t4/` integration branch (it is a fork) and confirms the full backend suite on main.
 2. **#106**, after Codex fixes the picker race with a regression test, or shows it is environmental.
-3. **#107, #108 and #98**, on their owners' and reviewers' schedule. They are independent of each other.
+3. **#107 and #98**, on their owners' and reviewers' schedule. They are independent of each other.
+4. **#108 and #111: not to be merged.** Adnan has asked that #108 is not merged while he works on its fixes and the related Track 2 tasks. #111 waits for his decision.
 
 ## 3. Integration test results (pre-merge integration build)
 
@@ -190,7 +191,7 @@ The tests involved existed before #106, so the race is in code already on main.
 ### 4.2 Scientific response (Adnan, Track 2, on #105)
 
 - **Research-proxy rankings: no.** Keep `RESEARCH_PROXY_RANKING_APPROVED = false` until the scientific owner explicitly approves both the use and its presentation. The flag is false on main.
-- **Method:** `IPCC-AR6-GWP100-ERRATA-2025` is Track 2's **research recommendation** for new gas-resolved research calculations. It is **not** production sign-off.
+- **Method:** Track 1 and Track 2 have decided to use `IPCC-AR6-GWP100-ERRATA-2025` (the 2025 errata method) for the **current testing phase** (relayed by Anas, 12 Dec). This is a working choice for testing. It is **not** recorded as formal approval or production sign-off, and is not production-ready. Formal sign-off must come from the scientific owners on GitHub.
   - The live `AR6-100` method differs from it in 17 factors.
   - The pinned package remains a research candidate.
   - Joint Track 1 / Track 2 sign-off is **pending**.
@@ -256,7 +257,7 @@ I had no access to the MOBIUS Supabase project; the connector lists only an unre
 
 ## 7. Scientific validation blockers
 
-1. Joint Track 1 / Track 2 method sign-off. Today there is only a research recommendation of `IPCC-AR6-GWP100-ERRATA-2025`.
+1. Formal joint Track 1 / Track 2 method sign-off. Today `IPCC-AR6-GWP100-ERRATA-2025` is the agreed method for the current testing phase only.
 2. Missing structural flow mappings: 8 ICE and 33 BEV (Adnan).
 3. No source-supported BEV energy-use intensity (Susnata and Udarsh for evidence; Adnan to use it).
 4. As a result, there is no complete seven-stage comparison, no pinned Nexon product systems and no Nexon NumPy/openLCA parity.
@@ -272,11 +273,11 @@ Until all of these are resolved, every result is research or illustrative.
 |---|---|
 | Anas | Review this document. Approve a deployment window only after B1–B4 in section 9 have evidence. |
 | Udarsh | Database work in section 5: schema reconciliation, protected restore, rehearsal of 0026–0032, preflight counts, historical integrity. Strict-sync manifests after the schemas align. Confirm the live audit-role state. |
-| Adnan | Structural flow mappings (8 ICE, 33 BEV). Joint method sign-off with Susnata. Product systems once the evidence exists. Nexon parity. #108 review. |
+| Adnan | Structural flow mappings (8 ICE, 33 BEV). Joint method sign-off with Susnata. Product systems once the evidence exists. Nexon parity. #108 fixes (in progress; do not merge until Adnan says so). Decision on #111. |
 | Susnata | Joint method sign-off. BEV energy-use evidence. Remaining Nexon records. |
 | Siddharth | Real-API CI job. Render settings. Backup and restore rehearsal. #107 and #98, including the offline database procedure with Udarsh. |
 | Codex | Done: #101 verification and the #106 race fix. Next: the post-merge suite on main (E3) once Anas merges #101 and #106. |
-| Claude | Release coordination and this document. #98 branch update with Siddharth, then fresh CI and closing #110. #111 for Adnan. Offline-demo receipt tracking on #107. Implements nothing on #101 or #106. |
+| Claude | Release coordination and this document. #98 branch update with Siddharth, then fresh CI and closing #110. #111 waits for Adnan (no action). Offline-demo receipt tracking on #107. Implements nothing on #101 or #106. |
 
 ## 9. Outstanding blockers and acceptance criteria
 
@@ -315,7 +316,7 @@ The static illustrative build (section 10) has no open blocker.
 
 | ID | Blocker | Owner | Done when |
 |---|---|---|---|
-| S1 | AR6 method | Adnan, Susnata | A joint Track 1 / Track 2 sign-off recorded on GitHub. `IPCC-AR6-GWP100-ERRATA-2025` is a research recommendation until then. |
+| S1 | AR6 method | Adnan, Susnata | A formal joint Track 1 / Track 2 sign-off recorded on GitHub. Until then, `IPCC-AR6-GWP100-ERRATA-2025` is the agreed method for the current testing phase, not an approved production method. |
 | S2 | Structural flow mappings | Adnan | 8 ICE and 33 BEV mappings reviewed, and a complete JSON-LD export for both Nexons |
 | S3 | BEV use-stage energy | Susnata, Udarsh | A source-supported energy-use intensity record, verified by its curator |
 | S4 | Pinned product systems | Adnan, then Udarsh | One linked product system per Nexon, built and pinned (`python -m app.production_model`) |
