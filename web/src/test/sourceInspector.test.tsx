@@ -4,7 +4,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useEffect } from "react";
 import { describe, expect, it, vi } from "vitest";
-import type { ParameterDef, SourceRef } from "../api/types";
+import type { CatalogObservation, ParameterDef, SourceRef } from "../api/types";
 import { SourceInspector } from "../components/SourceInspector";
 import { InspectorProvider, useInspector, type InspectTarget } from "../context/InspectorContext";
 
@@ -193,5 +193,29 @@ describe("Source Inspector: closing", () => {
     await show(makeParameter());
     await userEvent.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+  // Shape of a process reference flow from GET /observations against the 12 Dec seed records:
+  // quality says verified, source is null. The drawer must not call it an unverified gap.
+  it("does not call a verified observation without a citation an unverified gap", async () => {
+    const observation = {
+      id: "obs-1", process_id: "p-1", process_code: "test-process", code: "test-process",
+      label: "test-process · test-process (output)", unit: "t", value: 1, withheld: null,
+      may_redistribute_values: true, quality, source: null, derivation_status: "derived", dataset_version: "test-v1",
+    } as unknown as CatalogObservation;
+    render(
+      <InspectorProvider>
+        <Open target={{ kind: "observation", observation }} />
+        <SourceInspector />
+      </InspectorProvider>,
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveTextContent("No source attached.");
+    expect(dialog).toHaveTextContent("The API marks this value verified but sends no citation");
+    expect(dialog).not.toHaveTextContent("cannot be marked VERIFIED");
+  });
+
+  it("still calls an unverified value without a source a gap", async () => {
+    const dialog = await show(makeParameter({ source: null, quality: { ...quality, verification: "unverified" } }));
+    expect(dialog).toHaveTextContent("No source on record.");
   });
 });

@@ -40,13 +40,19 @@ function SourceLink({ source }: { source: SourceRef }) {
   );
 }
 
-function SourceBlock({ source: embedded, withheld }: { source: SourceRef | null; withheld?: boolean }) {
+function SourceBlock({ source: embedded, withheld, verification }: { source: SourceRef | null; withheld?: boolean; verification?: string }) {
   const { source: api } = useData();
   const details = useAsync(async () => !withheld && embedded?.id && api?.sourceDetail
     ? api.sourceDetail(embedded.id) : null, [api, embedded?.id, withheld]);
   const source = embedded && !withheld && details.data?.id === embedded.id ? { ...embedded!, ...details.data, locator: embedded!.locator || details.data?.locator || "" } : embedded;
   if (!source)
-    return (
+    // The API can label a value verified without attaching its citation (e.g. a process reference flow).
+    // Say exactly that rather than calling a verified value an unverified gap.
+    return verification === "verified" ? (
+      <Banner tone="warning" title="No source attached.">
+        The API marks this value verified but sends no citation for it, so its source cannot be shown here.
+      </Banner>
+    ) : (
       <Banner tone="warning" title="No source on record.">
         This value is a team estimate or a gap. It cannot be marked VERIFIED until a curator has read it from a primary source.
       </Banner>
@@ -122,7 +128,7 @@ function Body({ t }: { t: InspectTarget }) {
           {row.derivation_status === "cutoff" && <p>Cut-off flow. Its amount is an inventory entry. The calculation excludes its associated emissions.</p>}
           <QualityBadges quality={row.quality} />
         </div>
-        <section className="stack"><h3>Source</h3><SourceBlock key={row.id} source={row.source} withheld={Boolean(row.withheld)} /></section>
+        <section className="stack"><h3>Source</h3><SourceBlock key={row.id} source={row.source} withheld={Boolean(row.withheld)} verification={row.quality?.verification} /></section>
         <section className="stack"><h3>Quality fields</h3><FieldsBlock q={row.quality} /></section>
       </>;
     }
@@ -153,7 +159,7 @@ function Body({ t }: { t: InspectTarget }) {
           </div>
           <section className="stack">
             <h3>Source</h3>
-            <SourceBlock source={p.source} withheld={!!p.withheld} />
+            <SourceBlock source={p.source} withheld={!!p.withheld} verification={p.status === "sourced" ? p.quality?.verification : undefined} />
           </section>
           <section className="stack">
             <h3>Quality fields</h3>
@@ -175,7 +181,7 @@ function Body({ t }: { t: InspectTarget }) {
           </div>
           <section className="stack">
             <h3>Source</h3>
-            <SourceBlock source={t.input.source} />
+            <SourceBlock source={t.input.source} verification={t.input.quality?.verification} />
           </section>
           <section className="stack">
             <h3>Quality fields</h3>
