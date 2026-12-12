@@ -30,6 +30,7 @@ from app.engine_adapter import (
     CalculationError,
     ProductionAdapter,
     ProductionNumpyAdapter,
+    SyntheticMatrixAdapter,
 )
 from app.errors import MobiusError
 from app.parameter_resolution import canonical_parameter, validate_powertrain_parameter_units
@@ -1551,11 +1552,13 @@ def internal_access_authorized(request: Request | None, execution: "ExecutionSer
             auth = request.headers.get("authorization") or ""
             if auth.lower().startswith("bearer "):
                 supplied = auth[7:].strip()
-        if supplied and hmac.compare_digest(supplied, token):
+        if supplied and hmac.compare_digest(supplied.encode(), token.encode()):
             return True
         cookie_val = request.cookies.get(INTERNAL_SESSION_COOKIE) or ""
         expected_cookie = internal_session_cookie_value(token)
-        return bool(cookie_val) and hmac.compare_digest(cookie_val, expected_cookie)
+        return bool(cookie_val) and hmac.compare_digest(
+            cookie_val.encode(), expected_cookie.encode()
+        )
     if get_settings().env == "prod":
         return False
     if request is None:
@@ -2110,6 +2113,58 @@ def merge_scientific_suitability(
     }
 
 
+def result_method_metadata(
+    snapshot: dict[str, Any], hybrid_detail: dict[str, Any] | None = None
+) -> dict[str, Any]:
+    """Project the calculation's pinned method without consulting today's method registry."""
+    factors = snapshot.get("characterisation_set") or {}
+    hybrid = hybrid_detail or {}
+    versions = dict(snapshot.get("versions") or {})
+    method = (
+        hybrid.get("characterisation_method")
+        or snapshot.get("characterisation")
+        or versions.get("method")
+    )
+    if not isinstance(method, str) or not method.strip():
+        method = None
+    approval = "unknown"
+    status = "pinned" if method else "unavailable"
+    edition = None
+    version = hybrid.get("characterisation_method_version")
+    if snapshot.get("synthetic"):
+        approval = "illustrative"
+        if (
+            versions.get("engine") == SyntheticMatrixAdapter.version
+            and snapshot.get("model_ref") == "synthetic-seven-stage-v1"
+        ):
+            method = "synthetic-gwp100"
+            version = SyntheticMatrixAdapter.version
+            status = "illustrative"
+    elif method and factors.get("method") == method:
+        version = version or factors.get("version")
+        if factors.get("status") in {"approved", "proposed", "research"}:
+            approval = factors["status"]
+        if factors.get("research_only") and approval == "approved":
+            approval = "research"
+    if not snapshot.get("synthetic"):
+        if method in {"IPCC-AR6-GWP100", "IPCC-AR6-GWP100-2021"}:
+            edition = "2021"
+        elif method == "IPCC-AR6-GWP100-ERRATA-2025":
+            edition = "errata_2025"
+    if method is not None:
+        versions["method"] = method
+    return {
+        "versions": versions,
+        "characterisation": {
+            "method_id": method,
+            "edition": edition,
+            "version": version if method and isinstance(version, str) else None,
+            "approval_status": approval,
+            "status": status,
+        },
+    }
+
+
 def build_payload(claim: Claim, calculated: Calculated) -> dict[str, Any]:
     snapshot = claim.snapshot
     result = calculated.engine_result
@@ -2177,7 +2232,7 @@ def build_payload(claim: Claim, calculated: Calculated) -> dict[str, Any]:
             "quality_shares": shares,
             "inputs": inputs,
             "scenario": snapshot["scenario"],
-            "versions": snapshot["versions"],
+            **result_method_metadata(snapshot, hybrid_detail),
             "annual_use_kg_co2e": calculated.annual_use_kg_co2e,
             **({"fuel_boundary": fuel_boundary} if fuel_boundary is not None else {}),
             **({"hybrid_detail": hybrid_detail} if hybrid_detail is not None else {}),
