@@ -22,7 +22,7 @@ Restricted resources require API-side authorization. Cookie-authenticated respon
 
 ## Frontend integration with the architecture branch (12 Dec)
 
-Branch `anas/frontend-database-integration` consumes the additive reads in [database-frontend-contract.md](../../integration/database-frontend-contract.md) from `t4/database-architecture-integration` at `d67fb6a`. Nothing here merges that branch. Until it merges, main's API answers 404 for these reads, and the explorer says "not provided by this API" instead of showing an empty list.
+The explorer consumes the additive reads in [database-frontend-contract.md](../../integration/database-frontend-contract.md) from #100 and #103 (`t4/backend-release-hardening`, `6ff7c21`). The frontend is on main; the backend PRs are not. Until #100 and #103 merge and deploy, main's API answers 404 for these reads and lacks the new fields: the explorer says "not provided by this API", hides the source comparison, and shows observations as before.
 
 | Frontend feature | Depends on | State |
 | --- | --- | --- |
@@ -30,14 +30,13 @@ Branch `anas/frontend-database-integration` consumes the additive reads in [data
 | Correction summaries (authorized) | `GET /corrections` | Verified; 403 reads as "requires internal research access" |
 | Vehicle composition and mass balance, per-line Source Inspector | `GET /variants/{id}/composition`; `GET /sources/{id}` | Verified, including a withheld line and an empty vehicle |
 | Public catalogue access | `public_disclosure_allowed` | Shown as dataset access, never as result publication approval |
-| Comparison of `RESEARCH_PROXY` runs | Calculation-provided `comparison_suitable` / `breakeven_suitable` | Needs PR #99 (`e0aeebf`), pending Adnan's review. The contract also asks the client to use these flags. |
+| Comparison of `RESEARCH_PROXY` runs | Calculation-provided `comparison_suitable` / `breakeven_suitable` | Merged with #99. Rankings stay held (`RESEARCH_PROXY_RANKING_APPROVED = false`) until Adnan approves the semantics. |
+| Reference flows and missing citations in observations | `observation_kind`, `citation_status`, `is_reference` on `GET /observations` (#103) | Verified against #103 `6ff7c21` on a throwaway database. Older APIs without the fields behave as before. |
+| Source value comparison per correction (authorized) | `GET /corrections/{id}/source-differences` (#103) | Verified against #103 `6ff7c21`, including a withheld successor. Hidden when the API lacks the read. |
 
 Open requests:
 
 | Owner | Request |
 | --- | --- |
-| Codex · Udarsh | `GET /observations` sends a process's reference output (for example `aluminium-primary-india`, 1 t) with `verification: "verified"` and `source: null`. Either attach the process source, or mark the row as a reference flow (for example `is_reference: true`) so the client can label it correctly. The Source Inspector now reports the gap without calling the value unverified. |
-| Codex | Curator review actions. The corrections read is summary-only: no problem text, evidence, resolution or affected run IDs. That is intended for disclosure. No write or approval endpoint exists, so the frontend offers no review actions. |
-| Codex | Source version differences. `GET /sources/{id}` returns `history[]` entries but no per-version value differences. The explorer can show only the history list. |
-| Adnan · Udarsh | Characterisation method on NumPy-fallback and synthetic results. Neither `versions.method` nor `hybrid_detail.characterisation_method` is sent, so results and reports show "method unavailable". |
+| Siddharth · Susnata · Anas | Curator review actions. The corrections read is summary-only: no problem text, evidence, resolution or affected run IDs. That is intended for disclosure. No write or approval endpoint exists, so the frontend offers no review actions. |
 | Siddharth | A CI job for `e2e/live.synthetic.spec.ts`, or a variant against the architecture API, using a throwaway Postgres. |
