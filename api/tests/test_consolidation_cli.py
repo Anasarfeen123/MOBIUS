@@ -541,17 +541,31 @@ def test_sync_engine_gates_rights_and_drift_detection(tmp_path: Path) -> None:
 
 def test_quarantine_rls_and_equal_team_roles_on_disposable_db() -> None:
     """Verify RLS quarantine, security_invoker views, and future-migration replay."""
+    import os
+    from uuid import uuid4
+
     from scripts.consolidation.phase_d_e_f import UNIFIED_ID, _strip_tx, verify_quarantine_rls
     from scripts.consolidation.team_access import provision_team_and_runtime_roles
+    from sqlalchemy.engine import make_url
 
-    cfg = LocalPgConfig()
-    test_db = "test_consolidation_quarantine_rls"
+    test_url_raw = os.environ.get("MOBIUS_TEST_DATABASE_URL")
+    if test_url_raw:
+        parsed = make_url(test_url_raw)
+        cfg = LocalPgConfig(
+            host=parsed.host or "127.0.0.1",
+            port=int(parsed.port or 5432),
+            user=parsed.username or "mobius",
+            password=parsed.password or "mobius",
+        )
+    else:
+        cfg = LocalPgConfig()
+    test_db = f"test_consolidation_quarantine_rls_{uuid4().hex[:8]}"
     repo_root = Path(__file__).resolve().parents[2]
     # Bootstrap cleanly from an empty database (avoids shared template locks on mobius_test).
     try:
         with psycopg.connect(cfg.dsn("postgres"), autocommit=True) as admin:
             admin.execute(f'DROP DATABASE IF EXISTS "{test_db}"')
-            admin.execute(f'CREATE DATABASE "{test_db}" OWNER mobius')
+            admin.execute(f'CREATE DATABASE "{test_db}" OWNER {cfg.user}')
     except Exception as exc:
         pytest.skip(f"Local postgres server unavailable: {exc}")
 
