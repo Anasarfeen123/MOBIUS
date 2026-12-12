@@ -176,6 +176,20 @@ def require_run_disclosure(
     allow_synthetic: bool = False,
 ) -> None:
     """Fail closed before exposing a stored production snapshot or derived result."""
+    if run_disclosure_scope == "public":
+        # The policy checks every licence against the full version. Avoid
+        # repeating those reads through per-row RLS for an explicitly public run.
+        public = db.execute(
+            text("""
+                SELECT mobius.public_run_allowed(dataset_version_id, id)
+                FROM mobius.vehicle_variant
+                WHERE id = :variant AND dataset_version_id = :version
+            """),
+            {"variant": variant_id, "version": version_id},
+        ).scalar_one_or_none()
+        if public is True:
+            return
+
     row = (
         db.execute(
             text("""

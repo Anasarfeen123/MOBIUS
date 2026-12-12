@@ -170,6 +170,9 @@ def test_retired_historical_run_disclosure_allows_public_and_blocks_restricted()
             row = self._row
 
             class _Res:
+                def scalar_one_or_none(self) -> bool:
+                    return row["public_allowed"]
+
                 def mappings(self) -> object:
                     return self
 
@@ -218,7 +221,7 @@ def test_retired_historical_run_disclosure_allows_public_and_blocks_restricted()
     assert exc.value.status_code == 409
 
     # 3) Even under public scope, if any current source forbids redistribution, fail closed.
-    non_redist = {**base_row, "exchange_nonredistributable": True}
+    non_redist = {**base_row, "public_allowed": False, "exchange_nonredistributable": True}
     with pytest.raises(MobiusError) as exc2:
         require_run_disclosure(
             _FakeConn(non_redist),  # type: ignore[arg-type]
