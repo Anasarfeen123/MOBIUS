@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
 import type { Variant } from "../../api/types";
 import { Icon, type IconName } from "../../components/Icon";
@@ -267,6 +267,7 @@ export function VehicleStep() {
               role="radio"
               className="seg-row"
               data-hue={SEGMENT_HUE[s.code]}
+              data-tier={s.tier}
               aria-checked={state.segment === s.code}
               tabIndex={state.segment ? (state.segment === s.code ? 0 : -1) : i === 0 ? 0 : -1}
               onClick={() => setSegment(s.code)}
@@ -364,11 +365,11 @@ export function VehicleStep() {
                         <span className="vcard-meta">
                           <span>
                             <i>Kerb weight</i>
-                            {v.kerb_weight_kg ? `${v.kerb_weight_kg.toLocaleString("en-GB")} kg` : "To confirm"}
+                            {v.kerb_weight_kg ? `${v.kerb_weight_kg.toLocaleString("en-GB")} kg` : <ToConfirm />}
                           </span>
                           <span>
                             <i>Model year</i>
-                            {v.model_year ?? "To confirm"}
+                            {v.model_year ?? <ToConfirm />}
                           </span>
                         </span>
                         {v.dataset_status === "draft" && <span className="badge badge-neutral">Draft · research</span>}
@@ -387,6 +388,7 @@ export function VehicleStep() {
               </span>
             )}
           </div>
+          {full && cardCount === 2 && <PairSpecs vehicles={state.variantIds.map((id) => data.variants.find((v) => v.id === id)).filter((v): v is Variant => Boolean(v))} />}
           {(shownPhotos.length > 0 || shownProviders.length > 0) && (
             <p className="vstep-credit">
               {shownProviders.length > 0 && (
@@ -441,6 +443,73 @@ export function VehicleStep() {
       )}
       </div>
       </fieldset>
+    </div>
+  );
+}
+
+/** A catalogue value not yet confirmed from a source: the source-required badge, never plain text. */
+function ToConfirm() {
+  return (
+    <span className="badge badge-source_required vcard-confirm" title="Not yet confirmed from a source">
+      <i /> To confirm
+    </span>
+  );
+}
+
+/**
+ * The chosen pair side by side, field by field, from the catalogue record only. A missing value stays
+ * "To confirm"; nothing is filled in. Calculation coverage is checked separately in Missing data.
+ */
+export function PairSpecs({ vehicles }: { vehicles: Variant[] }) {
+  if (vehicles.length !== 2) return null;
+  const status = (v: Variant) =>
+    v.has_specifications === false
+      ? "Specifications missing"
+      : v.has_product_system === false
+        ? "Product system missing"
+        : v.has_specifications && v.has_product_system
+          ? "Catalogue available"
+          : "Not reported";
+  const rows: { label: string; value: (v: Variant) => ReactNode }[] = [
+    { label: "Powertrain", value: (v) => POWERTRAIN_SHORT[v.powertrain_code] ?? v.powertrain_code },
+    { label: "Variant", value: (v) => v.variant || <ToConfirm /> },
+    { label: "Kerb weight", value: (v) => (v.kerb_weight_kg ? `${v.kerb_weight_kg.toLocaleString("en-GB")} kg` : <ToConfirm />) },
+    { label: "Model year", value: (v) => v.model_year ?? <ToConfirm /> },
+    { label: "Dataset", value: (v) => <code>{v.dataset_version}</code> },
+    { label: "Catalogue", value: status },
+  ];
+  return (
+    <div className="pair-specs table-wrap" role="region" aria-label="The two vehicles side by side" tabIndex={0}>
+      <table className="table">
+        <caption className="sr-only">Catalogue specifications of the two chosen vehicles</caption>
+        <thead>
+          <tr>
+            <th scope="col">
+              <span className="sr-only">Field</span>
+            </th>
+            {vehicles.map((v) => (
+              <th key={v.id} scope="col">
+                <span
+                  className="pair-swatch"
+                  aria-hidden="true"
+                  style={{ ["--c" as string]: v.powertrain_code === "BEV" ? "var(--series-ev)" : "var(--series-ice)" }}
+                />
+                {v.make} {displayName(v)}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.label}>
+              <th scope="row">{r.label}</th>
+              {vehicles.map((v) => (
+                <td key={v.id}>{r.value(v)}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

@@ -325,13 +325,7 @@ export function Cockpit() {
             {sim.mode === "cached" && <Banner tone="info" title="Cached historical results">
               <Link to="/app/reports">Browse public snapshots and reports</Link>
             </Banner>}
-            {sim.runBlockers.length > 0 && (
-              <Banner tone="info" title="New run unavailable">
-                <ul>
-                  {sim.runBlockers.map((blocker) => <li key={blocker}>{blocker}</li>)}
-                </ul>
-              </Banner>
-            )}
+            {active === "results" && <RunBlockers blockers={sim.runBlockers} />}
             {active === "results" ? (
               <SwapPanel id="results" dir={1}>
                 <ResultsCanvas onRun={onRun} onRerun={onRerun} canRun={sim.canRun} canRerun={sim.canRerun} running={sim.running} hasVehicles={sim.variants.length > 0} onEdit={go} />
@@ -339,6 +333,7 @@ export function Cockpit() {
             ) : (
               <div className="sim-layout">
                 <div className="glass sim-main" role="tabpanel" aria-label={TABS[idx].label}>
+                  <RunBlockers blockers={sim.runBlockers} />
                   <AutoHeight>
                     <SwapPanel id={active} dir={dir === "fwd" ? 1 : -1}>
                       {active === "vehicles" && <VehiclesTab />}
@@ -399,5 +394,30 @@ export function Cockpit() {
         )}
       </main>
     </StageLensProvider>
+  );
+}
+
+/**
+ * Why a new run cannot start, as one status strip inside the sheet it concerns. The reasons are all
+ * kept, behind a disclosure that is open when there is only one, so the strip never pushes the step
+ * content down the page.
+ */
+export function RunBlockers({ blockers }: { blockers: string[] }) {
+  if (blockers.length === 0) return null;
+  return (
+    <details className="status-strip" data-tone="info" open={blockers.length === 1 || undefined}>
+      <summary>
+        <Icon name="info" />
+        <strong>New run unavailable</strong>
+        <span className="status-strip-meta">
+          {blockers.length} reason{blockers.length === 1 ? "" : "s"}
+        </span>
+      </summary>
+      <ul>
+        {blockers.map((blocker) => (
+          <li key={blocker}>{blocker}</li>
+        ))}
+      </ul>
+    </details>
   );
 }

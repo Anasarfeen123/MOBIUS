@@ -21,6 +21,18 @@ const STAGES: Stage[] = ["materials", "components", "assembly", "distribution", 
 const stageKg = (r: RunResult, s: Stage) => r.stages.find((x) => x.stage === s)?.kg_co2e ?? 0;
 const tSigned = (kg: number) => `${kg > 0 ? "+" : kg < 0 ? "−" : ""}${tonnes(Math.abs(kg))} t`;
 
+/**
+ * A per-stage difference at a precision that never hides it: tonnes from 50 kg, whole kilograms below
+ * (so a 30 kg gap is "+30 kg", not "+0.0 t"), and "0 kg" only when it is zero to the kilogram.
+ */
+export function gapValue(kg: number): string {
+  const a = Math.abs(kg);
+  if (a >= 50) return tSigned(kg);
+  const r = Math.round(a);
+  if (r === 0) return a === 0 ? "0 kg" : `${kg > 0 ? "+" : "−"}<1 kg`;
+  return `${kg > 0 ? "+" : "−"}${r.toLocaleString("en-GB")} kg`;
+}
+
 /** The EV/petrol pair of a bundle, when there is one. */
 export function pairOf(b: RunBundle) {
   const ev = b.results.find((r) => b.variants.find((v) => v.id === r.variant_id)?.powertrain_code === "BEV");
@@ -97,7 +109,7 @@ export function GapPanel({ b }: { b: RunBundle }) {
               />
             </span>
             <span role="cell" className="gap-val num">
-              {Math.abs(d) < 5 ? "≈ 0" : tSigned(d)}
+              {gapValue(d)}
             </span>
           </div>
         ))}
@@ -276,7 +288,7 @@ export function TopInputs({ b, limit = 5, onAll }: { b: RunBundle; limit?: numbe
                   )}
                 </td>
                 <td>
-                  <QualityBadges quality={i.quality} userAssumption={r.scenario.user_assumptions.includes(i.code)} />
+                  <QualityBadges quality={i.quality} hasSource={Boolean(i.source)} userAssumption={r.scenario.user_assumptions.includes(i.code)} />
                 </td>
               </tr>
             ))}

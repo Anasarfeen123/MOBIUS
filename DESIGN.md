@@ -44,7 +44,7 @@ colors:
   b-neutral: "#3D4540"
   mode-live: "#1E8A3A"
   mode-cached: "#B06D00"
-  mode-illustrative: "#6A4CE2"
+  mode-illustrative: "#3D4540"
   chart-surface: "#FFFFFF"
   grid: "rgba(17, 22, 19, 0.07)"
   axis: "rgba(17, 22, 19, 0.28)"
@@ -262,7 +262,7 @@ Whitish and near-black with one green accent, plus three strictly separated data
 ### Status, badges and data modes
 - **Good / Warn / Bad** (`good`, `warn`, `bad`): banner icons, status dots and their washes and edges, always with a word.
 - **Badge inks** (`b-verified`, `b-info`, `b-warn`, `b-est`, `b-user`, `b-req`, `b-neutral`): the readable text tones for quality and status words, each on its own 5 to 11% wash. Badges have no border on light.
-- **LIVE / CACHED / ILLUSTRATIVE** (`mode-live`, `mode-cached`, `mode-illustrative`): the mode pill dot, the strip under the top bar (CACHED, ILLUSTRATIVE) and the ILLUSTRATIVE tag on every chart.
+- **LIVE / CACHED / ILLUSTRATIVE** (`mode-live`, `mode-cached`, `mode-illustrative`): the mode pill dot, the strip under the top bar (CACHED, ILLUSTRATIVE) and the ILLUSTRATIVE tag on every chart. Data that is not a MOBIUS result (ILLUSTRATIVE, and SYNTHETIC on a live API) is ink on a 135° hatch, never a hue, so it cannot be read as a stage or a vehicle. A live API that can run only the synthetic fixture says **LIVE · SYNTHETIC**, and its results and charts say *Synthetic*.
 
 ### Data encodings
 - **Stage hues** (`stage-*`): seven hues in the validated order. Used only where colour means stage: the lifecycle ribbon, stage bars, the homepage stage section and the landing page's lifecycle drive (each stage's scenery is drawn in its hue). On light, ribbon fills are the hue at 88% over white with near-black labels; end of life is a full fill with white labels.
@@ -276,6 +276,10 @@ Whitish and near-black with one green accent, plus three strictly separated data
 **The One Chart, One Encoding Rule.** Hue in a chart means stage or vehicle, never both, and quality is shown by pattern, not hue. In the ribbon, colour means stage only, so no vehicle swatch sits beside it.
 
 **The Mode Is Always Stated Rule.** Every surface shows its data mode in words. ILLUSTRATIVE data carries the tag on every chart.
+
+**The Badge Says What Is Known Rule.** SOURCE REQUIRED means a value has no source. A cited value with no quality record reads NO QUALITY LABELS, in the neutral badge.
+
+**The Headline Is Ink Rule.** The result headline states the lower vehicle in words, "X is N t CO2e lower than Y", in ink; the vehicle's series swatch names it. The figure is never coloured, and every card uses the same direction.
 
 **The Status Is Never Text Rule.** `good`, `warn` and `bad` colour icons, dots and edges; words in a status take the matching badge ink (`b-verified`, `b-warn`, `b-req`), which holds 4.5:1 or more.
 
@@ -328,9 +332,11 @@ Depth is frost plus soft shadow. Panels are 84% white over the grey ground with 
 ### Named Rules
 **The Real Panel Rule.** Frost goes on real panels and overlays only. Inside a panel, structure is hairlines and solid-white lists.
 
+**The Instrument Sheet Rule (12 Dec 2026).** In the app, frost is kept for the shell only: the sidebar and the top bar, which float over the work. Content panels are solid sheets (`panel-solid`, a hairline edge, a 1px shadow). Readouts (result totals, database counts) are one hairline-ruled strip of cells, never a row of tinted cards. Implemented in `web/src/styles/sheet.css`, loaded last.
+
 **The Frost Fallback Rule.** Without backdrop-filter, or under prefers-reduced-transparency, panels become `panel-solid`. Legibility never depends on blur.
 
-**The Outline Selects Rule.** Selection is a near-black outline on white, not a fill. Fills are reserved for the primary action, the current step number and checked ticks.
+**The Outline Selects Rule.** Selection is a near-black outline on white, not a fill, plus a marigold marker (radio dot, check, or a dot before the label). Fills are reserved for the primary action, the current step number and checked ticks. The same rule covers segment rows, body-type pills, choice cards, vehicle cards and option rows. The active sidebar page is ink on a neutral tint with a marigold dot; a pressed database count takes a marigold underline.
 
 ## Shapes
 
@@ -394,7 +400,7 @@ A glass strip above the results stating what they rest on: 12px ink-2 facts sepa
 A 30px white pill with an 8px dot in the mode colour, ringed at 22%, and the mode word in 0.08em caps. CACHED and ILLUSTRATIVE add a strip under the top bar on the mode's wash.
 
 ### Lifecycle ribbon (signature)
-One 40px band per vehicle on a shared scale. Each segment is the stage hue mixed into `seg-base` at `seg-mix` (88% over white on light, 50% over #181B1A on dark) with a crisp hue edge and a lit top line; share labels appear on segments at or above 8%. End-of-life credits hang left of a shared zero as a hatched half capsule and are never netted. Segments morph widths on the slow step when a run lands; every segment is a button that opens its source.
+One 40px band per vehicle on a shared scale. Each segment is the stage hue mixed into `seg-base` at `seg-mix` (88% over white on light, 50% over #181B1A on dark) with a crisp hue edge and a lit top line; share labels appear on segments at or above 8%; a narrower segment's share sits in a lane under the band on a 1px leader line, pushed apart so labels never overlap, and dropped (still in the tooltip and table) only when they cannot all fit. A present stage under half a percent reads "<1%", never "0%". End-of-life credits hang left of a shared zero as a hatched half capsule, are never netted, and are named under the vehicle ("credits −1,200 kg, separate"). The legend is numbered 01–07 and wraps rather than scrolling a stage out of view. Segments morph widths on the slow step when a run lands; every segment is a button that opens its source.
 
 ### Linked stage lens
 Hovering, focusing or toggling a stage (ribbon segment, legend pill, stage bar, table row) lights it everywhere at once: other ribbon segments drop to 22% at 40% saturation, other chart marks to 18%, table rows dim to 45% and the lit row takes accent-wash. The homepage stage section rests at full strength; on hover or focus unlit segments drop to 32%, and the pressed stage takes a 2px inset ink ring.
@@ -403,10 +409,12 @@ Hovering, focusing or toggling a stage (ribbon segment, legend pill, stage bar, 
 A raised glass drawer inset 12px from the right (max 460px) over a soft scrim, entering from 28px right with a 6px blur on the slow step.
 
 ### Charts
-Drawn on `chart-surface`; grid at 7% ink, axes at 28%; 11px text in ink-2, ticks in ink-3 and tabular. Every chart has a legend, direct labels, a table view, focusable hit targets with an ink focus stroke, and the ILLUSTRATIVE tag (11px 700 caps at 0.18em in `mode-illustrative`) when data is not from the engine.
+Drawn on `chart-surface`; grid at 7% ink, axes at 28%; 11px text in ink-2, ticks in ink-3 and tabular. Every chart has a legend, direct labels, a table view, focusable hit targets with an ink focus stroke, and the ILLUSTRATIVE (or SYNTHETIC) tag when data is not a MOBIUS result: 11px 650 caps at 0.06em, ink on a hatched, hairline-edged chip, in the chart header beside the Table toggle.
+
+**Chart rules (12 Dec 2026).** Hue means stage or vehicle, never a third thing. The sensitivity (tornado) chart encodes the parameter's bound in ink: light ink (50% ink over the panel) at the low bound, dark ink (90%) at the high bound; both clear 3:1 against the panel in each theme. Zero is the baseline, the axis is symmetric and titled "Change from baseline, kg CO2e"; the three widest bars carry their end values, every bar has them in its tooltip and the table. Two ends on one side of zero are both drawn: the shorter on top, inset and ringed in the panel colour. Break-even end labels give name and final total, pushed apart when the lines end close. Negative numbers use the true minus (U+2212) on screen; CSV exports keep raw numbers. A per-stage difference is never rounded away: tonnes from 50 kg, whole kilograms below, "<1 kg" for a non-zero remainder.
 
 ### Motion grammar
-One easing curve, an expo-out (`cubic-bezier(0.16, 1, 0.3, 1)`), on three steps: fast 140ms for hover, colour and press; medium 200ms for popovers, the scrim, lens dimming and the switch knob; slow 420ms for the drawer, the gap progress bar and ribbon morphs. A stale result dims (ledger values to 45%) rather than animating. The homepage panes drift 10px over 14s. Under prefers-reduced-motion every step goes to 0ms, the drift stops and loaders slow to 4s.
+One easing curve, an expo-out (`cubic-bezier(0.16, 1, 0.3, 1)`), on four steps: fast 140ms for hover, colour and press; medium 200ms for popovers, the scrim, lens dimming and the switch knob; slow 420ms for the drawer, route and sheet entrances and ribbon morphs; draw 700ms (`--draw`) for data arriving: ribbon bands wipe in from zero, tornado and difference bars grow from their baseline 28ms apart, break-even lines trace from year 0. Motion is entrance only: a value never counts up, pulses or loops, so illustrative and synthetic results gain no emphasis from it. No raw durations in CSS; every animation uses a token. A stale result dims (ledger values to 45%) rather than animating. The homepage panes drift 10px over 14s. Under prefers-reduced-motion every step (draw included) goes to 0ms and chart entrances are removed (covered by an end-to-end test), the drift stops and loaders slow to 4s.
 
 ## Do's and Don'ts
 

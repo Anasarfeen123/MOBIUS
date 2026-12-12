@@ -2139,7 +2139,7 @@
 }
 .hero-line {
   margin: 0;
-  max-width: 30ch;
+  max-width: 38ch;
   font-size: clamp(1.5rem, 2.4vw, 2.125rem);
   font-weight: 600;
   line-height: 1.18;
@@ -2149,7 +2149,19 @@
 }
 .hero-delta {
   white-space: nowrap;
-  color: var(--accent);
+  color: var(--ink);
+}
+.hero-swatch {
+  display: inline-block;
+  width: 0.5em;
+  height: 0.5em;
+  margin: 0 0.35em 0.12em 0;
+  border-radius: 2px;
+  background: var(--c);
+  vertical-align: middle;
+}
+.hero-metric-caption {
+  color: var(--ink-3);
 }
 .hero-sub {
   position: relative;
@@ -2198,7 +2210,7 @@
 }
 .hero-illus {
   font-weight: 600;
-  color: var(--mode-illustrative);
+  color: var(--ink);
 }
 .hero-metrics {
   position: relative;
@@ -2569,7 +2581,7 @@
   bottom: 0;
   width: var(--w);
   border-radius: 4px;
-  transition: width 600ms var(--ease);
+  transition: width var(--draw) var(--ease);
 }
 .gap-bar[data-dir="up"] {
   left: 50%;

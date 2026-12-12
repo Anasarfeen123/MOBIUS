@@ -1000,7 +1000,7 @@ h2 .serif {
   align-content: center;
   min-height: 300px;
   padding: 22px;
-  animation: step-in 420ms var(--ease) both;
+  animation: step-in var(--slow) var(--ease) both;
 }
 @keyframes step-in {
   from {

@@ -1,0 +1,923 @@
+/* ==================================================================
+   Instrument Sheet (12 Dec 2026). Loaded last, scoped to the app shell.
+
+   Every app page reads as a sheet from the same drawing set as the landing page:
+   - the shell (sidebar and top bar) is frosted, because it floats over the work;
+   - content panels are solid white sheets with a hairline edge;
+   - readouts are set like an instrument cluster: hairline-divided cells, no tinted tiles;
+   - one selection rule: an ink outline on white plus a marigold marker;
+   - one caps style for labels, set in the grotesk (mono is for IDs, hashes and codes);
+   - motion uses the existing grammar only: --fast, --med, --slow and --ease (tokens.css).
+
+   This file only restyles. Stage, vehicle and quality colours are untouched.
+   Rationale and rules: DESIGN.md, "Instrument Sheet".
+   ================================================================== */
+
+/* ---------------------------------------------------------------- shell: frosted */
+body:has(.shell) {
+  --frost: color-mix(in srgb, var(--layer-top, #f9f8f5) 74%, transparent);
+  --frost-nav: color-mix(in srgb, var(--layer-nav, #e5e1d9) 70%, transparent);
+  --sheet-shadow: 0 1px 2px rgba(28, 24, 18, 0.05);
+}
+[data-theme="dark"] body:has(.shell) {
+  --frost: color-mix(in srgb, var(--layer-top, #15161a) 78%, transparent);
+  --frost-nav: color-mix(in srgb, var(--layer-nav, #101114) 76%, transparent);
+  --sheet-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+.shell .glass.nav,
+.shell .glass.topbar {
+  background: var(--frost);
+  border: 1px solid var(--edge);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+}
+.shell .glass.nav {
+  background: var(--frost-nav);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .shell .glass.nav,
+  .shell .glass.topbar {
+    background: var(--layer-top, var(--panel-solid));
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* ---------------------------------------------------------------- content: solid sheets */
+.shell .main .glass:not(.topbar):not(.glass-raised) {
+  background: var(--panel-solid);
+  border: 1px solid var(--edge);
+  box-shadow: var(--sheet-shadow);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* ---------------------------------------------------------------- one caps style */
+/* Mono is for IDs, hashes and codes. Captions, chips and kickers were mono as decoration: grotesk now. */
+.shell :is(
+    .nav-group-label,
+    .scenario-card-label,
+    .hero-kicker,
+    .hero-metric .label,
+    .vcard-slot,
+    .vcard-type,
+    .vcard-meta i,
+    .step-guide-kicker,
+    .choice-tag,
+    .dataset-switch-label
+  ) {
+  font-family: var(--font);
+}
+.shell :is(.vcard-slot, .vcard-type) {
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.shell .nav-group-label,
+.shell .scenario-card-label {
+  font-size: 0.6875rem;
+  font-weight: 650;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+/* ---------------------------------------------------------------- navigation */
+.shell .nav-link {
+  transition:
+    background var(--med) var(--ease),
+    color var(--med) var(--ease);
+}
+.shell .nav-link svg {
+  color: var(--ink-3);
+  transition: color var(--med) var(--ease);
+}
+.shell .nav-link:hover {
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+/* Active: ink on a neutral tint (color.css) with a marigold marker. No box, no wash of colour. */
+.shell .nav-link.active {
+  font-weight: 650;
+  border-color: transparent;
+}
+.shell .nav-link.active::after {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: var(--spark);
+}
+
+/* ---------------------------------------------------------------- one selection rule */
+/* Ink outline on white, a marigold marker (the radio dot or check). Never a fill, never teal. */
+.shell :is(.seg-row, .choice-card, .vcard, .opt, .body-type-card, .vehicle-card, .seg, .pill-option) {
+  transition:
+    border-color var(--med) var(--ease),
+    box-shadow var(--med) var(--ease),
+    background var(--med) var(--ease);
+}
+.shell :is(.choice-card, .vcard, .opt, .body-type-card, .vehicle-card, .seg)[aria-checked="true"] {
+  background: var(--panel-solid);
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 0.5px var(--ink);
+}
+.shell .seg-row[aria-checked="true"] {
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+}
+.shell .pill-option[aria-checked="true"] {
+  color: var(--ink);
+  background: var(--panel-solid);
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 0.5px var(--ink);
+}
+.shell .pill-option[aria-checked="true"]::before {
+  content: "";
+  display: inline-block;
+  vertical-align: 1px;
+  width: 7px;
+  height: 7px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: var(--spark);
+}
+.shell :is(.seg-row, .choice-card)[aria-checked="true"] .radio-dot {
+  border-color: var(--ink);
+  background: radial-gradient(circle, var(--spark) 0 4px, var(--panel-solid) 4.5px);
+}
+.shell :is(.vcard-check, .vehicle-check, .body-type-check) {
+  transition:
+    background var(--med) var(--ease),
+    transform var(--med) var(--ease);
+}
+.shell :is(.vcard, .vehicle-card, .body-type-card)[aria-checked="true"] :is(.vcard-check, .vehicle-check, .body-type-check) {
+  color: var(--ink);
+  background: var(--spark);
+  border-color: var(--spark);
+}
+
+/* ---------------------------------------------------------------- readout strip */
+/* The result figures: one hairline-ruled strip of cells, not a row of tinted cards. */
+.shell .hero-metrics {
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid var(--edge);
+  border-radius: var(--r-md);
+  background: var(--panel-solid);
+}
+.shell .hero-metric,
+.shell .hero-metric-diff[data-tone] {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow:
+    -1px 0 0 0 var(--edge),
+    0 -1px 0 0 var(--edge);
+}
+.shell .hero-metric .hero-icon {
+  background: transparent;
+  color: var(--ink-3);
+}
+.shell .hero-metric-caption {
+  display: block;
+  margin-top: 2px;
+}
+.shell .hero-metric .value {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+
+/* ---------------------------------------------------------------- controls */
+.shell select {
+  -webkit-appearance: none;
+  appearance: none;
+  min-height: 36px;
+  padding: 0 34px 0 12px;
+  border: 1px solid var(--control-edge, var(--edge-strong));
+  border-radius: var(--r-sm);
+  background-color: var(--control-bg, var(--panel-solid));
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%236a645b' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 4.5 3 3 3-3'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 12px;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--t-14, 0.875rem);
+  cursor: pointer;
+  transition: border-color var(--fast) var(--ease);
+}
+[data-theme="dark"] .shell select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23959088' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 4.5 3 3 3-3'/%3E%3C/svg%3E");
+}
+.shell select:hover {
+  border-color: var(--edge-strong);
+}
+.shell select:focus-visible {
+  outline: 2px solid var(--focus, var(--accent));
+  outline-offset: 2px;
+}
+.shell select:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+/* Disclosures: a chevron that turns, on a hairline row; the native triangle goes. */
+.shell .main details > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  list-style: none;
+  cursor: pointer;
+}
+.shell .main details > summary::-webkit-details-marker {
+  display: none;
+}
+.shell .main details:not(.summary-mobile):not(.vstep-pending) > summary::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin: 0 3px 2px 1px;
+  border-right: 1.6px solid var(--ink-3);
+  border-bottom: 1.6px solid var(--ink-3);
+  transform: rotate(-45deg);
+  transition: transform var(--med) var(--ease);
+}
+.shell .main details[open]:not(.summary-mobile):not(.vstep-pending) > summary::before {
+  transform: rotate(45deg);
+}
+.shell .main details > summary:focus-visible {
+  outline: 2px solid var(--focus, var(--accent));
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* ---------------------------------------------------------------- press feedback */
+.shell .btn {
+  transition:
+    background var(--fast) var(--ease),
+    border-color var(--fast) var(--ease),
+    color var(--fast) var(--ease),
+    transform var(--fast) var(--ease);
+}
+.shell .btn:not(:disabled):active {
+  transform: translateY(0.5px) scale(0.985);
+}
+
+/* ---------------------------------------------------------------- database counts: a readout strip */
+/* Four filter buttons read as one ruled strip. The pressed filter takes the selection outline;
+   each count keeps its status icon and word, the tile tints and gradients go. */
+.shell .db-stats {
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid var(--edge);
+  border-radius: var(--r-md);
+  background: var(--panel-solid);
+  box-shadow: var(--sheet-shadow);
+}
+.shell .db-stat {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  background-image: none;
+  box-shadow:
+    -1px 0 0 0 var(--edge),
+    0 -1px 0 0 var(--edge);
+  transition: background var(--med) var(--ease);
+}
+.shell button.db-stat:hover {
+  translate: none;
+  background: color-mix(in srgb, var(--ink) 3%, transparent);
+  box-shadow:
+    -1px 0 0 0 var(--edge),
+    0 -1px 0 0 var(--edge);
+}
+.shell .db-stat[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+  box-shadow:
+    -1px 0 0 0 var(--edge),
+    0 -1px 0 0 var(--edge),
+    inset 0 -2px 0 0 var(--spark);
+}
+.shell .db-stat:focus-visible {
+  outline: 2px solid var(--focus, var(--accent));
+  outline-offset: -2px;
+}
+.shell .db-stat-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-xs);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 30%, var(--edge));
+}
+.shell .db-stat-value {
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 900px) {
+  .shell .db-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---------------------------------------------------------------- status strip */
+/* One row inside the sheet it concerns: icon, the state in words, a count, and the reasons on demand. */
+.status-strip {
+  --tone: var(--b-info, var(--ink-2));
+  margin: 0 0 var(--s-4);
+  border: 1px solid color-mix(in srgb, var(--tone) 28%, var(--edge));
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--tone) 5%, var(--panel-solid));
+  font-size: var(--t-13, 0.8125rem);
+}
+.status-strip[data-tone="warn"] {
+  --tone: var(--b-warn);
+}
+.shell .main .status-strip > summary,
+.status-strip > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 12px;
+  color: var(--ink);
+}
+.status-strip > summary > svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--tone);
+}
+.status-strip-meta {
+  color: var(--ink-3);
+}
+.shell .main .status-strip > summary::before {
+  order: 9;
+  margin-left: auto;
+}
+.status-strip ul {
+  margin: 0;
+  padding: 0 12px 12px 36px;
+  color: var(--ink-2);
+  line-height: 1.5;
+}
+.status-strip li + li {
+  margin-top: 4px;
+}
+.sim-main > .status-strip {
+  margin: var(--s-4) var(--s-5) 0;
+}
+
+/* ---------------------------------------------------------------- results tab row */
+/* Pure tabs; the report link is an action at the row's end, not a pill among the tabs. */
+.shell .results-tabs {
+  gap: var(--s-3);
+}
+.results-tabs-action {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: var(--r-sm);
+  color: var(--ink-2);
+  font-size: var(--t-13, 0.8125rem);
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    background var(--fast) var(--ease),
+    color var(--fast) var(--ease);
+}
+.results-tabs-action svg {
+  width: 15px;
+  height: 15px;
+}
+.results-tabs-action:hover {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+.results-tabs-action:focus-visible {
+  outline: 2px solid var(--focus, var(--accent));
+  outline-offset: 2px;
+}
+
+/* ---------------------------------------------------------------- empty states inside a sheet */
+.shell .panel .state {
+  padding-block: var(--s-10, 40px);
+}
+.shell .panel .state .btn {
+  margin-top: var(--s-2);
+}
+
+/* ---------------------------------------------------------------- vehicles: one palette */
+/* Segment icons are ink, not five pastel tints; the chosen segment's icon takes full ink.
+   Segments without emission data recede (still listed, still selectable, still explained). */
+.shell .seg-row .seg-row-icon {
+  color: var(--ink-3);
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  border-radius: var(--r-xs);
+  transition:
+    color var(--med) var(--ease),
+    background var(--med) var(--ease);
+}
+.shell .seg-row[aria-checked="true"] .seg-row-icon {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+.shell .seg-row[data-tier="C"]:not([aria-checked="true"]) .seg-row-name {
+  color: var(--ink-3);
+}
+.shell .seg-row[data-tier="C"]:not([aria-checked="true"]) .seg-row-icon {
+  opacity: 0.6;
+}
+.shell .seg-row:not([aria-checked="true"]):hover .seg-row-name {
+  color: var(--ink);
+}
+
+.vcard-confirm {
+  vertical-align: 1px;
+}
+/* The card's field labels are <i>; the badge's dot is too, so it is set back to a dot here. */
+.shell .vcard-meta .badge i {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0;
+  border-radius: 2px;
+  background: currentColor;
+  font-size: 0;
+}
+
+/* The chosen pair, field by field. */
+.pair-specs {
+  margin-top: var(--s-4);
+  border: 1px solid var(--edge);
+  border-radius: var(--r-md);
+  background: var(--panel-solid);
+  animation: sheet-in var(--slow) var(--ease) both;
+}
+.pair-specs .table {
+  width: 100%;
+  table-layout: fixed;
+}
+.pair-specs th[scope="row"] {
+  width: 26%;
+  color: var(--ink-3);
+  font-size: 0.6875rem;
+  font-weight: 650;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.pair-specs thead th {
+  color: var(--ink);
+  font-size: var(--t-14, 0.875rem);
+  font-weight: 650;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.pair-specs td {
+  font-variant-numeric: tabular-nums;
+}
+.pair-swatch {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 8px;
+  border-radius: 2px;
+  background: var(--c);
+  vertical-align: 0;
+}
+
+/* ---------------------------------------------------------------- entrance: one authored motion */
+/* A sheet that appears in place rises 6px and fades; it never slides across the page. */
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pair-specs {
+    animation: none;
+  }
+}
+
+/* ---------------------------------------------------------------- database: version header */
+.version-picker {
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink-3);
+  font-size: 0.6875rem;
+  font-weight: 650;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.version-picker select {
+  min-width: 15rem;
+  max-width: 100%;
+  letter-spacing: 0;
+  text-transform: none;
+  font-weight: 500;
+}
+/* Readiness as a readout strip: hairline-ruled cells, caps term, value, a small qualifier line. */
+.shell .version-readiness {
+  gap: 0;
+  margin: var(--s-2) 0 0;
+  overflow: hidden;
+  border: 1px solid var(--edge);
+  border-radius: var(--r-md);
+  grid-template-columns: repeat(auto-fit, minmax(11.5rem, 1fr));
+}
+.shell .version-readiness > div {
+  padding: 12px 16px 14px;
+  box-shadow:
+    -1px 0 0 0 var(--edge),
+    0 -1px 0 0 var(--edge);
+}
+.shell .version-readiness dt {
+  font-size: 0.6875rem;
+  font-weight: 650;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.shell .version-readiness dd {
+  margin-top: 6px;
+  font-weight: 600;
+}
+.shell .version-readiness dd small {
+  display: block;
+  margin-top: 2px;
+  color: var(--ink-3);
+  font-size: var(--t-12);
+  font-weight: 450;
+}
+.tone-dot {
+  display: inline-block;
+  margin-right: 7px;
+  vertical-align: 1px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--tone-c, var(--ink-3));
+}
+.version-readiness [data-tone="good"] {
+  --tone-c: var(--good);
+}
+.version-readiness [data-tone="warn"] {
+  --tone-c: var(--warn);
+}
+.version-readiness [data-tone="bad"] {
+  --tone-c: var(--bad);
+}
+.version-readiness [data-tone="warn"] dd {
+  color: var(--b-warn);
+}
+.version-readiness [data-tone="bad"] dd {
+  color: var(--b-req);
+}
+
+/* ---------------------------------------------------------------- phones */
+@media (max-width: 900px) {
+  /* One row above the page: the data mode on the left, the theme and dataset switches on the right. */
+  .shell .mobile-workspace-controls {
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .mobile-mode {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .mobile-mode .mode-pill {
+    height: 28px;
+    padding: 0 10px;
+    font-size: 0.6875rem;
+  }
+  .mobile-mode .mode-note {
+    color: var(--ink-3);
+    font-size: 0.6875rem;
+    line-height: 1.25;
+  }
+  /* Bottom bar: every icon keeps its word. */
+  .shell .nav nav .nav-link {
+    position: relative;
+    flex: 1 1 0;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    min-width: 0;
+    min-height: 52px;
+    padding: 6px 2px;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    line-height: 1.1;
+  }
+  .shell .nav nav .nav-link span:not(.meta):not(.nav-badge) {
+    display: block !important;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .shell .nav nav .nav-link.active::after {
+    position: absolute;
+    top: 7px;
+    right: calc(50% - 17px);
+    margin: 0;
+  }
+  /* The step tabs scroll sideways: their edges fade so the clip reads as "more", not as broken. */
+  .shell .topbar-below {
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 14px, #000 calc(100% - 28px), transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0, #000 14px, #000 calc(100% - 28px), transparent 100%);
+  }
+}
+@media (max-width: 420px) {
+  .shell .db-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .shell .db-stat {
+    padding: 12px 14px;
+  }
+}
+@media (max-width: 640px) {
+  .version-panel .panel-head {
+    flex-wrap: wrap;
+  }
+  .version-picker {
+    flex-wrap: wrap;
+    width: 100%;
+    white-space: normal;
+  }
+  .version-picker select {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+}
+/* The top bar still shows its mode pill down to 641px; the phone row takes over below that. */
+@media (min-width: 641px) {
+  .mobile-mode {
+    display: none !important;
+  }
+}
+
+/* ---------------------------------------------------------------- charts: sensitivity */
+.tornado {
+  --tor-low: color-mix(in srgb, var(--ink) 50%, var(--panel-solid));
+  --tor-high: color-mix(in srgb, var(--ink) 90%, var(--panel-solid));
+}
+.tornado-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-2);
+  font-size: var(--t-12);
+}
+.tornado-key li {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.tornado-key i {
+  width: 14px;
+  height: 10px;
+  border-radius: 2px;
+}
+.chart-svg .tornado-dir {
+  fill: var(--ink-3);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.chart-svg .tornado-axis-title {
+  fill: var(--ink-3);
+  font-size: 11px;
+}
+.chart-svg .tornado-value {
+  fill: var(--ink-2);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+/* Bars grow out of the baseline, one row after another; the values never count or pulse. */
+.tornado-bar {
+  transform-box: view-box;
+  animation: bar-grow var(--draw) var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 28ms);
+}
+/* Values are never animated: a label that re-renders (a resize, a tab switch) must not blink out. */
+@keyframes bar-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tornado-bar {
+    animation: none;
+  }
+}
+
+/* ---------------------------------------------------------------- charts: lifecycle ribbon */
+.shell .ribbon-row {
+  row-gap: 0;
+}
+.ribbon-row > .who,
+.ribbon-row > .ribbon-track,
+.ribbon-row > .total {
+  grid-row: 1;
+}
+.ribbon-row > .who {
+  display: grid;
+  gap: 3px;
+}
+.ribbon-credit-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-3);
+  font-size: var(--t-11);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.ribbon-credit-note i,
+.ribbon-legend .ribbon-legend-credit {
+  width: 12px;
+  height: 8px;
+  border-radius: 2px;
+  background: repeating-linear-gradient(135deg, var(--hatch-a) 0 3px, var(--hatch-b) 3px 6px) !important;
+}
+/* The lane under each bar for labels of segments too narrow to hold one. */
+.ribbon-callout-lane {
+  grid-column: 2;
+  min-width: 0;
+  height: 26px;
+}
+.ribbon-callouts {
+  display: block;
+  overflow: visible;
+}
+.ribbon-callouts path {
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-width: 1;
+  opacity: 0.7;
+}
+.ribbon-callouts text {
+  fill: var(--ink-2);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.ribbon[data-lens] .ribbon-callouts g {
+  opacity: 0.25;
+  transition: opacity var(--med) var(--ease);
+}
+.ribbon[data-lens="materials"] .ribbon-callouts g[data-stage="materials"],
+.ribbon[data-lens="components"] .ribbon-callouts g[data-stage="components"],
+.ribbon[data-lens="assembly"] .ribbon-callouts g[data-stage="assembly"],
+.ribbon[data-lens="distribution"] .ribbon-callouts g[data-stage="distribution"],
+.ribbon[data-lens="use"] .ribbon-callouts g[data-stage="use"],
+.ribbon[data-lens="maintenance"] .ribbon-callouts g[data-stage="maintenance"],
+.ribbon[data-lens="end_of_life"] .ribbon-callouts g[data-stage="end_of_life"] {
+  opacity: 1;
+}
+/* Legend: numbered 01–07 as on the landing sheets, one row from 900px up. */
+.shell .ribbon-legend {
+  margin-top: 2px;
+  gap: 2px;
+}
+/* One row where the card is wide enough; it wraps rather than scrolling a stage out of view. */
+.shell .ribbon-legend button {
+  padding: 0 8px;
+}
+.ribbon-legend-n {
+  color: var(--ink-3);
+  font-size: var(--t-11);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.ribbon-legend button[aria-pressed="true"] .ribbon-legend-n {
+  color: var(--ink);
+}
+/* Bands draw in from zero, once, on arrival. */
+.ribbon-track {
+  clip-path: inset(0 0 0 0);
+  animation: ribbon-in var(--draw) var(--ease) both;
+}
+.ribbon-row:nth-child(2) .ribbon-track {
+  animation-delay: 60ms;
+}
+@keyframes ribbon-in {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ribbon-track {
+    animation: none;
+  }
+}
+@media (max-width: 640px) {
+  .ribbon-row > .ribbon-track {
+    grid-row: 2;
+  }
+  .ribbon-callout-lane {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+}
+
+/* ---------------------------------------------------------------- charts: where the difference comes from */
+.gap-axis-labels {
+  color: var(--ink-3);
+  font-family: var(--font);
+  font-size: 0.6875rem;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.gap-bar[data-dir="up"] {
+  transform-origin: left center;
+}
+.gap-bar[data-dir="down"] {
+  transform-origin: right center;
+}
+.gap-bar {
+  animation: bar-grow var(--draw) var(--ease) both;
+}
+.gap-row:nth-child(n + 3) .gap-bar {
+  animation-delay: 30ms;
+}
+.gap-row:nth-child(n + 5) .gap-bar {
+  animation-delay: 60ms;
+}
+.gap-row:nth-child(n + 7) .gap-bar {
+  animation-delay: 90ms;
+}
+.gap-val {
+  font-variant-numeric: tabular-nums;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gap-bar {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* ---------------------------------------------------------------- charts: break-even */
+.chart-svg .be-end-value {
+  fill: var(--ink-2);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+/* Lines draw from year 0 to the end of life, once. */
+.be-line {
+  stroke-dasharray: 1;
+  animation: line-draw var(--draw) var(--ease) both;
+}
+@keyframes line-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .be-line {
+    animation: none;
+    stroke-dasharray: none;
+  }
+}
+
+/* Phones: the two totals side by side, so the pair reads as a comparison; difference and break-even full width. */
+@media (max-width: 640px) {
+  .shell .hero-metrics {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .shell .hero-metrics > :nth-child(n + 3) {
+    grid-column: 1 / -1;
+  }
+  .shell .hero-metrics > :nth-child(-n + 2) .value {
+    font-size: 1.75rem;
+  }
+  .shell .hero-metrics > :nth-child(-n + 2) .sub .num {
+    font-size: inherit;
+  }
+  .shell .hero-metrics > :nth-child(-n + 2) {
+    padding-inline: 14px;
+  }
+  .shell .hero-metrics > :nth-child(-n + 2) code,
+  .shell .hero-metrics > :nth-child(-n + 2) .hero-hash {
+    overflow-wrap: normal;
+    word-break: normal;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+}

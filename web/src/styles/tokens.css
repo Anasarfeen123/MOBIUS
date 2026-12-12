@@ -99,8 +99,9 @@
   /* Data modes */
   --mode-live: #1e8a3a;
   --mode-cached: #b5520c;
-  --mode-illustrative: #6a4ce2;
-  --mode-strip-illustrative: rgba(106, 76, 226, 0.07);
+  /* Ink, drawn on a hatch: never a hue, so it cannot be read as a stage or a vehicle. */
+  --mode-illustrative: #3d4540;
+  --mode-strip-illustrative: rgba(17, 22, 19, 0.045);
   --mode-strip-cached: rgba(214, 98, 20, 0.09);
 
   /* Charts (validated on #FFFFFF, light; relief via labels + table views) */
@@ -165,6 +166,8 @@
   --fast: 140ms;
   --med: 200ms;
   --slow: 420ms;
+  /* Data drawing in: a line tracing its path, bars growing from their baseline. */
+  --draw: 700ms;
 
   --nav-w: 216px;
   --scenario-w: 384px;
@@ -244,8 +247,8 @@
   --b-neutral-bg: rgba(237, 235, 227, 0.06);
   --mode-live: #4fbf63;
   --mode-cached: #f08a4b;
-  --mode-illustrative: #b7a8f2;
-  --mode-strip-illustrative: rgba(183, 168, 242, 0.1);
+  --mode-illustrative: #c6c9c5;
+  --mode-strip-illustrative: rgba(237, 235, 227, 0.06);
   --mode-strip-cached: rgba(240, 138, 75, 0.12);
   --chart-surface: #131c17;
   --grid: rgba(237, 235, 227, 0.07);
@@ -278,5 +281,6 @@
     --fast: 0ms;
     --med: 0ms;
     --slow: 0ms;
+    --draw: 0ms;
   }
 }

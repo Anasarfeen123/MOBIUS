@@ -4,15 +4,18 @@ const nf2 = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 3 });
 const twoDecimals = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 });
 const nf3 = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 3 });
 
+/** Typographic minus for negatives (U+2212): the same width as "+", and not read as a hyphen. */
+const minus = (s: string) => s.replace(/^-/, "\u2212");
+
 /** kg CO2e → "12,345 kg" or "12.3 t" when large. */
 export function mass(kg: number, opts: { unit?: "auto" | "kg" | "t" } = {}): string {
   const unit = opts.unit ?? "auto";
-  if (unit === "t" || (unit === "auto" && Math.abs(kg) >= 10_000)) return `${nf1.format(kg / 1000)} t`;
-  return `${nf0.format(kg)} kg`;
+  if (unit === "t" || (unit === "auto" && Math.abs(kg) >= 10_000)) return `${minus(nf1.format(kg / 1000))} t`;
+  return `${minus(nf0.format(kg))} kg`;
 }
 
 export function tonnes(kg: number): string {
-  return nf1.format(kg / 1000);
+  return minus(nf1.format(kg / 1000));
 }
 
 const nf4 = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 4 });

@@ -65,13 +65,33 @@ export function Panel({
 }
 
 // ------------------------------------------------------------ badges
-/** Quality labels derived from the six fields. Every badge carries its word. */
-export function QualityBadges({ quality, userAssumption }: { quality: QualityFields | null; userAssumption?: boolean }) {
+/**
+ * Quality labels derived from the six fields. Every badge carries its word.
+ * With no quality record, `hasSource` decides the word: a cited value without labels reads
+ * NO QUALITY LABELS; SOURCE REQUIRED is kept for values that have no source at all.
+ */
+export function QualityBadges({
+  quality,
+  userAssumption,
+  hasSource = false,
+}: {
+  quality: QualityFields | null;
+  userAssumption?: boolean;
+  hasSource?: boolean;
+}) {
   if (userAssumption)
     return (
       <span className="badge-row">
         <span className="badge badge-user" title="A value you entered to fill a gap. Exploratory only.">
           <i /> USER ASSUMPTION
+        </span>
+      </span>
+    );
+  if (!quality && hasSource)
+    return (
+      <span className="badge-row">
+        <span className="badge badge-unlabelled" title="Cited, but no quality labels are recorded for this value yet">
+          <i /> NO QUALITY LABELS
         </span>
       </span>
     );
@@ -92,8 +112,8 @@ export function QualityBadges({ quality, userAssumption }: { quality: QualityFie
         </span>
       ))}
       {quality.verification === "unverified" && (
-        <span className="badge" title="Not yet read from the primary source by a curator">
-          UNVERIFIED
+        <span className="badge badge-unverified" title="Not yet read from the primary source by a curator">
+          <i /> UNVERIFIED
         </span>
       )}
     </span>
@@ -123,12 +143,30 @@ const MODE_COPY: Record<DataMode, { word: string; text: string }> = {
   },
 };
 
-export function ModePill({ mode, demo = false }: { mode: DataMode; demo?: boolean }) {
+/**
+ * The word for data that is not a MOBIUS result. In LIVE mode such data can only come from the
+ * synthetic test fixture, so it says SYNTHETIC; offline it is the bundled ILLUSTRATIVE example.
+ */
+export function useNotMobiusWord(): "Synthetic" | "Illustrative" {
+  return useData().mode === "live" ? "Synthetic" : "Illustrative";
+}
+
+export function ModePill({ mode, demo = false, synthetic = false }: { mode: DataMode; demo?: boolean; synthetic?: boolean }) {
   // The demo dataset is LIVE (a real API and engine) but synthetic: it says so instead of LIVE.
   if (demo && mode === "live")
     return (
       <span className="mode-pill demo" title="Demo dataset: synthetic vehicles and values, labelled and never to be quoted. Switch to Real data in the sidebar.">
         DEMO
+      </span>
+    );
+  // A live API that can run only the synthetic fixture: the source is live, the data is not MOBIUS data.
+  if (synthetic && mode === "live")
+    return (
+      <span
+        className="mode-pill synthetic"
+        title="Live API, synthetic test data: labelled, not MOBIUS results, never to be quoted."
+      >
+        LIVE · SYNTHETIC
       </span>
     );
   return (
