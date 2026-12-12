@@ -21,9 +21,10 @@ Capture an authorized encrypted backup of both application schemas, source-docum
 
 These commands assume a protected restore with confirmed migrations through 0025. The script intentionally stops when either preflight finds blockers. Investigate identifiers only in the protected environment. Take count-only summaries back to reviewers. A synthetic efficiency outside the physical domain requires owner-approved remediation or archival disposition. Draft, published and historical records retain their original values during the rehearsal.
 
-```sh
+```bash
 set -eu
 : "${PGSERVICE:?Set PGSERVICE to the verified protected restore migration-owner service}"
+export PGSERVICE
 psql -X -v ON_ERROR_STOP=1 -c 'SELECT current_database(), current_user'
 apply() { psql -X -v ON_ERROR_STOP=1 -f "$1"; }
 preflight() {
