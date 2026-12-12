@@ -518,17 +518,18 @@ def variant_readiness_blocker(db: Connection, *, row: Any, allow_internal: bool)
     comp_stats = (
         db.execute(
             text(
-                "SELECT count(*) AS cnt, sum(mass_kg) AS total_mass "
-                "FROM mobius.vehicle_composition WHERE variant_id = :id"
+                "SELECT composition_row_count AS cnt, composition_kg AS total_mass "
+                "FROM mobius.v_composition_balance WHERE variant_id = :id"
             ),
             {"id": row["variant_id"]},
         )
         .mappings()
-        .one()
+        .first()
     )
-    comp_mass = comp_stats["total_mass"]
+    comp_mass = comp_stats["total_mass"] if comp_stats is not None else None
     if (
-        comp_stats["cnt"] == 0
+        comp_stats is None
+        or comp_stats["cnt"] == 0
         or kerb is None
         or comp_mass is None
         or abs(float(comp_mass) - float(kerb)) > 0.03 * float(kerb)
@@ -1168,9 +1169,9 @@ def resolve_snapshot(
                 )
     kerb = row["kerb_weight_kg"]
     composition_mass = db.execute(
-        text("SELECT sum(mass_kg) FROM mobius.vehicle_composition WHERE variant_id = :id"),
+        text("SELECT composition_kg FROM mobius.v_composition_balance WHERE variant_id = :id"),
         {"id": variant_id},
-    ).scalar_one()
+    ).scalar_one_or_none()
     if kerb is None or composition_mass is None or abs(composition_mass - kerb) > 0.03 * kerb:
         raise MobiusError("SOURCE_REQUIRED", "Vehicle composition fails mass balance", 409)
     if not synthetic:

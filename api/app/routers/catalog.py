@@ -3,7 +3,7 @@
 import base64
 import hmac
 import json
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from typing import Annotated, Any
 from uuid import NAMESPACE_URL, UUID, uuid5
@@ -11,6 +11,7 @@ from uuid import NAMESPACE_URL, UUID, uuid5
 from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel
 from sqlalchemy import Connection, create_engine, text
+from sqlalchemy.engine import RowMapping
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.config import get_settings
@@ -227,22 +228,12 @@ def dataset_versions(
         rows = db.execute(
             text("""SELECT d.id, d.label, d.status, d.created_at, d.published_at,
                            d.is_synthetic, d.research_reference_only,
-                           (SELECT count(*) FROM mobius.vehicle_variant v
-                            WHERE v.dataset_version_id = d.id) AS variant_count,
-                           (SELECT count(*) FROM mobius.vehicle_product_system ps
-                            JOIN mobius.vehicle_variant v ON v.id = ps.variant_id
-                            WHERE v.dataset_version_id = d.id
-                              AND ps.model_content_sha256 IS NOT NULL) AS pinned_count,
-                           (SELECT count(*) FROM mobius.exchange x
-                            JOIN mobius.process p ON p.id = x.process_id
-                            WHERE p.dataset_version_id = d.id
-                              AND x.is_cutoff IS TRUE
-                              AND p.code != 'lfp-eol-recovered-materials-verma-2026'
-                           ) AS cutoff_count
-                    FROM mobius.dataset_version d
+                           d.variant_count, d.pinned_count, d.cutoff_count
+                    FROM mobius.v_dataset_inventory d
                     WHERE d.is_synthetic = :synthetic
-                    AND (:allowed_internal
-                         OR mobius.public_dataset_allowed(d.id))
+                    AND (:allowed_internal OR EXISTS (
+                        SELECT FROM mobius.v_public_dataset_catalogue pub WHERE pub.id = d.id
+                    ))
                     ORDER BY d.created_at DESC"""),
             {
                 "synthetic": execution.adapter.synthetic,
@@ -328,8 +319,8 @@ def variants(
     if sort not in {"model", "variant", "powertrain", "model_year"}:
         raise MobiusError("VALIDATION_ERROR", "Unsupported sort field", 422)
     order_sql = {
-        "model": "v.model, v.variant, d.created_at DESC",
-        "variant": "v.variant, v.model, d.created_at DESC",
+        "model": "v.model, v.variant, v.dataset_created_at DESC",
+        "variant": "v.variant, v.model, v.dataset_created_at DESC",
         "powertrain": "v.powertrain_code, v.model, v.variant",
         "model_year": "v.model_year DESC NULLS LAST, v.model, v.variant",
     }[sort]
@@ -341,55 +332,36 @@ def variants(
             text(f"""
                 SELECT v.id, v.dataset_version_id, v.subcategory_code, v.powertrain_code,
                        v.sub_type, v.make, v.model, v.variant, v.model_year,
-                       CASE WHEN d.is_synthetic
-                            OR (v.source_id IS NOT NULL AND l.may_redistribute_values IS TRUE)
-                            OR (:allowed_internal AND v.source_id IS NOT NULL
-                                AND l.may_store_values IS TRUE AND l.may_transform_values IS TRUE)
+                       CASE WHEN v.is_synthetic
+                            OR (v.vehicle_source_id IS NOT NULL
+                                AND v.may_redistribute_values IS TRUE)
+                            OR (:allowed_internal AND v.vehicle_source_id IS NOT NULL
+                                AND v.may_store_values IS TRUE AND v.may_transform_values IS TRUE)
                             THEN v.kerb_weight_kg ELSE NULL END AS kerb_weight_kg,
-                       s.functional_unit, d.label AS dataset_version,
-                       d.status AS dataset_status,
-                       EXISTS (
-                           SELECT 1 FROM mobius.vehicle_specification spec
-                           WHERE spec.variant_id = v.id
-                       ) AS has_specifications,
-                       EXISTS (
-                           SELECT 1 FROM mobius.vehicle_product_system ps
-                           WHERE ps.variant_id = v.id
-                       ) AS has_product_system,
-                       EXISTS (
-                           SELECT 1 FROM mobius.vehicle_product_system ps
-                           WHERE ps.variant_id = v.id
-                             AND ps.engine::text = :engine_kind
-                             AND ps.engine_version = :engine_version
-                             AND ps.synthetic = :synthetic
-                       ) AS has_compatible_product_system,
-                       (
-                           SELECT count(*) FROM mobius.vehicle_composition vc
-                           WHERE vc.variant_id = v.id
-                       ) AS comp_count,
-                       (
-                           SELECT coalesce(sum(vc.mass_kg), 0.0) FROM mobius.vehicle_composition vc
-                           WHERE vc.variant_id = v.id
-                       ) AS comp_mass
-                FROM mobius.vehicle_variant v
-                JOIN mobius.subcategory s ON s.code = v.subcategory_code
-                JOIN mobius.dataset_version d ON d.id = v.dataset_version_id
-                LEFT JOIN mobius.source vs ON vs.id = v.source_id
-                LEFT JOIN mobius.licence l ON l.id = vs.licence_id
+                       v.functional_unit, v.dataset_version, v.dataset_status,
+                       v.has_specifications, v.has_product_system,
+                       coalesce(v.engine::text = :engine_kind
+                                AND v.engine_version = :engine_version
+                                AND v.model_is_synthetic = :synthetic, false)
+                           AS has_compatible_product_system,
+                       v.composition_row_count AS comp_count,
+                       coalesce(v.composition_kg, 0.0) AS comp_mass
+                FROM mobius.v_vehicle_catalogue v
                 WHERE (CAST(:subcategory AS text) IS NULL OR v.subcategory_code = :subcategory)
                   AND (CAST(:powertrain AS text) IS NULL OR v.powertrain_code = :powertrain)
                   AND (CAST(:q AS text) IS NULL
                        OR v.model ILIKE '%' || :q || '%'
                        OR v.variant ILIKE '%' || :q || '%'
                        OR coalesce(v.make, '') ILIKE '%' || :q || '%')
-                  AND d.is_synthetic = :synthetic
-                  AND (:allowed_internal OR NOT d.research_reference_only)
-                  AND (:allowed_internal OR d.is_synthetic OR mobius.public_dataset_allowed(d.id))
+                  AND v.is_synthetic = :synthetic
+                  AND (:allowed_internal OR NOT v.research_reference_only)
+                  AND (:allowed_internal OR v.is_synthetic
+                       OR mobius.public_dataset_allowed(v.dataset_version_id))
                   AND (:all_versions
-                       OR d.label = CAST(:dataset_version AS text)
+                       OR v.dataset_version = CAST(:dataset_version AS text)
                        OR (CAST(:dataset_version AS text) IS NULL
-                           AND ((d.status = 'published' AND NOT d.research_reference_only)
-                                OR d.is_synthetic)))
+                           AND ((v.dataset_status = 'published' AND NOT v.research_reference_only)
+                                OR v.is_synthetic)))
                 ORDER BY {order_sql}, v.id
                 LIMIT :limit_val OFFSET :offset_val
             """),
@@ -1165,37 +1137,22 @@ def source_detail(
         if row is None:
             raise MobiusError("NOT_AVAILABLE", "Source does not exist", 404)
 
-        docs = (
-            (
+        docs: Sequence[RowMapping] = ()
+        if allowed_internal or row["may_redistribute_documents"]:
+            docs = (
                 db.execute(
                     text("""
-                    SELECT sd.sha256, sd.preserved_on, 'primary' AS kind
-                    FROM mobius.source_document sd
-                    WHERE sd.source_id = :id
-                    UNION ALL
-                    SELECT sd.sha256, l.created_at AS preserved_on,
-                           l.association_kind AS kind
-                    FROM mobius.source_document_link l
-                    JOIN mobius.source_document sd ON sd.id = l.source_document_id
-                    JOIN mobius.source owner_source ON owner_source.id = sd.source_id
-                    JOIN mobius.licence owner_licence ON owner_licence.id = owner_source.licence_id
-                    WHERE l.source_id = :id AND l.association_kind <> 'primary_owned'
-                      AND (
-                          (:internal AND owner_licence.may_store_values
-                           AND owner_licence.may_transform_values)
-                          OR (owner_licence.may_redistribute_documents
-                              AND mobius.public_source_allowed(sd.source_id))
-                      )
-                    ORDER BY preserved_on DESC NULLS LAST, sha256
-                """),
+                        SELECT sha256, preserved_on, kind
+                        FROM mobius.v_source_document_provenance
+                        WHERE source_id = :id
+                          AND (public_document_allowed OR (:internal AND research_document_allowed))
+                        ORDER BY preserved_on DESC NULLS LAST, sha256
+                    """),
                     {"id": source_id, "internal": allowed_internal},
                 )
                 .mappings()
                 .all()
             )
-            if allowed_internal or row["may_redistribute_documents"]
-            else []
-        )
         doc_sha = str(docs[0]["sha256"]) if docs else None
         history = [
             {
@@ -1437,15 +1394,15 @@ def coverage_for(
     composition = (
         db.execute(
             text(
-                "SELECT count(*) AS count, sum(mass_kg) AS mass "
-                "FROM mobius.vehicle_composition WHERE variant_id = :id"
+                "SELECT composition_row_count AS count, composition_kg AS mass "
+                "FROM mobius.v_composition_balance WHERE variant_id = :id"
             ),
             {"id": variant_id},
         )
         .mappings()
-        .one()
+        .first()
     )
-    if composition["count"] == 0:
+    if composition is None or composition["count"] == 0:
         gaps.append(
             {
                 "code": "vehicle_composition",

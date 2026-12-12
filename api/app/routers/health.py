@@ -80,11 +80,7 @@ def _data_status(
     try:
         with engine_obj.connect() as conn:
             published = conn.execute(
-                text(
-                    "SELECT count(*) FROM mobius.dataset_version "
-                    "WHERE mobius.public_dataset_allowed(id) AND NOT is_synthetic "
-                    "AND NOT research_reference_only"
-                )
+                text("SELECT count(*) FROM mobius.v_public_dataset_catalogue")
             ).scalar_one()
             summary = execution_module.evaluate_pinned_variants(
                 conn,

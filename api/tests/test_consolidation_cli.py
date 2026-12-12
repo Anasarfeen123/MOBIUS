@@ -766,7 +766,7 @@ def test_quarantine_rls_and_equal_team_roles_on_disposable_db() -> None:
             total_bal = conn.execute(
                 "SELECT count(*) AS c FROM mobius.v_composition_balance"
             ).fetchone()["c"]
-            assert total_bal == 2
+            assert total_bal == 4
 
             parity = provision_team_and_runtime_roles(conn, cred_dir=None)
             assert parity["human_roles_present"] == 5
@@ -853,7 +853,7 @@ def test_quarantine_rls_and_equal_team_roles_on_disposable_db() -> None:
                     conn.execute(
                         "SELECT count(*) AS c FROM mobius.v_composition_balance"
                     ).fetchone()["c"]
-                    == 2
+                    == 4
                 )
                 future_view_labels = {
                     r["label"] for r in conn.execute("SELECT label FROM mobius.v_future_test_view")

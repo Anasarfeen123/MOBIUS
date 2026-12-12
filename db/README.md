@@ -7,11 +7,13 @@ Owner: Track 1 (Data Core & Provenance). Design: [docs/data-model.md](../docs/da
 | `migrations/NNNN_*.sql` | Schema changes, applied in order by `make migrate`. Never edit a merged migration; add a new one. |
 | `seeds/NNNN_*.sql` | Reference rows (taxonomy). Idempotent (`ON CONFLICT DO NOTHING`). |
 
-Everything lives in the `mobius` schema. All functions pin `search_path = mobius, public`.
+`mobius` contains the application data, runtime views and historical calculations.
+`mobius_private` holds restricted research evidence and internal policy helpers.
+Access follows the [database role setup](security/least_privilege_roles.sql).
 
 ```bash
 make migrate seed     # against the compose postgres
-make db-audit          # read-only counts; requires migrations through 0016
+make db-audit          # read-only counts; requires migrations through 0031
 make migrate-after AFTER=0014 # only if 0014 is the confirmed last applied migration
 make db-reset CONFIRM_RESET=1 # DESTRUCTIVE: drops both schemas; backup first
 ```
@@ -25,6 +27,10 @@ for upgrade order, role requirements and recovery.
 Migrations 0029–0030 enforce version relationships, lineage, and scientific scalar integrity.
 See the [scientific integrity upgrade](../docs/integration/scientific-data-integrity.md)
 for preflight and historical exception handling.
+
+Migration 0031 adds shared catalogue and provenance views and documents key ownership
+relationships. See the [view reference and ERD](../docs/integration/schema-and-views.md)
+for consumers and deployment order.
 
 ## Protect integrated drafts
 
