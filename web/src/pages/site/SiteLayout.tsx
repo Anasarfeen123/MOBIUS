@@ -9,7 +9,11 @@ const REPO = "https://github.com/Anasarfeen123/MOBIUS";
 /** The three story pages, in reading order. Home links into them; each page hands on to the next. */
 export const STORY = [
   { to: "/stages", label: "Stages", title: "Seven stages, one loop" },
-  { to: "/provenance", label: "Provenance", title: "One number, traced end to end" },
+  {
+    to: "/provenance",
+    label: "Provenance",
+    title: "One number, traced end to end",
+  },
   { to: "/study", label: "Study", title: "Nexon petrol vs Nexon.ev" },
 ] as const;
 
@@ -48,7 +52,9 @@ function PillNav() {
       <div className="pill-nav" data-open={open}>
         <div className="pill-brand">
           <Wordmark />
-          <span className="pill-caption">Vehicle life cycle assessment · India</span>
+          <span className="pill-caption">
+            Vehicle life cycle assessment · India
+          </span>
         </div>
         <nav aria-label="Site" id="site-menu">
           {STORY.map((s) => (
@@ -88,7 +94,10 @@ function SiteFooter() {
         <div className="site-footer-cols">
           <div className="site-footer-about">
             <Wordmark />
-            <p>India-specific vehicle life cycle assessment where every number opens at its source.</p>
+            <p>
+              India-specific vehicle life cycle assessment where every number
+              opens at its source.
+            </p>
           </div>
           <nav aria-label="Story">
             <strong>Story</strong>
@@ -126,7 +135,8 @@ export function SiteLayout() {
   const { pathname, hash } = useLocation();
   useEffect(() => {
     const target = hash ? document.getElementById(hash.slice(1)) : null;
-    if (target) requestAnimationFrame(() => target.scrollIntoView({ block: "start" }));
+    if (target)
+      requestAnimationFrame(() => target.scrollIntoView({ block: "start" }));
     else window.scrollTo(0, 0);
   }, [pathname, hash]);
   return (
@@ -146,17 +156,36 @@ export function SiteLayout() {
 }
 
 /** A story page opens with one centred headline and one sentence, nothing else. */
-export function PageHero({ title, children }: { title: string; children: ReactNode }) {
+export function PageHero({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) {
   return (
     <section className="page-hero">
-      <h1>{title}</h1>
+      <h1>
+        {title.split(" ").map((word, i, all) => (
+          <span key={i}>
+            <span className="word-rise" style={{ ["--w" as string]: i }}>
+              {word}
+            </span>
+            {i < all.length - 1 && " "}
+          </span>
+        ))}
+      </h1>
       <p>{children}</p>
     </section>
   );
 }
 
 /** The hand-off at the foot of each story page. */
-export function NextPage({ current }: { current: (typeof STORY)[number]["to"] }) {
+export function NextPage({
+  current,
+}: {
+  current: (typeof STORY)[number]["to"];
+}) {
   const i = STORY.findIndex((s) => s.to === current);
   const next = STORY[i + 1];
   return (
