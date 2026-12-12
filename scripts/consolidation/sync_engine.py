@@ -91,6 +91,8 @@ def classify_dataset_tier(label: str) -> str:
 
 def _expected_sync_inventory_counts(
     conn: psycopg.Connection[dict[str, Any]],
+    *,
+    disclosure_conn: psycopg.Connection[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Derive dynamic dataset, calc_run, and private-evidence expectations from live DB."""
     all_labels = sorted(
@@ -99,25 +101,43 @@ def _expected_sync_inventory_counts(
     )
     public_labels = [lbl for lbl in all_labels if lbl in PUBLIC_CATALOG_LABELS]
     quarantined_labels = [lbl for lbl in all_labels if lbl not in PUBLIC_CATALOG_LABELS]
+    runtime_labels = public_labels
+    enforced = False
+    if disclosure_conn is not None:
+        state = disclosure_conn.execute(
+            "SELECT to_regprocedure('mobius.public_dataset_allowed(uuid,boolean)') IS NOT NULL AS enforced"
+        ).fetchone()
+        enforced = bool(state and state["enforced"])
+        if enforced:
+            runtime_labels = [
+                r["label"] for r in disclosure_conn.execute(
+                    """SELECT label FROM mobius.dataset_version
+                       WHERE mobius.public_dataset_allowed(id, true) ORDER BY label"""
+                )
+            ]
     total_runs = int(
         (conn.execute("SELECT count(*) AS c FROM mobius.calc_run").fetchone() or {})[
             "c"
         ]
     )
-    runtime_runs = int(
-        (
-            conn.execute(
-                """
-                SELECT count(*) AS c
-                FROM mobius.calc_run c
-                JOIN mobius.dataset_version d ON d.id = c.dataset_version_id
-                WHERE d.label = ANY(%s)
-                """,
-                (public_labels,),
-            ).fetchone()
-            or {}
-        )["c"]
-    )
+    if enforced and disclosure_conn is not None:
+        run_row = disclosure_conn.execute(
+            """
+            SELECT count(*) AS c FROM mobius.calc_run
+            WHERE snapshot->>'disclosure_scope' = 'public'
+              AND mobius.public_run_allowed(dataset_version_id, variant_id)
+            """
+        ).fetchone()
+    else:
+        run_row = conn.execute(
+            """
+            SELECT count(*) AS c FROM mobius.calc_run c
+            JOIN mobius.dataset_version d ON d.id = c.dataset_version_id
+            WHERE d.label = ANY(%s)
+            """,
+            (runtime_labels,),
+        ).fetchone()
+    runtime_runs = int((run_row or {})["c"])
     priv_obs = int(
         (
             conn.execute(
@@ -129,6 +149,7 @@ def _expected_sync_inventory_counts(
     return {
         "all_dataset_labels": all_labels,
         "public_dataset_labels": public_labels,
+        "runtime_dataset_labels": runtime_labels,
         "quarantined_dataset_labels": quarantined_labels,
         "total_datasets": len(all_labels),
         "total_runs": total_runs,
@@ -875,10 +896,11 @@ def _sync_dataset_graph_idpreserving(
     *,
     doc_owners: dict[Any, Any] | None = None,
     src_first_doc: dict[Any, Any] | None = None,
+    quarantine_policy_sql: str | None = None,
 ) -> dict[str, int]:
     """Copy a complete local-only dataset_version (and its child graph) keeping original PKs."""
     dv_id = dv_row["id"]
-    was_pub = str(dv_row["status"]) == "published"
+    original_status = str(dv_row["status"])
     counts: dict[str, int] = {
         "unit_families": 0,
         "units": 0,
@@ -955,6 +977,9 @@ def _sync_dataset_graph_idpreserving(
     pr_rows = [
         {
             **pr,
+            "publication_status": (
+                "reviewed" if pr["publication_status"] == "published" else pr["publication_status"]
+            ),
             "allocation": json.dumps(pr["allocation"])
             if pr["allocation"] is not None
             else None,
@@ -1053,21 +1078,33 @@ def _sync_dataset_graph_idpreserving(
     )
 
     pm_rows = [
-        {**pm, "source_id": src_map[pm["source_id"]] if pm["source_id"] else None}
+        {
+            **pm,
+            "synthetic_range_exception": pm.get("synthetic_range_exception"),
+            "source_id": src_map[pm["source_id"]] if pm["source_id"] else None,
+            "publication_status": (
+                "reviewed" if pm["publication_status"] == "published" else pm["publication_status"]
+            ),
+        }
         for pm in lconn.execute(
             "SELECT * FROM mobius.parameter WHERE dataset_version_id = %s ORDER BY code",
             (dv_id,),
         )
     ]
+    # Older destinations still support normal rows. A marked exception must be
+    # preserved through the receiving database's curator guard, or the copy fails.
+    has_exceptions = any(pm["synthetic_range_exception"] is not None for pm in pm_rows)
+    exception_column = ", synthetic_range_exception" if has_exceptions else ""
+    exception_value = ", %(synthetic_range_exception)s" if has_exceptions else ""
     counts["parameters"] = _exec_batch(
         rconn,
-        """
+        f"""
         INSERT INTO mobius.parameter (
             id, dataset_version_id, code, description, unit_symbol,
             base_value, low_value, high_value, distribution, source_id,
             locator, assumption_note, publication_status, reference_period,
             verification, curated_by, reviewed_by, reviewed_at,
-            source_type, origin, transformation, estimation_basis
+            source_type, origin, transformation, estimation_basis{exception_column}
         ) VALUES (
             %(id)s, %(dataset_version_id)s, %(code)s, %(description)s,
             %(unit_symbol)s, %(base_value)s, %(low_value)s, %(high_value)s,
@@ -1076,7 +1113,7 @@ def _sync_dataset_graph_idpreserving(
             %(verification)s::mobius.verification, %(curated_by)s,
             %(reviewed_by)s, %(reviewed_at)s, %(source_type)s::mobius.source_type,
             %(origin)s::mobius.origin, %(transformation)s::mobius.transformation,
-            %(estimation_basis)s::mobius.estimation_basis
+            %(estimation_basis)s::mobius.estimation_basis{exception_value}
         ) ON CONFLICT (id) DO NOTHING
         """,
         pm_rows,
@@ -1276,11 +1313,17 @@ def _sync_dataset_graph_idpreserving(
                 st_rows,
             )
 
-    if was_pub:
+    if original_status in {"published", "retired"}:
+        if quarantine_policy_sql and rconn.execute(
+            "SELECT to_regprocedure('mobius_private.trg_publication_stamp_guard()') IS NOT NULL AS enforced"
+        ).fetchone()["enforced"]:
+            rconn.execute(_strip_tx(quarantine_policy_sql))
         rconn.execute(
             "UPDATE mobius.dataset_version SET status = 'published', published_at = %s, published_by = %s WHERE id = %s",
             (dv_row["published_at"], dv_row["published_by"], dv_id),
         )
+        if original_status == "retired":
+            rconn.execute("UPDATE mobius.dataset_version SET status = 'retired' WHERE id = %s", (dv_id,))
     return counts
 
 
@@ -1628,6 +1671,7 @@ def execute_sync_push(
                     doc_map,
                     doc_owners=doc_owners,
                     src_first_doc=src_first_doc,
+                    quarantine_policy_sql=quar_sql,
                 )
                 if any(c.values()) or dv["id"] not in r_dv_ids:
                     applied["datasets_copied"][lbl] = c
@@ -1901,7 +1945,7 @@ def verify_sync_parity_and_security(
         l_sch_fp = compute_schema_fingerprint(lconn.cursor())
         l_rec_fp = compute_record_fingerprint(lconn.cursor())
 
-        expected_inv = _expected_sync_inventory_counts(lconn)
+        expected_inv = _expected_sync_inventory_counts(lconn, disclosure_conn=rconn)
         remote_allowlist = sorted(
             str(r["label"])
             for r in rconn.execute(
@@ -2024,7 +2068,7 @@ def verify_sync_parity_and_security(
             and human_reports[0]["calc_run_count"] == expected_inv["total_runs"]
             and human_reports[0]["mobius_private_evidence_obs_rows"]
             == expected_inv["private_evidence_obs"]
-            and runtime_rep["dataset_labels"] == expected_inv["public_dataset_labels"]
+            and runtime_rep["dataset_labels"] == expected_inv["runtime_dataset_labels"]
             and runtime_rep["calc_run_count"] == expected_inv["runtime_runs"]
             and runtime_rep["private_schema_denied"] is True
         )

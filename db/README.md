@@ -7,16 +7,36 @@ Owner: Track 1 (Data Core & Provenance). Design: [docs/data-model.md](../docs/da
 | `migrations/NNNN_*.sql` | Schema changes, applied in order by `make migrate`. Never edit a merged migration; add a new one. |
 | `seeds/NNNN_*.sql` | Reference rows (taxonomy). Idempotent (`ON CONFLICT DO NOTHING`). |
 
-Everything lives in the `mobius` schema. All functions pin `search_path = mobius, public`.
+`mobius` contains the application data, runtime views and historical calculations.
+`mobius_private` holds restricted research evidence and internal policy helpers.
+Access follows the [database role setup](security/least_privilege_roles.sql).
 
 ```bash
 make migrate seed     # against the compose postgres
-make db-audit          # read-only counts; requires migrations through 0016
+make db-audit          # read-only counts; requires migrations through 0031
 make migrate-after AFTER=0014 # only if 0014 is the confirmed last applied migration
 make db-reset CONFIRM_RESET=1 # DESTRUCTIVE: drops both schemas; backup first
 ```
 
 Key guarantees enforced here: published `dataset_version` rows and their children cannot change (V5); no PLACEHOLDER can be published; every source has a licence (V12); variants only on valid leaf pairs (V13); runs' snapshot fields are write-once and results are append-only (V9, V18).
+
+Migrations 0026–0028 introduce a publication preflight and a runtime disclosure boundary.
+See the [publication and disclosure contract](../docs/integration/publication-security.md)
+for upgrade order, role requirements and recovery.
+
+Migrations 0029–0030 enforce version relationships, lineage, and scientific scalar integrity.
+See the [scientific integrity upgrade](../docs/integration/scientific-data-integrity.md)
+for preflight and historical exception handling.
+
+Migration 0031 adds shared catalogue and provenance views and documents key ownership
+relationships. See the [view reference and ERD](../docs/integration/schema-and-views.md)
+for consumers and deployment order.
+
+Migration 0032 protects queued run identifiers and adds catalogue lookup indexes.
+The [release readiness report](../docs/integration/database-architecture-release.md)
+covers the upgrade sequence and sync compatibility. Run
+`psql -X -v ON_ERROR_STOP=1 -f db/audit_supabase_schema.sql` with an authorized
+read-only connection to compare deployed schemas and effective access.
 
 ## Protect integrated drafts
 
