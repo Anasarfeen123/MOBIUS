@@ -108,6 +108,9 @@ export function VehicleStep() {
           {versionsError && <span role="alert">{versionsError}</span>}
         </form>
       )}
+      {/* Sign-in remounts the catalogue and assessment to isolate research state. */}
+      <fieldset className="vstep-selection" disabled={authBusy} aria-label="Vehicle and dataset selection">
+      <div className="vstep">
       {mode === "live" && versions.length > 0 && (
         <section className="vstep-block" aria-labelledby="dv-label">
           <h3 id="dv-label" className="vstep-label">
@@ -436,6 +439,8 @@ export function VehicleStep() {
           )}
         </section>
       )}
+      </div>
+      </fieldset>
     </div>
   );
 }

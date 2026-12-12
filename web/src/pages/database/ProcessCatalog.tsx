@@ -8,6 +8,7 @@ import { useInspector } from "../../context/InspectorContext";
 import type { DataSource } from "../../data/source";
 import { num } from "../../lib/format";
 import { STAGE_LABEL, UNRESOLVED_MASS_FLOW } from "../../lib/labels";
+import { isReferenceFlow } from "../../lib/observation";
 import { useAsync } from "../../lib/useAsync";
 
 function CatalogPager({ total, cursors, next, setCursors }: {
@@ -39,15 +40,19 @@ function Observations({ process, load }: { process: CatalogProcess; load: Observ
         <div className="table-wrap" tabIndex={0} role="region" aria-label="Process observations">
           <table className="table">
             <thead><tr><th scope="col">Flow</th><th scope="col">Value</th><th scope="col">Treatment</th><th scope="col">Evidence</th></tr></thead>
-            <tbody>{data.items.map((row) => <tr key={row.id}>
+            <tbody>{data.items.map((row) => { const reference = isReferenceFlow(row); return <tr key={row.id} className={reference ? "obs-reference" : undefined}>
               <th scope="row">{unresolvedMass(row.code, row.unit, row.derivation_status)
-                ? "Unresolved composition mass" : row.code}</th>
-              <td>{row.withheld ? "Withheld (licence)" : row.value == null ? "—" : `${num(row.value, 3)} ${row.unit}`}</td>
-              <td>{row.derivation_status === "cutoff" ? "Cut off · emissions excluded" : row.derivation_status}</td>
+                ? "Unresolved composition mass" : row.code}
+                {reference && <span className="badge badge-structural" title="Defines the process's unit quantity; structural, not a measured observation" style={{ marginLeft: 8 }}>Reference flow</span>}</th>
+              <td>{row.withheld ? "Withheld (licence)" : row.value == null ? "—" : `${num(row.value, 3)} ${row.unit}`}{reference && <span className="obs-reference-unit"> · the unit the process is expressed in</span>}</td>
+              <td>{reference
+                // A reference flow's recorded status is the process's, not evidence of a measurement of this flow.
+                ? <>Structural · not an observation<span className="small ink-3 obs-inherited">Process record: {row.derivation_status}, {row.quality.verification}</span></>
+                : row.derivation_status === "cutoff" ? "Cut off · emissions excluded" : row.derivation_status}</td>
               <td><button className="link-btn" onClick={() => inspect({ kind: "observation", observation: row })}>
                 Inspect<span className="sr-only"> {row.code}</span>
               </button></td>
-            </tr>)}</tbody>
+            </tr>; })}</tbody>
           </table>
         </div>
         <CatalogPager total={data.total} cursors={cursors} next={data.next_cursor} setCursors={(value) => { close(); setCursors(value); }} />
