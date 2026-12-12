@@ -42,8 +42,9 @@ test("live synthetic pair reaches results, sensitivity, a matching report and hi
   await expect(result.getByText("Definitive ranking on hold for research-proxy inventories")).toBeVisible({ timeout: 120_000 });
   await expect(result.getByRole("heading", { name: "These two vehicles cannot be definitively ranked in this state." })).toBeVisible();
   await expect(result.getByText("Difference", { exact: true })).toHaveCount(0);
-  // Synthetic runs are illustrative even in LIVE mode: the warning must stay on the result.
-  await expect(result.locator(".hero-illus")).toContainText(": not MOBIUS results, do not quote.");
+  // The connected API and the synthetic content each have their own visible disclosure.
+  await expect(page.getByText("LIVE · SYNTHETIC — do not quote", { exact: true })).toBeVisible();
+  await expect(result.locator(".hero-illus")).toHaveText("Synthetic test data: not a MOBIUS result, do not quote.");
   await expect(result.locator(".hero-illus")).toBeVisible();
 
   expect(api.results.size).toBe(2);
@@ -65,7 +66,7 @@ test("live synthetic pair reaches results, sensitivity, a matching report and hi
   await page.getByRole("link", { name: "Assessment report" }).click();
   const report = page.locator(".report-screen");
   await expect(page.getByRole("button", { name: "Print or save PDF" })).toBeEnabled({ timeout: 120_000 });
-  await expect(report).toContainText("DEMO · ILLUSTRATIVE · DO NOT QUOTE");
+  await expect(report).toContainText("DEMO · ILLUSTRATIVE · DO NOT QUOTE · SYNTHETIC");
   const totals = report.getByRole("row", { name: /Lifecycle total before credits/ });
   for (const run of runs) {
     await expect(totals).toContainText(num(run.total_kg_co2e, 2));
