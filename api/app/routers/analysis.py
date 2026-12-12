@@ -28,6 +28,7 @@ from app.execution import (
     merge_inventory_completeness,
     merge_scientific_suitability,
     require_run_disclosure,
+    result_method_metadata,
     run_failure,
     scenario_limitations_with_codes,
 )
@@ -312,6 +313,11 @@ def stored_result(
         fuel_boundary=row["payload"].get("fuel_boundary"),
         hybrid_detail=hybrid_detail,
     )
+    method_metadata = result_method_metadata(run["snapshot"], hybrid_detail)
+    method_metadata["versions"] = {
+        **(row["payload"].get("versions") or {}),
+        **method_metadata["versions"],
+    }
     payload = {
         **row["payload"],
         "disclosure_scope": row["payload"].get(
@@ -326,6 +332,7 @@ def stored_result(
         ),
         "inventory_completeness": completeness,
         "scientific_suitability": suitability,
+        **method_metadata,
         **({"hybrid_detail": hybrid_detail} if hybrid_detail is not None else {}),
     }
     try:

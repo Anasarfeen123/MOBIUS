@@ -44,7 +44,7 @@ def connection() -> Iterator[Connection]:
 
 def _serve(conn: Connection, monkeypatch: pytest.MonkeyPatch, label: str) -> list[dict[str, Any]]:
     @contextmanager
-    def same_transaction() -> Iterator[Connection]:
+    def same_transaction(_execution: ExecutionService) -> Iterator[Connection]:
         yield conn
 
     monkeypatch.setattr(catalog, "database", same_transaction)
