@@ -437,6 +437,13 @@ body:has(.shell) {
 .vcard-confirm {
   vertical-align: 1px;
 }
+/* .vcard-meta's field cells are grid spans; the badge is a span too, so it is set back to one line. */
+.shell .vcard-meta .badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  justify-self: start;
+}
 /* The card's field labels are <i>; the badge's dot is too, so it is set back to a dot here. */
 .shell .vcard-meta .badge i {
   display: inline-block;
@@ -445,6 +452,7 @@ body:has(.shell) {
   margin: 0;
   border-radius: 2px;
   background: currentColor;
+  color: inherit;
   font-size: 0;
 }
 
