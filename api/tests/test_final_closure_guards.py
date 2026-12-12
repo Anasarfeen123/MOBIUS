@@ -115,6 +115,12 @@ def test_strict_sync_blocks_override_private_and_cli_fence(tmp_path: Path) -> No
     hfile = tmp_path / "h.json"
     for f in (mfile, rfile, bfile, hfile):
         f.write_text("{}", encoding="utf-8")
+    repo_root = str(Path(__file__).resolve().parents[2])
+    existing_pp = os.environ.get("PYTHONPATH", "")
+    sub_env = {
+        **os.environ,
+        "PYTHONPATH": f"{repo_root}{os.pathsep}{existing_pp}" if existing_pp else repo_root,
+    }
     proc = subprocess.run(
         [
             sys.executable,
@@ -138,6 +144,8 @@ def test_strict_sync_blocks_override_private_and_cli_fence(tmp_path: Path) -> No
             str(hfile),
             "--execute",
         ],
+        cwd=repo_root,
+        env=sub_env,
         capture_output=True,
         text=True,
     )
@@ -489,8 +497,11 @@ def test_strict_sync_cli_execute_positive_pg_integration(tmp_path: Path) -> None
         bfile.write_text(json.dumps(backup_receipt), encoding="utf-8")
         hfile.write_text(json.dumps(rehearsal_receipt), encoding="utf-8")
 
+        repo_root = str(Path(__file__).resolve().parents[2])
+        existing_pp = os.environ.get("PYTHONPATH", "")
         cli_env = {
             **os.environ,
+            "PYTHONPATH": f"{repo_root}{os.pathsep}{existing_pp}" if existing_pp else repo_root,
             "MOBIUS_PG_HOST": pg_host,
             "MOBIUS_PG_PORT": pg_port,
             "MOBIUS_PG_USER": pg_user,
@@ -523,6 +534,7 @@ def test_strict_sync_cli_execute_positive_pg_integration(tmp_path: Path) -> None
                 str(out_file),
                 "--execute",
             ],
+            cwd=repo_root,
             env=cli_env,
             capture_output=True,
             text=True,
