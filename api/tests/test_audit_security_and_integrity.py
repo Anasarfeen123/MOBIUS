@@ -689,25 +689,26 @@ def test_mobius_audit_ro_rls_and_privilege_isolation() -> None:
                     is False
                 )
 
-                # Apply provisioning script and verify inherit_option + USAGE + idempotence
+                # Remove obsolete direct writes and inherit only the read-only group.
+                raw_cur.execute("GRANT UPDATE ON mobius.dataset_version TO mobius_audit_ro;")
                 raw_cur.execute(roles_sql)
-                inherit_opt = conn.execute(
+                membership = conn.execute(
                     text(
-                        "SELECT am.inherit_option "
+                        "SELECT am.inherit_option, am.set_option, am.admin_option "
                         "FROM pg_auth_members am "
                         "JOIN pg_roles r ON r.oid = am.roleid "
                         "JOIN pg_roles m ON m.oid = am.member "
                         "WHERE r.rolname = 'mobius_auditor' AND m.rolname = 'mobius_audit_ro'"
                     )
-                ).scalar()
-                assert inherit_opt is True
+                ).one()
+                assert tuple(membership) == (True, False, False)
                 assert (
                     conn.execute(
                         text("SELECT pg_has_role('mobius_audit_ro', 'mobius_auditor', 'USAGE')")
                     ).scalar()
                     is True
                 )
-                # Seed valid published synthetic fixture before quarantine overlay
+                # Seed valid published non-synthetic fixture before quarantine overlay
                 raw_cur.execute(roles_sql)
                 pub_lbl = f"test-audit-pub-{uuid4().hex[:8]}"
                 lic_id = str(uuid4())
@@ -751,6 +752,23 @@ def test_mobius_audit_ro_rls_and_privilege_isolation() -> None:
                     text("UPDATE mobius.dataset_version SET status = 'published' WHERE id = :id"),
                     {"id": pub_id},
                 )
+                # A local install has the same publication boundary without the cloud overlay.
+                local_draft = conn.execute(
+                    text("INSERT INTO mobius.dataset_version (label) VALUES (:label) RETURNING id"),
+                    {"label": f"test-local-audit-draft-{uuid4()}"},
+                ).scalar_one()
+                conn.execute(text("SET LOCAL ROLE mobius_audit_ro"))
+                assert (
+                    conn.execute(text("SELECT mobius.has_research_db_access()")).scalar() is False
+                )
+                assert (
+                    conn.execute(
+                        text("SELECT id FROM mobius.dataset_version WHERE id=:id"),
+                        {"id": local_draft},
+                    ).first()
+                    is None
+                )
+                conn.execute(text("RESET ROLE"))
                 raw_cur.execute(rls_sql)
                 draft_id = str(uuid4())
                 quar_id = str(uuid4())
@@ -849,6 +867,11 @@ def test_mobius_audit_ro_rls_and_privilege_isolation() -> None:
                     for r in conn.execute(text("SELECT id FROM mobius.dataset_version")).fetchall()
                 }
                 assert draft_id in research_ids
+                assert not conn.execute(
+                    text("SELECT has_schema_privilege(current_user, 'mobius_private', 'USAGE')")
+                ).scalar()
+                with pytest.raises(ProgrammingError), conn.begin_nested():
+                    conn.execute(text("UPDATE mobius.dataset_version SET label='forbidden'"))
 
                 # 15-16. Runtime & public isolation
                 conn.execute(text("RESET ROLE"))
