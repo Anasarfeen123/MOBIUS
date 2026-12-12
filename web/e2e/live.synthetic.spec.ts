@@ -27,6 +27,7 @@ test("live synthetic pair reaches results, sensitivity, a matching report and hi
   });
   await page.goto("/app?data=live");
   await page.getByRole("combobox", { name: /Dataset version/ }).selectOption("synthetic-browser-v1");
+  await expect(page.getByRole("combobox", { name: /Dataset version/ })).toContainText("synthetic-browser-v1 — Synthetic test data");
   await expect(page.getByRole("radio", { name: /Passenger cars/ })).toBeVisible();
   await page.getByRole("radio", { name: /Passenger cars/ }).click();
   await page.getByRole("radio", { name: /Compact SUV/ }).click();
@@ -116,6 +117,8 @@ test("live synthetic pair reaches results, sensitivity, a matching report and hi
   // replayed citation resolves to its full source record (403/404 handling is covered by unit tests).
   await replay.getByRole("link", { name: "View snapshot charts" }).click();
   await expect(replay.getByRole("heading", { name: "Historical results" })).toBeVisible();
+  await expect(replay.getByText("Stored runs, replayed.")).toBeVisible();
+  await expect(replay.getByText(/nothing is recalculated with today's inputs/)).toBeVisible();
   await expect(replay.getByText(runs[0].dataset_version).first()).toBeVisible({ timeout: 60_000 });
   await replay.getByRole("region", { name: /Top inputs/ }).getByRole("row").nth(1).click();
   const drawer = replay.getByRole("dialog");

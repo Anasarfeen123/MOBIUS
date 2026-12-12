@@ -929,3 +929,21 @@ body:has(.shell) {
     max-width: 100%;
   }
 }
+
+/* Two long vehicle names in the top bar shorten with an ellipsis instead of being clipped (phones). */
+.shell .topbar-pair {
+  max-width: 100%;
+  min-width: 0;
+}
+.shell .topbar-car {
+  min-width: 0;
+}
+.shell .topbar-car > i {
+  flex: none;
+}
+.topbar-car-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

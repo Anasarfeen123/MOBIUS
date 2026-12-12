@@ -1,6 +1,6 @@
 import { Link, useLocation } from "react-router-dom";
 import { Page } from "../../components/AppShell";
-import { Empty, Panel } from "../../components/ui";
+import { Banner, Empty, Panel } from "../../components/ui";
 import { StageLensProvider } from "../../context/StageLens";
 import { readSnapshotIds } from "./snapshotNavigation";
 import { ResultsCanvas } from "../cockpit/ResultsCanvas";
@@ -15,6 +15,11 @@ export function HistoricalResults() {
       </Empty>
     </Panel> :
       <StageLensProvider>
+        <Banner tone="info" title="Stored runs, replayed.">
+          Totals and stage results are read from each run's pinned snapshot, with the dataset version shown below;
+          nothing is recalculated with today's inputs. Sensitivity is computed from the same snapshots and pinned engine.{" "}
+          {ids.length === 1 ? "Run" : "Runs"} <span className="mono">{ids.join(", ")}</span>.
+        </Banner>
         <ResultsCanvas snapshotRunIds={ids} hasVehicles running={false} canRun={false} onRun={() => undefined} />
       </StageLensProvider>}
   </Page>;

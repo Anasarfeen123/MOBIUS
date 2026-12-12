@@ -3,7 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import type { Variant } from "../../api/types";
 import { Icon, type IconName } from "../../components/Icon";
 import { InfoTip } from "../../components/Tip";
-import { Banner } from "../../components/ui";
+import { Banner, useNotMobiusWord } from "../../components/ui";
 import { useAssessment } from "../../context/AssessmentContext";
 import { useCatalog } from "../../context/CatalogContext";
 import { useData } from "../../context/DataContext";
@@ -49,6 +49,7 @@ function VehicleThumb({ v, alt, onProvider }: { v: Variant; alt: string; onProvi
 /** Step 1: segment → subcategory → variant, inline. Only Tier A pairs with variants can be chosen. */
 export function VehicleStep() {
   const { mode, productionCalculations, researchCalculations, syntheticCalculations, internalConfigured, internalAuthorized } = useData();
+  const notMobiusWord = useNotMobiusWord();
   const { state, setSegment, setSubcategory, toggleVariant, loadExample, reset, updateScenario } = useAssessment();
   const [, setParams] = useSearchParams();
   const { data, versions, selectedVersion, selectVersion, versionsError, authorizeInternal } = useCatalog();
@@ -85,6 +86,8 @@ export function VehicleStep() {
   const shownProviders = [...new Set(Object.values(providers).filter((p): p is Exclude<CarImageProvider, "local"> => !!p && p !== "local"))];
   const selectedDataset = activeVersion;
   const illustrativeDemo = selectedDataset?.is_synthetic ?? syntheticCalculations;
+  // Labelled test data on the live API is "synthetic", in mock mode "illustrative": the results page uses the same word.
+  const demoWord = notMobiusWord === "Synthetic" ? "synthetic test data" : "illustrative demo";
   const submitToken = async (event: FormEvent) => {
     event.preventDefault();
     if (!token.trim()) return;
@@ -135,7 +138,7 @@ export function VehicleStep() {
             >
               {versions.map((dv) => {
                 const tag = (dv.is_synthetic ?? syntheticCalculations)
-                  ? "Illustrative demo"
+                  ? demoWord.charAt(0).toUpperCase() + demoWord.slice(1)
                   : dv.research_reference_only
                     ? "Reference ledger (browse only)"
                     : dv.production_eligible
@@ -156,7 +159,7 @@ export function VehicleStep() {
             <span className="small ink-3">
               {data.variants.length} vehicle{data.variants.length === 1 ? "" : "s"} in this version
               {illustrativeDemo
-                ? " · illustrative demo, do not quote"
+                ? ` · ${demoWord}, do not quote`
                 : selectedDataset?.research_reference_only
                 ? " · reference-only"
                 : selectedDataset?.status === "draft"
