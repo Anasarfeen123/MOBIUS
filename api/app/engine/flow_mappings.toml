@@ -5268,3 +5268,21 @@ openlca_unit_factor = 1.0
 mapping_evidence = "Read-only nexon-research-scenario-20261211-evidence-v2 provider audit: 1 technosphere input exchanges all name provider uslci-sulfuric-acid-open-2007; provider reference output code is uslci-sulfuric-acid-open-2007 and reference unit matches kg. Sources: uslci-sulfuric-acid-open-reviewed-2007."
 mapping_scope = "research"
 status = "verified"
+
+[mappings.uslci-msw-landfill-proxy-2025]
+flow_id = "9f53d2e8-c12d-5d6f-9b81-2f6d6c3c8a10"
+flow_name = "USLCI MSW landfilling (1004-process matrix AR6 2021 foreign proxy)"
+flow_category = "MOBIUS/Foreground"
+flow_type = "product"
+flow_property_id = "93a60a56-a3c8-11da-a746-0800200b9a66"
+flow_property_name = "Mass"
+unit_id = "20aadc24-a391-41cf-b340-3e4529f44bde"
+unit_name = "kg"
+unit_family_code = "mass"
+mobius_reference_unit = "kg"
+openlca_reference_unit = "kg"
+mobius_reference_to_openlca_reference_factor = 1.0
+openlca_unit_factor = 1.0
+mapping_evidence = "Read-only nexon-research-scenario-20261211-uslci-v3 provider audit: 2 technosphere input exchanges (uslci-sulfur-at-plant-open-2007: 0.0328 kg, uslci-sulfuric-acid-open-2007: 0.0005 kg) resolve to provider uslci-msw-landfill-proxy-2025 (reference output 1.0 kg, co2_fossil_air 0.763339 kg)."
+mapping_scope = "research"
+status = "verified"
