@@ -337,6 +337,8 @@
     padding: 0;
     border: 0;
   }
+  .catalog-table tbody tr > :first-child,
+  .catalog-table tbody tr > :last-child { padding-inline: 0; }
   .catalog-table tbody th { grid-column: 1 / -1; }
   .catalog-mobile-label {
     display: block;
