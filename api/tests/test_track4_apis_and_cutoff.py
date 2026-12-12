@@ -170,6 +170,9 @@ def test_retired_historical_run_disclosure_allows_public_and_blocks_restricted()
             row = self._row
 
             class _Res:
+                def scalar_one_or_none(self) -> bool:
+                    return row["public_allowed"]
+
                 def mappings(self) -> object:
                     return self
 
@@ -182,6 +185,7 @@ def test_retired_historical_run_disclosure_allows_public_and_blocks_restricted()
         "is_synthetic": False,
         "research_reference_only": False,
         "status": "retired",
+        "public_allowed": True,
         "vehicle_unusable": False,
         "vehicle_nonredistributable": False,
         "param_unusable": False,
@@ -217,7 +221,7 @@ def test_retired_historical_run_disclosure_allows_public_and_blocks_restricted()
     assert exc.value.status_code == 409
 
     # 3) Even under public scope, if any current source forbids redistribution, fail closed.
-    non_redist = {**base_row, "exchange_nonredistributable": True}
+    non_redist = {**base_row, "public_allowed": False, "exchange_nonredistributable": True}
     with pytest.raises(MobiusError) as exc2:
         require_run_disclosure(
             _FakeConn(non_redist),  # type: ignore[arg-type]
@@ -260,7 +264,7 @@ def test_track4_catalog_processes_observations_sources_and_variants(
 
     with engine.begin() as db:
         pub_label = f"test-production-{tag}"
-        seed_production(db, pub_label)
+        published_variant_id = seed_production(db, pub_label)["pinned"]
         draft = _hardening_mod.TestTrack3DatabaseHardening._clone_draft(
             db, pub_label, draft_label, redistributable=True
         )
@@ -271,12 +275,16 @@ def test_track4_catalog_processes_observations_sources_and_variants(
                 FROM mobius.vehicle_variant original
                 JOIN mobius.dataset_version v ON v.id = original.dataset_version_id
                 WHERE draft.id = :draft_id AND v.label = :published_label
-                  AND original.powertrain_code = 'BEV'
+                  AND original.id = :published_variant
             """),
-            {"draft_id": draft["variant_id"], "published_label": pub_label},
+            {
+                "draft_id": draft["variant_id"],
+                "published_label": pub_label,
+                "published_variant": published_variant_id,
+            },
         )
         unit_kg = db.execute(
-            text("SELECT id FROM mobius.unit WHERE dataset_version_id = :d LIMIT 1"),
+            text("SELECT id FROM mobius.unit WHERE dataset_version_id = :d AND symbol = 'kg'"),
             {"d": draft["dataset_id"]},
         ).scalar_one()
         db.execute(
@@ -424,7 +432,7 @@ def test_track4_catalog_processes_observations_sources_and_variants(
             )
             assert draft_variants.status_code == 200
             (draft_vehicle,) = draft_variants.json()
-            published_ev = next(v for v in variants if v["powertrain_code"] == "BEV")
+            published_ev = next(v for v in variants if v["id"] == str(published_variant_id))
             assert draft_vehicle["dataset_version"] == draft_label
             assert published_ev["dataset_version"] == pub_label
             assert draft_vehicle["id"] != published_ev["id"]
@@ -512,12 +520,10 @@ def test_track4_catalog_processes_observations_sources_and_variants(
             assert io0["may_redistribute_values"] is False
             assert io0["source"]["locator"] == "INTERNAL-PAGE-7"
 
-            # Sources/{id} redacts non-redistributable publicly & discloses internally
+            # A known UUID does not disclose private source identity or metadata.
             src_pub = pub_client.get(f"/api/v1/sources/{internal_src_id}")
-            assert src_pub.status_code == 200
-            sp = src_pub.json()
-            assert sp["title"] == ""
-            assert sp["history"] == []
+            assert src_pub.status_code == 404
+            assert "Internal Study" not in src_pub.text
 
             src_int = int_client.get(f"/api/v1/sources/{internal_src_id}")
             assert src_int.status_code == 200

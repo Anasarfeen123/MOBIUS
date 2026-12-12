@@ -28,6 +28,7 @@ from app.execution import (
     merge_inventory_completeness,
     merge_scientific_suitability,
     require_run_disclosure,
+    run_failure,
     scenario_limitations_with_codes,
 )
 from app.production_model import (
@@ -209,7 +210,7 @@ def stored_run(db: Connection, run_id: UUID) -> dict[str, Any]:
         db.execute(
             text("""
             SELECT r.id, r.variant_id, r.dataset_version_id, r.status, r.snapshot,
-                   r.snapshot_hash, r.engine, r.error, d.label AS dataset_version
+                   r.snapshot_hash, r.engine, d.label AS dataset_version
             FROM mobius.calc_run r
             JOIN mobius.dataset_version d ON d.id = r.dataset_version_id
             WHERE r.id = :id
@@ -240,6 +241,7 @@ def stored_result(
         allow_internal_educational_use=allow_internal_educational_use,
         internal_auth_denied=internal_auth_denied,
         run_disclosure_scope=run["snapshot"].get("disclosure_scope"),
+        allow_synthetic=execution.adapter.synthetic,
     )
     if (
         run["engine"] != execution.adapter.kind
@@ -252,7 +254,14 @@ def stored_result(
             "RUN_NOT_READY", "Calculation is not complete", 409, {"status": run["status"]}
         )
     if run["status"] == "failed":
-        raise MobiusError("RUN_FAILED", "Calculation failed", 409, {"cause": run["error"]})
+        detail = {
+            "cause": run_failure(
+                db,
+                run_id,
+                allow_internal=allow_internal_educational_use or execution.adapter.synthetic,
+            )
+        }
+        raise MobiusError("RUN_FAILED", "Calculation failed", 409, detail)
     row = (
         db.execute(
             text("""
@@ -266,6 +275,11 @@ def stored_result(
     )
     if row is None or row["payload"] is None:
         raise MobiusError("RESULT_MISSING", "Completed run has no full result", 500)
+    if not allow_internal_educational_use and row["payload"].get("disclosure_scope") not in {
+        None,
+        "public",
+    }:
+        raise MobiusError("NOT_AVAILABLE", "Run does not exist", 404)
     research_scenario, classification, limitation_codes, limitations = (
         scenario_limitations_with_codes(run["snapshot"])
     )
@@ -397,6 +411,7 @@ def rerun(run_id: UUID, request: Request, execution: Execution) -> dict[str, Any
             allow_internal_educational_use=allowed_internal,
             internal_auth_denied=auth_denied,
             run_disclosure_scope=run["snapshot"].get("disclosure_scope"),
+            allow_synthetic=execution.adapter.synthetic,
         )
         snapshot = run["snapshot"]
         if snapshot_hash(snapshot) != run["snapshot_hash"]:
@@ -509,6 +524,7 @@ def rerun(run_id: UUID, request: Request, execution: Execution) -> dict[str, Any
             new_id,
             allow_internal_educational_use=allowed_internal,
             internal_auth_denied=auth_denied,
+            allow_synthetic=execution.adapter.synthetic,
         )
 
 

@@ -56,13 +56,11 @@ def test_exchange_source_document_ownership_and_reported_pair_db_guards() -> Non
             "INSERT INTO mobius.dataset_version (label, status) VALUES (%s, 'draft') RETURNING id",
             (f"guard-test-{uuid4().hex[:8]}",),
         ).fetchone()[0]
-        uf = cur.execute("SELECT id FROM mobius.unit_family WHERE code = 'mass' LIMIT 1").fetchone()
-        if uf is None:
-            uf_id = cur.execute(
-                "INSERT INTO mobius.unit_family (code) VALUES ('mass') RETURNING id"
-            ).fetchone()[0]
-        else:
-            uf_id = uf[0]
+        uf_id = cur.execute(
+            "INSERT INTO mobius.unit_family (dataset_version_id, code, reference_unit) "
+            "VALUES (%s, 'mass', 'kg') RETURNING id",
+            (vid,),
+        ).fetchone()[0]
         uid = cur.execute(
             "INSERT INTO mobius.unit (dataset_version_id, family_id, symbol, "
             "factor_to_reference) VALUES (%s, %s, 'kg', 1.0) "
