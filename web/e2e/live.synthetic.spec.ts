@@ -26,6 +26,7 @@ test("live synthetic pair reaches results, sensitivity, a matching report and hi
     sessionStorage.clear();
   });
   await page.goto("/app?data=live");
+  await page.getByRole("combobox", { name: /Dataset version/ }).selectOption("synthetic-browser-v1");
   await expect(page.getByRole("radio", { name: /Passenger cars/ })).toBeVisible();
   await page.getByRole("radio", { name: /Passenger cars/ }).click();
   await page.getByRole("radio", { name: /Compact SUV/ }).click();
@@ -58,11 +59,12 @@ test("live synthetic pair reaches results, sensitivity, a matching report and hi
   const sources = page.getByRole("tabpanel", { name: "Data & sources" });
   const petrolRun = runs.find((run) => run.run_id === comparison.run_ids[1])!;
   const citation = petrolRun.inputs.find((input) => input.source)!;
-  const detailResponse = page.waitForResponse((response) =>
-    new URL(response.url()).pathname === `/api/v1/sources/${citation.source!.id}`
-  );
-  await sources.getByRole("row").filter({ has: sources.getByRole("rowheader", { name: citation.label, exact: true }) }).first().click();
-  const detail = await detailResponse;
+  const [detail] = await Promise.all([
+    page.waitForResponse((response) =>
+      new URL(response.url()).pathname === `/api/v1/sources/${citation.source!.id}`
+    ),
+    sources.getByRole("rowheader", { name: citation.label, exact: true }).first().click(),
+  ]);
   expect(detail.status()).toBe(200);
   expect((await detail.json()).citation_key).toBe(citation.source!.citation_key);
   const inspector = page.getByRole("dialog", { name: /Source Inspector/ });
