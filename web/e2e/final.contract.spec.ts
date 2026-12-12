@@ -622,3 +622,14 @@ test("database tables keep screen-reader labels inside their scroll area at phon
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), view).toBeLessThanOrEqual(0);
   }
 });
+
+test("data review points to recorded corrections and offers no simulated review actions", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/app/curate?data=live");
+  const panel = page.getByRole("region", { name: "Live parameter review" }).or(page.locator("section", { hasText: "Live parameter review" }).first());
+  await expect(panel).toContainText("Recorded corrections and differences between dataset versions are under Lineage and corrections");
+  await expect(panel).toContainText("the API offers no curator review actions yet");
+  await expect(page.getByRole("button", { name: /approve|reject|publish/i })).toHaveCount(0);
+  await panel.getByRole("link", { name: "database explorer" }).click();
+  await expect(page).toHaveURL(/\/app\/database/);
+});
