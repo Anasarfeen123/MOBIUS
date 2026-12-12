@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useState } from "react";
 import type { CompositionLine, CompositionPage, Variant } from "../../api/types";
 import { useData } from "../../context/DataContext";
@@ -54,7 +55,7 @@ export function CompositionPanel({ variant }: { variant: Variant }) {
               <thead><tr>{["Component", "Material", "Mass", "Basis", "Origin", "Locator", "Evidence"].map((col) => <th key={col} scope="col">{col}</th>)}</tr></thead>
               <tbody>{load.data.items.map((line) => <tr key={line.id}>
                 <th scope="row">{line.component}</th>
-                <td>{line.material_name} <code className="small">{line.material_code}</code></td>
+                <td><Link to={`/app/database?view=processes&process=${encodeURIComponent(line.material_code)}`}>{line.material_name}</Link> <code className="small">{line.material_code}</code></td>
                 <td className="num">{massCell(line)}</td>
                 <td>{line.basis}</td><td>{line.origin}</td>
                 <td>{line.withheld ? "Withheld" : line.locator ?? "None recorded"}</td>

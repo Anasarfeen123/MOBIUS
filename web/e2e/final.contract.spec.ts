@@ -633,3 +633,16 @@ test("data review points to recorded corrections and offers no simulated review 
   await panel.getByRole("link", { name: "database explorer" }).click();
   await expect(page).toHaveURL(/\/app\/database/);
 });
+
+test("a composition material opens its process and that process's observations", async ({ page }) => {
+  await mockApi(page, { lineage: true });
+  await page.goto("/app/database?data=live&view=vehicles");
+  await page.getByRole("button", { name: /^Composition of / }).first().click();
+  await page.getByRole("link", { name: "Fixture steel" }).click();
+  await expect(page).toHaveURL(/view=processes&process=steel/);
+  await expect(page.getByLabel("Search processes")).toHaveValue("steel");
+  // A code that matches a listed process opens its observations directly.
+  await page.goto("/app/database?data=live&view=processes&process=vehicle");
+  await expect(page.getByRole("button", { name: "Hide observations for Nexon fixture inventory" })).toBeVisible();
+  await expect(page.getByRole("row", { name: /Unresolved composition mass/ })).toContainText("4.125 kg");
+});
