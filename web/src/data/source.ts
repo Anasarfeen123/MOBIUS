@@ -8,6 +8,9 @@ import type {
   Comparison,
   Coverage,
   DataMode,
+  CompositionPage,
+  CorrectionPage,
+  DatasetDifference,
   DatasetVersion,
   Health,
   Pair,
@@ -56,6 +59,12 @@ export interface DataSource {
   observations?(datasetVersion: string, processId: string, cursor: string): Promise<CatalogPage<CatalogObservation>>;
   /** Dataset versions held by the database, newest first (LIVE only). */
   datasetVersions?(): Promise<DatasetVersion[]>;
+  /** Composition lines and mass balance of one variant, paginated by cursor (LIVE only). */
+  composition?(variantId: string, cursor?: string): Promise<CompositionPage>;
+  /** Record counts that differ from the parent version, or from `baseId` (LIVE only). */
+  datasetDifferences?(versionId: string, baseId?: string): Promise<DatasetDifference>;
+  /** Correction summaries; authorized research only (LIVE only). */
+  corrections?(datasetVersion?: string, cursor?: string): Promise<CorrectionPage>;
   coverage(variantId: string, scenario?: Scenario): Promise<Coverage>;
   createRun(body: RunCreate): Promise<Run>;
   rerun?(runId: string): Promise<Run>;
@@ -127,6 +136,17 @@ export class LiveSource implements DataSource {
     return this.get<Variant[]>(`/api/v1/variants${qs ? `?${qs}` : ""}`);
   };
   datasetVersions = () => this.get<DatasetVersion[]>("/api/v1/dataset-versions");
+  composition = (variantId: string, cursor?: string) =>
+    this.get<CompositionPage>(`/api/v1/variants/${encodeURIComponent(variantId)}/composition${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`);
+  datasetDifferences = (versionId: string, baseId?: string) =>
+    this.get<DatasetDifference>(`/api/v1/dataset-versions/${encodeURIComponent(versionId)}/differences${baseId ? `?base_id=${encodeURIComponent(baseId)}` : ""}`);
+  corrections = (datasetVersion?: string, cursor?: string) => {
+    const q = new URLSearchParams();
+    if (datasetVersion) q.set("dataset_version", datasetVersion);
+    if (cursor) q.set("cursor", cursor);
+    const qs = q.toString();
+    return this.get<CorrectionPage>(`/api/v1/corrections${qs ? `?${qs}` : ""}`);
+  };
   processes: NonNullable<DataSource["processes"]> = (version, filters) => {
     const q = new URLSearchParams({ dataset_version: version });
     for (const [key, value] of Object.entries(filters)) if (value) q.set(key, value);

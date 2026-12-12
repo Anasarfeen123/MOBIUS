@@ -19,3 +19,25 @@
 | Track 5 · SJ | Offline publication | Produce a rights-reviewed cache `index.json` with `disclosure_scope: "public"`, followed by the taxonomy, authorized catalog and run manifest defined by `CacheIndex`. Each approved results payload must also carry `disclosure_scope: "public"`, consistent run ID/hash, and no research or illustrative classification. List derived files under `comparisons/` and `tornado/` in the manifest. Keep them public by explicit approval. |
 
 Restricted resources require API-side authorization. Cookie-authenticated responses, failures and derivatives must follow the deployment's `Cache-Control: private, no-store` and appropriate `Vary` policy. A client check can prevent rendering or exporting a payload, but bytes already sent over HTTP are available to that client. When a public snapshot is partially redacted, return an explicit per-field withholding status for the frontend to display.
+
+## Frontend integration with the architecture branch (12 Dec)
+
+Branch `anas/frontend-database-integration` consumes the additive reads in [database-frontend-contract.md](../../integration/database-frontend-contract.md) from `t4/database-architecture-integration` at `d67fb6a`. Nothing here merges that branch. Until it merges, main's API answers 404 for these reads, and the explorer says "not provided by this API" instead of showing an empty list.
+
+| Frontend feature | Depends on | State |
+| --- | --- | --- |
+| Parent version, record differences from the parent | `parent_label` on `GET /dataset-versions`; `GET /dataset-versions/{id}/differences` | Verified against `d67fb6a` on a throwaway database |
+| Correction summaries (authorized) | `GET /corrections` | Verified; 403 reads as "requires internal research access" |
+| Vehicle composition and mass balance, per-line Source Inspector | `GET /variants/{id}/composition`; `GET /sources/{id}` | Verified, including a withheld line and an empty vehicle |
+| Public catalogue access | `public_disclosure_allowed` | Shown as dataset access, never as result publication approval |
+| Comparison of `RESEARCH_PROXY` runs | Calculation-provided `comparison_suitable` / `breakeven_suitable` | Needs PR #99 (`e0aeebf`), pending Adnan's review. The contract also asks the client to use these flags. |
+
+Open requests:
+
+| Owner | Request |
+| --- | --- |
+| Codex · Udarsh | `GET /observations` sends a process's reference output (for example `aluminium-primary-india`, 1 t) with `verification: "verified"` and `source: null`. Either attach the process source, or mark the row as a reference flow (for example `is_reference: true`) so the client can label it correctly. The Source Inspector now reports the gap without calling the value unverified. |
+| Codex | Curator review actions. The corrections read is summary-only: no problem text, evidence, resolution or affected run IDs. That is intended for disclosure. No write or approval endpoint exists, so the frontend offers no review actions. |
+| Codex | Source version differences. `GET /sources/{id}` returns `history[]` entries but no per-version value differences. The explorer can show only the history list. |
+| Adnan · Udarsh | Characterisation method on NumPy-fallback and synthetic results. Neither `versions.method` nor `hybrid_detail.characterisation_method` is sent, so results and reports show "method unavailable". |
+| Siddharth | A CI job for `e2e/live.synthetic.spec.ts`, or a variant against the architecture API, using a throwaway Postgres. |
