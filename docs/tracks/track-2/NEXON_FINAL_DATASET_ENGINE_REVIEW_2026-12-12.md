@@ -1,8 +1,10 @@
 # Nexon final hosted dataset: LCA engine and method review
 
 **Scope:** read-only inspection of the final working Supabase PostgreSQL dataset
-and live openLCA IPC, plus local engine/exporter validation. No database or
-openLCA objects were changed.
+and live openLCA IPC, plus local engine/exporter validation. No Supabase records,
+schemas, migrations or ingestion scripts were changed. The 2025 errata method was
+previously imported into the separate openLCA database copy for research testing;
+the original database was left unchanged.
 
 ## Final dataset and selected method
 
@@ -14,22 +16,22 @@ Supabase reports this version as `draft`. Its vehicle product-system records
 currently declare `RESEARCH-SCENARIO-MIXED-GWP100`; that metadata was read as-is
 and was not changed.
 
-The selected method for new gas-resolved research calculations is
-`IPCC-AR6-GWP100-ERRATA-2025`. A separate openLCA database copy,
+Track 1 and Track 2 jointly selected `IPCC-AR6-GWP100-ERRATA-2025` for further
+openLCA and Nexon research testing. This is a research-method selection, not
+production scientific approval. A separate openLCA database copy,
 `FLCAC_COMMONS_MERGED - Copy`, was created from `FLCAC_COMMONS_MERGED`; the
-pinned method/category was imported into that copy only. Readback verifies 135
-factors, the pinned factor SHA-256, the candidate method/category link, and an
-unchanged source AR6 factor hash. The original `FLCAC_COMMONS_MERGED` remains
-unchanged and retains `IPCC` / `AR6-100` with 134 factors and 17 differences
-from the selected edition. The runner requests the pinned candidate IDs and
-checks its factor count and SHA-256, with no fallback to `AR6-100`. Aggregate
-CO2e exchanges remain labelled by their reported GWP basis and are not
-re-characterised as 2025 errata.
+hash-fixed method/category was imported into that copy only. Readback verifies
+135 factors, the factor SHA-256, the method/category link, and an unchanged
+source AR6 factor hash. The original `FLCAC_COMMONS_MERGED` remains unchanged
+and retains `IPCC` / `AR6-100` with 134 factors and 17 differences from the
+selected edition. The runner checks the candidate IDs, factor count and SHA-256
+and refuses fallback to `AR6-100`. Aggregate CO2e exchanges remain labelled by
+their reported GWP basis and are not re-characterised as 2025 errata.
 
 ## Dataset identity and comparison scope
 
-The hosted PostgreSQL database reports the default database name `postgres`;
-the MOBIUS records are in schema `mobius`. The latest same-version paired
+The hosted Supabase PostgreSQL database reports the default database name `postgres`;
+the MOBIUS records are in schema `mobius`. Inspection was read-only. The latest same-version paired
 Nexon comparison is the draft dataset
 `nexon-research-scenario-20261211-evidence-v2`, with one 2026 ICE petrol and
 one 2026 BEV. A later draft,
@@ -45,13 +47,26 @@ drafts; none of this review establishes publication readiness.
 
 | Request | Finding | Status |
 |---|---|---|
+| Complete four vehicle evidence packs (Hatchback BEV, SUV BEV, SUV hybrid, light electric cargo vehicle) | The paired Nexon ICE/BEV evidence is reviewed. The requested four archetype packs and pairings are not available as complete, source-cleared packs in the reviewed final dataset; unrelated variants and rights-held metadata are not substituted. | Partial; full four-pack evidence remains open |
+| Resolve nine exact specification fields across four pairs | Nexon BEV and ICE evidence has a limited set of specs, but the supplied completeness audit PDF is not present in this workspace, so the nine-field/pair-level gap list cannot be reconciled. Do not infer missing OEM values. | Blocked on audit artifact and source-cleared specifications |
+| Complete maintenance modelling | Nexon sources include service interval and a transaxle oil quantity; the full service quantities, fluids, filters, tyres and replacement schedules are not evidenced. Existing maintenance cutoffs remain. | Partial; unresolved quantities and schedules |
+| Complete refrigerant modelling | Nexon BEV source records a refrigerant charge; production, leakage and disposal assumptions are not supported by reviewed records. | Partial; lifecycle assumptions missing |
+| Complete end-of-life modelling | Current closure has cutoffs and separately guarded avoided-primary credits; India-specific treatment inventories and credit eligibility remain incomplete. | Partial; India inventories and provider closure needed |
+| Resolve Nexon mass/BOM gaps | A 45 kWh BEV pack-mass value is estimated, not OEM-sourced; material inventories have known unresolved vehicle-mass cutoffs. | Blocked on disjoint, source-supported BOMs |
+| Resolve lifecycle cutoffs | Provider traversal identifies cutoffs and missing providers. No evidence supports closing all recovered outputs, hazardous residues and residual vehicle mass. | Partial; explicit cutoffs remain |
 | Complete all seven lifecycle stages | Provider closures cover materials, components, assembly, distribution, maintenance, and end of life. Use is outside the provider graph and is calculated separately. The paired snapshot has a 150,000 km lifetime and an ICE fuel-economy proxy, but no source-supported BEV energy-use intensity. The seven-stage Nexon comparison cannot yet be closed. | Blocked on source-supported use inputs and calculation |
+| Complete seven OEM text mappings | Existing OEM facts are not yet mapped to all correct variants in the requested four evidence packs; the audit PDF needed to identify the seven mappings was absent. | Blocked on verified variant attribution |
+| Resolve structural flow mappings | Eight ICE and 33 BEV mappings remain unresolved; no UUIDs were inferred. | Blocked on reviewed mappings |
+| Resolve BEV use-stage evidence | The paired Nexon inventory lacks source-supported BEV energy-use intensity. | Blocked on primary/authoritative source evidence |
 | Validate PostgreSQL-to-JSON-LD export | The hosted records are readable and the explicit research-mapping export path is now available with a default-off flag. Actual export validation fails closed: structural product-flow mappings are missing for 8 ICE codes and 33 BEV codes. No complete JSON-LD package was produced. | Blocked on reviewed mappings |
 | Verify provider mappings and process-system completeness | The read-only resolver completed both provider traversals and checked explicit provider ownership, matching flow codes and units, missing-provider/cutoff conditions, and cycles. ICE: 29 processes, 88 exchanges, 28 provider links, 7 cutoffs. BEV: 57 processes, 198 exchanges, 80 provider links, 16 cutoffs. The six linked process stages are present in each closure; use remains separate. Of the configured mapped flow IDs used in these closures, all 30 were found through live IPC and their names matched the mapping registry. | Partially verified; whole openLCA product systems remain blocked by missing mappings |
 | Extend V6 parity to Nexon product systems | Existing V6 reference parity covers its self-contained fixture only. Nexon JSON-LD is blocked by the flow-map gaps. The selected 2025 errata candidate is verified in the separate openLCA copy, but that does not close the export/provider blockers. | Not established for Nexon |
+| Obtain joint AR6 method sign-off | Track 1 and Track 2 jointly selected the 2025 errata method for research testing. This records the testing choice; it does not assert Track 1 scientific sign-off or production approval. | Joint selection for research testing recorded; production scientific sign-off remains open |
+| Verify NumPy/openLCA parity | No full Nexon cross-check was run because a scientifically scoped export cannot yet be built. No combined total is reported. | Blocked by incomplete product systems |
+| Verify all 18 model handoffs | The available review verified paired ICE/BEV provider traversal only; the 18 handoff records were not supplied by the absent audit PDF. | Partial; full handoff audit blocked |
 | Cross-check NumPy and openLCA numbers | No full Nexon cross-check was run because a scientifically scoped export cannot yet be built. No combined total is reported. | Blocked |
 | Review Track 3 numerical solver stability changes | Track 3 PR #95 uses row/column infinity-norm equilibration, solves the mathematically equivalent scaled system, recovers original process scaling, and checks componentwise backward error at `1e-12`, while retaining the `1e12` condition limit and non-finite/singularity guards. The algebra is consistent. Its solver module tests passed locally (12 passed) from merged head `b1b5359`. GitHub reports no checks for the `track3` branch; the broader selected regression run also had one unrelated Windows failure because `bash` is unavailable. | Code reviewed; hosted CI evidence unavailable |
-| Finalize AR6 GWP100 recommendation and mappings | The team's selected method is `IPCC-AR6-GWP100-ERRATA-2025` for new gas-resolved research calculations. The separate openLCA copy contains the pinned method/category with 135 factors and 17 corrected factors; the original `FLCAC_COMMONS_MERGED` remains unchanged and retains non-equivalent `AR6-100`. The runner requires the candidate IDs and pinned factor hash and will not fall back. Scientific approval, production mapping, and publication gates stay closed. | Selection and isolated method installation verified; scientific/production approval remains blocked |
+| AR6 GWP100 method for research testing | Track 1 and Track 2 jointly selected `IPCC-AR6-GWP100-ERRATA-2025` for further openLCA/Nexon testing. The isolated database copy contains the hash-fixed method/category with 135 factors and 17 corrected factors; the original `FLCAC_COMMONS_MERGED` remains unchanged and retains non-equivalent `AR6-100`. The runner requires the candidate IDs and factor hash and refuses fallback. Research testing selection does not constitute production scientific approval, production mapping approval, or publication authorization. | Joint research selection and isolated installation verified; production gates remain closed |
 | Investigate mixed-GWP incompatibilities | The paired snapshot contains 142 aggregate `ghg_co2e_air` exchanges: 49 AR4, 3 AR5, 10 EF 3.1 / AR6 2021, 44 AR6-labeled, 18 mixed research, and 18 other labeled rows (NITI, EF 3.0, EN 15804, unconfirmed GWP, or unconfirmed ReCiPe). These already-characterized amounts remain unharmonized. One exchange is coded `co2_fossil_air` but its process declares `co2e` and mixed GWP; it is not physical fossil CO2. The BEV-only USLCI successor has two such mismatched elementary-code rows. | Classified; conversion blocked |
 | Review battery manufacturing and cutoffs | The BEV closure has explicit PVDF, unresolved vehicle-mass, maintenance-fluid/filter, and EOL treatment/by-product cutoffs (16 total). The battery pack mass is an estimate from the 45 kWh rating and an external specific-energy value, not a published OEM mass. Cutoffs and the mass estimate remain visible limitations. | Reviewed; evidence gaps remain |
 | Validate steel, aluminium and recycled-content modelling | The dataset retains a `cast_al_recycled_share` base of 0 with a 0–1 sensitivity range; the associated NITI values have an unstated GWP basis. The material totals therefore cannot support a strict errata-only comparison. Avoided-primary EOL credit evidence explicitly excludes secondary cast aluminium. | Partial; no publication-grade comparison |
@@ -118,12 +133,13 @@ paired-snapshot rows coded `co2_fossil_air` and recorded with
 `gas_basis=co2` remain distinct from the one row whose process declares a
 CO2e basis.
 
-The IPCC 2025 errata candidate is installed only in the separate
-`FLCAC_COMMONS_MERGED - Copy` research database. The original
+The jointly selected IPCC 2025 errata method is installed only in the separate
+`FLCAC_COMMONS_MERGED - Copy` research-testing database. The original
 `FLCAC_COMMONS_MERGED` still has `AR6-100`, mismatched by 17 factors. The
-isolated installation and research fossil-CO2 mapping do not establish method
-equivalence or authorize production. No full Nexon NumPy/openLCA parity result
-or cradle-to-grave total is supported by current evidence.
+isolated installation and source-reviewed research fossil-CO2 mapping do not
+establish production method equivalence or authorize production. No full Nexon
+NumPy/openLCA parity result or cradle-to-grave total is supported by current
+evidence.
 
 ## Verification performed
 
@@ -140,7 +156,7 @@ or cradle-to-grave total is supported by current evidence.
   process closure, verified pinned errata method in the separate openLCA copy,
   and exact unresolved structural mappings; both remain blocked and execute no
   calculation.
-- Focused AR6 package, readiness and calculation-runner tests: 18 passed. Ruff
+- Track4 review adds regression coverage for recommendation status and early rejection of unsupported dataset versions; CI will run on the updated PR. Ruff
   check and formatting pass for the changed files.
 - The separate openLCA IPC process round-trip test from the prior validation
   is not a Nexon parity calculation and is not counted as such.

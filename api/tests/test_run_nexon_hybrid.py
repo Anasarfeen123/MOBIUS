@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -8,6 +9,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 
+import run_nexon_hybrid
 from run_nexon_hybrid import ROOT_CODES, _root_reference, _write_report, build_readiness_report
 
 
@@ -127,6 +129,9 @@ def test_readiness_report_preserves_inventory_and_fails_closed(powertrain: str) 
     }
     assert any("structural product flows" in item for item in report["blockers"])
     assert any("Physical fossil CO2" in item for item in report["blockers"])
+    # The errata method is a research recommendation, never recorded as approved or pinned.
+    assert report["characterisation"]["approval_status"] == "research_recommendation"
+    assert not any("pinned" in item.lower() for item in report["blockers"])
 
 
 def test_source_reviewed_fossil_co2_mapping_is_eligible_for_research_preflight() -> None:
@@ -185,3 +190,42 @@ def test_report_export_is_machine_readable_and_deterministic(tmp_path: Path) -> 
 
     written = json.loads(output.read_text(encoding="utf-8"))
     assert written["provenance"]["manifest_sha256"] == report["provenance"]["manifest_sha256"]
+
+
+def test_unsupported_dataset_is_refused_before_any_database_access(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def no_database(*_args: object, **_kwargs: object) -> None:
+        raise AssertionError("the database must not be read for an unsupported dataset")
+
+    monkeypatch.setattr(run_nexon_hybrid, "get_settings", no_database)
+    monkeypatch.setattr(run_nexon_hybrid, "create_engine", no_database)
+    output = tmp_path / "report.json"
+
+    code = run_nexon_hybrid.main(
+        ["--powertrain", "BEV", "--dataset-version", "some-other-version", "--output", str(output)]
+    )
+
+    assert code == 2
+    report = json.loads(output.read_text())
+    assert report["status"] == "blocked"
+    assert report["calculation_executed"] is False
+    assert report["blockers"] == [
+        "Validation failed (ValueError); inspect the dataset and configuration."
+    ]
+
+
+@pytest.mark.parametrize("powertrain", ["ice", "bev"])
+def test_committed_readiness_reports_record_a_research_recommendation_only(
+    powertrain: str,
+) -> None:
+    path = (
+        Path(__file__).resolve().parents[2]
+        / "data/exports/validation"
+        / f"nexon-supabase-evidence-v2-{powertrain}-readiness.json"
+    )
+    report = json.loads(path.read_text())
+    assert report["status"] == "blocked"
+    assert report["calculation_executed"] is False
+    assert report["characterisation"]["approval_status"] == "research_recommendation"
+    assert not any("pinned" in item.lower() for item in report["blockers"])

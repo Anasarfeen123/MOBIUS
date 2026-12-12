@@ -11,7 +11,8 @@
       "value": 1.0
     },
     "numpy_ar6_factor_available": true,
-    "physical_flow_identity_verified": true
+    "physical_flow_identity_verified": true,
+    "approval_status": "research_recommendation"
   },
   "database": {
     "name": "postgres",
@@ -89,7 +90,9 @@
     "method_name": "IPCC AR6 GWP100 (2025 errata)",
     "requested_category_id": "708760f4-2907-5d00-8056-aa0d2c194979",
     "requested_method_id": "4552904e-25b7-588d-9a99-51f18621193a",
-    "status": "pinned_candidate_verified"
+    "status": "pinned_candidate_verified",
+    "database_name": "FLCAC_COMMONS_MERGED - Copy",
+    "approval_status": "research_recommendation"
   },
   "openlca_request": {
     "impact_category_id": "708760f4-2907-5d00-8056-aa0d2c194979",

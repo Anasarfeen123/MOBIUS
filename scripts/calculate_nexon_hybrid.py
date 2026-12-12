@@ -198,7 +198,7 @@ def _selected_method_and_category(engine: OpenLcaEngine):
             raise RuntimeError(f"Impact category {AR6_CATEGORY_ID} was not found.")
         if method.name != AR6_METHOD_NAME or category.name != AR6_CATEGORY_NAME:
             raise RuntimeError(
-                "The selected openLCA method/category does not match the pinned "
+                "The selected openLCA method/category does not match the fixed "
                 "IPCC AR6 2025 errata candidate."
             )
         category_ids = {
@@ -213,7 +213,7 @@ def _selected_method_and_category(engine: OpenLcaEngine):
         factors = category.impact_factors or []
         if len(factors) != AR6_FACTOR_COUNT:
             raise RuntimeError(
-                f"The pinned AR6 errata category must contain {AR6_FACTOR_COUNT} factors; "
+                f"The AR6 errata research-candidate category must contain {AR6_FACTOR_COUNT} factors; "
                 f"found {len(factors)}."
             )
         factor_sha256 = openlca_factor_set_sha256(
@@ -221,7 +221,7 @@ def _selected_method_and_category(engine: OpenLcaEngine):
         )
         if factor_sha256 != AR6_FACTOR_SET_SHA256:
             raise RuntimeError(
-                "The selected openLCA method/category differs from the pinned "
+                "The selected openLCA method/category differs from the fixed "
                 "AR6 2025 errata factor set."
             )
         return str(method.name), str(category.name), str(category.ref_unit or "")
@@ -511,7 +511,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.repeat < 1:
         parser.error("--repeat must be at least 1.")
     if args.dataset_version != DATASET:
-        parser.error(f"This runner is pinned to dataset {DATASET}.")
+        parser.error(f"This runner only supports dataset {DATASET}.")
 
     timestamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     selected_powertrains = args.powertrain or list(POWERTRAINS)
