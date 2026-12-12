@@ -167,6 +167,9 @@ class CatalogObservation(BaseModel):
     may_redistribute_values: bool
     quality: Quality
     source: dict[str, str | None] | None
+    is_reference: bool
+    observation_kind: Literal["reference_flow", "inventory_observation"]
+    citation_status: Literal["available", "missing", "withheld"]
     derivation_status: str
     dataset_version: str
 
@@ -267,6 +270,14 @@ class InputUse(BaseModel):
     assumption_codes: list[str] = Field(default_factory=list)
 
 
+class CharacterisationMetadata(BaseModel):
+    method_id: str | None
+    edition: Literal["2021", "errata_2025"] | None
+    version: str | None
+    approval_status: Literal["approved", "proposed", "research", "illustrative", "unknown"]
+    status: Literal["pinned", "illustrative", "unavailable"]
+
+
 class RunResult(BaseModel):
     run_id: UUID
     variant_id: UUID
@@ -287,6 +298,7 @@ class RunResult(BaseModel):
     inventory_completeness: InventoryCompleteness | None = None
     scientific_suitability: ScientificSuitability | None = None
     hybrid_detail: dict[str, Any] | None = None
+    characterisation: CharacterisationMetadata | None = None
     functional_unit: Literal["vehicle_km", "passenger_km", "tonne_km"]
     lifetime_km: float = Field(gt=0, allow_inf_nan=False)
     total_kg_co2e: float = Field(allow_inf_nan=False)
