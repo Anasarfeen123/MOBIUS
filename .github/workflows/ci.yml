@@ -41,6 +41,9 @@ jobs:
         run: |
           for f in db/migrations/*.sql db/seeds/*.sql db/fixtures/exporter_sample.sql; do
             echo "→ $f"
+            if [[ "$f" == db/migrations/0034_* ]]; then
+              psql -h localhost -U mobius -d mobius_test -v ON_ERROR_STOP=1 -q -f db/security/bootstrap_evidence_reader.sql
+            fi
             psql -h localhost -U mobius -d mobius_test -v ON_ERROR_STOP=1 -q -f "$f"
           done
       - name: Apply least-privilege roles and verify pre/post-0024 upgrade order
