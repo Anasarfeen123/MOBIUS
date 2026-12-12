@@ -159,7 +159,7 @@ function useScrollState() {
 }
 
 export function AppShell() {
-  const { mode, reason, logoutError } = useData();
+  const { mode, reason, logoutError, researchEnded } = useData();
   const catalog = useCatalog();
   const { pathname } = useLocation();
   const mobile = useIsMobile(900);
@@ -239,6 +239,7 @@ export function AppShell() {
       <div className="main">
         {mobile && <div className="mobile-workspace-controls">{controls}</div>}
         {logoutError && <p className="mode-strip" role="status">{logoutError}</p>}
+        {researchEnded && <p className="mode-strip" role="status">{researchEnded}</p>}
         {mode ? (
           <ErrorBoundary resetKey={pathname}>
             <Suspense fallback={<AppRouteSkeleton pathname={pathname} />}>

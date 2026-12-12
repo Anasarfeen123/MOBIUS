@@ -878,6 +878,8 @@ input[type="range"]:focus-visible::-webkit-slider-thumb {
 
 /* ------------------------------------------------------------------ tables */
 .table-wrap {
+  /* Contain absolutely positioned screen-reader labels so they scroll with the table instead of widening the page. */
+  position: relative;
   overflow-x: auto;
   border-radius: var(--r-md);
   border: 1px solid var(--edge);

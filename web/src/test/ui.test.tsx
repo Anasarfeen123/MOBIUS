@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { STAGES, type RunResult } from "../api/types";
 import { useState } from "react";
 import { LifecycleRibbon } from "../components/charts/LifecycleRibbon";
-import { ModeBanner, ModePill, QualityBadges, Tabs } from "../components/ui";
+import { ErrorState, ModeBanner, ModePill, QualityBadges, Tabs } from "../components/ui";
 import { StageLensProvider } from "../context/StageLens";
 import { resolveSource } from "../context/DataContext";
 import { InspectorProvider } from "../context/InspectorContext";
@@ -256,6 +256,20 @@ describe("data mode resolution and CACHED fallback", () => {
   it("an empty cache reports CACHE_EMPTY", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("", { status: 404 })));
     await waitFor(() => expect(new CachedSource().segments()).rejects.toMatchObject({ code: "CACHE_EMPTY" }));
+    vi.unstubAllGlobals();
+  });
+
+  it("an empty cache reads as a build state, not a failure to retry", () => {
+    const retry = vi.fn();
+    render(<ErrorState error={Object.assign(new Error("none packaged"), { code: "CACHE_EMPTY" })} onRetry={retry} />);
+    expect(screen.getByRole("heading", { name: "No cached results in this build" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Retry/ })).not.toBeInTheDocument();
+    expect(screen.queryByText("Something went wrong")).not.toBeInTheDocument();
+  });
+
+  it("CACHED does not claim coverage it never checked", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("", { status: 404 })));
+    await expect(new CachedSource().coverage()).rejects.toMatchObject({ code: "NOT_AVAILABLE" });
     vi.unstubAllGlobals();
   });
 });
