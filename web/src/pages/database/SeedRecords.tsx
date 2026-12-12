@@ -4,6 +4,8 @@ import { Icon } from "../../components/Icon";
 import { QualityBadges } from "../../components/ui";
 import seed from "../../data/seedRecords.generated.json";
 import { num } from "../../lib/format";
+import { labelsFor } from "../../lib/quality";
+import "./seed-mix.css";
 
 type SeedRecord = Omit<(typeof seed.records)[number], "range" | "alternatives"> & {
   range: { low: number | null; high: number | null } | null;
@@ -12,6 +14,7 @@ type SeedRecord = Omit<(typeof seed.records)[number], "range" | "alternatives"> 
 
 const GROUP_LABEL: Record<string, string> = {
   energy: "Grid electricity",
+  batteries: "Batteries",
   metals: "Metals",
   glass: "Glass",
   parameters: "Parameters",
@@ -149,6 +152,58 @@ function Row({ r }: { r: SeedRecord }) {
   );
 }
 
+// ------------------------------------------------------------------ evidence mix
+export type Evidence = "verified" | "unverified" | "withheld" | "pending";
+const EVIDENCE: { key: Evidence; label: string; said: string }[] = [
+  { key: "verified", label: "Value, verified", said: "verified values" },
+  { key: "unverified", label: "Value, not yet verified", said: "values not yet verified" },
+  { key: "withheld", label: "Withheld by licence", said: "withheld by licence" },
+  { key: "pending", label: "Source required", said: "need a source" },
+];
+/** Where one record's evidence stands, from its own fields. */
+export function evidenceOf(r: Pick<SeedRecord, "value" | "withheld" | "quality">): Evidence {
+  if (r.withheld) return "withheld";
+  if (r.value === null) return "pending";
+  return r.quality && labelsFor(r.quality as QualityFields).includes("VERIFIED") ? "verified" : "unverified";
+}
+
+/** One bar per category: the share of its records in each evidence state, counted from the records shown. */
+function EvidenceMix({ rows, groups }: { rows: SeedRecord[]; groups: string[] }) {
+  if (!rows.length) return null;
+  const count = (list: SeedRecord[]) => Object.fromEntries(EVIDENCE.map((e) => [e.key, list.filter((r) => evidenceOf(r) === e.key).length])) as Record<Evidence, number>;
+  const total = count(rows);
+  return (
+    <section className="seed-mix" aria-label="Evidence mix of the records shown">
+      <ul className="seed-mix-legend">
+        {EVIDENCE.map((e) => (
+          <li key={e.key} data-e={e.key}>
+            <i aria-hidden="true" />
+            {e.label} <span className="num">{total[e.key]}</span>
+          </li>
+        ))}
+      </ul>
+      <ul className="seed-mix-rows">
+        {groups.map((g, gi) => {
+          const list = rows.filter((r) => r.group === g);
+          const c = count(list);
+          const said = EVIDENCE.filter((e) => c[e.key]).map((e) => `${c[e.key]} ${e.said}`).join(", ");
+          return (
+            <li key={g}>
+              <a href={`#seed-${g}`} className="seed-mix-name">{GROUP_LABEL[g] ?? g}</a>
+              <span className="seed-mix-bar" role="img" aria-label={`${GROUP_LABEL[g] ?? g}: ${list.length} records, ${said}`} style={{ ["--row" as string]: gi }}>
+                {EVIDENCE.filter((e) => c[e.key]).map((e) => (
+                  <i key={e.key} data-e={e.key} style={{ flexGrow: c[e.key] }} title={`${e.label}: ${c[e.key]}`} />
+                ))}
+              </span>
+              <span className="seed-mix-n num">{list.length}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 type Status = "all" | "value" | "pending";
 const STATUS_LABEL: Record<Status, string> = { all: "All", value: "With a value", pending: "Source required" };
 // A licence-withheld record has a value on record, just not one this page may show.
@@ -205,6 +260,7 @@ export function SeedRecords({ q, onQuery }: { q: string; onQuery: (q: string) =>
           </div>
         </div>
       </div>
+      <EvidenceMix rows={rows} groups={groups} />
       {groups.length === 0 && <p className="ink-3">No records match.</p>}
       {groups.map((g) => (
         <section key={g} className="seed-group" aria-labelledby={`seed-${g}`}>

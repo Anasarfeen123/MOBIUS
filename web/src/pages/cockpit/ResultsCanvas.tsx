@@ -20,7 +20,8 @@ import { AR6_EDITION_LABEL, FUEL_BOUNDARY_LABEL, GRID_LABEL, STAGE_LABEL, UNRESO
 import { FIELD_LABEL, VALUE_LABEL, labelsFor } from "../../lib/quality";
 import { downloadText, toCsv } from "../../lib/csv";
 import { useRunBundle, type RunBundle } from "../results/useRunBundle";
-import { GapPanel, KeyFigures, TopInputs, pairOf, proxyEstimatedShare } from "./ResultsOverview";
+import { BehindTotals, GapPanel, KeyFigures, TopInputs, pairOf, proxyEstimatedShare } from "./ResultsOverview";
+import "./results-polish.css";
 import { AutoHeight, Reveal, SwapPanel } from "../../components/animate/primitives";
 
 type Tab = "overview" | "lifecycle" | "breakeven" | "sensitivity" | "inputs" | "assumptions";
@@ -92,6 +93,7 @@ function ResultHero({ b, stale, onEdit, onRerun, canRerun, running }: { b: RunBu
   // The scenario's own annual distance (lifetime km over lifetime years), for year equivalents.
   const kmPerYear = s.years > 0 ? r0.lifetime_km / s.years : 0;
   const iceTotal = (ice && b.results.find((r) => r.variant_id === ice.id)?.total_kg_co2e) ?? 0;
+  const heroMax = Math.max(0, ...b.results.map((r) => r.total_kg_co2e));
 
   let headline: ReactNode;
   if (b.results.length === 1) {
@@ -205,8 +207,9 @@ function ResultHero({ b, stale, onEdit, onRerun, canRerun, running }: { b: RunBu
       {b.cached && <Banner tone="info" title="Cached historical results">These results replay saved snapshots.</Banner>}
       {proxyHold && c?.comparable && <Banner tone="warning" title="Definitive ranking on hold for research-proxy inventories">This inventory relies on research proxies (foreign, generic or unpublished inputs). The API rates it for comparison, but definitive rankings and crossovers for such inventories await the scientific owner's approval. Totals and stage results are shown as calculated.</Banner>}
       {breakevenRestricted && c?.comparable && <Banner tone="warning" title="Definitive breakeven unavailable">Review the scientific limits and inventory coverage in Calculation evidence.</Banner>}
+      {/* One zero-based scale for every vehicle's bar, so their lengths compare directly. */}
       <div className="hero-metrics">
-        {b.results.map((r) => {
+        {b.results.map((r, ri) => {
           const isEv = b.variants.find((v) => v.id === r.variant_id)?.powertrain_code === "BEV";
           return (
             <div key={r.run_id} className="hero-metric" data-hue={isEv ? "elec" : "fuel"}>
@@ -229,6 +232,7 @@ function ResultHero({ b, stale, onEdit, onRerun, canRerun, running }: { b: RunBu
                   </>
                 )}
               </span>
+              <HeroScale r={r} max={heroMax} order={ri} />
               <Provenance r={r} name={b.names[r.variant_id]} />
             </div>
           );
@@ -444,7 +448,10 @@ function Overview({ b, stale, go }: { b: RunBundle; stale: boolean; go: (t: Tab)
           <LifecycleRibbon series={series} stale={stale} />
         </div>
         <KeyFigures b={b} />
-        <TopInputs b={b} onAll={() => go("inputs")} />
+        <div className="overview-col">
+          <TopInputs b={b} onAll={() => go("inputs")} />
+          <BehindTotals b={b} />
+        </div>
       </div>
     );
   return (
@@ -456,6 +463,7 @@ function Overview({ b, stale, go }: { b: RunBundle; stale: boolean; go: (t: Tab)
       <div className="overview-col">
         {b.tornado ? <Tornado data={b.tornado} /> : <TornadoPending />}
         <TopInputs b={b} onAll={() => go("inputs")} />
+        <BehindTotals b={b} />
       </div>
     </div>
   );
@@ -822,5 +830,21 @@ export function ResultsCanvas({ onRun, onRerun, canRun, canRerun, running, hasVe
         </>
       )}
     </div>
+  );
+}
+
+/**
+ * A vehicle's lifecycle total as stage segments on one scale shared by every vehicle in the result,
+ * starting at zero. Decorative: the total and every stage are stated in text and tables. Drawn only
+ * when every stage is non-negative, so a length always means an amount.
+ */
+export function HeroScale({ r, max, order }: { r: RunResult; max: number; order: number }) {
+  if (!(max > 0) || r.stages.some((st) => st.kg_co2e < 0)) return null;
+  return (
+    <span className="hero-scale" aria-hidden="true" style={{ ["--order" as string]: order }}>
+      {r.stages.filter((st) => st.kg_co2e > 0).map((st) => (
+        <i key={st.stage} title={`${STAGE_LABEL[st.stage]}: ${tonnes(st.kg_co2e)} t`} style={{ width: `${(st.kg_co2e / max) * 100}%`, background: `var(--stage-${st.stage})` }} />
+      ))}
+    </span>
   );
 }

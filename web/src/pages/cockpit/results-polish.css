@@ -1,0 +1,45 @@
+/* Results polish: the hero's shared-scale stage bars and the "Behind the totals" panel. */
+
+/* ---------------------------------------------------------------- hero scale */
+.hero-scale {
+  display: flex;
+  gap: 2px;
+  width: 100%;
+  height: 8px;
+  margin: 10px 0 4px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+.hero-scale i {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  flex: none;
+}
+.hero-scale i:first-child {
+  border-radius: 4px 0 0 4px;
+}
+.hero-scale i:last-child {
+  border-radius: 0 4px 4px 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-scale i {
+    transform-origin: left center;
+    animation: hero-scale-in 900ms var(--ease) both;
+    animation-delay: calc(var(--order, 0) * 140ms + 200ms);
+  }
+}
+@keyframes hero-scale-in {
+  from {
+    transform: scaleX(0);
+    opacity: 0.4;
+  }
+}
+
+/* ---------------------------------------------------------------- behind the totals */
+.behind-totals .use-years:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}

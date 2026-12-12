@@ -212,6 +212,18 @@ export function KeyFigures({ b }: { b: RunBundle }) {
           </tbody>
         </table>
       </div>
+    </Panel>
+  );
+}
+
+// ------------------------------------------------------------------ behind the totals
+/** What the totals rest on: use-phase emissions year by year, and the inventory each stage linked. */
+export function BehindTotals({ b }: { b: RunBundle }) {
+  const hasYears = b.results.some((r) => annualUseProfile(r));
+  const hasInventory = b.results.some((r) => r.inventory_completeness);
+  if (!hasYears && !hasInventory) return null;
+  return (
+    <Panel title="Behind the totals" sub="Year-by-year use and the inventory each stage linked, as calculated" className="behind-totals">
       <UseByYear b={b} />
       <InventoryByStage b={b} />
     </Panel>
