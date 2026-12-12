@@ -1,6 +1,6 @@
 # Release readiness, 12 Dec 2026
 
-Reconciled against `main` at `cf658cf` (merge of #103) and the GitHub discussion on #101 and #105, as of 12 Dec, 12:45 UTC.
+Reconciled against `main` at `cf658cf` (merge of #103) and the GitHub discussion on #101 and #105, as of 12 Dec, 12:55 UTC.
 
 Code and test status for #101 and #106 is owned by Codex from 12 Dec, 12:40. Its engineering handoff takes precedence over this document for those two PRs.
 
@@ -17,8 +17,8 @@ Four separate decisions. A pass on one says nothing about the others. In particu
 
 | Gate | Decision | What it rests on | What would change it |
 |---|---|---|---|
-| 1. Engineering integration | **Partial.** Five PRs merged and verified; #101 and #106 unverified or failing. | Section 3 (mocked, synthetic-PostgreSQL and local real-API tests) | #101 CI green through a `t4/` branch; #106 race fixed with a regression test; full suite green on main afterwards |
-| 2. Offline illustrative demo | **GO** for the static illustrative build (section 10). The live offline stack in #107 is **pending.** | Illustrative build verified: no API or external requests, "do not quote" labels | For #107's path: the approved offline database from Udarsh, #98 merged (its step 3 uses #98's fixture panel), and images frozen after the last merge |
+| 1. Engineering integration | **Partial.** Five PRs merged and verified. #101 (`90106a9`) and #106 (`9205fa0`) now pass CI 5/5, but Codex's handoff (E1, E2) is still to come and neither is merged. | Section 3 (mocked, synthetic-PostgreSQL and local real-API tests) | #101 CI green through a `t4/` branch; #106 race fixed with a regression test; full suite green on main afterwards |
+| 2. Offline illustrative demo | **GO** for the static illustrative build (section 10). The live offline stack in #107 is **pending.** | Illustrative build verified: no API or external requests, "do not quote" labels | For #107's path: the approved offline database from Udarsh with its receipt (SHA-256, migration baseline, published label), #98 merged (its step 3 uses #98's fixture panel), and images frozen after the last merge |
 | 3. Production deployment | **NO-GO** | Nothing verified against deployed data | Section 9, acceptance items B1–B5, then explicit approval from Anas |
 | 4. Scientific validation and publication | **NO-GO** | Section 4.2 and #108's checklist | Section 9, acceptance items S1–S6 |
 
@@ -26,12 +26,14 @@ Four separate decisions. A pass on one says nothing about the others. In particu
 
 | PR | Owner | State | CI on current head | Engineering | Scientific |
 |---|---|---|---|---|---|
-| #98 correction demo fixture | Siddharth | Open, ready for review; behind main | 5/5 pass (old base) | Complete. Labelled demo fixture. | Not applicable: fixture, "do not quote" |
-| #101 audit role | Udarsh (author); Codex verifies | Open, ready for review; fork | **Not run** (fork) | Test aligned with the agreed policy in `4307c32`; **unverified** | Not applicable |
+| #98 correction demo fixture | Siddharth | Open, ready for review; still at `766bb40` (51 behind main) | 5/5 pass (old base) | Rebased cleanly by Claude as `c65385b`, CI-checked in draft #110. #98's own branch is not yet updated. Labelled demo fixture. | Not applicable: fixture |
+| #101 audit role | Udarsh (author); Codex verifies | Open, ready for review; fork; head `90106a9` | **5/5 pass** (run through Codex's #109) | Policy implemented (`4307c32` Udarsh, `90106a9` Codex). Full-suite handoff from Codex pending (E1). | Not applicable |
 | #105 this document | Anas / Claude | Open, **draft** | 5/5 pass | Not applicable | Not applicable |
-| #106 #103 reads in the explorer | Anas; Codex debugs | Open, **draft** | **4 pass, 1 fail** (browser tests: the picker race) | Not complete: race open (section 3.3) | Not applicable: display only |
-| #107 offline demo runbook | Siddharth | Open, ready for review | 5/5 pass | Docs only | Not applicable |
-| #108 mixed-GWP export guard | Adnan | Open, ready for review | 5/5 pass | CI green; not reviewed here | Its own checklist states that the seven-stage comparison, export, V6 parity and the numerical cross-check are **blocked**. Not validated. |
+| #106 #103 reads in the explorer | Anas; Codex debugs | Open, **draft**; head `9205fa0` | **5/5 pass** | Codex pushed a race fix (`9205fa0`, "Prevent vehicle edits during research sign-in"). Root cause and regression evidence pending from Codex (E2). | Not applicable: display only |
+| #107 offline demo runbook | Siddharth | Open, ready for review; head `44365a9` | 5/5 pass | Docs only. Now requires a dump receipt and a label check. | Not applicable |
+| #108 mixed-GWP export guard | Adnan | Open, ready for review; head `19c3613` | 5/5 pass | Engineering review by Claude: correctly scoped (section 4.3) | Its own checklist states that the seven-stage comparison, export, V6 parity and the numerical cross-check are **blocked**. Not validated. |
+| #109 CI for #101 | Codex | Open, **draft**, CI-only | 5/5 pass | Runs #101's head `90106a9` on a `t4/` branch. Do not merge. | Not applicable |
+| #110 CI for rebased #98 | Claude | Open, **draft**, CI-only | **5/5 pass** | Rebased #98 `c65385b`. Do not merge. | Not applicable |
 
 ## 1. Repository status
 
@@ -44,12 +46,13 @@ Four separate decisions. A pass on one says nothing about the others. In particu
 | #104 release-candidate fixes | Merged | `424d154` | `e3ab2c8` | Retargeted to main automatically; diff checked |
 | #100 database architecture | Merged | `f6b02c5` | `2b80758` | Migrations 0026–0032 are now on main. **Not applied to any deployed database.** |
 | #103 backend hardening | Merged | `1fd4362` | `cf658cf` | Updated with main; CI 5/5 on the final head |
-| #101 audit role (Udarsh, fork) | Open | `4307c32` | — | Test aligned with the agreed policy; unverified (section 4.1). Fork: CI does not run on it. |
+| #101 audit role (Udarsh, fork) | Open | `90106a9` | — | Policy implemented; CI 5/5 through #109; full-suite handoff pending (section 4.1). |
 | #105 this document | Open, draft | — | — | Keep as a draft until reviewed |
-| #106 #103 reads in the explorer | Open, draft | `306ffa2` | — | CI 4/5 (browser tests fail). Held for the race in section 3.3; Codex debugs. |
-| #107 demo runbook | Open | `4b53956` | — | Siddharth |
-| #108 mixed-GWP export guard | Open | `f63e225` | — | Adnan |
-| #98 correction demo | Open | `766bb40` | — | Siddharth; behind main. Needed by #107's demo step 3. |
+| #106 #103 reads in the explorer | Open, draft | `9205fa0` | — | CI 5/5 after Codex's race fix; root-cause handoff pending (section 3.3). |
+| #107 demo runbook | Open | `44365a9` | — | Siddharth |
+| #108 mixed-GWP export guard | Open | `19c3613` | — | Adnan |
+| #98 correction demo | Open | `766bb40` | — | Siddharth; 51 behind main. Clean rebase `c65385b` in #110. Needed by #107's demo step 3. |
+| #109, #110 | Open, draft | `90106a9`, `c65385b` | — | CI-only PRs for #101 and #98. Do not merge. |
 
 Correction to the first handoff: it said "seven PRs" but listed six. #101 was not in that integration build; it was tested separately (section 3).
 
@@ -146,7 +149,7 @@ The tests involved existed before #106, so the race is in code already on main.
 - **What the failing page shows.** The petrol checkbox was clicked, then the page reads "No vehicles chosen". The Nexon.ev card was "detached from the DOM", and no segment radio is still checked. The whole picker state went back to its initial values, as on a remount.
 - **Leading suspect, not confirmed.** `DatasetScope` in `web/src/App.tsx` remounts `CatalogProvider` and `AssessmentProvider` whenever `scopeKey` (`dataset:internalAuthorized:defaultBlend`) changes. Logging showed one change per test, at sign-in, as designed. So the reset is more likely a remount or state reset that the log missed, or something in the catalogue reload after the version switch. This is still open.
 
-#106 stays open until the race is fixed with a regression test, or shown to be environmental.
+**Update, 12:34 UTC:** Codex pushed `9205fa0` to #106 ("Prevent vehicle edits during research sign-in"), and #106 CI is now 5/5. The root cause, the regression test and the repeat-run evidence are owed in Codex's handoff (E2). Until then, #106 stays open.
 
 ## 4. Decisions recorded
 
@@ -165,7 +168,9 @@ The tests involved existed before #106, so the race is in code already on main.
 
 **Status:**
 - **Implemented by Udarsh in `4307c32`.** #101's diff against main is `least_privilege_roles.sql` (+6 lines) and its regression test.
-- **Verification is pending (Codex).** CI has not run on this fork PR. It needs a `t4/` integration branch, CI green, and the full backend suite on main.
+- **Codex added `90106a9`** ("Keep ordinary auditors inside the publication boundary").
+- **CI is green.** #101's head ran through Codex's CI-only draft #109 (`t4/auditor-policy-ci`): 5/5 pass. Codex reports 39 PostgreSQL 16 role and publication tests passing locally.
+- **Pending:** Codex's full-suite handoff (E1).
 - Until then, #101 stays open.
 
 **Live database note:** #101's description says its role changes "have been applied to the live Supabase database". This is Udarsh's own statement; it has not been verified here.
@@ -189,6 +194,18 @@ The tests involved existed before #106, so the race is in code already on main.
 - Adnan reports that no database or openLCA objects were changed.
 
 None of the above is production-approved.
+
+### 4.3 Engineering review of #108 (Claude, head `19c3613`)
+
+The safeguards are correctly scoped. This is an engineering review only. It makes no scientific decision and no approval.
+- **Partitioner.** A non-reference elementary exchange from a process whose gas basis is `co2e` is now `UNHARMONIZED`. Before, it could have been routed to openLCA and characterised a second time. The branch comes after the reference, cut-off and technosphere checks and before the AR6 subset, so only already-characterised amounts are affected.
+- **Export.** `allow_research_mappings` defaults to `False`. It is refused for published exports, alongside the existing refusal of test mappings.
+- **Readiness reports** (`data/exports/validation/nexon-supabase-evidence-v2-{ice,bev}-readiness.json`): `status: blocked`, `calculation_executed: false`, and every engine result null. They record 8 ICE and 33 BEV unresolved structural mappings, no use stage, and the live `AR6-100` method differing from errata 2025 in 17 factors. They contain no emission values and no credentials.
+- **Script** (`scripts/run_nexon_hybrid.py`): reads the database inside `SET TRANSACTION READ ONLY` and writes only a local JSON report.
+- **Wording to tighten, not blockers:**
+  1. The reports name `IPCC-AR6-GWP100-ERRATA-2025` under `characterisation.method` with `numpy_ar6_factor_available: true` and `physical_flow_identity_verified: true`, but carry no approval-status field. An explicit `approval_status: "research_recommendation"` would stop a reader taking the method as approved.
+  2. The commit title "Pin Nexon readiness to Supabase and AR6 errata" uses "pin", which in this project means an approved product-system pin. Nothing is pinned; only the report inputs are fixed.
+  3. The script checks `--dataset-version` after reading the database. Checking it before connecting would avoid an unnecessary read.
 
 ## 5. Backend and database work
 
@@ -268,8 +285,8 @@ Each blocker has one owner and a concrete test for "done". "Evidence" means a li
 
 | ID | Blocker | Owner | Done when |
 |---|---|---|---|
-| D1 | #107's live offline path needs the approved offline database | Udarsh, Siddharth | The dump and the procedure are handed over, and #107's offline check passes on the demo laptop |
-| D2 | #107's demo step 3 uses #98's fixture panel | Siddharth | #98 is merged, or #107 is changed to show Database → Lineage instead |
+| D1 | #107's live offline path needs the approved offline database | Udarsh, Siddharth | The dump is handed over with its receipt (SHA-256, migration baseline, published label). The label check in #107 matches the receipt. #107's offline check passes on the demo laptop. |
+| D2 | #107's demo step 3 uses #98's fixture panel | Siddharth, Anas | #98's branch is updated to the clean rebase (`c65385b`, CI in #110) and #98 is merged; or #107 is changed to show Database → Lineage instead |
 | D3 | Saved images go stale after merges | Siddharth | `freeze-release` is rerun after the last `api/` or `web/` merge, and the offline check repeated |
 
 The static illustrative build (section 10) has no open blocker.
@@ -320,8 +337,8 @@ npx vite preview --port 4173        # serve dist/ locally; open http://localhost
 
 | Item | What Codex owns | What this document needs back |
 |---|---|---|
-| #101 | CI through a `t4/` branch; full backend suite | Pass/fail counts and the commit tested (E1) |
-| #106 | Root cause and fix of the picker race; regression test; CI | Root cause, fix commit and repeat-run evidence (E2) |
+| #101 | CI through a `t4/` branch (done: #109, 5/5); full backend suite | Full-suite pass/fail counts and the commit tested (E1) |
+| #106 | Root cause and fix of the picker race (fix pushed: `9205fa0`, CI 5/5); regression test | Root cause, regression test and repeat-run evidence (E2) |
 | Post-merge checks | The suite on main after #101 and #106 | Counts per suite (E3) |
 
-Claude's local race findings are in section 3.3. Claude's #106 worktree (`../MOBIUS-wt-102`) is clean at `306ffa2`; nothing of Claude's is uncommitted on #106.
+Claude's local race findings are in section 3.3. Claude has nothing uncommitted on #106, and its worktree there (`../MOBIUS-wt-102`) is idle at the older `306ffa2`.
