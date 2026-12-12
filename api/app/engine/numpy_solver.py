@@ -97,7 +97,7 @@ class InventoryResult:
     demand_flow_id: str
     demand_amount: float
     functional_unit: str
-    solver_configuration: Mapping[str, float]
+    solver_configuration: Mapping[str, float | str]
     export_manifest_sha256: str
     snapshot_sha256: str
 
@@ -129,7 +129,7 @@ class MatrixResult:
     impact_method: str
     impact_method_version: str
     snapshot_sha256: str
-    solver_configuration: Mapping[str, float]
+    solver_configuration: Mapping[str, float | str]
 
 
 def _finite_array(value: npt.ArrayLike, field: str, dimensions: int) -> FloatArray:
@@ -790,7 +790,11 @@ class NumpyEngine:
                         f"Stage inventory for flow {flow_id} does not reconcile to inventory."
                     )
 
-        solver_configuration = {"condition_limit": self.condition_limit}
+        solver_configuration: dict[str, float | str] = {
+            "condition_limit": self.condition_limit,
+            "solver_algorithm": "equilibrated_inf_norm_v1",
+            "backward_error_tolerance": 1e-12,
+        }
         snapshot = {
             "export_manifest_sha256": model.export_manifest_sha256,
             "demand_flow_id": model.demand_flow_id,
@@ -829,12 +833,12 @@ class NumpyEngine:
         )
 
     @staticmethod
-    def solve(
+    def _solve_validated(
         model: MatrixModel,
         demand: FloatArray,
         condition_limit: float = 1e12,
-    ) -> tuple[float, FloatArray]:
-        """Return total impact and per-process contributions for a validated model."""
+    ) -> tuple[FloatArray, float, FloatArray]:
+        """Solve validated technosphere once via equilibration and compute impact."""
         demand_vector = _validate_model(model, demand)
         scaling = _solve_equilibrated(model.technology, demand_vector, condition_limit)
         per_process = np.sum(
@@ -848,7 +852,17 @@ class NumpyEngine:
             or not np.isfinite(total)
         ):
             raise MatrixModelError("Matrix solution produced a non-finite result.")
-        return total, np.asarray(per_process, dtype=np.float64)
+        return scaling, total, np.asarray(per_process, dtype=np.float64)
+
+    @staticmethod
+    def solve(
+        model: MatrixModel,
+        demand: FloatArray,
+        condition_limit: float = 1e12,
+    ) -> tuple[float, FloatArray]:
+        """Return total impact and per-process contributions for a validated model."""
+        _scaling, total, per_process = NumpyEngine._solve_validated(model, demand, condition_limit)
+        return total, per_process
 
     def calculate(self, model: MatrixModel, demand: FloatArray) -> MatrixResult:
         """Calculate total, flow inventory, process shares, and seven-stage totals."""
@@ -859,8 +873,9 @@ class NumpyEngine:
             )
         if not model.impact_method or not model.impact_method_version:
             raise MatrixModelError("An explicit impact method and version are required.")
-        total, per_process = self.solve(model, demand_vector, self.condition_limit)
-        scaling = np.linalg.solve(model.technology, demand_vector)
+        scaling, total, per_process = self._solve_validated(
+            model, demand_vector, self.condition_limit
+        )
         inventory_values = model.interventions @ scaling
         if not np.isfinite(inventory_values).all():
             raise MatrixModelError("Inventory calculation produced a non-finite result.")
@@ -878,6 +893,11 @@ class NumpyEngine:
         if not np.isclose(sum(stage_values.values()), total, rtol=1e-6, atol=1e-12):
             raise MatrixModelError("Lifecycle stage contributions do not reconcile to total.")
         inventory = dict(zip(model.elementary_flow_ids, inventory_values.tolist(), strict=True))
+        solver_configuration: dict[str, float | str] = {
+            "condition_limit": self.condition_limit,
+            "solver_algorithm": "equilibrated_inf_norm_v1",
+            "backward_error_tolerance": 1e-12,
+        }
         snapshot = {
             "dataset_export_sha256": model.export_manifest_sha256,
             "demand_flow_id": model.demand_flow_id,
@@ -894,7 +914,7 @@ class NumpyEngine:
             "impact_method_version": model.impact_method_version,
             "engine": self.kind,
             "engine_version": self.version,
-            "solver_configuration": {"condition_limit": self.condition_limit},
+            "solver_configuration": solver_configuration,
         }
         return MatrixResult(
             engine=self.kind,
@@ -907,5 +927,5 @@ class NumpyEngine:
             impact_method=model.impact_method,
             impact_method_version=model.impact_method_version,
             snapshot_sha256=snapshot_hash(snapshot),
-            solver_configuration={"condition_limit": self.condition_limit},
+            solver_configuration=solver_configuration,
         )

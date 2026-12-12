@@ -378,77 +378,46 @@ def test_strict_sync_cli_execute_positive_pg_integration(tmp_path: Path) -> None
 
     import psycopg
     from psycopg.rows import dict_row
+    from sqlalchemy.engine import make_url
 
-    admin_dsn = "postgresql://mobius:mobius@127.0.0.1:55441/postgres"
-    src_db = "mobius_sync_cli_src_tmp"
-    reh_db = "mobius_sync_cli_reh_tmp"
-    dst_db = "mobius_sync_cli_dst_tmp"
+    test_url = make_url(
+        os.environ.get(
+            "MOBIUS_TEST_DATABASE_URL",
+            "postgresql+psycopg://mobius:mobius@127.0.0.1:55441/mobius_test",
+        )
+    )
+    pg_host = test_url.host or "127.0.0.1"
+    pg_port = str(test_url.port or 5432)
+    pg_user = test_url.username or "mobius"
+    pg_pass = test_url.password or "mobius"
+    admin_dsn = f"postgresql://{pg_user}:{pg_pass}@{pg_host}:{pg_port}/postgres"
+
+    suffix = uuid4().hex[:8]
+    src_db = f"mobius_sync_cli_src_{suffix}"
+    reh_db = f"mobius_sync_cli_reh_{suffix}"
+    dst_db = f"mobius_sync_cli_dst_{suffix}"
 
     with psycopg.connect(admin_dsn, autocommit=True) as admin:
         for d in (src_db, reh_db, dst_db):
             admin.execute(f"DROP DATABASE IF EXISTS {d}")
             admin.execute(f"CREATE DATABASE {d}")
 
-    schema_sql = subprocess.run(
-        [
-            "pg_dump",
-            "--schema-only",
-            "--no-owner",
-            "--no-privileges",
-            "-n",
-            "mobius",
-            "-n",
-            "mobius_private",
-            "-h",
-            "127.0.0.1",
-            "-p",
-            "55441",
-            "-U",
-            "mobius",
-            "mobius_test",
-        ],
-        env={**os.environ, "PGPASSWORD": "mobius"},
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout
-    schema_sql = "\n".join(
-        line
-        for line in schema_sql.splitlines()
-        if not line.startswith(("\\restrict ", "\\unrestrict ", "SET transaction_timeout"))
-    )
+    migrations_dir = Path(__file__).resolve().parents[2] / "db" / "migrations"
+    migration_files = sorted(migrations_dir.glob("*.sql"))
+    assert migration_files, f"No migrations found in {migrations_dir}"
 
     try:
         for d in (src_db, reh_db, dst_db):
             with psycopg.connect(
-                f"postgresql://mobius:mobius@127.0.0.1:55441/{d}", autocommit=True
+                f"postgresql://{pg_user}:{pg_pass}@{pg_host}:{pg_port}/{d}",
+                autocommit=True,
             ) as dconn:
-                dconn.execute("CREATE EXTENSION IF NOT EXISTS pgcrypto")
-            res_p = subprocess.run(
-                [
-                    "psql",
-                    "-h",
-                    "127.0.0.1",
-                    "-p",
-                    "55441",
-                    "-U",
-                    "mobius",
-                    "-d",
-                    d,
-                    "-v",
-                    "ON_ERROR_STOP=1",
-                    "-q",
-                ],
-                input=schema_sql,
-                env={**os.environ, "PGPASSWORD": "mobius"},
-                capture_output=True,
-                text=True,
-            )
-            assert res_p.returncode == 0, res_p.stderr
+                for mf in migration_files:
+                    dconn.execute(mf.read_text(encoding="utf-8"))
 
-        src_dsn = f"postgresql://mobius:mobius@127.0.0.1:55441/{src_db}"
-        reh_dsn = f"postgresql://mobius:mobius@127.0.0.1:55441/{reh_db}"
-        dst_dsn = f"postgresql://mobius:mobius@127.0.0.1:55441/{dst_db}"
+        src_dsn = f"postgresql://{pg_user}:{pg_pass}@{pg_host}:{pg_port}/{src_db}"
+        reh_dsn = f"postgresql://{pg_user}:{pg_pass}@{pg_host}:{pg_port}/{reh_db}"
+        dst_dsn = f"postgresql://{pg_user}:{pg_pass}@{pg_host}:{pg_port}/{dst_db}"
 
         new_ds_id = str(uuid4())
         with psycopg.connect(src_dsn, autocommit=True, row_factory=dict_row) as sconn:
@@ -520,6 +489,13 @@ def test_strict_sync_cli_execute_positive_pg_integration(tmp_path: Path) -> None
         bfile.write_text(json.dumps(backup_receipt), encoding="utf-8")
         hfile.write_text(json.dumps(rehearsal_receipt), encoding="utf-8")
 
+        cli_env = {
+            **os.environ,
+            "MOBIUS_PG_HOST": pg_host,
+            "MOBIUS_PG_PORT": pg_port,
+            "MOBIUS_PG_USER": pg_user,
+            "MOBIUS_PG_PASSWORD": pg_pass,
+        }
         proc = subprocess.run(
             [
                 sys.executable,
@@ -547,6 +523,7 @@ def test_strict_sync_cli_execute_positive_pg_integration(tmp_path: Path) -> None
                 str(out_file),
                 "--execute",
             ],
+            env=cli_env,
             capture_output=True,
             text=True,
         )
@@ -565,7 +542,7 @@ def test_strict_sync_cli_execute_positive_pg_integration(tmp_path: Path) -> None
     finally:
         with psycopg.connect(admin_dsn, autocommit=True) as admin:
             for d in (src_db, reh_db, dst_db):
-                admin.execute(f"DROP DATABASE IF EXISTS {d}")
+                admin.execute(f"DROP DATABASE IF EXISTS {d} WITH (FORCE)")
 
 
 def test_numpy_solver_equilibration_preserves_singularity_guard() -> None:
@@ -573,15 +550,58 @@ def test_numpy_solver_equilibration_preserves_singularity_guard() -> None:
 
     from app.engine.numpy_solver import SingularTechnosphereError, _solve_equilibrated
 
-    # Unit-scaled 2x2 matrix with raw condition > 1e12 (mimicking lifetime_km=1.2e6)
-    # but equilibrated condition ~ 1.0 and exact analytical solution.
+    # 1. Ill-scaled but mathematically valid 2x2 matrix (raw cond > 1e12, eq cond ~ 1.0)
     a_scaled = np.array([[1.0, -1.2e6], [0.0, 1.0]], dtype=np.float64)
     b_scaled = np.array([0.0, 1.0], dtype=np.float64)
     assert float(np.linalg.cond(a_scaled)) > 1e12
     x = _solve_equilibrated(a_scaled, b_scaled, condition_limit=1e12)
     assert np.allclose(x, np.array([1.2e6, 1.0]), rtol=1e-12, atol=1e-12)
 
-    # Truly ill-conditioned / singular matrix must still be rejected.
-    a_singular = np.array([[1.0, 1.0], [1.0, 1.0 + 1e-15]], dtype=np.float64)
+    # 2. Truly singular matrix must be rejected
+    a_true_singular = np.array([[1.0, 1.0], [1.0, 1.0]], dtype=np.float64)
+    with pytest.raises(SingularTechnosphereError):
+        _solve_equilibrated(a_true_singular, np.array([1.0, 1.0]), condition_limit=1e12)
+
+    # 3. Nearly singular matrix (eq_cond > 1e12) must still be rejected
+    a_nearly_singular = np.array([[1.0, 1.0], [1.0, 1.0 + 1e-15]], dtype=np.float64)
     with pytest.raises(SingularTechnosphereError, match="ill-conditioned"):
-        _solve_equilibrated(a_singular, np.array([1.0, 1.0]), condition_limit=1e12)
+        _solve_equilibrated(a_nearly_singular, np.array([1.0, 1.0]), condition_limit=1e12)
+
+
+def test_numpy_engine_calculate_uses_single_equilibrated_solve_and_versions_provenance() -> None:
+    import numpy as np
+
+    from app.engine.base import STAGES
+    from app.engine.numpy_solver import MatrixModel, NumpyEngine
+
+    n = 7
+    tech = np.eye(n, dtype=np.float64)
+    tech[0, 1] = -1.5e6  # raw condition > 1e12, equilibrated condition ~ 1.0
+    assert float(np.linalg.cond(tech)) > 1e12
+
+    interventions = np.eye(n, dtype=np.float64) * 2.0
+    char = np.ones(n, dtype=np.float64)
+    model = MatrixModel(
+        technology=tech,
+        interventions=interventions,
+        characterisation=char,
+        process_ids=[f"p:{s}" for s in STAGES],
+        product_flow_ids=tuple(f"pf:{s}" for s in STAGES),
+        elementary_flow_ids=tuple(f"ef:{s}" for s in STAGES),
+        process_stages=tuple(STAGES),
+        impact_method="IPCC AR6",
+        impact_method_version="2021",
+        export_manifest_sha256="a" * 64,
+        demand_flow_id="pf:materials",
+        demand_amount=1.0,
+    )
+    demand = np.ones(n, dtype=np.float64)
+    res = NumpyEngine().calculate(model, demand)
+    expected_p0_scale = 1.0 + 1.5e6
+    assert math.isclose(res.process_scaling["p:materials"], expected_p0_scale, rel_tol=1e-12)
+    assert math.isclose(res.inventory["ef:materials"], 2.0 * expected_p0_scale, rel_tol=1e-12)
+    assert math.isclose(
+        res.process_contributions_kg_co2e["p:materials"], 2.0 * expected_p0_scale, rel_tol=1e-12
+    )
+    assert res.solver_configuration["solver_algorithm"] == "equilibrated_inf_norm_v1"
+    assert res.solver_configuration["backward_error_tolerance"] == 1e-12
