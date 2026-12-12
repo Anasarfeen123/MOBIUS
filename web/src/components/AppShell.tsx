@@ -11,6 +11,7 @@ import { Icon, type IconName } from "./Icon";
 import { SourceInspector } from "./SourceInspector";
 import { AppRouteSkeleton, TopLoader } from "./Skeleton";
 import { ModeNote, ModePill, Wordmark } from "./ui";
+import type { DataMode } from "../api/types";
 
 const NAV_COLLAPSED_KEY = "mobius.navCollapsed";
 
@@ -62,6 +63,17 @@ function useScenarioStatus() {
   return { chosen, status, to };
 }
 
+/**
+ * Shortens a long name in the middle so two vehicles that share a long prefix stay distinguishable
+ * ("Browser reference … petrol" vs "Browser reference … EV"). The full name stays in the title and for screen readers.
+ */
+export function middleTruncate(name: string, max = 24): string {
+  if (name.length <= max) return name;
+  const tail = Math.ceil((max - 1) * 0.45);
+  const head = max - 1 - tail;
+  return `${name.slice(0, head).trimEnd()}…${name.slice(name.length - tail).trimStart()}`;
+}
+
 /** The scenario in progress, always one glance away from any page: each vehicle in its powertrain hue. */
 function ScenarioCard() {
   const { chosen, status, to } = useScenarioStatus();
@@ -74,7 +86,10 @@ function ScenarioCard() {
             <span key={v.id} className="scenario-card-car" data-hue={POWERTRAIN_HUE[v.powertrain_code]}>
               {i > 0 && <span className="sr-only"> vs </span>}
               <i aria-hidden="true" />
-              <span className="scenario-card-name">{displayName(v)}</span>
+              <span className="scenario-card-name" title={displayName(v)}>
+                <span aria-hidden="true">{middleTruncate(displayName(v))}</span>
+                <span className="sr-only">{displayName(v)}</span>
+              </span>
             </span>
           ))}
         </span>
@@ -158,6 +173,17 @@ function useScrollState() {
   return state;
 }
 
+/** The data mode on phones: the pill and its short note, at the top of every page. */
+function MobileMode({ mode }: { mode: DataMode }) {
+  const { dataset, syntheticCalculations, productionCalculations } = useData();
+  return (
+    <span className="mobile-mode">
+      <ModePill mode={mode} demo={dataset === "demo"} synthetic={syntheticCalculations && !productionCalculations} />
+      {mode !== "live" && <ModeNote mode={mode} />}
+    </span>
+  );
+}
+
 export function AppShell() {
   const { mode, reason, logoutError, researchEnded } = useData();
   const catalog = useCatalog();
@@ -237,7 +263,11 @@ export function AppShell() {
         </div>
       </aside>
       <div className="main">
-        {mobile && <div className="mobile-workspace-controls">{controls}</div>}
+        {mobile && <div className="mobile-workspace-controls">
+          {/* Phones hide the top bar's mode pill, so the mode is stated here, first, on every page. */}
+          {mode && <MobileMode mode={mode} />}
+          {controls}
+        </div>}
         {logoutError && <p className="mode-strip" role="status">{logoutError}</p>}
         {researchEnded && <p className="mode-strip" role="status">{researchEnded}</p>}
         {mode ? (

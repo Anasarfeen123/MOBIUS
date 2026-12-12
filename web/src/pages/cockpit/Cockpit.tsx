@@ -402,7 +402,7 @@ export function Cockpit() {
  * kept, behind a disclosure that is open when there is only one, so the strip never pushes the step
  * content down the page.
  */
-function RunBlockers({ blockers }: { blockers: string[] }) {
+export function RunBlockers({ blockers }: { blockers: string[] }) {
   if (blockers.length === 0) return null;
   return (
     <details className="status-strip" data-tone="info" open={blockers.length === 1 || undefined}>

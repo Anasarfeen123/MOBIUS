@@ -232,7 +232,7 @@ body:has(.shell) {
 .shell .main details > summary::-webkit-details-marker {
   display: none;
 }
-.shell .main details:not(.summary-mobile) > summary::before {
+.shell .main details:not(.summary-mobile):not(.vstep-pending) > summary::before {
   content: "";
   flex: none;
   width: 7px;
@@ -243,7 +243,7 @@ body:has(.shell) {
   transform: rotate(-45deg);
   transition: transform var(--med) var(--ease);
 }
-.shell .main details[open]:not(.summary-mobile) > summary::before {
+.shell .main details[open]:not(.summary-mobile):not(.vstep-pending) > summary::before {
   transform: rotate(45deg);
 }
 .shell .main details > summary:focus-visible {
@@ -407,4 +407,258 @@ body:has(.shell) {
 }
 .shell .panel .state .btn {
   margin-top: var(--s-2);
+}
+
+/* ---------------------------------------------------------------- vehicles: one palette */
+/* Segment icons are ink, not five pastel tints; the chosen segment's icon takes full ink.
+   Segments without emission data recede (still listed, still selectable, still explained). */
+.shell .seg-row .seg-row-icon {
+  color: var(--ink-3);
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  border-radius: var(--r-xs);
+  transition:
+    color var(--med) var(--ease),
+    background var(--med) var(--ease);
+}
+.shell .seg-row[aria-checked="true"] .seg-row-icon {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+.shell .seg-row[data-tier="C"]:not([aria-checked="true"]) .seg-row-name {
+  color: var(--ink-3);
+}
+.shell .seg-row[data-tier="C"]:not([aria-checked="true"]) .seg-row-icon {
+  opacity: 0.6;
+}
+.shell .seg-row:not([aria-checked="true"]):hover .seg-row-name {
+  color: var(--ink);
+}
+
+.vcard-confirm {
+  vertical-align: 1px;
+}
+/* The card's field labels are <i>; the badge's dot is too, so it is set back to a dot here. */
+.shell .vcard-meta .badge i {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0;
+  border-radius: 2px;
+  background: currentColor;
+  font-size: 0;
+}
+
+/* The chosen pair, field by field. */
+.pair-specs {
+  margin-top: var(--s-4);
+  border: 1px solid var(--edge);
+  border-radius: var(--r-md);
+  background: var(--panel-solid);
+  animation: sheet-in var(--slow) var(--ease) both;
+}
+.pair-specs .table {
+  width: 100%;
+  table-layout: fixed;
+}
+.pair-specs th[scope="row"] {
+  width: 26%;
+  color: var(--ink-3);
+  font-size: 0.6875rem;
+  font-weight: 650;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.pair-specs thead th {
+  color: var(--ink);
+  font-size: var(--t-14, 0.875rem);
+  font-weight: 650;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.pair-specs td {
+  font-variant-numeric: tabular-nums;
+}
+.pair-swatch {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 8px;
+  border-radius: 2px;
+  background: var(--c);
+  vertical-align: 0;
+}
+
+/* ---------------------------------------------------------------- entrance: one authored motion */
+/* A sheet that appears in place rises 6px and fades; it never slides across the page. */
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pair-specs {
+    animation: none;
+  }
+}
+
+/* ---------------------------------------------------------------- database: version header */
+.version-picker {
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink-3);
+  font-size: 0.6875rem;
+  font-weight: 650;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.version-picker select {
+  min-width: 15rem;
+  max-width: 100%;
+  letter-spacing: 0;
+  text-transform: none;
+  font-weight: 500;
+}
+/* Readiness as a readout strip: hairline-ruled cells, caps term, value, a small qualifier line. */
+.shell .version-readiness {
+  gap: 0;
+  margin: var(--s-2) 0 0;
+  overflow: hidden;
+  border: 1px solid var(--edge);
+  border-radius: var(--r-md);
+  grid-template-columns: repeat(auto-fit, minmax(11.5rem, 1fr));
+}
+.shell .version-readiness > div {
+  padding: 12px 16px 14px;
+  box-shadow:
+    -1px 0 0 0 var(--edge),
+    0 -1px 0 0 var(--edge);
+}
+.shell .version-readiness dt {
+  font-size: 0.6875rem;
+  font-weight: 650;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.shell .version-readiness dd {
+  margin-top: 6px;
+  font-weight: 600;
+}
+.shell .version-readiness dd small {
+  display: block;
+  margin-top: 2px;
+  color: var(--ink-3);
+  font-size: var(--t-12);
+  font-weight: 450;
+}
+.tone-dot {
+  display: inline-block;
+  margin-right: 7px;
+  vertical-align: 1px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--tone-c, var(--ink-3));
+}
+.version-readiness [data-tone="good"] {
+  --tone-c: var(--good);
+}
+.version-readiness [data-tone="warn"] {
+  --tone-c: var(--warn);
+}
+.version-readiness [data-tone="bad"] {
+  --tone-c: var(--bad);
+}
+.version-readiness [data-tone="warn"] dd {
+  color: var(--b-warn);
+}
+.version-readiness [data-tone="bad"] dd {
+  color: var(--b-req);
+}
+
+/* ---------------------------------------------------------------- phones */
+@media (max-width: 900px) {
+  /* One row above the page: the data mode on the left, the theme and dataset switches on the right. */
+  .shell .mobile-workspace-controls {
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .mobile-mode {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .mobile-mode .mode-pill {
+    height: 28px;
+    padding: 0 10px;
+    font-size: 0.6875rem;
+  }
+  .mobile-mode .mode-note {
+    color: var(--ink-3);
+    font-size: 0.6875rem;
+    line-height: 1.25;
+  }
+  /* Bottom bar: every icon keeps its word. */
+  .shell .nav nav .nav-link {
+    position: relative;
+    flex: 1 1 0;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    min-width: 0;
+    min-height: 52px;
+    padding: 6px 2px;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    line-height: 1.1;
+  }
+  .shell .nav nav .nav-link span:not(.meta):not(.nav-badge) {
+    display: block !important;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .shell .nav nav .nav-link.active::after {
+    position: absolute;
+    top: 7px;
+    right: calc(50% - 17px);
+    margin: 0;
+  }
+  /* The step tabs scroll sideways: their edges fade so the clip reads as "more", not as broken. */
+  .shell .topbar-below {
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 14px, #000 calc(100% - 28px), transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0, #000 14px, #000 calc(100% - 28px), transparent 100%);
+  }
+}
+@media (max-width: 420px) {
+  .shell .db-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .shell .db-stat {
+    padding: 12px 14px;
+  }
+}
+@media (max-width: 640px) {
+  .version-panel .panel-head {
+    flex-wrap: wrap;
+  }
+  .version-picker {
+    flex-wrap: wrap;
+    width: 100%;
+    white-space: normal;
+  }
+  .version-picker select {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+}
+/* The top bar still shows its mode pill down to 641px; the phone row takes over below that. */
+@media (min-width: 641px) {
+  .mobile-mode {
+    display: none !important;
+  }
 }
