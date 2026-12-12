@@ -42,15 +42,22 @@ from app.engine.hybrid_orchestrator import build_hybrid_execution_plan
 from app.engine.nexon_repository import resolve_nexon_product_system
 from app.engine.numpy_solver import NumpyEngine
 from app.engine.openlca_ipc import OpenLcaEngine
+from app.engine.openlca_runner import openlca_factor_set_sha256
 
-DATABASE = "mobius_recovery_20261208"
-DATASET = "nexon-research-scenario-20261208-v3"
+DATABASE = "postgres"
+DATASET = "nexon-research-scenario-20261211-evidence-v2"
 OPENLCA_DATABASE = "FLCAC_COMMONS_MERGED"
 OPENLCA_VERSION = "2.7.1"
 OPENLCA_URL = "http://localhost:8080"
 
-AR6_METHOD_ID = "00feb6d9-9282-3bcf-9d18-7b040f516935"
-AR6_CATEGORY_ID = "a6206006-65bc-395c-8dc9-f12262f45a04"
+AR6_METHOD_ID = "4552904e-25b7-588d-9a99-51f18621193a"
+AR6_CATEGORY_ID = "708760f4-2907-5d00-8056-aa0d2c194979"
+AR6_METHOD_NAME = "IPCC AR6 GWP100 (2025 errata)"
+AR6_CATEGORY_NAME = "Climate change - IPCC-AR6-GWP100-ERRATA-2025"
+AR6_FACTOR_COUNT = 135
+AR6_FACTOR_SET_SHA256 = (
+    "7f8db985b1eae4e2cd9eb20a007a1cb469fe738a16911ad1e56459184d6e9de2"
+)
 AR6_METHOD = "IPCC-AR6-GWP100-ERRATA-2025"
 AR6_METHOD_VERSION = "AR6 WG1 (2021), Chapter 7, Table 7.15, 7 October 2025 errata"
 CO2_FLOW_CODE = "co2_fossil_air"
@@ -189,6 +196,11 @@ def _selected_method_and_category(engine: OpenLcaEngine):
             raise RuntimeError(f"Impact method {AR6_METHOD_ID} was not found.")
         if category is None:
             raise RuntimeError(f"Impact category {AR6_CATEGORY_ID} was not found.")
+        if method.name != AR6_METHOD_NAME or category.name != AR6_CATEGORY_NAME:
+            raise RuntimeError(
+                "The selected openLCA method/category does not match the pinned "
+                "IPCC AR6 2025 errata candidate."
+            )
         category_ids = {
             str(item.id)
             for item in (method.impact_categories or [])
@@ -197,6 +209,20 @@ def _selected_method_and_category(engine: OpenLcaEngine):
         if category_ids and AR6_CATEGORY_ID not in category_ids:
             raise RuntimeError(
                 "The selected impact category is not part of the selected method."
+            )
+        factors = category.impact_factors or []
+        if len(factors) != AR6_FACTOR_COUNT:
+            raise RuntimeError(
+                f"The pinned AR6 errata category must contain {AR6_FACTOR_COUNT} factors; "
+                f"found {len(factors)}."
+            )
+        factor_sha256 = openlca_factor_set_sha256(
+            category.to_dict(), method=method.to_dict()
+        )
+        if factor_sha256 != AR6_FACTOR_SET_SHA256:
+            raise RuntimeError(
+                "The selected openLCA method/category differs from the pinned "
+                "AR6 2025 errata factor set."
             )
         return str(method.name), str(category.name), str(category.ref_unit or "")
     finally:

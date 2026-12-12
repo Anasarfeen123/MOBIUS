@@ -1,0 +1,100 @@
+{
+  "blockers": [
+    "Verified openLCA mappings are missing for structural product flows: desnz-2025-average-plastics-primary, desnz-2025-maintenance-lubricants-l, desnz-2025-mineral-oil-primary, desnz-2025-tyres-primary, freight-diesel-combustion-giz-2026, global-castings-iron-epd-2024, open-derived-40-60-meg-water-coolant, road-freight-diesel-fuel-based-2026",
+    "The pinned IPCC AR6 2025 errata method is not verified in the live openLCA database; the runner must not fall back to AR6-100."
+  ],
+  "calculation_executed": false,
+  "characterisation": {
+    "method": "IPCC-AR6-GWP100-ERRATA-2025",
+    "method_version": "AR6 WG1 (2021), Chapter 7, Table 7.15, 7 October 2025 errata",
+    "numpy_ar6_factor": {
+      "unit": "kg",
+      "value": 1.0
+    },
+    "numpy_ar6_factor_available": true,
+    "physical_flow_identity_verified": true
+  },
+  "database": {
+    "name": "postgres",
+    "provider": "Supabase",
+    "schema": "mobius"
+  },
+  "dataset": {
+    "id": "b271e7f4-d160-5298-ac48-7eb77bfd3bad",
+    "is_synthetic": false,
+    "label": "nexon-research-scenario-20261211-evidence-v2",
+    "status": "draft"
+  },
+  "engine_results": {
+    "numpy_ar6": null,
+    "openlca": null,
+    "reconciliation": null
+  },
+  "inventory": {
+    "aggregate_co2e_count_unharmonized": 21,
+    "cutoff_count_excluded_from_engines": 7,
+    "exchange_count": 88,
+    "exchange_sha256": "8f78ad7c323ed5a045c22e68353ab25f846898f1f7af0b07c7ec1c975ac1a9ee",
+    "partition_status": "not_built",
+    "process_count": 29,
+    "provider_link_count": 28
+  },
+  "mapping_validation": {
+    "configured_verified_mapping_count": 257,
+    "mapping_file_sha256": "c2cd1f15b00955c3f05083fcbb371bb440cc80e808157c228355bc88bfc0e311",
+    "unresolved_flow_codes": {
+      "elementary_flows": [
+        "ghg_co2e_air"
+      ],
+      "structural_product_flows": [
+        "desnz-2025-average-plastics-primary",
+        "desnz-2025-maintenance-lubricants-l",
+        "desnz-2025-mineral-oil-primary",
+        "desnz-2025-tyres-primary",
+        "freight-diesel-combustion-giz-2026",
+        "global-castings-iron-epd-2024",
+        "open-derived-40-60-meg-water-coolant",
+        "road-freight-diesel-fuel-based-2026"
+      ]
+    }
+  },
+  "openlca_live_method": {
+    "mismatch_count_to_errata_2025": 17,
+    "observed_category_name": "AR6-100",
+    "observed_category_version": "01.04.002",
+    "observed_factor_count": 134,
+    "observed_method_name": "IPCC",
+    "observed_method_version": "01.04.000",
+    "observed_source_factor_set_sha256": "eb51202ccb46876dd27ee7a352183e8b7cb586308e4908dc7ae0caa50d26e38c",
+    "requested_category_id": "708760f4-2907-5d00-8056-aa0d2c194979",
+    "requested_method_id": "4552904e-25b7-588d-9a99-51f18621193a",
+    "status": "pinned_candidate_not_installed"
+  },
+  "openlca_request": {
+    "impact_category_id": "708760f4-2907-5d00-8056-aa0d2c194979",
+    "impact_method_id": "4552904e-25b7-588d-9a99-51f18621193a",
+    "impact_method_name": "IPCC AR6 GWP100 (2025 errata)"
+  },
+  "powertrain": "ICE_PETROL",
+  "provenance": {
+    "database_read_only": true,
+    "manifest_sha256": "b928e6f030a8a4b5d59efcda020699edd5b70744365127997148dbe6896079e1",
+    "mapping_configuration_sha256": "c2cd1f15b00955c3f05083fcbb371bb440cc80e808157c228355bc88bfc0e311",
+    "source_dataset_version": "nexon-research-scenario-20261211-evidence-v2",
+    "source_inventory_sha256": "8f78ad7c323ed5a045c22e68353ab25f846898f1f7af0b07c7ec1c975ac1a9ee"
+  },
+  "root": {
+    "demand_amount": 1.0,
+    "demand_flow_code": "nexon-petrol-vehicle",
+    "demand_unit": "item",
+    "functional_unit": "1.0 item (Tata Nexon 1.2L Revotron 6MT (Research Scenario Product System))",
+    "process_code": "nexon-petrol-vehicle",
+    "process_id": "72196838-7a53-5034-8d9d-d3b2a9b0efc1",
+    "reference_exchange_id": "65948e24-20a0-5dc4-88b5-ec61a62d41b6"
+  },
+  "schema_version": 1,
+  "status": "blocked",
+  "warnings": [
+    "Neither provider closure contains a use stage; no cradle-to-grave result is available."
+  ]
+}

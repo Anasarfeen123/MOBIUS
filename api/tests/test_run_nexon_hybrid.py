@@ -8,18 +8,18 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 
-from run_nexon_hybrid import ROOTS, _root_reference, _write_report, build_readiness_report
+from run_nexon_hybrid import ROOT_CODES, _root_reference, _write_report, build_readiness_report
 
 
 def resolved_fixture(powertrain: str, *, amount: float = 1.0) -> SimpleNamespace:
     """Build a synthetic resolver response for CLI validation tests only."""
-    root = ROOTS[powertrain]
+    root_code = ROOT_CODES[powertrain]
     root_name = "Tata Nexon.ev 45 kWh LFP" if powertrain == "BEV" else "Tata Nexon Petrol"
-    ref_flow = "nexon-ev-vehicle" if powertrain == "BEV" else "nexon-petrol-vehicle"
+    ref_flow = root_code
     exchanges = [
         {
-            "id": root["reference_exchange_id"],
-            "process_id": root["process_id"],
+            "id": "root-reference",
+            "process_id": "root-process",
             "flow_code": ref_flow,
             "amount": amount,
             "unit_id": "item-unit",
@@ -31,7 +31,7 @@ def resolved_fixture(powertrain: str, *, amount: float = 1.0) -> SimpleNamespace
         },
         {
             "id": "physical-co2",
-            "process_id": root["process_id"],
+            "process_id": "root-process",
             "flow_code": "co2_fossil_air",
             "amount": 12.5,
             "unit_id": "kg-unit",
@@ -43,7 +43,7 @@ def resolved_fixture(powertrain: str, *, amount: float = 1.0) -> SimpleNamespace
         },
         {
             "id": "reported-co2e",
-            "process_id": root["process_id"],
+            "process_id": "root-process",
             "flow_code": "ghg_co2e_air",
             "amount": 7.0,
             "unit_id": "kg-unit",
@@ -55,7 +55,7 @@ def resolved_fixture(powertrain: str, *, amount: float = 1.0) -> SimpleNamespace
         },
         {
             "id": "cutoff-flow",
-            "process_id": root["process_id"],
+            "process_id": "root-process",
             "flow_code": "unresolved-cutoff",
             "amount": 2.0,
             "unit_id": "kg-unit",
@@ -69,18 +69,18 @@ def resolved_fixture(powertrain: str, *, amount: float = 1.0) -> SimpleNamespace
     return SimpleNamespace(
         dataset_version={
             "id": "dataset-id",
-            "label": "nexon-research-scenario-20261208-v3",
+            "label": "nexon-research-scenario-20261211-evidence-v2",
             "status": "draft",
             "is_synthetic": False,
         },
-        root_process={"id": root["process_id"], "code": ref_flow, "name": root_name},
-        processes=({"id": root["process_id"]},),
+        root_process={"id": "root-process", "code": ref_flow, "name": root_name},
+        processes=({"id": "root-process", "gas_basis": "co2", "gwp_set": None},),
         exchanges=tuple(exchanges),
         units=(
             {"id": "item-unit", "symbol": "item"},
             {"id": "kg-unit", "symbol": "kg"},
         ),
-        process_ids=(root["process_id"],),
+        process_ids=("root-process",),
         exchange_ids=tuple(row["id"] for row in exchanges),
     )
 
@@ -92,7 +92,7 @@ def test_root_demand_comes_from_the_database_reference_exchange(powertrain: str)
     reference, blockers = _root_reference(resolved, powertrain)
 
     assert reference is not None
-    assert reference["id"] == ROOTS[powertrain]["reference_exchange_id"]
+    assert reference["flow_code"] == ROOT_CODES[powertrain]
     assert reference["amount"] == 1.0
     assert blockers == []
 
@@ -126,7 +126,37 @@ def test_readiness_report_preserves_inventory_and_fails_closed(powertrain: str) 
         "reconciliation": None,
     }
     assert any("structural product flows" in item for item in report["blockers"])
-    assert any("Physical CO2" in item for item in report["blockers"])
+    assert any("Physical fossil CO2" in item for item in report["blockers"])
+
+
+def test_source_reviewed_fossil_co2_mapping_is_eligible_for_research_preflight() -> None:
+    mapping = {
+        "status": "verified",
+        "mapping_scope": "research",
+        "flow_id": "349b29d1-3e58-4c66-98b9-9d1a076efd2e",
+        "flow_name": "Carbon dioxide, fossil",
+        "flow_type": "elementary",
+        "flow_category": "Elementary flows/Emission to air/unspecified",
+        "flow_property_name": "Mass",
+        "unit_name": "kg",
+        "openlca_reference_unit": "kg",
+        "flow_compartment": "Emission to air",
+        "flow_subcompartment": "unspecified",
+    }
+    report = build_readiness_report(
+        resolved_fixture("BEV"),
+        powertrain="BEV",
+        mappings={"co2_fossil_air": mapping},
+        mapping_file_sha256="mapping-hash",
+        requested_method={
+            "impact_method_id": "method-id",
+            "impact_method_name": "method-name",
+            "impact_category_id": "category-id",
+        },
+    )
+
+    assert report["characterisation"]["physical_flow_identity_verified"] is True
+    assert not any("Physical fossil CO2" in item for item in report["blockers"])
 
 
 def test_unconfirmed_reference_amount_is_rejected() -> None:
