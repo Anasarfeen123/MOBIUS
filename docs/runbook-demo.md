@@ -1,7 +1,7 @@
 # Demo runbook
 
 Owner: Track 5 (Siddharth). Used for the offline dress rehearsals and the Grand Finale.
-Last updated: 12 December 2026. Lines marked **[CONFIRM]** must be checked against the final release before the day.
+Last updated: 13 December 2026. Lines marked **[CONFIRM]** must be checked against the final release before the day.
 
 The demo runs entirely from the laptop. It never downloads, builds or pulls anything, and it never changes the database.
 
@@ -85,7 +85,7 @@ If the laptop itself fails, play the backup video.
 ## Data modes
 
 - **LIVE**: the website reads the local API and database. This is what the offline start gives. The header reads "Database live".
-- **CACHED**: pre-verified result snapshots from `data/cache/`. **[CONFIRM]** with Anas that approved snapshots exist. When this runbook was written, `data/cache/` held no approved snapshots.
+- **CACHED**: pre-verified result snapshots from `data/cache/`. Unavailable for this demo: checked on `main` on 13 Dec, `data/cache/` holds only `README.md` and `.gitkeep`, no approved snapshots. Describe CACHED as unavailable.
 - **ILLUSTRATIVE**: clearly labelled synthetic data. It must never be presented as real results.
 
 Check the mode banner on screen before saying anything about a number.
@@ -106,7 +106,7 @@ The health check lists two production blockers: no approved characterisation met
 
 - Real runs are blocked until the two production blockers are cleared.
 - The correction demo is fixture text, not live records.
-- AI-assisted extraction: **[CONFIRM]** the final status. If it is deferred, say that the benchmark and scorer exist but no accuracy numbers have been produced. Never quote a number that `score.py` has not produced from a real extractor run.
+- AI-assisted extraction: the extractor is merged (#113, `tools/extraction/extract.py`). Its only scored run is a smoke benchmark of 9 items (6 table, 3 prose) reported in #113: Gemini 9/9 values and pages, the no-key rules baseline 2/9 values, scored by `score.py`. If quoted, say n = 9 with wide intervals, and that false acceptance and scanned pages were not evaluated. Never quote a number that `score.py` has not produced from a real extractor run.
 - Any AI-proposed value is a draft, always unverified, until a curator has read it in the primary source.
 
 ## Before the day (checklist)
