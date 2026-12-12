@@ -208,6 +208,7 @@ export interface Variant {
   dataset_status?: DatasetVersion["status"];
   has_specifications?: boolean;
   has_product_system?: boolean;
+  has_compatible_product_system?: boolean;
   coverage_reasons?: string[];
 }
 

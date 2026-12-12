@@ -160,7 +160,7 @@ function VersionReadiness({ version: v }: { version: DatasetVersion }) {
   return <dl className="version-readiness" aria-label={`Dataset version ${v.label} readiness`}>
     <div><dt>Status</dt><dd>{v.is_synthetic ? "Synthetic demo · " : ""}{v.status}{v.published_at ? ` · published ${v.published_at.slice(0, 10)}` : ` · created ${v.created_at.slice(0, 10)}`}</dd></div>
     <div><dt>Vehicles</dt><dd>{v.variant_count ?? "Unavailable"}{v.pinned_count != null ? ` · ${v.pinned_count} with a pinned product system` : ""}</dd></div>
-    <div><dt>Inventory</dt><dd>{inventory ? `${INVENTORY_LABEL[inventory.status] ?? inventory.status}${inventory.cutoff_flows ? ` · ${inventory.cutoff_flows} cut-off flows` : ""}` : "Unavailable"}</dd></div>
+    <div><dt>Inventory</dt><dd>{inventory ? `${INVENTORY_LABEL[inventory.status] ?? inventory.status}${inventory.cutoff_flows ? ` · ${inventory.cutoff_flows} dataset-wide cut-off flows` : ""}` : "Unavailable"}</dd></div>
     <div><dt>Calculation</dt><dd>{calculation}</dd></div>
     {/* Dataset access only: publication eligibility of a result comes from that run's scientific_suitability. */}
     {v.public_disclosure_allowed !== undefined && <div><dt>Public catalogue access</dt><dd>{v.public_disclosure_allowed ? "Allowed (not a publication approval for results)" : "Not allowed: authorized sessions only"}</dd></div>}

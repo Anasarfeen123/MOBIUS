@@ -534,6 +534,81 @@ test("dataset switching scopes results and does not send research cookies to dem
   await expect(page.getByRole("region", { name: "Run result" })).toHaveCount(0);
 });
 
+test("reference and retired vehicles stay visible without entering calculation selection", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/app?data=live");
+  await page.getByLabel("Internal research access").fill("mock-token");
+  await page.getByRole("button", { name: "Unlock research data" }).click();
+  const versions = page.getByRole("combobox", { name: /Dataset version/ });
+  await versions.selectOption(REFERENCE);
+  await page.getByRole("radio", { name: /Passenger cars/ }).click();
+  await page.getByRole("radio", { name: /Compact SUV/ }).click();
+  await expect(page.getByRole("checkbox", { name: /Nexon petrol/ })).toBeDisabled();
+  await expect(page.getByRole("checkbox", { name: /Nexon\.ev/ })).toBeDisabled();
+  await versions.selectOption(HISTORY);
+  await expect(page.getByRole("checkbox", { name: /Nexon petrol/ })).toBeDisabled();
+  await expect(page.getByRole("checkbox", { name: /Nexon\.ev/ })).toBeDisabled();
+  await versions.selectOption(CURRENT);
+  await expect(page.getByRole("checkbox", { name: /Nexon petrol/ })).toBeEnabled();
+});
+
+test("owner catalogue requires an authorized session and defaults to current records", async ({ page }) => {
+  await mockApi(page);
+  await page.route("**/api/v1/internal/owner-catalogue", async (route) => {
+    const cookie = (await route.request().allHeaders()).cookie;
+    if (!cookie?.includes("mock-session")) return route.fulfill({ status: 404 });
+    const vehicle = {
+      id: "owner-reference", make: "TVS", model: "Jupiter 110", variant: "Drum alloy",
+      model_year: 2026, category: "2W_SCOOTER", powertrain: "ICE_PETROL",
+      status: "specification_only", dataset_version: PRIVATE, kerb_weight_kg: 105,
+      kerb_weight_evidence: { grade: "exact_oem_declared", locator: "PDF p. 84" },
+      functional_unit: "vehicle_km", evidence_grades: ["exact_oem_declared"],
+      uncertainty: "Unquantified", source_key: "manual", source_locator: "PDF p. 84",
+      specification_count: 1, model_boundary: null, cutoff_reasons: [], engine: null,
+    };
+    return route.fulfill({ json: {
+      vehicles: [vehicle], archive: [{ ...vehicle, id: "owner-archive", model: "Archived model", status: "historical" }],
+      model_versions: [{ ...vehicle, id: "owner-model", model: "PR108 model", status: "unresolved_graph_relationships",
+        archived_relationship_count: 11, calculation_readiness: "Archived material relationships block fresh runs.",
+        model_form: "aggregate_study", study_exclusions: ["Study excludes infrastructure."],
+        cutoff_scope: { vehicle_reachable: null, dataset_background: 1, other_vehicle_reachable: null, dataset_total: 1 } },
+      { ...vehicle, id: "owner-physical-model", model: "Physical fixture", status: "currently_calculable_research",
+        model_form: "detailed_physical_inventory", cutoff_reasons: ["Unavailable vehicle fluid inventory."],
+        cutoff_scope: { vehicle_reachable: 1, dataset_background: 2, other_vehicle_reachable: 3, dataset_total: 6 } }],
+      coverage_summary: { structural_pairs: 99, version_consistent_pairs: 89,
+        currently_calculable_research_pairs: 85, publicly_calculable_pairs: 0 },
+      pairs: [{ subcategory: "2W_SCOOTER", powertrain: "ICE_PETROL", functional_unit: "vehicle_km", identity_status: "reference_only" }],
+      corrections: [{ type: "metadata_precision_projection", table: "source", row_id: "source-manual",
+        projection: { publication_year: "2026" } }],
+    } });
+  });
+  await page.goto("/app/database?data=live&view=vehicles");
+  await expect(page.getByText("Owner-reviewed vehicle catalogue")).toHaveCount(0);
+  await page.goto("/app?data=live");
+  await page.getByLabel("Internal research access").fill("mock-token");
+  await page.getByRole("button", { name: "Unlock research data" }).click();
+  await expect(page.getByLabel("Internal research access")).toHaveCount(0);
+  await page.goto("/app/database?data=live&view=vehicles");
+  await expect(page.getByText("Owner-reviewed vehicle catalogue")).toBeVisible();
+  await page.getByText(/TVS · Jupiter 110 · Drum alloy/).click();
+  await expect(page.getByText(/105 kg · exact oem declared/)).toBeVisible();
+  await expect(page.getByText(/Archived model/)).toHaveCount(0);
+  await expect(page.getByText(/89 with same-version inventory/)).toBeVisible();
+  await page.getByLabel("Owner catalogue view").selectOption("models");
+  await page.getByText(/PR108 model/).click();
+  await expect(page.getByText("Archived material relationships block fresh runs.")).toBeVisible();
+  await expect(page.getByText("Study excludes infrastructure.")).toBeVisible();
+  await expect(page.getByText("Not applicable to this model type")).toBeVisible();
+  await page.getByText(/Physical fixture/).click();
+  await expect(page.getByText("Unavailable vehicle fluid inventory.")).toBeVisible();
+  await expect(page.getByText("Dataset background cutoffs outside all vehicle graphs").last()).toBeVisible();
+  await expect(page.getByText("Cutoffs reachable only from other vehicle models")).toBeVisible();
+  await page.getByLabel("Owner catalogue view").selectOption("archive");
+  await expect(page.getByText(/Archived model/)).toBeVisible();
+  await page.getByLabel("Owner catalogue view").selectOption("corrections");
+  await expect(page.getByText("metadata precision projection")).toBeVisible();
+});
+
 test("LIVE with no readable dataset version says so instead of showing an empty database", async ({ page }) => {
   await mockApi(page, { empty: true });
   const unversioned: string[] = [];
@@ -563,7 +638,7 @@ test("database explorer states the selected version's status, vehicles, inventor
   const readiness = page.getByLabel(/^Dataset version .* readiness$/);
   await expect(readiness).toContainText("published");
   await expect(readiness).toContainText("2 · 2 with a pinned product system");
-  await expect(readiness).toContainText("Partial: unresolved inputs cut off · 3 cut-off flows");
+  await expect(readiness).toContainText("Partial: unresolved inputs cut off · 3 dataset-wide cut-off flows");
   await expect(readiness).toContainText("Production runs");
   await page.getByRole("combobox", { name: /Catalog dataset version/ }).selectOption(HISTORY);
   await expect(readiness).toContainText("retired");

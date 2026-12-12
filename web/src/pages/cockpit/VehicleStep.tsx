@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
 import { useSearchParams } from "react-router-dom";
-import type { Variant } from "../../api/types";
+import type { DatasetVersion, Variant } from "../../api/types";
 import { Icon, type IconName } from "../../components/Icon";
 import { InfoTip } from "../../components/Tip";
 import { Banner } from "../../components/ui";
@@ -17,6 +17,13 @@ import { displayName } from "../../lib/names";
 const TIER_NOTE = { A: "Planned MVP", B: "Stretch goal", C: "Data pending" } as const;
 const SEGMENT_ICON: Record<string, IconName> = { "2W": "2W", "3W": "3W", CAR: "CAR", BUS: "BUS", LGV: "LGV", MHGV: "MHGV" };
 const SEGMENT_HUE: Record<string, string> = { "2W": "rose", "3W": "fuel", CAR: "green", BUS: "life", LGV: "battery", MHGV: "elec" };
+
+function calculationUnavailable(v: Variant, version?: DatasetVersion): boolean {
+  return version?.research_reference_only === true ||
+    (v.dataset_status ?? version?.status) === "retired" ||
+    v.has_product_system === false ||
+    v.has_compatible_product_system === false;
+}
 
 /** Arrow keys move between options in a radio group, as the ARIA pattern requires. */
 function rove(e: KeyboardEvent<HTMLElement>) {
@@ -60,16 +67,16 @@ export function VehicleStep() {
     if (!selectedVersion) return;
     if (state.scenario.dataset_version !== selectedVersion) updateScenario({ dataset_version: selectedVersion });
   }, [selectedVersion, state.scenario.dataset_version, updateScenario]);
+  const activeVersion = versions.find((v) => v.label === (selectedVersion ?? data?.datasetVersion));
   useEffect(() => {
     if (!data || state.variantIds.length === 0) return;
-    const visibleIds = new Set(data.variants.map((v) => v.id));
+    const visibleIds = new Set(data.variants.filter((v) => !calculationUnavailable(v, activeVersion)).map((v) => v.id));
     for (const id of state.variantIds) {
       if (!visibleIds.has(id)) toggleVariant(id);
     }
-  }, [data, state.variantIds, toggleVariant]);
+  }, [data, activeVersion, state.variantIds, toggleVariant]);
   if (!data) return null;
   const segment = data.segments.find((s) => s.code === state.segment);
-  const activeVersion = versions.find((v) => v.label === (selectedVersion ?? data.datasetVersion));
   const pairs = data.pairs.filter((p) => p.subcategory_code === state.subcategory);
   const ptName = (c: string) => data.powertrains.find((p) => p.code === c)?.name ?? c;
   const selected = data.variants.filter((v) => state.variantIds.includes(v.id));
@@ -335,12 +342,14 @@ export function VehicleStep() {
                 .filter((v) => v.subcategory_code === p.subcategory_code && v.powertrain_code === p.powertrain_code)
                 .map((v) => {
                   const on = state.variantIds.includes(v.id);
+                  const unavailableForCalculation = calculationUnavailable(v, activeVersion);
                   return (
                     <button
                       key={v.id}
                       type="button"
                       role="checkbox"
                       aria-checked={on}
+                      disabled={unavailableForCalculation}
                       className="vcard"
                       style={{ ["--c" as string]: v.powertrain_code === "BEV" ? "var(--series-ev)" : "var(--series-ice)" }}
                       onClick={() => toggleVariant(v.id)}
@@ -371,7 +380,9 @@ export function VehicleStep() {
                         {v.dataset_status === "draft" && <span className="badge badge-neutral">Draft · research</span>}
                         {v.has_specifications === false && <span className="badge badge-neutral">Specifications missing</span>}
                         {v.has_product_system === false && <span className="badge badge-neutral">Product system missing</span>}
-                        {v.has_specifications && v.has_product_system && <span className="small">Catalogue available · calculation coverage checked separately</span>}
+                        {unavailableForCalculation
+                          ? <span className="small">Catalogue reference · calculation unavailable</span>
+                          : v.has_specifications && v.has_product_system && <span className="small">Calculation coverage checked separately</span>}
                       </span>
                     </button>
                   );

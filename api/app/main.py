@@ -12,7 +12,7 @@ from app import __version__
 from app.config import get_settings
 from app.errors import install_handlers
 from app.execution import ExecutionService
-from app.routers import analysis, catalog, health, taxonomy
+from app.routers import analysis, catalog, health, owner_catalogue, taxonomy
 
 
 def create_app(execution: ExecutionService | None = None) -> FastAPI:
@@ -74,6 +74,7 @@ def create_app(execution: ExecutionService | None = None) -> FastAPI:
     app.include_router(health.router)
     app.include_router(taxonomy.router, prefix="/api/v1")
     app.include_router(catalog.router, prefix="/api/v1")
+    app.include_router(owner_catalogue.router, prefix="/api/v1")
     app.include_router(analysis.router, prefix="/api/v1")
     return app
 

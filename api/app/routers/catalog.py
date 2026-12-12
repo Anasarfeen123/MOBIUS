@@ -17,12 +17,14 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.errors import MobiusError
 from app.execution import (
+    ARCHIVED_COMPOSITION_REASON,
     INTERNAL_SESSION_COOKIE,
     ExecutionService,
     active_characterisation_sets,
     enforce_internal_auth_state,
     evaluate_pinned_variants,
     get_execution,
+    has_unresolved_composition,
     internal_access_authorized,
     internal_session_cookie_value,
     require_run_disclosure,
@@ -464,6 +466,12 @@ def variants(
                                 AND v.engine_version = :engine_version
                                 AND v.model_is_synthetic = :synthetic, false)
                            AS has_compatible_product_system,
+                       EXISTS (
+                           SELECT FROM mobius.vehicle_composition c
+                           LEFT JOIN mobius.process p ON p.id = c.material_process_id
+                           WHERE c.variant_id = v.id
+                             AND p.dataset_version_id IS DISTINCT FROM v.dataset_version_id
+                       ) AS unresolved_composition,
                        v.composition_row_count AS comp_count,
                        coalesce(v.composition_kg, 0.0) AS comp_mass
                 FROM mobius.v_vehicle_catalogue v
@@ -504,7 +512,10 @@ def variants(
             item = dict(row)
             has_specs = bool(item["has_specifications"])
             has_ps = bool(item["has_product_system"])
-            has_compat_ps = bool(item.pop("has_compatible_product_system"))
+            unresolved_composition = bool(item.pop("unresolved_composition"))
+            has_compat_ps = bool(item["has_compatible_product_system"])
+            if unresolved_composition:
+                item["has_compatible_product_system"] = False
             comp_cnt = int(item.pop("comp_count"))
             comp_mass = float(item.pop("comp_mass"))
             item.pop("dataset_version_id", None)
@@ -515,6 +526,8 @@ def variants(
                 reasons.append("No linked product system (catalog metadata only)")
             elif not has_compat_ps:
                 reasons.append("Product system engine mode/version mismatch")
+            if unresolved_composition:
+                reasons.append(ARCHIVED_COMPOSITION_REASON)
             if has_ps and comp_cnt == 0:
                 reasons.append("Material composition missing")
             elif (
@@ -1328,6 +1341,16 @@ def coverage_for(
         and variant["status"] == "draft"
     )
     gaps = []
+    if has_unresolved_composition(db, variant_id):
+        gaps.append(
+            {
+                "code": "composition_relationship",
+                "label": "Archived material link",
+                "stage": "materials",
+                "reason": ARCHIVED_COMPOSITION_REASON,
+                "assumable": False,
+            }
+        )
     if variant["research_reference_only"]:
         gaps.append(
             {

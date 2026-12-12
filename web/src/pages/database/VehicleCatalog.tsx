@@ -6,6 +6,8 @@ import { useData } from "../../context/DataContext";
 import { useAsync } from "../../lib/useAsync";
 import { FU_LABEL } from "../../lib/labels";
 import { displayName } from "../../lib/names";
+import { LiveSource } from "../../data/source";
+import { OwnerCatalogue } from "./OwnerCatalogue";
 import { CompositionPanel } from "./Composition";
 
 const PAGE_SIZE = 40;
@@ -13,7 +15,7 @@ const catalogLabel = (v: Variant) => [v.make, displayName(v), v.variant].filter(
 
 export function VehicleCatalog() {
   const cat = useCatalog();
-  const { mode, source, productionCalculations, researchCalculations, syntheticCalculations } = useData();
+  const { mode, source, productionCalculations, researchCalculations, syntheticCalculations, internalAuthorized } = useData();
   const [query, setQuery] = useState("");
   const needle = useDeferredValue(query.trim().toLowerCase());
   const [filter, setFilter] = useState("all");
@@ -45,6 +47,7 @@ export function VehicleCatalog() {
   const offset = Math.min(page, Math.max(0, Math.ceil(rows.length / PAGE_SIZE) - 1)) * PAGE_SIZE;
 
   return <div className="stack-lg vehicle-catalog">
+    {mode === "live" && internalAuthorized && source instanceof LiveSource && <OwnerCatalogue source={source} />}
     <Panel title={mode === "live" ? "Live vehicle catalog" : mode === "cached" ? "Cached vehicle catalog" : "Illustrative vehicle catalog"}>
       <div className="row database-toolbar">
         <label>Search vehicles <input className="input" type="search" value={query} onChange={(event) => { setQuery(event.target.value); setPage(0); }} /></label>
