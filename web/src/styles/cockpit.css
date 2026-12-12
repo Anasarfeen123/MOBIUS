@@ -1031,8 +1031,8 @@
   width: 9px;
   height: 9px;
   border-radius: 3px;
-  background: var(--c);
 }
+.ribbon-legend button i { background: var(--c); }
 @media (min-width: 900px) {
   .ribbon-legend {
     flex-wrap: nowrap;
@@ -1308,6 +1308,7 @@
     grid-column: 1 / -1;
     order: 3;
   }
+  .ribbon-notes { order: 4; }
   .kv {
     grid-template-columns: 1fr;
     gap: 2px;

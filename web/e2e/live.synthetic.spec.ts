@@ -32,6 +32,9 @@ test("live synthetic pair reaches results, sensitivity, a matching report and hi
   await page.getByRole("checkbox", { name: /Synthetic Browser reference SUV petrol/ }).click();
   await page.getByRole("checkbox", { name: /Synthetic Browser reference SUV.*BEV/ }).click();
   await expect(page.getByTitle("Dataset version these runs use")).toContainText("synthetic-browser-v1");
+  const scenario = page.locator(".scenario-card");
+  await expect(scenario.getByText("SUV petrol", { exact: true })).toBeVisible();
+  await expect(scenario.getByText("erence SUV", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Next: Scenario" }).click();
   await page.getByRole("button", { name: "Next: Missing data" }).click();
   await expect(page.getByText("Complete · 0 assumed")).toBeVisible();

@@ -1656,11 +1656,17 @@ tr.clickable:focus-visible .db-open svg {
   background: var(--hue, var(--ink-3));
 }
 .scenario-card-name {
+  display: flex;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.scenario-card-name-start {
   min-width: 0;
   overflow: hidden;
-  white-space: nowrap;
   text-overflow: ellipsis;
 }
+.scenario-card-name-tail { flex: none; }
 .shell .scenario-card-status {
   padding-top: 8px;
   border-top: 1px solid var(--edge);
