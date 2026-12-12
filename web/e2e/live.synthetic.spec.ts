@@ -42,8 +42,11 @@ test("live synthetic pair reaches results, sensitivity, a matching report and hi
   await expect(result.getByText("Definitive ranking on hold for research-proxy inventories")).toBeVisible({ timeout: 120_000 });
   await expect(result.getByRole("heading", { name: "These two vehicles cannot be definitively ranked in this state." })).toBeVisible();
   await expect(result.getByText("Difference", { exact: true })).toHaveCount(0);
-  // Synthetic runs are illustrative even in LIVE mode: the warning must stay on the result.
-  await expect(result.locator(".hero-illus")).toContainText(": not MOBIUS results, do not quote.");
+  // Synthetic runs are not MOBIUS results even in LIVE mode: the warning must stay on the result, and in LIVE
+  // it names the data as synthetic test data (the pill reads LIVE · SYNTHETIC), not as illustrative.
+  await expect(result.locator(".hero-illus").getByRole("button", { name: "Synthetic test data" })).toBeVisible();
+  await expect(result.locator(".hero-illus")).toContainText(": not a MOBIUS result, do not quote.");
+  await expect(page.locator(".mode-pill").first()).toContainText(/synthetic/i);
   await expect(result.locator(".hero-illus")).toBeVisible();
 
   expect(api.results.size).toBe(2);
