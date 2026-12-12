@@ -318,3 +318,93 @@ body:has(.shell) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* ---------------------------------------------------------------- status strip */
+/* One row inside the sheet it concerns: icon, the state in words, a count, and the reasons on demand. */
+.status-strip {
+  --tone: var(--b-info, var(--ink-2));
+  margin: 0 0 var(--s-4);
+  border: 1px solid color-mix(in srgb, var(--tone) 28%, var(--edge));
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--tone) 5%, var(--panel-solid));
+  font-size: var(--t-13, 0.8125rem);
+}
+.status-strip[data-tone="warn"] {
+  --tone: var(--b-warn);
+}
+.shell .main .status-strip > summary,
+.status-strip > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 12px;
+  color: var(--ink);
+}
+.status-strip > summary > svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--tone);
+}
+.status-strip-meta {
+  color: var(--ink-3);
+}
+.shell .main .status-strip > summary::before {
+  order: 9;
+  margin-left: auto;
+}
+.status-strip ul {
+  margin: 0;
+  padding: 0 12px 12px 36px;
+  color: var(--ink-2);
+  line-height: 1.5;
+}
+.status-strip li + li {
+  margin-top: 4px;
+}
+.sim-main > .status-strip {
+  margin: var(--s-4) var(--s-5) 0;
+}
+
+/* ---------------------------------------------------------------- results tab row */
+/* Pure tabs; the report link is an action at the row's end, not a pill among the tabs. */
+.shell .results-tabs {
+  gap: var(--s-3);
+}
+.results-tabs-action {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: var(--r-sm);
+  color: var(--ink-2);
+  font-size: var(--t-13, 0.8125rem);
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    background var(--fast) var(--ease),
+    color var(--fast) var(--ease);
+}
+.results-tabs-action svg {
+  width: 15px;
+  height: 15px;
+}
+.results-tabs-action:hover {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+.results-tabs-action:focus-visible {
+  outline: 2px solid var(--focus, var(--accent));
+  outline-offset: 2px;
+}
+
+/* ---------------------------------------------------------------- empty states inside a sheet */
+.shell .panel .state {
+  padding-block: var(--s-10, 40px);
+}
+.shell .panel .state .btn {
+  margin-top: var(--s-2);
+}

@@ -793,8 +793,10 @@ export function ResultsCanvas({ onRun, onRerun, canRun, canRerun, running, hasVe
         <>
           <ResultHero b={b} stale={stale} onEdit={onEdit} onRerun={onRerun} canRerun={canRerun} running={running} />
           <div className="results-tabs">
-            <Link className="btn btn-glass btn-sm" to="/app/reports" state={snapshotRunIds ? { snapshotRunIds } : undefined}>Assessment report</Link>
             <Tabs label="Result views" value={tab} onChange={setTab} items={TABS} />
+            <Link className="results-tabs-action" to="/app/reports" state={snapshotRunIds ? { snapshotRunIds } : undefined}>
+              <Icon name="download" /> Assessment report
+            </Link>
           </div>
           <AutoHeight className="results-panel-wrap">
           <div role="tabpanel" aria-label={TABS.find((t) => t.value === tab)?.label}>
