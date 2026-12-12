@@ -31,6 +31,7 @@ from app.execution import (
     run_failure,
 )
 from app.parameter_resolution import canonical_parameter, slider_step
+from app.provenance.snapshot import snapshot_hash
 from app.run_store import enqueue
 from app.schemas import CatalogObservationPage, RunCreate, Scenario
 
@@ -1703,7 +1704,9 @@ def variant_composition(
                     SELECT v.id, v.dataset_version_id, d.label,
                            CASE WHEN d.is_synthetic OR (
                                l.may_store_values AND l.may_redistribute_values
-                           ) THEN v.kerb_weight_kg END AS kerb, ps.model_ref
+                           ) THEN v.kerb_weight_kg END AS kerb,
+                           (d.is_synthetic OR l.may_transform_values IS TRUE) AS kerb_transform,
+                           ps.model_ref
                     FROM mobius.vehicle_variant v
                     JOIN mobius.dataset_version d ON d.id = v.dataset_version_id
                     LEFT JOIN mobius.source s ON s.id = v.source_id
@@ -1717,7 +1720,11 @@ def variant_composition(
                            p.name AS material_name, c.basis, c.origin, c.mass_kg,
                            c.mass_low_kg, c.mass_high_kg, c.source_id, c.locator,
                            (:synthetic OR (l.may_store_values AND l.may_redistribute_values)
-                               IS TRUE) AS visible
+                               IS TRUE) AS visible,
+                           (:synthetic OR (
+                               l.may_store_values AND l.may_redistribute_values
+                               AND l.may_transform_values
+                           ) IS TRUE) AS can_aggregate
                     FROM vehicle v JOIN mobius.vehicle_composition c ON c.variant_id = v.id
                     JOIN mobius.process p ON p.id = c.material_process_id
                     LEFT JOIN mobius.source s ON s.id = c.source_id
@@ -1741,12 +1748,14 @@ def variant_composition(
                                 JOIN mobius.licence l ON l.id = s.licence_id
                                 WHERE es.exchange_id = e.id AND es.role = 'primary'
                                   AND l.may_store_values AND l.may_redistribute_values
+                                  AND l.may_transform_values
                             ) AND NOT EXISTS (
                                 SELECT FROM mobius.exchange_source es
                                 JOIN mobius.source s ON s.id = es.source_id
                                 JOIN mobius.licence l ON l.id = s.licence_id
                                 WHERE es.exchange_id = e.id AND es.role <> 'rejected_alternative'
-                                  AND NOT (l.may_store_values AND l.may_redistribute_values)
+                                  AND NOT (l.may_store_values AND l.may_redistribute_values
+                                           AND l.may_transform_values)
                             )
                         )
                     ) THEN sum(e.amount) END AS mass
@@ -1757,7 +1766,8 @@ def variant_composition(
                     WHERE e.is_cutoff AND e.flow_code = 'unresolved-vehicle-material-mass-cutoff'
                 )
                 SELECT v.label AS dataset_version, v.kerb AS kerb_weight_kg,
-                       CASE WHEN bool_and(lines.visible) THEN sum(lines.mass_kg) END
+                       v.kerb_transform,
+                       CASE WHEN bool_and(lines.can_aggregate) THEN sum(lines.mass_kg) END
                            AS composition_kg,
                        count(lines.id) AS total,
                        CASE WHEN EXISTS (
@@ -1769,7 +1779,7 @@ def variant_composition(
                        (SELECT coalesce(jsonb_agg(to_jsonb(page) ORDER BY page.id), '[]')
                         FROM page) AS items
                 FROM vehicle v CROSS JOIN residual LEFT JOIN lines ON true
-                GROUP BY v.label, v.kerb, v.dataset_version_id, v.model_ref,
+                GROUP BY v.label, v.kerb, v.kerb_transform, v.dataset_version_id, v.model_ref,
                          residual.n, residual.mass
             """),
                 params,
@@ -1781,7 +1791,8 @@ def variant_composition(
         raise MobiusError("NOT_AVAILABLE", "Variant does not exist", 404)
     result = dict(record)
     kerb, mass = result["kerb_weight_kg"], result["composition_kg"]
-    error = abs(mass - kerb) / kerb if mass is not None and kerb else None
+    kerb_transform = result.pop("kerb_transform")
+    error = abs(mass - kerb) / kerb if mass is not None and kerb and kerb_transform else None
     items = result["items"][:limit]
     return {
         **result,
@@ -2054,8 +2065,17 @@ def run_snapshot(
                 else None
             ),
         )
+        snapshot = row["snapshot"]
+        try:
+            valid_hash = (
+                isinstance(snapshot, dict) and snapshot_hash(snapshot) == row["snapshot_hash"]
+            )
+        except ValueError:
+            valid_hash = False
+        if not valid_hash:
+            raise MobiusError("SNAPSHOT_CORRUPT", "Stored snapshot hash does not match", 409)
         return {
             "run_id": run_id,
             "snapshot_hash": row["snapshot_hash"],
-            "snapshot": row["snapshot"],
+            "snapshot": snapshot,
         }

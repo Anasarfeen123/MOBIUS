@@ -22,7 +22,7 @@ Except for `/health` and `/openapi.json`, paths below start with `/api/v1`.
 | `GET /corrections` | Authorized research. Optional `dataset_version` label matches either side. `limit` 1–100 (default 50), UUID `cursor`. Returns `CorrectionPage` with metadata and tracked version links. |
 | `GET`, `POST`, `DELETE /internal/session` | Check, establish or end internal authorization. POST accepts `{token}`; the server issues an HttpOnly session cookie when configured. |
 | `POST /runs` | `RunCreate {variant_id, scenario}` → `202` and run id/status/hash. |
-| `GET /runs/{run_id}`, `/results`, `/snapshot` | Retrieve status, persisted `RunResult` and immutable snapshot by run UUID. Read the original UUID and hash from saved output. |
+| `GET /runs/{run_id}`, `/results`, `/snapshot` | Retrieve status, persisted `RunResult` and immutable snapshot by run UUID. Read the original UUID and hash from saved output. Snapshot download verifies its stored hash before returning content. |
 | `POST /runs/{run_id}/rerun` | Re-enqueue a stored snapshot through the original compatibility and authorization checks. Returns `202` and the new run. |
 | `POST /comparisons`, `POST /sensitivity/tornado` | `{run_ids: [uuid_a, uuid_b]}` → `Comparison` or `Tornado`. Use the returned suitability verdicts. |
 
@@ -30,6 +30,18 @@ Except for `/health` and `/openapi.json`, paths below start with `/api/v1`.
 
 ```ts
 type UUID = string;
+type DatasetVersionSummary = {
+  id: UUID; label: string; status: "draft" | "published" | "retired";
+  created_at: string; published_at: string | null; parent_label: string | null;
+  is_synthetic: boolean; research_reference_only: boolean;
+  variant_count: number; pinned_count: number; cutoff_count: number;
+  public_disclosure_allowed: boolean; production_eligible: boolean; research_eligible: boolean;
+  inventory_completeness: {
+    status: "PARTIAL" | "RESEARCH_PROXY" | "COMPLETE"; cutoff_flows: number;
+    comparison_suitable: boolean; breakeven_suitable: boolean;
+  };
+};
+type RunSnapshot = { run_id: UUID; snapshot_hash: string; snapshot: Record<string, unknown> };
 type CompositionLine = {
   id: UUID; component: string;
   material_id: UUID; material_code: string; material_name: string;
@@ -108,7 +120,7 @@ The version diff counts process and parameter records by code. A changed process
 
 - Public LIVE catalogue reads require a published eligible version. `public_disclosure_allowed` covers dataset access. `production_eligible` also requires valid pins and approved factors. An authorized session can see `research_eligible` versions that remain ineligible for production. Run suitability and publication eligibility come from `RunResult.scientific_suitability` and `Comparison.scientific_suitability`.
 - Research requires server opt-in, a permitted database role and a valid session or token in production. The client can use the same-origin HttpOnly cookie. Treat research response data as session-bound. API responses use `Cache-Control: no-store, private`.
-- Missing or withheld masses are null. A composition total is null when any component mass is withheld. Use `relative_error` as a fraction and `within_tolerance` for the 3% check. A mass balance can pass while a separate root material cutoff remains. `unresolved_material_cutoff` checks the named marker on a resolvable database root. A null marker is unknown. A false marker does not certify completeness elsewhere in the graph.
+- Missing or withheld masses are null. A composition total is null when any component mass is withheld or its licence forbids transformation. Mass deviation also needs permission to transform the kerb mass. Use `relative_error` as a fraction and `within_tolerance` for the 3% check. A mass balance can pass while a separate root material cutoff remains. `unresolved_material_cutoff` checks the named marker on the linked database root, where one exists. A null marker is unknown. A false marker does not certify completeness elsewhere in the graph.
 - Public exports require redistributable inputs and public run disclosure. For research, preserve the internal-use label and disable report/CSV exports requiring public rights. A licence denial still applies when a row carries otherwise useful evidence. Historical artefacts retain their run UUID and snapshot SHA-256.
 - The browser's CACHED mode replays packaged historical output when the live database is unavailable. It offers no writes or fresh calculations. ILLUSTRATIVE data must retain its do-not-quote label on screen, in reports and in CSV. An explicitly synthetic API returns live transport metadata together with an illustrative result flag. Keep transport mode and claim status separate.
 - Use calculation-provided comparison and breakeven flags for `RESEARCH_PROXY` results. Never derive a publication claim from the catalogue, from mathematical comparability, or from a successful run. Method comes from `hybrid_detail.characterisation_method` or `versions.method`. Read the grid AR6 edition from `fuel_boundary.ar6_edition` when present.
