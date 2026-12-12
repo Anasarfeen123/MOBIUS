@@ -573,7 +573,7 @@ test("database explorer shows lineage, corrections and composition from the arch
 
   await buttons.nth(1).click();
   await expect(balance).toContainText("Unavailable: a component mass is withheld");
-  await expect(balance).toContainText("Mass balance" + "Not evaluated");
+  await expect(balance).toContainText("Mass balance" + "Not evaluated: a total or a permitted kerb mass is unavailable");
   await expect(balance).toContainText("Unresolved material cut-off" + "Unknown");
   await expect(page.getByRole("row", { name: /Restricted part/ })).toContainText("Withheld");
   await expect(panel).toBeVisible();

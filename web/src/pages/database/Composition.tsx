@@ -24,8 +24,9 @@ function Balance({ page: p }: { page: CompositionPage }) {
     : "No marker on the database root (not a completeness check of the whole graph)";
   return <dl className="version-readiness" aria-label="Mass balance">
     <div><dt>Kerb weight</dt><dd>{kg(p.kerb_weight_kg) ?? "Not recorded"}</dd></div>
-    <div><dt>Composition total</dt><dd>{kg(p.composition_kg) ?? (withheld ? "Unavailable: a component mass is withheld" : p.total ? "Unavailable: a component mass is missing" : "No composition lines")}</dd></div>
-    <div><dt>Mass balance</dt><dd>{p.relative_error == null ? "Not evaluated"
+    <div><dt>Composition total</dt><dd>{kg(p.composition_kg) ?? (withheld ? "Unavailable: a component mass is withheld" : p.total ? "Unavailable: a component mass is missing or its licence does not allow it to be summed" : "No composition lines")}</dd></div>
+    {/* The API needs a composition total and permission to transform the kerb mass to compare them. */}
+    <div><dt>Mass balance</dt><dd>{p.relative_error == null ? "Not evaluated: a total or a permitted kerb mass is unavailable"
       : `${pct(p.relative_error, 1)} difference · ${p.within_tolerance == null ? "tolerance unknown" : p.within_tolerance ? "within the 3% tolerance" : "outside the 3% tolerance"}`}</dd></div>
     <div><dt>Unresolved material cut-off</dt><dd>{cutoff}</dd></div>
   </dl>;
