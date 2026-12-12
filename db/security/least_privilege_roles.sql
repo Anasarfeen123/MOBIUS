@@ -213,4 +213,9 @@ BEGIN
         EXECUTE format('GRANT SELECT ON ALL SEQUENCES IN SCHEMA mobius TO %I', r);
         EXECUTE format('GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA mobius TO %I', r);
     END LOOP;
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'mobius_audit_ro') THEN
+        REVOKE ALL ON SCHEMA mobius_private FROM mobius_audit_ro;
+        REVOKE ALL ON ALL TABLES IN SCHEMA mobius_private FROM mobius_audit_ro;
+        GRANT mobius_auditor TO mobius_audit_ro;
+    END IF;
 END $$;
