@@ -33,7 +33,10 @@ def test_approved_graph_transfers_and_unapproved_row_stays_local(tamper: bool) -
             for name in names:
                 admin.execute(f"CREATE DATABASE {name}")
         conns = [
-            psycopg.connect(admin_dsn.replace("/postgres", f"/{name}"), row_factory=dict_row)
+            psycopg.connect(
+                make_url(admin_dsn).set(database=name).render_as_string(hide_password=False),
+                row_factory=dict_row,
+            )
             for name in names
         ]
         try:
