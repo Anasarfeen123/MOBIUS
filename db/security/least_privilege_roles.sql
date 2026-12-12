@@ -164,7 +164,9 @@ REVOKE ALL ON SCHEMA mobius FROM mobius_app;
 REVOKE ALL ON ALL TABLES IN SCHEMA mobius FROM mobius_app;
 GRANT USAGE ON SCHEMA mobius TO mobius_app;
 GRANT SELECT ON ALL TABLES IN SCHEMA mobius TO mobius_app;
-GRANT INSERT, UPDATE ON mobius.calc_run TO mobius_app;
+GRANT INSERT ON mobius.calc_run TO mobius_app;
+GRANT UPDATE (status, error, finished_at, worker_token, claimed_at, lease_until, attempt_count)
+    ON mobius.calc_run TO mobius_app;
 GRANT INSERT ON mobius.result, mobius.result_stage, mobius.audit_log TO mobius_app;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA mobius TO mobius_app;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA mobius TO mobius_app;
@@ -213,4 +215,25 @@ BEGIN
         EXECUTE format('GRANT SELECT ON ALL SEQUENCES IN SCHEMA mobius TO %I', r);
         EXECUTE format('GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA mobius TO %I', r);
     END LOOP;
+END $$;
+
+-- Preserve the split introduced by migration 0028 on fresh installs and reruns.
+DO $$
+BEGIN
+    IF to_regprocedure('mobius.public_dataset_allowed(uuid,boolean)') IS NOT NULL THEN
+        REVOKE SELECT ON mobius.audit_log, mobius.correction, mobius.calc_run, mobius.licence,
+            mobius.source_document, mobius.source_document_link FROM mobius_app;
+        GRANT SELECT (id, code, original_licence, may_store_values, may_transform_values,
+            may_redistribute_values, may_redistribute_documents, attribution, reviewed_on) ON mobius.licence TO mobius_app;
+        GRANT SELECT (id, source_id, sha256, media_type, preserved_on) ON mobius.source_document TO mobius_app;
+        GRANT SELECT (id, dataset_version_id, variant_id, snapshot, snapshot_hash, engine, status,
+            created_at, finished_at, worker_token, claimed_at, lease_until, attempt_count)
+            ON mobius.calc_run TO mobius_app;
+        GRANT SELECT (id, source_id, source_document_id, association_kind, created_at) ON mobius.source_document_link TO mobius_app;
+        REVOKE EXECUTE ON FUNCTION mobius.trg_dataset_version_guard()
+            FROM mobius_app, mobius_curator, mobius_auditor, mobius_exporter, mobius_team_researcher;
+        GRANT EXECUTE ON FUNCTION mobius.public_dataset_allowed(uuid, boolean),
+            mobius.public_source_allowed(uuid), mobius.public_run_allowed(uuid, uuid),
+            mobius.has_research_db_access() TO mobius_team_researcher;
+    END IF;
 END $$;

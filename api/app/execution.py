@@ -22,6 +22,7 @@ from app.aggregate_research import MODEL_PREFIX, resolve_aggregate_snapshot
 from app.calc.fuel_boundary import resolve_fuel_boundary_contract
 from app.calc.quality import FIELDS as QUALITY_FIELDS
 from app.calc.quality import quality_shares
+from app.config import get_settings
 from app.engine.base import STAGES
 from app.engine_adapter import (
     Calculated,
@@ -148,6 +149,22 @@ def _enforce_product_system_licences(
     return nonredistributable
 
 
+def run_failure(db: Connection, run_id: UUID, *, allow_internal: bool) -> dict[str, Any]:
+    """Read stored diagnostics only with both request and database authorization."""
+    if (
+        allow_internal
+        and db.execute(
+            text("SELECT has_column_privilege(current_user, 'mobius.calc_run', 'error', 'SELECT')")
+        ).scalar_one()
+    ):
+        error = db.execute(
+            text("SELECT error FROM mobius.calc_run WHERE id = :id"), {"id": run_id}
+        ).scalar_one_or_none()
+        if isinstance(error, dict):
+            return error
+    return {"code": "RUN_FAILED", "message": "Calculation failed"}
+
+
 def require_run_disclosure(
     db: Connection,
     version_id: UUID,
@@ -156,14 +173,29 @@ def require_run_disclosure(
     allow_internal_educational_use: bool = False,
     internal_auth_denied: bool = False,
     run_disclosure_scope: str | None = None,
+    allow_synthetic: bool = False,
 ) -> None:
     """Fail closed before exposing a stored production snapshot or derived result."""
+    if run_disclosure_scope == "public":
+        # The policy checks every licence against the full version. Avoid
+        # repeating those reads through per-row RLS for an explicitly public run.
+        public = db.execute(
+            text("""
+                SELECT mobius.public_run_allowed(dataset_version_id, id)
+                FROM mobius.vehicle_variant
+                WHERE id = :variant AND dataset_version_id = :version
+            """),
+            {"variant": variant_id, "version": version_id},
+        ).scalar_one_or_none()
+        if public is True:
+            return
+
     row = (
         db.execute(
             text("""
             SELECT d.is_synthetic,
                    d.research_reference_only,
-                   d.status,
+                   mobius.public_run_allowed(d.id, v.id) AS public_allowed,
                    (v.source_id IS NULL
                     OR vl.may_store_values IS DISTINCT FROM TRUE
                     OR vl.may_transform_values IS DISTINCT FROM TRUE) AS vehicle_unusable,
@@ -247,7 +279,9 @@ def require_run_disclosure(
     if row is None or row["research_reference_only"]:
         raise MobiusError("SOURCE_REQUIRED", "Run sources do not permit numerical disclosure", 409)
     if row["is_synthetic"]:
-        return
+        if allow_synthetic:
+            return
+        raise MobiusError("NOT_AVAILABLE", "Run does not exist", 404)
     if (
         row["vehicle_unusable"]
         or row["param_unusable"]
@@ -258,9 +292,9 @@ def require_run_disclosure(
         raise MobiusError(
             "SOURCE_REQUIRED", "Run sources do not permit storage and transformation", 409
         )
-    allowed_retired = row["status"] == "retired" and run_disclosure_scope == "public"
     if not allow_internal_educational_use and (
-        (row["status"] != "published" and not allowed_retired)
+        run_disclosure_scope != "public"
+        or not row["public_allowed"]
         or row["vehicle_nonredistributable"]
         or row["param_nonredistributable"]
         or row["spec_nonredistributable"]
@@ -498,17 +532,18 @@ def variant_readiness_blocker(db: Connection, *, row: Any, allow_internal: bool)
     comp_stats = (
         db.execute(
             text(
-                "SELECT count(*) AS cnt, sum(mass_kg) AS total_mass "
-                "FROM mobius.vehicle_composition WHERE variant_id = :id"
+                "SELECT composition_row_count AS cnt, composition_kg AS total_mass "
+                "FROM mobius.v_composition_balance WHERE variant_id = :id"
             ),
             {"id": row["variant_id"]},
         )
         .mappings()
-        .one()
+        .first()
     )
-    comp_mass = comp_stats["total_mass"]
+    comp_mass = comp_stats["total_mass"] if comp_stats is not None else None
     if (
-        comp_stats["cnt"] == 0
+        comp_stats is None
+        or comp_stats["cnt"] == 0
         or kerb is None
         or comp_mass is None
         or abs(float(comp_mass) - float(kerb)) > 0.03 * float(kerb)
@@ -568,7 +603,8 @@ def evaluate_pinned_variants(
                 JOIN mobius.dataset_version d ON d.id = v.dataset_version_id
                 LEFT JOIN mobius.source vs ON vs.id = v.source_id
                 LEFT JOIN mobius.licence vl ON vl.id = vs.licence_id
-                WHERE (d.status = 'published' OR (:include_internal AND d.status = 'draft'))
+                WHERE (mobius.public_dataset_allowed(d.id)
+                       OR (:include_internal AND d.status = 'draft'))
                   AND NOT d.is_synthetic
                   AND NOT d.research_reference_only AND NOT ps.synthetic
                   AND ps.engine::text = :engine AND ps.engine_version = :version
@@ -654,12 +690,16 @@ def evaluate_pinned_variants(
             msg = (
                 exc.message
                 if isinstance(exc, MobiusError)
-                else f"Invalid product system {row['model_ref']}: {exc}"
+                else "Product system could not be validated"
             )
             if include_internal:
                 int_validation_errors.append(msg)
             if row["dataset_status"] == "published":
-                pub_validation_errors.append(msg)
+                pub_validation_errors.append(
+                    "Pinned hash mismatch for a published product system"
+                    if msg.startswith("Pinned hash mismatch")
+                    else "Published product system failed readiness checks"
+                )
     return {
         "valid_published": valid_published,
         "valid_internal": valid_internal,
@@ -759,7 +799,13 @@ def resolve_snapshot(
     synthetic = bool(row["is_synthetic"])
     if synthetic != adapter.synthetic:
         raise MobiusError("SOURCE_REQUIRED", "Dataset is not eligible for this engine", 409)
-    if not synthetic and not allow_internal_educational_use and row["status"] != "published":
+    if (
+        not synthetic
+        and not allow_internal_educational_use
+        and not db.execute(
+            text("SELECT mobius.public_dataset_allowed(:id)"), {"id": row["dataset_version_id"]}
+        ).scalar_one()
+    ):
         if internal_auth_denied:
             raise MobiusError(
                 "INTERNAL_ACCESS_DENIED",
@@ -1141,9 +1187,9 @@ def resolve_snapshot(
                 )
     kerb = row["kerb_weight_kg"]
     composition_mass = db.execute(
-        text("SELECT sum(mass_kg) FROM mobius.vehicle_composition WHERE variant_id = :id"),
+        text("SELECT composition_kg FROM mobius.v_composition_balance WHERE variant_id = :id"),
         {"id": variant_id},
-    ).scalar_one()
+    ).scalar_one_or_none()
     if kerb is None or composition_mass is None or abs(composition_mass - kerb) > 0.03 * kerb:
         raise MobiusError("SOURCE_REQUIRED", "Vehicle composition fails mass balance", 409)
     if not synthetic:
@@ -1252,54 +1298,42 @@ def resolve_snapshot(
         not synthetic and row["vehicle_value_disclosure"] is not True
     )
     if not synthetic:
-        used_source_ids = {
-            item["source_id"] for item in indexed.values() if item["source_id"] is not None
-        }
-        used_source_ids.update(item["source_id"] for item in specs if item["source_id"] is not None)
-        used_source_ids.update(
-            item["source_id"] for item in composition_rows if item["source_id"] is not None
-        )
-        used_source_ids.update(
-            item["source_id"] for item in process_rows if item["source_id"] is not None
-        )
-        for source_id in used_source_ids:
-            permissions = (
-                db.execute(
-                    text("""
-                        SELECT l.may_store_values, l.may_transform_values,
-                               l.may_redistribute_values
-                        FROM mobius.source s JOIN mobius.licence l ON l.id = s.licence_id
-                        WHERE s.id = :source
-                    """),
-                    {"source": source_id},
-                )
-                .mappings()
-                .first()
+        permissions = (
+            db.execute(
+                text("""
+                SELECT count(*) AS found,
+                       bool_and(l.may_store_values AND l.may_transform_values) AS can_use,
+                       bool_and(l.may_redistribute_values) AS can_disclose
+                FROM mobius.source s JOIN mobius.licence l ON l.id = s.licence_id
+                WHERE s.id = ANY(:source_ids)
+            """),
+                {"source_ids": list(source_ids)},
             )
-            if (
-                permissions is None
-                or permissions["may_store_values"] is not True
-                or permissions["may_transform_values"] is not True
-            ):
+            .mappings()
+            .one()
+        )
+        if source_ids and (
+            permissions["found"] != len(source_ids) or permissions["can_use"] is not True
+        ):
+            raise MobiusError(
+                "SOURCE_REQUIRED",
+                "Source licence does not permit internal calculation and transformation",
+                409,
+            )
+        if source_ids and permissions["can_disclose"] is not True:
+            any_nonredistributable = True
+            if not allow_internal_educational_use:
+                if internal_auth_denied:
+                    raise MobiusError(
+                        "INTERNAL_ACCESS_DENIED",
+                        _INTERNAL_AUTH_MSG,
+                        403,
+                    )
                 raise MobiusError(
                     "SOURCE_REQUIRED",
-                    "Source licence does not permit internal calculation and transformation",
+                    "Source licence does not permit this calculation and display",
                     409,
                 )
-            if permissions["may_redistribute_values"] is not True:
-                any_nonredistributable = True
-                if not allow_internal_educational_use:
-                    if internal_auth_denied:
-                        raise MobiusError(
-                            "INTERNAL_ACCESS_DENIED",
-                            _INTERNAL_AUTH_MSG,
-                            403,
-                        )
-                    raise MobiusError(
-                        "SOURCE_REQUIRED",
-                        "Source licence does not permit this calculation and display",
-                        409,
-                    )
     source_refs = {
         code: {
             "id": str(item["source_id"]),
@@ -1522,6 +1556,8 @@ def internal_access_authorized(request: Request | None, execution: "ExecutionSer
         cookie_val = request.cookies.get(INTERNAL_SESSION_COOKIE) or ""
         expected_cookie = internal_session_cookie_value(token)
         return bool(cookie_val) and hmac.compare_digest(cookie_val, expected_cookie)
+    if get_settings().env == "prod":
+        return False
     if request is None:
         return True
     # Reject proxied requests attempting to reach local-only internal endpoints remotely
@@ -2337,10 +2373,10 @@ class ExecutionService:
                 else:
                     fail(db, claim, exc.code, exc.message)
             log.warning("run failed id=%s code=%s", claim.id, exc.code)
-        except Exception:
+        except Exception as exc:
             with self.engine.begin() as db:
                 fail(db, claim, "ENGINE_ERROR", "Calculation or persistence failed")
-            log.exception("run failed id=%s code=ENGINE_ERROR", claim.id)
+            log.error("run failed id=%s code=ENGINE_ERROR type=%s", claim.id, type(exc).__name__)
         return True
 
     async def loop(self, stop: asyncio.Event) -> None:
@@ -2351,8 +2387,8 @@ class ExecutionService:
                     await asyncio.wait_for(stop.wait(), timeout=self.poll_s)
             except TimeoutError:
                 continue
-            except Exception:
-                log.exception("worker polling failed")
+            except Exception as exc:
+                log.error("worker polling failed type=%s", type(exc).__name__)
                 await asyncio.sleep(self.poll_s)
 
 

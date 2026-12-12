@@ -4,8 +4,9 @@ import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.base import RequestResponseEndpoint
 
 from app import __version__
 from app.config import get_settings
@@ -58,6 +59,16 @@ def create_app(execution: ExecutionService | None = None) -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+
+    @app.middleware("http")
+    async def prevent_shared_cache(
+        request: Request, call_next: RequestResponseEndpoint
+    ) -> Response:
+        response = await call_next(request)
+        if request.url.path.startswith("/api/v1/") or request.url.path == "/health":
+            response.headers["Cache-Control"] = "no-store, private"
+        return response
+
     install_handlers(app)
     app.include_router(health.router)
     app.include_router(taxonomy.router, prefix="/api/v1")
