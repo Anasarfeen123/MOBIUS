@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import type { CoverageGap, ParameterDef } from "../../api/types";
 import { InfoTip } from "../../components/Tip";
 import { ParamStatusBadge, QualityBadges, Range } from "../../components/ui";
@@ -135,7 +135,8 @@ export function GapRow({ g, variant }: { g: CoverageGap; variant: string }) {
   const v = state.scenario.overrides[g.code];
   // A refused scenario setting names its setting and offers the change that clears it.
   const fix = g.stage === "scenario" && !g.assumable ? scenarioFix(g.reason) : null;
-  const id = `g-${g.code}`;
+  // Unique per row: two vehicles can lack the same input, and every refused scenario setting shares one code.
+  const id = `g-${g.code}-${useId().replace(/[^A-Za-z0-9_-]/g, "")}`;
   const [draft, setDraft] = useState(v === undefined ? "" : String(v));
   useEffect(() => {
     if (document.activeElement?.id === id) return;
@@ -144,6 +145,8 @@ export function GapRow({ g, variant }: { g: CoverageGap; variant: string }) {
   const filled = v !== undefined;
   const value = draft === "" ? NaN : Number(draft);
   const error = draft === "" ? null : validate(value, g.unit ?? "", g.code);
+  // The input's description: its unit, its status, why it is missing, and any validation message.
+  const described = [g.unit && `${id}-unit`, `${id}-status`, `${id}-why`, error && `${id}-err`].filter(Boolean).join(" ");
   return (
     <div className="prow" data-required="true" data-filled={filled}>
       <div className="prow-top">
@@ -159,6 +162,7 @@ export function GapRow({ g, variant }: { g: CoverageGap; variant: string }) {
             placeholder="Assume…"
             value={draft}
             aria-invalid={!!error}
+            aria-describedby={described}
             onChange={(e) => {
               const raw = e.target.value.trim();
               setDraft(raw);
@@ -168,15 +172,19 @@ export function GapRow({ g, variant }: { g: CoverageGap; variant: string }) {
             }}
           />
         ) : fix ? (
-          <button type="button" className="btn btn-glass btn-sm prow-fix" onClick={() => updateScenario(fix.patch)}>
+          <button type="button" className="btn btn-glass btn-sm prow-fix" aria-describedby={`${id}-why`} onClick={() => updateScenario(fix.patch)}>
             {fix.action}
           </button>
         ) : (
           <span className="small prow-cannot">Cannot be assumed</span>
         )}
-        {g.assumable && <span className="prow-unit">{g.unit}</span>}
+        {g.assumable && (
+          <span className="prow-unit" id={g.unit ? `${id}-unit` : undefined}>
+            {g.unit}
+          </span>
+        )}
       </div>
-      <div className="prow-meta">
+      <div className="prow-meta" id={`${id}-status`}>
         <span className="badge">{g.stage === "parameter" ? "Parameter" : g.stage === "scenario" ? "Scenario" : STAGE_LABEL[g.stage]}</span>
         {filled ? (
           <QualityBadges quality={null} userAssumption />
@@ -186,8 +194,12 @@ export function GapRow({ g, variant }: { g: CoverageGap; variant: string }) {
           </span>
         )}
       </div>
-      {error && <span className="field-error">{error}</span>}
-      <span className="why">
+      {error && (
+        <span className="field-error" id={`${id}-err`}>
+          {error}
+        </span>
+      )}
+      <span className="why" id={`${id}-why`}>
         {g.assumable ? (
           <>
             {sentence(g.reason)}
