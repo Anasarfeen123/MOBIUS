@@ -359,7 +359,8 @@ test("historical lookup handles pending, failed and inaccessible runs", async ({
 test("empty and unavailable catalogs and failed runs stay explicit", async ({ page }) => {
   await mockApi(page, { empty: true, engine: false });
   await page.goto("/app/database?data=live&view=vehicles");
-  await expect(page.getByText("No vehicles match this version and filter.")).toBeVisible();
+  // No version at all is not "no vehicles match the filter": say no dataset is readable.
+  await expect(page.getByText("No dataset version is available to this session")).toBeVisible();
   await page.goto("/app?data=live");
   await expect(page.getByText(/runs need the calculation engine/i).first()).toBeVisible();
 });
