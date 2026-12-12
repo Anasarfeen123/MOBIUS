@@ -261,7 +261,7 @@ def test_track4_catalog_processes_observations_sources_and_variants(
 
     with engine.begin() as db:
         pub_label = f"test-production-{tag}"
-        seed_production(db, pub_label)
+        published_variant_id = seed_production(db, pub_label)["pinned"]
         draft = _hardening_mod.TestTrack3DatabaseHardening._clone_draft(
             db, pub_label, draft_label, redistributable=True
         )
@@ -272,12 +272,16 @@ def test_track4_catalog_processes_observations_sources_and_variants(
                 FROM mobius.vehicle_variant original
                 JOIN mobius.dataset_version v ON v.id = original.dataset_version_id
                 WHERE draft.id = :draft_id AND v.label = :published_label
-                  AND original.powertrain_code = 'BEV'
+                  AND original.id = :published_variant
             """),
-            {"draft_id": draft["variant_id"], "published_label": pub_label},
+            {
+                "draft_id": draft["variant_id"],
+                "published_label": pub_label,
+                "published_variant": published_variant_id,
+            },
         )
         unit_kg = db.execute(
-            text("SELECT id FROM mobius.unit WHERE dataset_version_id = :d LIMIT 1"),
+            text("SELECT id FROM mobius.unit WHERE dataset_version_id = :d AND symbol = 'kg'"),
             {"d": draft["dataset_id"]},
         ).scalar_one()
         db.execute(
@@ -425,7 +429,7 @@ def test_track4_catalog_processes_observations_sources_and_variants(
             )
             assert draft_variants.status_code == 200
             (draft_vehicle,) = draft_variants.json()
-            published_ev = next(v for v in variants if v["powertrain_code"] == "BEV")
+            published_ev = next(v for v in variants if v["id"] == str(published_variant_id))
             assert draft_vehicle["dataset_version"] == draft_label
             assert published_ev["dataset_version"] == pub_label
             assert draft_vehicle["id"] != published_ev["id"]

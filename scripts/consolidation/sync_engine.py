@@ -1080,6 +1080,7 @@ def _sync_dataset_graph_idpreserving(
     pm_rows = [
         {
             **pm,
+            "synthetic_range_exception": pm.get("synthetic_range_exception"),
             "source_id": src_map[pm["source_id"]] if pm["source_id"] else None,
             "publication_status": (
                 "reviewed" if pm["publication_status"] == "published" else pm["publication_status"]
@@ -1090,15 +1091,20 @@ def _sync_dataset_graph_idpreserving(
             (dv_id,),
         )
     ]
+    # Older destinations still support normal rows. A marked exception must be
+    # preserved through the receiving database's curator guard, or the copy fails.
+    has_exceptions = any(pm["synthetic_range_exception"] is not None for pm in pm_rows)
+    exception_column = ", synthetic_range_exception" if has_exceptions else ""
+    exception_value = ", %(synthetic_range_exception)s" if has_exceptions else ""
     counts["parameters"] = _exec_batch(
         rconn,
-        """
+        f"""
         INSERT INTO mobius.parameter (
             id, dataset_version_id, code, description, unit_symbol,
             base_value, low_value, high_value, distribution, source_id,
             locator, assumption_note, publication_status, reference_period,
             verification, curated_by, reviewed_by, reviewed_at,
-            source_type, origin, transformation, estimation_basis
+            source_type, origin, transformation, estimation_basis{exception_column}
         ) VALUES (
             %(id)s, %(dataset_version_id)s, %(code)s, %(description)s,
             %(unit_symbol)s, %(base_value)s, %(low_value)s, %(high_value)s,
@@ -1107,7 +1113,7 @@ def _sync_dataset_graph_idpreserving(
             %(verification)s::mobius.verification, %(curated_by)s,
             %(reviewed_by)s, %(reviewed_at)s, %(source_type)s::mobius.source_type,
             %(origin)s::mobius.origin, %(transformation)s::mobius.transformation,
-            %(estimation_basis)s::mobius.estimation_basis
+            %(estimation_basis)s::mobius.estimation_basis{exception_value}
         ) ON CONFLICT (id) DO NOTHING
         """,
         pm_rows,

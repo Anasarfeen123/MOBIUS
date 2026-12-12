@@ -142,18 +142,15 @@ def test_restricted_and_synthetic_versions_and_wrong_owners_cannot_publish() -> 
             (held,),
         ).fetchone()
         assert family is not None
-        unit = conn.execute(
-            "INSERT INTO mobius.unit (dataset_version_id,family_id,symbol,factor_to_reference) "
-            "VALUES (%s,%s,'kg',1) RETURNING id",
-            (eligible, family[0]),
-        ).fetchone()
-        assert unit is not None
         with (
-            pytest.raises(psycopg.DatabaseError, match="CROSS_VERSION_UNIT_FAMILY"),
+            pytest.raises(psycopg.errors.ForeignKeyViolation, match="unit_family_same_version"),
             conn.transaction(),
         ):
-            _publish(conn, eligible)
-        conn.execute("DELETE FROM mobius.unit WHERE id=%s", (unit[0],))
+            conn.execute(
+                "INSERT INTO mobius.unit (dataset_version_id,family_id,symbol,factor_to_reference) "
+                "VALUES (%s,%s,'kg',1)",
+                (eligible, family[0]),
+            )
         _publish(conn, eligible)
         param = _parameter(conn, held)
         with pytest.raises(psycopg.DatabaseError, match="PUBLISHED_IMMUTABLE"), conn.transaction():

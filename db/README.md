@@ -22,6 +22,10 @@ Migrations 0026–0028 introduce a publication preflight and a runtime disclosur
 See the [publication and disclosure contract](../docs/integration/publication-security.md)
 for upgrade order, role requirements and recovery.
 
+Migrations 0029–0030 enforce version relationships, lineage, and scientific scalar integrity.
+See the [scientific integrity upgrade](../docs/integration/scientific-data-integrity.md)
+for preflight and historical exception handling.
+
 ## Protect integrated drafts
 
 `make migrate` is a fresh-schema operation, not a general repeatable migration runner.
