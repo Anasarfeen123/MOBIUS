@@ -1,5 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Icon } from "../Icon";
+import { useNotMobiusWord } from "../ui";
 
 /** Round tick values covering [min, max]. Always includes 0 when the domain spans it. */
 export function niceTicks(min: number, max: number, count = 5): number[] {
@@ -139,6 +140,7 @@ export function ChartFrame({
   children: ReactNode;
 }) {
   const [asTable, setAsTable] = useState(false);
+  const notMobius = useNotMobiusWord();
   return (
     <section className={`glass panel chart-card ${className}`} aria-label={title}>
       <header className="panel-head">
@@ -148,8 +150,8 @@ export function ChartFrame({
         </div>
         <div className="row" style={{ gap: 4, marginLeft: "auto" }}>
           {illustrative && (
-            <span className="chart-mode" title="Not engine results; do not quote">
-              Illustrative
+            <span className="chart-mode" title={`${notMobius} data: not MOBIUS results; do not quote`}>
+              {notMobius}
             </span>
           )}
           {!illustrative && researchScenario && (

@@ -38,4 +38,13 @@ describe("dataset switch", () => {
     rerender(<ModePill mode="live" />);
     expect(screen.getByText("LIVE")).toBeInTheDocument();
   });
+
+  it("says LIVE · SYNTHETIC when a live API can run only synthetic data", () => {
+    const { rerender } = render(<ModePill mode="live" synthetic />);
+    expect(screen.getByText("LIVE · SYNTHETIC")).toBeInTheDocument();
+    expect(screen.queryByText("LIVE")).not.toBeInTheDocument();
+    // Offline, the bundled example keeps its own word.
+    rerender(<ModePill mode="illustrative" synthetic />);
+    expect(screen.getByText("ILLUSTRATIVE")).toBeInTheDocument();
+  });
 });

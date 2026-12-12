@@ -432,7 +432,7 @@ body:has(.shell)::after {
   font-weight: 680;
 }
 .hero-delta {
-  color: var(--accent);
+  color: var(--ink);
 }
 .hero-metric {
   grid-template-columns: 40px minmax(0, 1fr);

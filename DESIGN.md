@@ -44,7 +44,7 @@ colors:
   b-neutral: "#3D4540"
   mode-live: "#1E8A3A"
   mode-cached: "#B06D00"
-  mode-illustrative: "#6A4CE2"
+  mode-illustrative: "#3D4540"
   chart-surface: "#FFFFFF"
   grid: "rgba(17, 22, 19, 0.07)"
   axis: "rgba(17, 22, 19, 0.28)"
@@ -262,7 +262,7 @@ Whitish and near-black with one green accent, plus three strictly separated data
 ### Status, badges and data modes
 - **Good / Warn / Bad** (`good`, `warn`, `bad`): banner icons, status dots and their washes and edges, always with a word.
 - **Badge inks** (`b-verified`, `b-info`, `b-warn`, `b-est`, `b-user`, `b-req`, `b-neutral`): the readable text tones for quality and status words, each on its own 5 to 11% wash. Badges have no border on light.
-- **LIVE / CACHED / ILLUSTRATIVE** (`mode-live`, `mode-cached`, `mode-illustrative`): the mode pill dot, the strip under the top bar (CACHED, ILLUSTRATIVE) and the ILLUSTRATIVE tag on every chart.
+- **LIVE / CACHED / ILLUSTRATIVE** (`mode-live`, `mode-cached`, `mode-illustrative`): the mode pill dot, the strip under the top bar (CACHED, ILLUSTRATIVE) and the ILLUSTRATIVE tag on every chart. Data that is not a MOBIUS result (ILLUSTRATIVE, and SYNTHETIC on a live API) is ink on a 135° hatch, never a hue, so it cannot be read as a stage or a vehicle. A live API that can run only the synthetic fixture says **LIVE · SYNTHETIC**, and its results and charts say *Synthetic*.
 
 ### Data encodings
 - **Stage hues** (`stage-*`): seven hues in the validated order. Used only where colour means stage: the lifecycle ribbon, stage bars, the homepage stage section and the landing page's lifecycle drive (each stage's scenery is drawn in its hue). On light, ribbon fills are the hue at 88% over white with near-black labels; end of life is a full fill with white labels.
@@ -276,6 +276,10 @@ Whitish and near-black with one green accent, plus three strictly separated data
 **The One Chart, One Encoding Rule.** Hue in a chart means stage or vehicle, never both, and quality is shown by pattern, not hue. In the ribbon, colour means stage only, so no vehicle swatch sits beside it.
 
 **The Mode Is Always Stated Rule.** Every surface shows its data mode in words. ILLUSTRATIVE data carries the tag on every chart.
+
+**The Badge Says What Is Known Rule.** SOURCE REQUIRED means a value has no source. A cited value with no quality record reads NO QUALITY LABELS, in the neutral badge.
+
+**The Headline Is Ink Rule.** The result headline states the lower vehicle in words, "X is N t CO2e lower than Y", in ink; the vehicle's series swatch names it. The figure is never coloured, and every card uses the same direction.
 
 **The Status Is Never Text Rule.** `good`, `warn` and `bad` colour icons, dots and edges; words in a status take the matching badge ink (`b-verified`, `b-warn`, `b-req`), which holds 4.5:1 or more.
 
@@ -403,7 +407,7 @@ Hovering, focusing or toggling a stage (ribbon segment, legend pill, stage bar, 
 A raised glass drawer inset 12px from the right (max 460px) over a soft scrim, entering from 28px right with a 6px blur on the slow step.
 
 ### Charts
-Drawn on `chart-surface`; grid at 7% ink, axes at 28%; 11px text in ink-2, ticks in ink-3 and tabular. Every chart has a legend, direct labels, a table view, focusable hit targets with an ink focus stroke, and the ILLUSTRATIVE tag (11px 700 caps at 0.18em in `mode-illustrative`) when data is not from the engine.
+Drawn on `chart-surface`; grid at 7% ink, axes at 28%; 11px text in ink-2, ticks in ink-3 and tabular. Every chart has a legend, direct labels, a table view, focusable hit targets with an ink focus stroke, and the ILLUSTRATIVE (or SYNTHETIC) tag when data is not a MOBIUS result: 11px 650 caps at 0.06em, ink on a hatched, hairline-edged chip, in the chart header beside the Table toggle.
 
 ### Motion grammar
 One easing curve, an expo-out (`cubic-bezier(0.16, 1, 0.3, 1)`), on three steps: fast 140ms for hover, colour and press; medium 200ms for popovers, the scrim, lens dimming and the switch knob; slow 420ms for the drawer, the gap progress bar and ribbon morphs. A stale result dims (ledger values to 45%) rather than animating. The homepage panes drift 10px over 14s. Under prefers-reduced-motion every step goes to 0ms, the drift stops and loaders slow to 4s.

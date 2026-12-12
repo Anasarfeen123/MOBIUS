@@ -7,7 +7,7 @@ import { Tornado, TornadoPending } from "../../components/charts/Tornado";
 import { Icon } from "../../components/Icon";
 import { InfoTip, Term } from "../../components/Tip";
 import { ResultsSkeleton } from "../../components/Skeleton";
-import { Banner, Empty, ErrorState, Panel, QualityBadges, Tabs } from "../../components/ui";
+import { Banner, Empty, ErrorState, Panel, QualityBadges, Tabs, useNotMobiusWord } from "../../components/ui";
 import { useAssessment } from "../../context/AssessmentContext";
 import { useData } from "../../context/DataContext";
 import { canExportResults, publicSourceUrl } from "../../lib/disclosure";
@@ -64,6 +64,7 @@ function ResultHero({ b, stale, onEdit, onRerun, canRerun, running }: { b: RunBu
   const km0 = km(r0.lifetime_km);
   const assumed = s.user_assumptions.length;
   const illustrative = b.results.some((r) => r.illustrative);
+  const notMobius = useNotMobiusWord();
   const researchScenario =
     !illustrative &&
     (b.results.some((r) => Boolean(r.research_scenario || r.scenario_classification === "internal_research_scenario")) ||
@@ -104,14 +105,20 @@ function ResultHero({ b, stale, onEdit, onRerun, canRerun, running }: { b: RunBu
   } else {
     const d = c.difference_kg_co2e;
     const lower = d < 0 ? ev : ice;
-      headline =
-        Math.abs(d) < 1 ? (
-          <>The {b.names[ev.id]} and the {b.names[ice.id]} emit about the same.</>
-        ) : (
-          <>
-            The {b.names[lower.id]} is <span className="num hero-delta">{tonnes(Math.abs(d))} t CO2e lower</span>.
-          </>
-        );
+    const higher = d < 0 ? ice : ev;
+    // The headline is set in ink: the vehicle's own series swatch names it, never a coloured figure.
+    const swatch = (v: typeof ev) => (
+      <span className="hero-swatch" aria-hidden="true" style={{ ["--c" as string]: v === ev ? "var(--series-ev)" : "var(--series-ice)" }} />
+    );
+    headline =
+      Math.abs(d) < 1 ? (
+        <>The {b.names[ev.id]} and the {b.names[ice.id]} emit about the same.</>
+      ) : (
+        <>
+          {swatch(lower)}The {b.names[lower.id]} is <span className="num hero-delta">{tonnes(Math.abs(d))} t CO2e lower</span> than the{" "}
+          {b.names[higher.id]}.
+        </>
+      );
   }
 
   return (
@@ -177,7 +184,11 @@ function ResultHero({ b, stale, onEdit, onRerun, canRerun, running }: { b: RunBu
           )}
           {illustrative && (
             <strong className="hero-illus">
-              <Term k="illustrative">Illustrative data</Term>: not MOBIUS results, do not quote.
+              {notMobius === "Synthetic" ? (
+                <><Term k="synthetic">Synthetic test data</Term>: not a MOBIUS result, do not quote.</>
+              ) : (
+                <><Term k="illustrative">Illustrative data</Term>: not MOBIUS results, do not quote.</>
+              )}
             </strong>
           )}
           {researchScenario && (
@@ -236,15 +247,19 @@ function ResultHero({ b, stale, onEdit, onRerun, canRerun, running }: { b: RunBu
               <small>t CO2e</small>
             </span>
             <span className="sub">
-              EV − petrol ·{" "}
-              {c.difference_kg_co2e === 0 ? (
+              {c.difference_kg_co2e === 0 || !ev || !ice ? (
                 "level"
               ) : (
                 <>
-                  the EV is {iceTotal > 0 && <span className="num">{pct(Math.abs(c.difference_kg_co2e) / iceTotal, 0)} </span>}
-                  {c.difference_kg_co2e > 0 ? "higher" : "lower"}
+                  {b.names[(c.difference_kg_co2e < 0 ? ev : ice).id]} lower
+                  {iceTotal > 0 && (
+                    <>
+                      {" "}· gap is <span className="num">{pct(Math.abs(c.difference_kg_co2e) / iceTotal, 0)}</span> of the petrol total
+                    </>
+                  )}
                 </>
               )}
+              <span className="hero-metric-caption"> Sign: EV − petrol.</span>
             </span>
           </div>
         )}
@@ -584,7 +599,7 @@ function Inputs({ b }: { b: RunBundle }) {
                   <td className="r">{num(i.value)} {i.unit}</td>
                   <td className="r">{pct(i.share_of_total)}</td>
                   <td>
-                    <QualityBadges quality={i.quality} />
+                    <QualityBadges quality={i.quality} hasSource={Boolean(i.source)} />
                   </td>
                   <td className="ink-2 small">{i.source ? `${i.source.publisher ?? i.source.title} · ${i.source.locator}` : "—"}</td>
                 </tr>

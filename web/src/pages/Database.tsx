@@ -103,7 +103,7 @@ function QualityCell({ p }: { p: ParameterDef }) {
         </span>
       </span>
     );
-  return p.status === "sourced" ? <QualityBadges quality={p.quality} /> : <ParamStatusBadge status={p.status} />;
+  return p.status === "sourced" ? <QualityBadges quality={p.quality} hasSource /> : <ParamStatusBadge status={p.status} />;
 }
 const rangeText = (p: ParameterDef, sep = "–") => (p.low !== null && p.high !== null && p.low !== p.high ? `${num(p.low)}${sep}${num(p.high)}` : null);
 /** Most solid first: verified, then unverified, then no source. */

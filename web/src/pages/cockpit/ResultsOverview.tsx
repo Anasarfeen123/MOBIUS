@@ -276,7 +276,7 @@ export function TopInputs({ b, limit = 5, onAll }: { b: RunBundle; limit?: numbe
                   )}
                 </td>
                 <td>
-                  <QualityBadges quality={i.quality} userAssumption={r.scenario.user_assumptions.includes(i.code)} />
+                  <QualityBadges quality={i.quality} hasSource={Boolean(i.source)} userAssumption={r.scenario.user_assumptions.includes(i.code)} />
                 </td>
               </tr>
             ))}

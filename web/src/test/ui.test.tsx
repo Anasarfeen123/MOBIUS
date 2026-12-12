@@ -52,6 +52,11 @@ describe("QualityBadges", () => {
     render(<QualityBadges quality={null} />);
     expect(screen.getByText("SOURCE REQUIRED")).toBeInTheDocument();
   });
+  it("a cited value with no quality record never reads SOURCE REQUIRED", () => {
+    render(<QualityBadges quality={null} hasSource />);
+    expect(screen.getByText("NO QUALITY LABELS")).toBeInTheDocument();
+    expect(screen.queryByText("SOURCE REQUIRED")).not.toBeInTheDocument();
+  });
 });
 
 function TabsHarness() {

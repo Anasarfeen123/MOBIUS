@@ -170,7 +170,7 @@ function Body({ t }: { t: InspectTarget }) {
             : <div className="figure">{row.value == null ? "—" : num(row.value)}<small>{row.unit}</small></div>}
           {row.derivation_status === "cutoff" && <p>Cut-off flow. Its amount is an inventory entry. The calculation excludes its associated emissions.</p>}
           {row.observation_kind === "reference_flow" && <p>Reference flow. It defines the process's unit quantity; it is not a measured inventory observation.</p>}
-          <QualityBadges quality={row.quality} />
+          <QualityBadges quality={row.quality} hasSource={Boolean(row.source)} />
         </div>
         <section className="stack"><h3>Source</h3><SourceBlock key={row.id} source={row.source} withheld={Boolean(row.withheld)} verification={row.quality?.verification}
           citationStatus={row.citation_status} referenceFlow={row.observation_kind === "reference_flow"} /></section>
@@ -198,7 +198,7 @@ function Body({ t }: { t: InspectTarget }) {
                 <small>{p.unit}</small>
               </div>
             )}
-            {!(p.withheld && !p.quality) && <QualityBadges quality={p.quality} userAssumption={t.userAssumption} />}
+            {!(p.withheld && !p.quality) && <QualityBadges quality={p.quality} hasSource={p.status === "sourced" || Boolean(p.source)} userAssumption={t.userAssumption} />}
             <p className="ink-2">{p.why}</p>
             {p.note && <p className="small ink-3">{p.note}</p>}
           </div>
@@ -222,7 +222,7 @@ function Body({ t }: { t: InspectTarget }) {
               {mass(t.input.value)}
               <small>{pct(t.input.share_of_total)} of total</small>
             </div>
-            <QualityBadges quality={t.input.quality} />
+            <QualityBadges quality={t.input.quality} hasSource={Boolean(t.input.source)} />
           </div>
           <section className="stack">
             <h3>Source</h3>
@@ -264,7 +264,7 @@ function Body({ t }: { t: InspectTarget }) {
                   <strong className="small">{i.label}</strong>
                   <span className="num">{num(i.value, 0)} {i.unit}</span>
                 </div>
-                <QualityBadges quality={i.quality} />
+                <QualityBadges quality={i.quality} hasSource={Boolean(i.source)} />
                 <span className="small ink-3">
                   {i.source ? `${i.source.publisher ?? i.source.title} · ${i.source.locator}` : "No source on record"}
                 </span>
