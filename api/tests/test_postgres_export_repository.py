@@ -32,6 +32,13 @@ def test_allow_test_mappings_defaults_to_false() -> None:
     )
 
 
+def test_allow_research_mappings_defaults_to_false() -> None:
+    assert (
+        inspect.signature(build_export_from_database).parameters["allow_research_mappings"].default
+        is False
+    )
+
+
 def test_allow_test_mappings_is_passed_to_exporter(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -70,6 +77,44 @@ def test_allow_test_mappings_is_passed_to_exporter(
     assert captured["allow_test_mappings"] is True
 
 
+def test_allow_research_mappings_is_passed_to_exporter(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    connection = Mock()
+    version_result = Mock()
+    version_result.mappings.return_value.one_or_none.return_value = {
+        "id": "fixture-id",
+        "label": "fixture-exporter-v0",
+        "status": "draft",
+    }
+    empty_result = Mock()
+    empty_result.mappings.return_value = []
+    process_result = Mock()
+    process_result.mappings.return_value = [{"id": "fixture-process"}]
+    connection.execute.side_effect = [
+        version_result,
+        process_result,
+        empty_result,
+        empty_result,
+        empty_result,
+    ]
+    captured: dict[str, Any] = {}
+
+    def capture_export(**kwargs: Any) -> Any:
+        captured.update(kwargs)
+        return object()
+
+    monkeypatch.setattr(repository, "build_export", capture_export)
+    repository.build_export_from_database(
+        connection=connection,
+        dataset_version_label="fixture-exporter-v0",
+        flow_mappings={},
+        allow_research_mappings=True,
+    )
+
+    assert captured["allow_research_mappings"] is True
+
+
 def test_config_wrapper_uses_verified_mappings(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -102,6 +147,7 @@ def test_config_wrapper_uses_verified_mappings(
     assert captured["connection"] is connection
     assert captured["dataset_version_label"] == "fixture-exporter-v0"
     assert captured["flow_mappings"] == mappings
+    assert captured["allow_research_mappings"] is False
     assert captured["required_status"] == "draft"
 
 
