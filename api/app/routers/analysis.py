@@ -41,7 +41,7 @@ from app.production_model import (
 from app.provenance.snapshot import snapshot_hash
 from app.routers.catalog import _run_status
 from app.run_store import enqueue
-from app.schemas import Comparison, PairOfRuns, RunResult, Tornado
+from app.schemas import Comparison, PairOfRuns, Run, RunResult, Tornado
 
 router = APIRouter(tags=["analysis"])
 Execution = Annotated[ExecutionService, Depends(get_execution)]
@@ -411,7 +411,7 @@ def result(
         return payload
 
 
-@router.post("/runs/{run_id}/rerun", status_code=202)
+@router.post("/runs/{run_id}/rerun", status_code=202, response_model=Run)
 def rerun(run_id: UUID, request: Request, execution: Execution) -> dict[str, Any]:
     allowed_internal, auth_denied = enforce_internal_auth_state(request, execution)
     with execution.engine.begin() as db:

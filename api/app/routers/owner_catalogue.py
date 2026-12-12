@@ -1,11 +1,12 @@
 """Opt-in presentation of the pinned MOBIUS owner review package."""
 
 import hashlib
+import hmac
 import json
 from pathlib import Path
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, Depends, Header, Request, Response
 
 from app.config import get_settings
 from app.errors import MobiusError
@@ -67,10 +68,21 @@ def owner_catalogue(
     request: Request,
     response: Response,
     execution: Annotated[ExecutionService, Depends(get_execution)],
+    owner_token: Annotated[str | None, Header(alias="X-Mobius-Owner-Token")] = None,
 ) -> dict[str, Any]:
-    root = get_settings().owner_catalogue_directory
+    settings = get_settings()
+    root = settings.owner_catalogue_directory
+    configured_token = settings.owner_catalogue_token
     if not (
-        root and execution.internal_access_token and internal_access_authorized(request, execution)
+        root
+        and configured_token
+        and execution.internal_access_token
+        and not hmac.compare_digest(
+            configured_token.encode(), execution.internal_access_token.encode()
+        )
+        and owner_token
+        and hmac.compare_digest(owner_token.encode(), configured_token.encode())
+        and internal_access_authorized(request, execution)
     ):
         raise MobiusError("NOT_AVAILABLE", "Owner catalogue is unavailable", 404)
     response.headers["Cache-Control"] = "no-store, private"

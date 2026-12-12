@@ -10,7 +10,7 @@ from typing import Annotated, Any, Literal
 from uuid import NAMESPACE_URL, UUID, uuid5
 
 from fastapi import APIRouter, Depends, Query, Request, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, FiniteFloat
 from sqlalchemy import Connection, text
 from sqlalchemy.engine import RowMapping
 from sqlalchemy.exc import SQLAlchemyError
@@ -23,6 +23,7 @@ from app.execution import (
     active_characterisation_sets,
     enforce_internal_auth_state,
     evaluate_pinned_variants,
+    fetch_variant_specifications,
     get_execution,
     has_unresolved_composition,
     internal_access_authorized,
@@ -34,7 +35,7 @@ from app.execution import (
 from app.parameter_resolution import canonical_parameter, slider_step
 from app.provenance.snapshot import snapshot_hash
 from app.run_store import enqueue
-from app.schemas import CatalogObservationPage, RunCreate, Scenario
+from app.schemas import CatalogObservationPage, Run, RunCreate, Scenario
 
 router = APIRouter(tags=["catalogue"])
 
@@ -1333,7 +1334,9 @@ def source_detail(
             "title": row["title"],
             "publisher": row["publisher"],
             "edition": row["edition"],
+            "published_on": row["published_on"],
             "url": row["url"],
+            "may_redistribute_documents": bool(row["may_redistribute_documents"]),
             "document_available": bool(doc_sha),
             "document_sha256": doc_sha,
             "licence_code": row["licence_code"],
@@ -1355,7 +1358,8 @@ def coverage_for(
         db.execute(
             text("""
             SELECT v.id, v.subcategory_code, v.powertrain_code, v.kerb_weight_kg,
-                   v.dataset_version_id, d.status, d.is_synthetic, d.research_reference_only
+                   v.dataset_version_id, d.label AS dataset_version,
+                   d.status, d.is_synthetic, d.research_reference_only
             FROM mobius.vehicle_variant v
             JOIN mobius.dataset_version d ON d.id = v.dataset_version_id
             WHERE v.id = :id
@@ -1602,7 +1606,8 @@ def coverage_for(
         )
     model = (
         db.execute(
-            text("""SELECT engine, engine_version, synthetic FROM mobius.vehicle_product_system
+            text("""SELECT engine, engine_version, synthetic, boundary, characterisation,
+                           model_content_sha256 FROM mobius.vehicle_product_system
                 WHERE variant_id = :id"""),
             {"id": variant_id},
         )
@@ -1627,11 +1632,10 @@ def coverage_for(
                 "assumable": False,
             }
         )
-    specs = db.execute(
-        text("SELECT count(*) FROM mobius.vehicle_specification WHERE variant_id = :id"),
-        {"id": variant_id},
-    ).scalar_one()
-    if specs == 0:
+    specs = fetch_variant_specifications(
+        db, variant_id=variant_id, dataset_status=str(variant["status"])
+    )
+    if not specs:
         gaps.append(
             {
                 "code": "vehicle_specifications",
@@ -1698,7 +1702,36 @@ def coverage_for(
                     "assumable": False,
                 }
             )
-    return {"variant_id": variant_id, "complete": not gaps, "gaps": gaps}
+    specifications = []
+    for spec in sorted(specs, key=lambda item: item["code"]):
+        visible = bool(
+            (variant["is_synthetic"] and execution is not None and execution.adapter.synthetic)
+            or (
+                spec["may_redistribute_values"] is True
+                and spec["may_store_values"] is True
+                and spec["may_transform_values"] is True
+            )
+        )
+        specifications.append(
+            {
+                "code": spec["code"],
+                "value": spec["value"] if visible else None,
+                "unit": spec["unit_symbol"] if visible else None,
+                "evidence_class": spec["evidence_class"] if visible else None,
+                "evidence_grade": spec["evidence_grade"] if visible else None,
+                "source_id": spec["source_id"] if visible else None,
+                "locator": spec["locator"] if visible else None,
+                "withheld": not visible,
+            }
+        )
+    return {
+        "variant_id": variant_id,
+        "dataset_version": variant["dataset_version"],
+        "complete": not gaps,
+        "gaps": gaps,
+        "specifications": specifications,
+        "product_system": dict(model) if model is not None else None,
+    }
 
 
 class CompositionLine(BaseModel):
@@ -2081,13 +2114,53 @@ def correction_source_differences(
     }
 
 
-@router.get("/variants/{variant_id}/coverage")
+class CoverageGap(BaseModel):
+    code: str
+    label: str
+    stage: str
+    reason: str
+    assumable: bool
+    unit: str | None = None
+    hint: str | None = None
+
+
+class VehicleSpecification(BaseModel):
+    code: str
+    value: FiniteFloat | None
+    unit: str | None
+    evidence_class: str | None
+    evidence_grade: str | None
+    source_id: UUID | None
+    locator: str | None
+    withheld: bool
+
+
+class ProductSystemBinding(BaseModel):
+    engine: Literal["openlca-ipc", "numpy-fallback", "hybrid"]
+    engine_version: str
+    synthetic: bool
+    boundary: str
+    characterisation: str
+    model_content_sha256: str | None
+
+
+class VariantCoverage(BaseModel):
+    variant_id: UUID
+    dataset_version: str
+    complete: bool
+    gaps: list[CoverageGap]
+    specifications: list[VehicleSpecification]
+    product_system: ProductSystemBinding | None
+
+
+@router.get("/variants/{variant_id}/coverage", response_model=VariantCoverage)
 def coverage(
     variant_id: UUID,
     request: Request,
     response: Response,
     execution: Annotated[ExecutionService, Depends(get_execution)],
     scenario: str | None = None,
+    dataset_version: str | None = None,
 ) -> dict[str, Any]:
     allowed_internal, auth_denied = enforce_internal_auth_state(request, execution)
     if getattr(execution, "allow_internal_educational_use", False):
@@ -2120,6 +2193,8 @@ def coverage(
         report = coverage_for(
             db, variant_id, execution, allow_internal_educational_use=allowed_internal
         )
+        if dataset_version is not None and dataset_version != report["dataset_version"]:
+            raise MobiusError("VERSION_MISMATCH", "Variant belongs to a different dataset", 409)
         if scenario is not None:
             try:
                 parsed = Scenario.model_validate_json(scenario)
@@ -2158,7 +2233,7 @@ def coverage(
         return report
 
 
-@router.post("/runs", status_code=202)
+@router.post("/runs", status_code=202, response_model=Run)
 def create_run(
     body: RunCreate,
     request: Request,
@@ -2186,7 +2261,7 @@ def create_run(
         )
 
 
-@router.get("/runs/{run_id}")
+@router.get("/runs/{run_id}", response_model=Run)
 def run_status(
     run_id: UUID,
     request: Request,

@@ -38,6 +38,13 @@ def test_composition_withholding_lineage_and_correction_contract(
         conn.execute(
             "UPDATE mobius.vehicle_variant SET source_id=%s WHERE id=%s", (visible, variant)
         )
+        for code, source in (("fixture_visible", visible), ("fixture_restricted", restricted)):
+            conn.execute(
+                """INSERT INTO mobius.vehicle_specification
+                    (variant_id, code, value, unit_symbol, source_id, locator, quality)
+                    VALUES (%s, %s, 17.5, 'kg', %s, %s, '{"verification":"unverified"}')""",
+                (variant, code, source, code),
+            )
         process = uuid4()
         conn.execute(
             """
@@ -148,6 +155,24 @@ def test_composition_withholding_lineage_and_correction_contract(
             research_by_label = {row["label"]: row for row in research_versions}
             assert research_by_label[labels[child]]["parent_label"] == labels[parent]
             assert research_by_label[labels[child]]["public_disclosure_allowed"] is False
+
+            coverage_path = f"{prefix}/variants/{variant}/coverage"
+            report = client.get(
+                coverage_path, headers=auth, params={"dataset_version": labels[child]}
+            )
+            assert report.status_code == 200, report.text
+            coverage = report.json()
+            assert coverage["dataset_version"] == labels[child]
+            assert coverage["product_system"]["engine"] == "numpy-fallback"
+            assert coverage["product_system"]["engine_version"] == "fixture-version"
+            hidden, shared = coverage["specifications"]
+            assert hidden["withheld"] and hidden["value"] is None
+            assert hidden["source_id"] is None and hidden["locator"] is None
+            assert not shared["withheld"] and shared["value"] == 17.5
+            different = client.get(
+                coverage_path, headers=auth, params={"dataset_version": labels[parent]}
+            )
+            assert different.status_code == 409
 
             first = client.get(path, headers=auth, params={"limit": 1})
             assert first.status_code == 200, first.text

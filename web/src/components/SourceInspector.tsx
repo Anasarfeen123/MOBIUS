@@ -100,6 +100,7 @@ function SourceBlock({ source: embedded, withheld, verification, citationStatus,
           <dd>{source.edition}</dd>
         </>
       )}
+      {!withheld && source.published_on && <><dt>Published</dt><dd>{source.published_on}</dd></>}
       <dt>Locator</dt>
       <dd>{withheld ? <span className="ink-3">Withheld with the value (licence)</span> : source.locator || <span className="ink-3">—</span>}</dd>
       <dt>Citation key</dt>
@@ -113,6 +114,7 @@ function SourceBlock({ source: embedded, withheld, verification, citationStatus,
           ["Store", source.may_store_values],
           ["Transform", source.may_transform_values],
           ["Redistribute", source.may_redistribute_values],
+          ...(source.may_redistribute_documents === undefined ? [] : [["Redistribute documents", source.may_redistribute_documents]]),
         ].map(([label, allowed]) => `${label}: ${allowed === true ? "allowed" : allowed === false ? "restricted" : "unknown"}`).join(" · ")}</dd>
         {undisclosed && <dd className="small ink-3 source-undisclosed">The API did not return this source's full record to this session, usually because the source is not cleared for public release. The citation above comes with the calculation itself.</dd>}
         <dt>Source history</dt><dd>{source.history?.length

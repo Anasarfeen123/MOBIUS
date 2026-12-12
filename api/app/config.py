@@ -29,6 +29,7 @@ class Settings(BaseSettings):
     allow_research_characterisation: bool = False
     internal_access_token: str | None = None
     owner_catalogue_directory: Path | None = None
+    owner_catalogue_token: str | None = None
 
 
 @lru_cache

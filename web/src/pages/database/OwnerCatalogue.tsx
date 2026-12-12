@@ -1,7 +1,6 @@
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import type { LiveSource } from "../../data/source";
 import { Panel } from "../../components/ui";
-import { useAsync } from "../../lib/useAsync";
 
 interface OwnerVehicle {
   id: string;
@@ -72,10 +71,32 @@ function label(code: string) {
 }
 
 export function OwnerCatalogue({ source }: { source: LiveSource }) {
-  const { data, error, loading } = useAsync(() => source.ownerCatalogue(), [source]);
+  const [data, setData] = useState<OwnerCatalogueData>();
+  const [error, setError] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [view, setView] = useState("vehicles");
   const [query, setQuery] = useState("");
-  if (loading || error || !data) return null;
+  const unlock = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const token = new FormData(form).get("ownerToken");
+    if (typeof token !== "string" || !token) return;
+    form.reset();
+    setError(false);
+    setLoading(true);
+    try {
+      setData(await source.ownerCatalogue(token));
+    } catch {
+      setError(true);
+    } finally {
+      setLoading(false);
+    }
+  };
+  if (!data) return <form onSubmit={unlock}>
+    <label>Owner catalogue access <input className="input" name="ownerToken" type="password" required autoComplete="off" /></label>
+    <button className="btn" disabled={loading} type="submit">Unlock owner catalogue</button>
+    {error && <p role="alert">Owner catalogue access is unavailable.</p>}
+  </form>;
   const needle = query.trim().toLowerCase();
   const sourceRows = view === "archive" ? data.archive : view === "models" ? data.model_versions ?? [] : data.vehicles;
   const vehicles = sourceRows.filter((v) =>

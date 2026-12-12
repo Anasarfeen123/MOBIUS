@@ -26,10 +26,13 @@ export function VehicleCatalog() {
   const composition = Boolean(source?.composition);
   const version = cat.versions.find((item) => item.label === cat.selectedVersion);
   const check = useAsync(async () => {
-    if (!coverageVariant || !source) return null;
-    const coverage = await source.coverage(coverageVariant.id);
+    if (!coverageVariant || coverageVariant.dataset_version !== cat.selectedVersion || !source) return null;
+    const coverage = await source.coverage(coverageVariant.id, undefined, cat.selectedVersion ?? undefined);
+    if (coverage.dataset_version && coverage.dataset_version !== cat.selectedVersion) {
+      throw new Error("Vehicle details belong to another dataset.");
+    }
     return { coverage, id: coverageVariant.id };
-  }, [source, coverageVariant]);
+  }, [source, coverageVariant, cat.selectedVersion]);
 
   const rows = useMemo(() => {
     const variants = (cat.data?.variants ?? []).filter((v) => !cat.selectedVersion || v.dataset_version === cat.selectedVersion);
@@ -87,9 +90,22 @@ export function VehicleCatalog() {
       {coverageVariant?.dataset_version === cat.selectedVersion && <section aria-live="polite">
         <h3>{displayName(coverageVariant)} · baseline coverage</h3>
         {check.loading ? <p>Checking coverage…</p> : check.error ? <ErrorState error={check.error} onRetry={check.reload} />
-          : check.data?.id === coverageVariant.id && (check.data.coverage.complete
-            ? <p>Calculation-ready for the checked baseline. Scenario changes may introduce additional gaps.</p>
-            : <ul>{check.data.coverage.gaps.map((gap) => <li key={gap.code}>{gap.label} · {gap.reason}</li>)}</ul>)}
+          : check.data?.id === coverageVariant.id && <>
+            {check.data.coverage.complete
+              ? <p>Calculation-ready for the checked baseline. Scenario changes may introduce additional gaps.</p>
+              : <ul>{check.data.coverage.gaps.map((gap) => <li key={gap.code}>{gap.label} · {gap.reason}</li>)}</ul>}
+            {check.data.coverage.product_system && <p>Product system: {check.data.coverage.product_system.engine}
+              {" · "}{check.data.coverage.product_system.characterisation}</p>}
+            {!!check.data.coverage.specifications?.length && <details>
+              <summary>Recorded vehicle specifications</summary>
+              <dl>{check.data.coverage.specifications.map((spec) => <div key={spec.code}>
+                <dt>{spec.code.replaceAll("_", " ")}</dt>
+                <dd>{spec.withheld ? "Withheld by source policy" : spec.value === null ? "Unavailable" : `${spec.value} ${spec.unit ?? ""}`}
+                  {spec.evidence_grade && ` · ${spec.evidence_grade.replaceAll("_", " ")}`}
+                  {spec.locator && ` · ${spec.locator}`}</dd>
+              </div>)}</dl>
+            </details>}
+          </>}
       </section>}
     </Panel>
   </div>;
