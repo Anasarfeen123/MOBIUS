@@ -21,7 +21,7 @@ import { FIELD_LABEL, VALUE_LABEL, labelsFor } from "../../lib/quality";
 import { downloadText, toCsv } from "../../lib/csv";
 import { useRunBundle, type RunBundle } from "../results/useRunBundle";
 import { GapPanel, KeyFigures, TopInputs, pairOf, proxyEstimatedShare } from "./ResultsOverview";
-import { AutoHeight, CountingNumber, Reveal, SwapPanel } from "../../components/animate/primitives";
+import { AutoHeight, Reveal, SwapPanel } from "../../components/animate/primitives";
 
 type Tab = "overview" | "lifecycle" | "breakeven" | "sensitivity" | "inputs" | "assumptions";
 const TABS: { value: Tab; label: string }[] = [
@@ -217,7 +217,7 @@ function ResultHero({ b, stale, onEdit, onRerun, canRerun, running }: { b: RunBu
                 <span className="label">{b.names[r.variant_id]}</span>
               </span>
               <span className="value num">
-                <CountingNumber value={r.total_kg_co2e} format={tonnes} />
+                {tonnes(r.total_kg_co2e)}
                 <small>t CO2e</small>
               </span>
               <span className="sub">
@@ -243,7 +243,7 @@ function ResultHero({ b, stale, onEdit, onRerun, canRerun, running }: { b: RunBu
             </span>
             <span className="value num">
               {c.difference_kg_co2e > 0 ? "+" : c.difference_kg_co2e < 0 ? "−" : ""}
-              <CountingNumber value={Math.abs(c.difference_kg_co2e)} format={tonnes} />
+              {tonnes(Math.abs(c.difference_kg_co2e))}
               <small>t CO2e</small>
             </span>
             <span className="sub">

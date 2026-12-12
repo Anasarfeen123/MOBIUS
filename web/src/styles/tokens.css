@@ -166,6 +166,8 @@
   --fast: 140ms;
   --med: 200ms;
   --slow: 420ms;
+  /* Data drawing in: a line tracing its path, bars growing from their baseline. */
+  --draw: 700ms;
 
   --nav-w: 216px;
   --scenario-w: 384px;
@@ -279,5 +281,6 @@
     --fast: 0ms;
     --med: 0ms;
     --slow: 0ms;
+    --draw: 0ms;
   }
 }

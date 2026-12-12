@@ -63,6 +63,15 @@ export function Breakeven({
         })()
       : null;
   const n = data.cumulative[0].points.length;
+  // End labels: name over value, pushed apart when the lines finish close together.
+  const endY = (() => {
+    const want = data.cumulative.map((c, i) => ({ i, y: y(c.points.at(-1)![1]) - 2 }));
+    const order = [...want].sort((a, b) => a.y - b.y);
+    for (let k = 1; k < order.length; k++) order[k].y = Math.max(order[k].y, order[k - 1].y + 32);
+    const out: number[] = [];
+    for (const o of order) out[o.i] = o.y;
+    return out;
+  })();
   const seriesAt = data.cumulative.map((series) => new Map(series.points));
   const distances = [...new Set(all.map(([distance]) => distance))].sort((a, b) => a - b);
   const crossoverLabel = data.breakeven.crossovers_km?.length
@@ -174,16 +183,19 @@ export function Breakeven({
           <text x={x(lifetimeKm) + (narrow ? -4 : 4)} y={m.t + 10} textAnchor={narrow ? "end" : "start"} style={{ fill: "var(--ink-3)" }}>
             lifetime
           </text>
-          {data.cumulative.map((c) => {
+          {data.cumulative.map((c, ci) => {
             const path = c.points.map((p, i) => `${i ? "L" : "M"}${x(p[0])},${y(p[1])}`).join("");
             const last = c.points.at(-1)!;
             return (
               <g key={c.variant_id}>
-                <path d={path} fill="none" stroke={colors[c.variant_id]} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+                <path className="be-line" pathLength={1} d={path} fill="none" stroke={colors[c.variant_id]} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
                 <circle cx={x(last[0])} cy={y(last[1])} r={4} fill={colors[c.variant_id]} stroke="var(--chart-surface)" strokeWidth={2} />
                 {!narrow && (
-                  <text x={x(last[0]) + 10} y={y(last[1]) + 4} className="label-strong">
+                  <text x={x(last[0]) + 10} y={endY[ci]} className="label-strong">
                     {names[c.variant_id]}
+                    <tspan x={x(last[0]) + 10} dy={14} className="be-end-value">
+                      {tonnes(last[1])} t
+                    </tspan>
                   </text>
                 )}
               </g>

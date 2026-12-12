@@ -662,3 +662,271 @@ body:has(.shell) {
     display: none !important;
   }
 }
+
+/* ---------------------------------------------------------------- charts: sensitivity */
+.tornado {
+  --tor-low: color-mix(in srgb, var(--ink) 50%, var(--panel-solid));
+  --tor-high: color-mix(in srgb, var(--ink) 90%, var(--panel-solid));
+}
+.tornado-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-2);
+  font-size: var(--t-12);
+}
+.tornado-key li {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.tornado-key i {
+  width: 14px;
+  height: 10px;
+  border-radius: 2px;
+}
+.chart-svg .tornado-dir {
+  fill: var(--ink-3);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.chart-svg .tornado-axis-title {
+  fill: var(--ink-3);
+  font-size: 11px;
+}
+.chart-svg .tornado-value {
+  fill: var(--ink-2);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+/* Bars grow out of the baseline, one row after another; the values never count or pulse. */
+.tornado-bar {
+  transform-box: view-box;
+  animation: bar-grow var(--draw) var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 28ms);
+}
+.tornado-row .tornado-value {
+  animation: fade-in var(--med) var(--ease) both;
+  animation-delay: calc(var(--draw) * 0.7 + var(--i, 0) * 28ms);
+}
+@keyframes bar-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tornado-bar,
+  .tornado-row .tornado-value {
+    animation: none;
+  }
+}
+
+/* ---------------------------------------------------------------- charts: lifecycle ribbon */
+.shell .ribbon-row {
+  row-gap: 0;
+}
+.ribbon-row > .who,
+.ribbon-row > .ribbon-track,
+.ribbon-row > .total {
+  grid-row: 1;
+}
+.ribbon-row > .who {
+  display: grid;
+  gap: 3px;
+}
+.ribbon-credit-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-3);
+  font-size: var(--t-11);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.ribbon-credit-note i,
+.ribbon-legend .ribbon-legend-credit {
+  width: 12px;
+  height: 8px;
+  border-radius: 2px;
+  background: repeating-linear-gradient(135deg, var(--hatch-a) 0 3px, var(--hatch-b) 3px 6px) !important;
+}
+/* The lane under each bar for labels of segments too narrow to hold one. */
+.ribbon-callout-lane {
+  grid-column: 2;
+  min-width: 0;
+  height: 26px;
+}
+.ribbon-callouts {
+  display: block;
+  overflow: visible;
+}
+.ribbon-callouts path {
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-width: 1;
+  opacity: 0.7;
+}
+.ribbon-callouts text {
+  fill: var(--ink-2);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.ribbon[data-lens] .ribbon-callouts g {
+  opacity: 0.25;
+  transition: opacity var(--med) var(--ease);
+}
+.ribbon[data-lens="materials"] .ribbon-callouts g[data-stage="materials"],
+.ribbon[data-lens="components"] .ribbon-callouts g[data-stage="components"],
+.ribbon[data-lens="assembly"] .ribbon-callouts g[data-stage="assembly"],
+.ribbon[data-lens="distribution"] .ribbon-callouts g[data-stage="distribution"],
+.ribbon[data-lens="use"] .ribbon-callouts g[data-stage="use"],
+.ribbon[data-lens="maintenance"] .ribbon-callouts g[data-stage="maintenance"],
+.ribbon[data-lens="end_of_life"] .ribbon-callouts g[data-stage="end_of_life"] {
+  opacity: 1;
+}
+/* Legend: numbered 01–07 as on the landing sheets, one row from 900px up. */
+.shell .ribbon-legend {
+  margin-top: 2px;
+  gap: 2px;
+}
+/* One row where the card is wide enough; it wraps rather than scrolling a stage out of view. */
+.shell .ribbon-legend button {
+  padding: 0 8px;
+}
+.ribbon-legend-n {
+  color: var(--ink-3);
+  font-size: var(--t-11);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.ribbon-legend button[aria-pressed="true"] .ribbon-legend-n {
+  color: var(--ink);
+}
+/* Bands draw in from zero, once, on arrival. */
+.ribbon-track {
+  clip-path: inset(0 0 0 0);
+  animation: ribbon-in var(--draw) var(--ease) both;
+}
+.ribbon-row:nth-child(2) .ribbon-track {
+  animation-delay: 60ms;
+}
+@keyframes ribbon-in {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ribbon-track {
+    animation: none;
+  }
+}
+@media (max-width: 640px) {
+  .ribbon-row > .ribbon-track {
+    grid-row: 2;
+  }
+  .ribbon-callout-lane {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+}
+
+/* ---------------------------------------------------------------- charts: where the difference comes from */
+.gap-axis-labels {
+  color: var(--ink-3);
+  font-family: var(--font);
+  font-size: 0.6875rem;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.gap-bar[data-dir="up"] {
+  transform-origin: left center;
+}
+.gap-bar[data-dir="down"] {
+  transform-origin: right center;
+}
+.gap-bar {
+  animation: bar-grow var(--draw) var(--ease) both;
+}
+.gap-row:nth-child(n + 3) .gap-bar {
+  animation-delay: 30ms;
+}
+.gap-row:nth-child(n + 5) .gap-bar {
+  animation-delay: 60ms;
+}
+.gap-row:nth-child(n + 7) .gap-bar {
+  animation-delay: 90ms;
+}
+.gap-val {
+  font-variant-numeric: tabular-nums;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gap-bar {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* ---------------------------------------------------------------- charts: break-even */
+.chart-svg .be-end-value {
+  fill: var(--ink-2);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+/* Lines draw from year 0 to the end of life, once. */
+.be-line {
+  stroke-dasharray: 1;
+  animation: line-draw var(--draw) var(--ease) both;
+}
+@keyframes line-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .be-line {
+    animation: none;
+    stroke-dasharray: none;
+  }
+}
+
+/* Phones: the two totals side by side, so the pair reads as a comparison; difference and break-even full width. */
+@media (max-width: 640px) {
+  .shell .hero-metrics {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .shell .hero-metrics > :nth-child(n + 3) {
+    grid-column: 1 / -1;
+  }
+  .shell .hero-metrics > :nth-child(-n + 2) .value {
+    font-size: 1.75rem;
+  }
+  .shell .hero-metrics > :nth-child(-n + 2) .sub .num {
+    font-size: inherit;
+  }
+  .shell .hero-metrics > :nth-child(-n + 2) {
+    padding-inline: 14px;
+  }
+  .shell .hero-metrics > :nth-child(-n + 2) code,
+  .shell .hero-metrics > :nth-child(-n + 2) .hero-hash {
+    overflow-wrap: normal;
+    word-break: normal;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+}

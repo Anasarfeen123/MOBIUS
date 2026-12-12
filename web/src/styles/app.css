@@ -1466,7 +1466,7 @@ body:has(.shell) {
   background: none;
   box-shadow: none;
   border-radius: 0;
-  animation: value-fade 420ms var(--ease);
+  animation: value-fade var(--slow) var(--ease);
 }
 @keyframes value-fade {
   from {

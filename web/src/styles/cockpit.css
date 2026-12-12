@@ -2581,7 +2581,7 @@
   bottom: 0;
   width: var(--w);
   border-radius: 4px;
-  transition: width 600ms var(--ease);
+  transition: width var(--draw) var(--ease);
 }
 .gap-bar[data-dir="up"] {
   left: 50%;
