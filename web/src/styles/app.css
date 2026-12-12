@@ -1152,7 +1152,7 @@ body:has(.shell)::before {
   border-radius: 18px;
 }
 .shell .hero-delta {
-  color: var(--sage);
+  color: var(--ink);
 }
 .choice-card .choice-top {
   align-self: stretch;

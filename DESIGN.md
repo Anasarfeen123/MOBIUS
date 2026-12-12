@@ -332,9 +332,11 @@ Depth is frost plus soft shadow. Panels are 84% white over the grey ground with 
 ### Named Rules
 **The Real Panel Rule.** Frost goes on real panels and overlays only. Inside a panel, structure is hairlines and solid-white lists.
 
+**The Instrument Sheet Rule (12 Dec 2026).** In the app, frost is kept for the shell only: the sidebar and the top bar, which float over the work. Content panels are solid sheets (`panel-solid`, a hairline edge, a 1px shadow). Readouts (result totals, database counts) are one hairline-ruled strip of cells, never a row of tinted cards. Implemented in `web/src/styles/sheet.css`, loaded last.
+
 **The Frost Fallback Rule.** Without backdrop-filter, or under prefers-reduced-transparency, panels become `panel-solid`. Legibility never depends on blur.
 
-**The Outline Selects Rule.** Selection is a near-black outline on white, not a fill. Fills are reserved for the primary action, the current step number and checked ticks.
+**The Outline Selects Rule.** Selection is a near-black outline on white, not a fill, plus a marigold marker (radio dot, check, or a dot before the label). Fills are reserved for the primary action, the current step number and checked ticks. The same rule covers segment rows, body-type pills, choice cards, vehicle cards and option rows. The active sidebar page is ink on a neutral tint with a marigold dot; a pressed database count takes a marigold underline.
 
 ## Shapes
 

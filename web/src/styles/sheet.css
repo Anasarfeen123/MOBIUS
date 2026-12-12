@@ -1,0 +1,320 @@
+/* ==================================================================
+   Instrument Sheet (12 Dec 2026). Loaded last, scoped to the app shell.
+
+   Every app page reads as a sheet from the same drawing set as the landing page:
+   - the shell (sidebar and top bar) is frosted, because it floats over the work;
+   - content panels are solid white sheets with a hairline edge;
+   - readouts are set like an instrument cluster: hairline-divided cells, no tinted tiles;
+   - one selection rule: an ink outline on white plus a marigold marker;
+   - one caps style for labels, set in the grotesk (mono is for IDs, hashes and codes);
+   - motion uses the existing grammar only: --fast, --med, --slow and --ease (tokens.css).
+
+   This file only restyles. Stage, vehicle and quality colours are untouched.
+   Rationale and rules: DESIGN.md, "Instrument Sheet".
+   ================================================================== */
+
+/* ---------------------------------------------------------------- shell: frosted */
+body:has(.shell) {
+  --frost: color-mix(in srgb, var(--layer-top, #f9f8f5) 74%, transparent);
+  --frost-nav: color-mix(in srgb, var(--layer-nav, #e5e1d9) 70%, transparent);
+  --sheet-shadow: 0 1px 2px rgba(28, 24, 18, 0.05);
+}
+[data-theme="dark"] body:has(.shell) {
+  --frost: color-mix(in srgb, var(--layer-top, #15161a) 78%, transparent);
+  --frost-nav: color-mix(in srgb, var(--layer-nav, #101114) 76%, transparent);
+  --sheet-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+.shell .glass.nav,
+.shell .glass.topbar {
+  background: var(--frost);
+  border: 1px solid var(--edge);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+}
+.shell .glass.nav {
+  background: var(--frost-nav);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .shell .glass.nav,
+  .shell .glass.topbar {
+    background: var(--layer-top, var(--panel-solid));
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* ---------------------------------------------------------------- content: solid sheets */
+.shell .main .glass:not(.topbar):not(.glass-raised) {
+  background: var(--panel-solid);
+  border: 1px solid var(--edge);
+  box-shadow: var(--sheet-shadow);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* ---------------------------------------------------------------- one caps style */
+/* Mono is for IDs, hashes and codes. Captions, chips and kickers were mono as decoration: grotesk now. */
+.shell :is(
+    .nav-group-label,
+    .scenario-card-label,
+    .hero-kicker,
+    .hero-metric .label,
+    .vcard-slot,
+    .vcard-type,
+    .vcard-meta i,
+    .step-guide-kicker,
+    .choice-tag,
+    .dataset-switch-label
+  ) {
+  font-family: var(--font);
+}
+.shell :is(.vcard-slot, .vcard-type) {
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.shell .nav-group-label,
+.shell .scenario-card-label {
+  font-size: 0.6875rem;
+  font-weight: 650;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+/* ---------------------------------------------------------------- navigation */
+.shell .nav-link {
+  transition:
+    background var(--med) var(--ease),
+    color var(--med) var(--ease);
+}
+.shell .nav-link svg {
+  color: var(--ink-3);
+  transition: color var(--med) var(--ease);
+}
+.shell .nav-link:hover {
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+/* Active: ink on a neutral tint (color.css) with a marigold marker. No box, no wash of colour. */
+.shell .nav-link.active {
+  font-weight: 650;
+  border-color: transparent;
+}
+.shell .nav-link.active::after {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: var(--spark);
+}
+
+/* ---------------------------------------------------------------- one selection rule */
+/* Ink outline on white, a marigold marker (the radio dot or check). Never a fill, never teal. */
+.shell :is(.seg-row, .choice-card, .vcard, .opt, .body-type-card, .vehicle-card, .seg, .pill-option) {
+  transition:
+    border-color var(--med) var(--ease),
+    box-shadow var(--med) var(--ease),
+    background var(--med) var(--ease);
+}
+.shell :is(.choice-card, .vcard, .opt, .body-type-card, .vehicle-card, .seg)[aria-checked="true"] {
+  background: var(--panel-solid);
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 0.5px var(--ink);
+}
+.shell .seg-row[aria-checked="true"] {
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+}
+.shell .pill-option[aria-checked="true"] {
+  color: var(--ink);
+  background: var(--panel-solid);
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 0.5px var(--ink);
+}
+.shell .pill-option[aria-checked="true"]::before {
+  content: "";
+  display: inline-block;
+  vertical-align: 1px;
+  width: 7px;
+  height: 7px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: var(--spark);
+}
+.shell :is(.seg-row, .choice-card)[aria-checked="true"] .radio-dot {
+  border-color: var(--ink);
+  background: radial-gradient(circle, var(--spark) 0 4px, var(--panel-solid) 4.5px);
+}
+.shell :is(.vcard-check, .vehicle-check, .body-type-check) {
+  transition:
+    background var(--med) var(--ease),
+    transform var(--med) var(--ease);
+}
+.shell :is(.vcard, .vehicle-card, .body-type-card)[aria-checked="true"] :is(.vcard-check, .vehicle-check, .body-type-check) {
+  color: var(--ink);
+  background: var(--spark);
+  border-color: var(--spark);
+}
+
+/* ---------------------------------------------------------------- readout strip */
+/* The result figures: one hairline-ruled strip of cells, not a row of tinted cards. */
+.shell .hero-metrics {
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid var(--edge);
+  border-radius: var(--r-md);
+  background: var(--panel-solid);
+}
+.shell .hero-metric,
+.shell .hero-metric-diff[data-tone] {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow:
+    -1px 0 0 0 var(--edge),
+    0 -1px 0 0 var(--edge);
+}
+.shell .hero-metric .hero-icon {
+  background: transparent;
+  color: var(--ink-3);
+}
+.shell .hero-metric-caption {
+  display: block;
+  margin-top: 2px;
+}
+.shell .hero-metric .value {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+
+/* ---------------------------------------------------------------- controls */
+.shell select {
+  -webkit-appearance: none;
+  appearance: none;
+  min-height: 36px;
+  padding: 0 34px 0 12px;
+  border: 1px solid var(--control-edge, var(--edge-strong));
+  border-radius: var(--r-sm);
+  background-color: var(--control-bg, var(--panel-solid));
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%236a645b' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 4.5 3 3 3-3'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 12px;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--t-14, 0.875rem);
+  cursor: pointer;
+  transition: border-color var(--fast) var(--ease);
+}
+[data-theme="dark"] .shell select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23959088' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 4.5 3 3 3-3'/%3E%3C/svg%3E");
+}
+.shell select:hover {
+  border-color: var(--edge-strong);
+}
+.shell select:focus-visible {
+  outline: 2px solid var(--focus, var(--accent));
+  outline-offset: 2px;
+}
+.shell select:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+/* Disclosures: a chevron that turns, on a hairline row; the native triangle goes. */
+.shell .main details > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  list-style: none;
+  cursor: pointer;
+}
+.shell .main details > summary::-webkit-details-marker {
+  display: none;
+}
+.shell .main details:not(.summary-mobile) > summary::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin: 0 3px 2px 1px;
+  border-right: 1.6px solid var(--ink-3);
+  border-bottom: 1.6px solid var(--ink-3);
+  transform: rotate(-45deg);
+  transition: transform var(--med) var(--ease);
+}
+.shell .main details[open]:not(.summary-mobile) > summary::before {
+  transform: rotate(45deg);
+}
+.shell .main details > summary:focus-visible {
+  outline: 2px solid var(--focus, var(--accent));
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* ---------------------------------------------------------------- press feedback */
+.shell .btn {
+  transition:
+    background var(--fast) var(--ease),
+    border-color var(--fast) var(--ease),
+    color var(--fast) var(--ease),
+    transform var(--fast) var(--ease);
+}
+.shell .btn:not(:disabled):active {
+  transform: translateY(0.5px) scale(0.985);
+}
+
+/* ---------------------------------------------------------------- database counts: a readout strip */
+/* Four filter buttons read as one ruled strip. The pressed filter takes the selection outline;
+   each count keeps its status icon and word, the tile tints and gradients go. */
+.shell .db-stats {
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid var(--edge);
+  border-radius: var(--r-md);
+  background: var(--panel-solid);
+  box-shadow: var(--sheet-shadow);
+}
+.shell .db-stat {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  background-image: none;
+  box-shadow:
+    -1px 0 0 0 var(--edge),
+    0 -1px 0 0 var(--edge);
+  transition: background var(--med) var(--ease);
+}
+.shell button.db-stat:hover {
+  translate: none;
+  background: color-mix(in srgb, var(--ink) 3%, transparent);
+  box-shadow:
+    -1px 0 0 0 var(--edge),
+    0 -1px 0 0 var(--edge);
+}
+.shell .db-stat[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+  box-shadow:
+    -1px 0 0 0 var(--edge),
+    0 -1px 0 0 var(--edge),
+    inset 0 -2px 0 0 var(--spark);
+}
+.shell .db-stat:focus-visible {
+  outline: 2px solid var(--focus, var(--accent));
+  outline-offset: -2px;
+}
+.shell .db-stat-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-xs);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 30%, var(--edge));
+}
+.shell .db-stat-value {
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 900px) {
+  .shell .db-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
