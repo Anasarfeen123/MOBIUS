@@ -46,3 +46,17 @@ describe("seed evidence mix", () => {
     expect(evidenceOf({ value: null, withheld: "Licence forbids redistribution", quality: null })).toBe("withheld");
   });
 });
+
+describe("BreakevenWithheld", () => {
+  it("lists every reason and shows each run's fixed and per-km emissions, with no crossover", async () => {
+    const { BreakevenWithheld } = await import("../pages/cockpit/ResultsCanvas");
+    const r = (id: string, fixed: number, perKm: number) =>
+      ({ run_id: `run-${id}`, variant_id: id, fixed_kg_co2e: fixed, per_km_kg_co2e: perKm }) as unknown as RunResult;
+    const b = { results: [r("ice", 4100, 0.112), r("ev", 5500, 0.088)], names: { ice: "Petrol", ev: "EV" }, colors: { ice: "red", ev: "blue" } } as never;
+    render(<BreakevenWithheld b={b} reasons={["Inventory is a research proxy", "Method not approved"]} />);
+    expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Inventory is a research proxy", "Method not approved"]);
+    expect(screen.getByText("Petrol").closest(".be-card")).toHaveTextContent("4.1 t CO2e");
+    expect(screen.getByText("EV").closest(".be-card")).toHaveTextContent("88 g CO2e/km");
+    expect(screen.queryByText(/\d[\d,]* km\b/)).toBeNull();
+  });
+});
