@@ -604,8 +604,12 @@ test("database explorer states the selected version's status, vehicles, inventor
   await page.goto("/app/database?data=live");
   const readiness = page.getByLabel(/^Dataset version .* readiness$/);
   await expect(readiness).toContainText("published");
-  await expect(readiness).toContainText("2 · 2 with a pinned product system");
-  await expect(readiness).toContainText("Partial: unresolved inputs cut off · 3 cut-off flows");
+  const vehicles = readiness.locator(".readout-cell").filter({ hasText: /^Vehicles/ });
+  await expect(vehicles.getByText("2", { exact: true })).toBeVisible();
+  await expect(vehicles.getByText("2 with a pinned product system", { exact: true })).toBeVisible();
+  const inventory = readiness.locator(".readout-cell").filter({ hasText: /^Inventory/ });
+  await expect(inventory.getByText("Partial: unresolved inputs cut off", { exact: true })).toBeVisible();
+  await expect(inventory.getByText("3 cut-off flows", { exact: true })).toBeVisible();
   await expect(readiness).toContainText("Production runs");
   await page.getByRole("combobox", { name: /Catalog dataset version/ }).selectOption(HISTORY);
   await expect(readiness).toContainText("retired");
