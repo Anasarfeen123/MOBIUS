@@ -62,7 +62,12 @@ ok "tools and Docker daemon"
 [[ -f "$ARCHIVE" ]]     || die "Missing $ARCHIVE. Copy the release folder from the USB stick."
 [[ -f "$ARCHIVE_SHA" ]] || die "Missing $ARCHIVE_SHA. Run scripts/freeze-release.ps1 at freeze time."
 [[ -f "$MANIFEST" ]]    || die "Missing $MANIFEST. Run scripts/freeze-release.ps1 at freeze time."
-( cd "$DIST" && sha256sum -c "$(basename "$ARCHIVE_SHA")" >/dev/null 2>&1 ) \
+recorded="$(tr -d '\r' < "$ARCHIVE_SHA")"
+[[ "$recorded" =~ ^([0-9a-fA-F]{64})[[:space:]][[:space:]]mobius-images\.tar$ ]] \
+  || die "Invalid image checksum record: expected one SHA-256 for mobius-images.tar."
+expected_hash="${BASH_REMATCH[1],,}"
+actual_hash="$(sha256sum -- "$ARCHIVE")"
+[[ "${actual_hash%% *}" == "$expected_hash" ]] \
   || die "The image archive does not match its recorded SHA-256. It is damaged or was replaced."
 ok "image archive hash"
 

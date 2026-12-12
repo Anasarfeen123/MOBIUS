@@ -539,7 +539,11 @@ class ProductionNumpyAdapter:
             "value": stages["use"],
             "unit": "kg CO2e",
             "source": snapshot.get("source_refs", {}).get(
-                "grid_ef" if powertrain == "BEV" else "ef_fuel"
+                "grid_ef"
+                if powertrain == "BEV"
+                else "h2_wtt_kg_co2e_per_kg"
+                if powertrain == "FCEV"
+                else "ef_fuel"
             ),
             "quality": snapshot.get("quality_by_stage", {}).get("use", snapshot["quality"]),
             "assumption_codes": sorted(use_codes & set(scenario["user_assumptions"])),

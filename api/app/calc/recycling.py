@@ -350,9 +350,15 @@ def _solve_process_scales(product_system: dict[str, Any]) -> dict[str, float]:
                 tech[idx[prov], j] -= float(inp.get("amount") or 0.0)
     demand = np.zeros(n, dtype=float)
     demand[idx[root_code]] = 1.0
+    from app.engine.numpy_solver import (
+        MatrixModelError,
+        SingularTechnosphereError,
+        _solve_equilibrated,
+    )
+
     try:
-        scales = np.linalg.solve(tech, demand)
-    except np.linalg.LinAlgError:
+        scales = _solve_equilibrated(tech, demand, condition_limit=1e12)
+    except (SingularTechnosphereError, MatrixModelError, np.linalg.LinAlgError):
         return {c: 1.0 for c in codes if c}
     return {c: float(scales[idx[c]]) for c in codes if c}
 
