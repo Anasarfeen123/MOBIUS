@@ -14,12 +14,15 @@ EXPORT_SCHEMA_VERSION = 1
 def build_run_export(
     run: Mapping[str, Any],
     result: RunResult,
+    *,
+    allow_internal_educational_use: bool = False,
 ) -> dict[str, Any]:
     """Build a deterministic export from a stored run and validated result.
 
     Performs no database access and never recalculates results.
-    The snapshot is copied verbatim. Callers must verify permission to disclose it
-    and the result before sharing an export.
+    Public export requires a matching, explicit public snapshot and result.
+    Trusted callers must check current rights and authenticate research access
+    before explicitly permitting an internal export. Content is copied verbatim.
     """
     if not isinstance(result, RunResult):
         raise TypeError("Run export requires a validated RunResult")
@@ -38,6 +41,14 @@ def build_run_export(
     actual_snapshot_hash = snapshot_hash(dict(snapshot))
     if actual_snapshot_hash != stored_snapshot_hash:
         raise ValueError("Stored snapshot hash does not match snapshot content")
+
+    if not allow_internal_educational_use and (
+        snapshot.get("disclosure_scope") != "public"
+        or result.disclosure_scope != "public"
+        or snapshot.get("synthetic")
+        or result.illustrative
+    ):
+        raise ValueError("Run export requires authorized internal disclosure")
 
     result_data = result.model_dump(mode="json")
 
@@ -91,6 +102,8 @@ def build_run_export(
 def build_run_export_from_payload(
     run: Mapping[str, Any],
     payload: Mapping[str, Any],
+    *,
+    allow_internal_educational_use: bool = False,
 ) -> dict[str, Any]:
     """Validate a stored result payload and build its export."""
     if not isinstance(payload, Mapping):
@@ -101,20 +114,32 @@ def build_run_export_from_payload(
     except ValueError as exc:
         raise ValueError("Stored result failed contract validation") from exc
 
-    return build_run_export(run, validated)
+    return build_run_export(
+        run, validated, allow_internal_educational_use=allow_internal_educational_use
+    )
 
 
 def run_export_json(
     run: Mapping[str, Any],
     result: RunResult,
+    *,
+    allow_internal_educational_use: bool = False,
 ) -> str:
     """Return canonical JSON for a calculation-run export."""
-    return canonical_json(build_run_export(run, result))
+    return canonical_json(
+        build_run_export(run, result, allow_internal_educational_use=allow_internal_educational_use)
+    )
 
 
 def run_export_json_from_payload(
     run: Mapping[str, Any],
     payload: Mapping[str, Any],
+    *,
+    allow_internal_educational_use: bool = False,
 ) -> str:
     """Return canonical JSON from a stored result payload."""
-    return canonical_json(build_run_export_from_payload(run, payload))
+    return canonical_json(
+        build_run_export_from_payload(
+            run, payload, allow_internal_educational_use=allow_internal_educational_use
+        )
+    )

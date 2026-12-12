@@ -13,6 +13,8 @@ Migrations: [`db/migrations/`](../db/migrations/). Table names are **frozen on D
 | **Classification** | `segment`, `subcategory`, `powertrain`, `category_powertrain`, `category_profile`, `vehicle_variant`, `vehicle_composition` |
 | **Calculation** | `calc_run`, `result`, `result_stage`, `audit_log` |
 
+For the current catalogue, provenance and operational read models and their ERD, see [Catalogue, provenance and operational views](integration/schema-and-views.md).
+
 ## Constraints that carry the method
 
 | Table | Constraint | Check |

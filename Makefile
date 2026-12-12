@@ -27,7 +27,7 @@ migrate-after: ## Upgrade from a confirmed migration number (AFTER=0014); never 
 	@compgen -G "db/migrations/$(AFTER)_*.sql" >/dev/null || { echo 'Unknown migration number.' >&2; exit 2; }
 	@for f in db/migrations/*.sql; do base=$$(basename "$$f"); if [[ "$${base:0:4}" > "$(AFTER)" ]]; then echo "→ $$f"; $(PSQL) -q -f /$$f || exit 1; fi; done
 
-db-audit: ## Read-only counts and blocker totals for all dataset versions (migrations through 0016)
+db-audit: ## Read-only counts and blocker totals for all dataset versions (migrations through 0031)
 	$(PSQL) -f /db/audit_database.sql
 
 seed: ## Load reference seeds (taxonomy)

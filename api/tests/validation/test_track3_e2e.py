@@ -9,6 +9,7 @@ from uuid import uuid4
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
+from sqlalchemy.exc import IntegrityError
 
 from app.config import get_settings
 from app.engine_adapter import SyntheticMatrixAdapter
@@ -183,7 +184,7 @@ def test_complete_synthetic_workflow(monkeypatch: pytest.MonkeyPatch) -> None:
         )
         assert blocked.status_code == 422
         assert blocked.json()["error"]["code"] == "BOUNDARY_MISMATCH"
-        with engine.begin() as db:
+        with pytest.raises(IntegrityError), engine.begin() as db:
             db.execute(
                 text("""UPDATE mobius.parameter SET base_value = 0
                         WHERE dataset_version_id = (SELECT id FROM mobius.dataset_version
@@ -192,7 +193,11 @@ def test_complete_synthetic_workflow(monkeypatch: pytest.MonkeyPatch) -> None:
                 {"label": label},
             )
         bad_effective = client.post(
-            "/api/v1/runs", json={"variant_id": str(ev_id), "scenario": scenario(label)}
+            "/api/v1/runs",
+            json={
+                "variant_id": str(ev_id),
+                "scenario": scenario(label, overrides={"eta_chg": 0}, user_assumptions=["eta_chg"]),
+            },
         )
         assert bad_effective.status_code == 422
         assert bad_effective.json()["error"]["code"] == "VALIDATION_ERROR"

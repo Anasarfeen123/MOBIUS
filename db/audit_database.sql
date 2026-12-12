@@ -1,22 +1,14 @@
--- Read-only operational audit. Requires migrations through 0016 and a curator connection.
+-- Read-only operational audit. Requires migrations through 0031 and a curator connection.
 -- Counts only: no numerical source values, documents, observation payloads or URLs.
 BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;
 SET LOCAL search_path = mobius, public;
 
-SELECT d.label, d.status, d.is_synthetic, d.research_reference_only,
-       (SELECT count(*) FROM process p WHERE p.dataset_version_id = d.id) AS processes,
-       (SELECT count(*) FROM parameter p WHERE p.dataset_version_id = d.id) AS parameters,
-       (SELECT count(*) FROM exchange e JOIN process p ON p.id = e.process_id
-        WHERE p.dataset_version_id = d.id) AS exchanges,
-       (SELECT count(*) FROM vehicle_variant v WHERE v.dataset_version_id = d.id) AS variants,
-       (SELECT count(*) FROM vehicle_specification s JOIN vehicle_variant v ON v.id = s.variant_id
-        WHERE v.dataset_version_id = d.id) AS specifications,
-       (SELECT count(*) FROM vehicle_composition c JOIN vehicle_variant v ON v.id = c.variant_id
-        WHERE v.dataset_version_id = d.id) AS composition_rows,
-       (SELECT count(*) FROM vehicle_product_system ps JOIN vehicle_variant v ON v.id = ps.variant_id
-        WHERE v.dataset_version_id = d.id) AS product_systems,
-       (SELECT count(*) FROM calc_run r WHERE r.dataset_version_id = d.id) AS runs
-FROM dataset_version d ORDER BY d.label;
+SELECT label, status, is_synthetic, research_reference_only, parent_label,
+       process_count AS processes, parameter_count AS parameters, exchange_count AS exchanges,
+       variant_count AS variants, specification_count AS specifications,
+       composition_row_count AS composition_rows, product_system_count AS product_systems,
+       run_count AS runs
+FROM v_dataset_inventory ORDER BY label;
 
 WITH scientific AS MATERIALIZED (
     SELECT id, label FROM dataset_version WHERE NOT is_synthetic AND NOT research_reference_only

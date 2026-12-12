@@ -949,7 +949,7 @@ def run_deploy(
                             (rdv["id"],),
                         ).fetchone():
                             continue
-                        was_pub = str(rdv["status"]) == "published"
+                        original_status = str(rdv["status"])
                         mconn.execute(
                             """
                             INSERT INTO mobius.dataset_version (
@@ -978,7 +978,7 @@ def run_deploy(
                             include_runs=True,
                             include_vehicles=True,
                         )
-                        if was_pub:
+                        if original_status in {"published", "retired"}:
                             mconn.execute(
                                 """
                                 UPDATE mobius.dataset_version
@@ -987,6 +987,11 @@ def run_deploy(
                                 """,
                                 (rdv["published_at"], rdv["published_by"], rdv["id"]),
                             )
+                            if original_status == "retired":
+                                mconn.execute(
+                                    "UPDATE mobius.dataset_version SET status = 'retired' WHERE id = %s",
+                                    (rdv["id"],),
+                                )
 
                     u_stats = _build_unified_release(mconn, mconn, susnata_conn=susc)
                     mconn.execute(_strip_tx(roles_sql))

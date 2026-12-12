@@ -542,7 +542,9 @@ def _copy_dataset_records(
                 "id": new_id,
                 "dataset_version_id": dst_dv_id,
                 "publication_status": (
-                    "draft" if src_dv_id != dst_dv_id else p["publication_status"]
+                    ("reviewed" if p["publication_status"] == "published" else p["publication_status"])
+                    if src_dv_id == dst_dv_id
+                    else "draft"
                 ),
             },
         )
@@ -681,21 +683,24 @@ def _copy_dataset_records(
             if src_dv_id == dst_dv_id
             else _det_uuid("param", str(dst_dv_id), code)
         )
+        exception = pm.get("synthetic_range_exception")
+        exception_column = ", synthetic_range_exception" if exception is not None else ""
+        exception_value = ", %(synthetic_range_exception)s" if exception is not None else ""
         dst_conn.execute(
-            """
+            f"""
             INSERT INTO mobius.parameter (
                 id, dataset_version_id, code, description, unit_symbol,
                 base_value, low_value, high_value, distribution, source_id,
                 locator, assumption_note, publication_status, reference_period,
                 verification, curated_by, reviewed_by, reviewed_at,
-                source_type, origin, transformation, estimation_basis
+                source_type, origin, transformation, estimation_basis{exception_column}
             ) VALUES (
                 %(id)s, %(dataset_version_id)s, %(code)s, %(description)s,
                 %(unit_symbol)s, %(base_value)s, %(low_value)s, %(high_value)s,
                 %(distribution)s, %(source_id)s, %(locator)s, %(assumption_note)s,
                 %(publication_status)s, %(reference_period)s, %(verification)s,
                 %(curated_by)s, %(reviewed_by)s, %(reviewed_at)s,
-                %(source_type)s, %(origin)s, %(transformation)s, %(estimation_basis)s
+                %(source_type)s, %(origin)s, %(transformation)s, %(estimation_basis)s{exception_value}
             )
             """,
             {
@@ -704,7 +709,9 @@ def _copy_dataset_records(
                 "dataset_version_id": dst_dv_id,
                 "source_id": src_map[pm["source_id"]] if pm["source_id"] else None,
                 "publication_status": (
-                    "draft" if src_dv_id != dst_dv_id else pm["publication_status"]
+                    ("reviewed" if pm["publication_status"] == "published" else pm["publication_status"])
+                    if src_dv_id == dst_dv_id
+                    else "draft"
                 ),
             },
         )
@@ -2101,7 +2108,7 @@ def run_rehearse(
                     "SELECT 1 FROM mobius.dataset_version WHERE id = %s", (rdv["id"],)
                 ).fetchone():
                     continue
-                was_pub = str(rdv["status"]) == "published"
+                original_status = str(rdv["status"])
                 lconn.execute(
                     """
                     INSERT INTO mobius.dataset_version (
@@ -2130,7 +2137,7 @@ def run_rehearse(
                     include_runs=True,
                     include_vehicles=True,
                 )
-                if was_pub:
+                if original_status in {"published", "retired"}:
                     lconn.execute(
                         """
                         UPDATE mobius.dataset_version
@@ -2141,6 +2148,11 @@ def run_rehearse(
                         """,
                         (rdv["published_at"], rdv["published_by"], rdv["id"]),
                     )
+                    if original_status == "retired":
+                        lconn.execute(
+                            "UPDATE mobius.dataset_version SET status = 'retired' WHERE id = %s",
+                            (rdv["id"],),
+                        )
                 imported_remote_dvs.append(str(rdv["label"]))
 
             # Build mobius-unified-20261210-v1 in local canonical rehearsal

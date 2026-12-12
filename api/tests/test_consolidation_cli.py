@@ -766,7 +766,7 @@ def test_quarantine_rls_and_equal_team_roles_on_disposable_db() -> None:
             total_bal = conn.execute(
                 "SELECT count(*) AS c FROM mobius.v_composition_balance"
             ).fetchone()["c"]
-            assert total_bal == 2
+            assert total_bal == 4
 
             parity = provision_team_and_runtime_roles(conn, cred_dir=None)
             assert parity["human_roles_present"] == 5
@@ -791,26 +791,27 @@ def test_quarantine_rls_and_equal_team_roles_on_disposable_db() -> None:
             rt_labels = {
                 r["label"] for r in conn.execute("SELECT label FROM mobius.dataset_version")
             }
-            assert rt_labels == {"mobius-unified-20261210-v1"}
+            assert rt_labels == set()  # The allowlisted unified fixture is still a draft.
             assert "nexon-research-scenario-20261210-cutoff-v2" not in rt_labels
             assert "unknown-future-dataset-v9" not in rt_labels
-            assert conn.execute("SELECT count(*) AS c FROM mobius.calc_run").fetchone()["c"] == 1
-            assert conn.execute("SELECT count(*) AS c FROM mobius.audit_log").fetchone()["c"] == 0
+            assert conn.execute("SELECT count(*) AS c FROM mobius.calc_run").fetchone()["c"] == 0
+            with pytest.raises(psycopg.errors.InsufficientPrivilege), conn.transaction():
+                conn.execute("SELECT count(*) FROM mobius.audit_log")
             assert (
                 conn.execute("SELECT count(*) AS c FROM mobius.v_composition_balance").fetchone()[
                     "c"
                 ]
-                == 1
+                == 0
             )
             rt_future_view_labels = {
                 r["label"] for r in conn.execute("SELECT label FROM mobius.v_future_test_view")
             }
-            assert rt_future_view_labels == {"mobius-unified-20261210-v1"}
+            assert rt_future_view_labels == set()
             assert (
                 conn.execute("SELECT count(*) AS c FROM mobius.future_dataset_metric").fetchone()[
                     "c"
                 ]
-                == 1
+                == 0
             )
             for priv_table in (
                 "mobius_private.vehicle_fact",
@@ -852,7 +853,7 @@ def test_quarantine_rls_and_equal_team_roles_on_disposable_db() -> None:
                     conn.execute(
                         "SELECT count(*) AS c FROM mobius.v_composition_balance"
                     ).fetchone()["c"]
-                    == 2
+                    == 4
                 )
                 future_view_labels = {
                     r["label"] for r in conn.execute("SELECT label FROM mobius.v_future_test_view")
