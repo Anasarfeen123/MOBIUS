@@ -6,6 +6,7 @@ import { useData } from "../../context/DataContext";
 import { useAsync } from "../../lib/useAsync";
 import { FU_LABEL } from "../../lib/labels";
 import { displayName } from "../../lib/names";
+import { CompositionPanel } from "./Composition";
 
 const PAGE_SIZE = 40;
 const catalogLabel = (v: Variant) => [v.make, displayName(v), v.variant].filter(Boolean).join(" · ");
@@ -19,6 +20,8 @@ export function VehicleCatalog() {
   const [order, setOrder] = useState("name");
   const [page, setPage] = useState(0);
   const [coverageVariant, setCoverageVariant] = useState<Variant | null>(null);
+  const [compositionVariant, setCompositionVariant] = useState<Variant | null>(null);
+  const composition = Boolean(source?.composition);
   const version = cat.versions.find((item) => item.label === cat.selectedVersion);
   const check = useAsync(async () => {
     if (!coverageVariant || !source) return null;
@@ -41,7 +44,7 @@ export function VehicleCatalog() {
       : version.research_eligible && researchCalculations);
   const offset = Math.min(page, Math.max(0, Math.ceil(rows.length / PAGE_SIZE) - 1)) * PAGE_SIZE;
 
-  return <div className="stack-lg">
+  return <div className="stack-lg vehicle-catalog">
     <Panel title={mode === "live" ? "Live vehicle catalog" : mode === "cached" ? "Cached vehicle catalog" : "Illustrative vehicle catalog"}>
       <div className="row database-toolbar">
         <label>Search vehicles <input className="input" type="search" value={query} onChange={(event) => { setQuery(event.target.value); setPage(0); }} /></label>
@@ -59,7 +62,7 @@ export function VehicleCatalog() {
         : !rows.length ? <p>No vehicles match this version and filter.</p> : <>
           <div className="table-wrap" tabIndex={0} role="region" aria-label="Vehicle coverage table">
             <table className="table">
-              <thead><tr>{["Vehicle", "Powertrain", "Functional unit", "Specifications", "Coverage"].map((col) => <th key={col} scope="col">{col}</th>)}</tr></thead>
+              <thead><tr>{["Vehicle", "Powertrain", "Functional unit", "Specifications", "Coverage", ...(composition ? ["Composition"] : [])].map((col) => <th key={col} scope="col">{col}</th>)}</tr></thead>
               <tbody>{rows.slice(offset, offset + PAGE_SIZE).map((v) => <tr key={v.id} data-vehicle-identity={v.vehicle_identity_id}>
                 <th scope="row">{catalogLabel(v)} {v.model_year ?? ""}{v.vehicle_identity_id && <details className="small ink-3"><summary>Vehicle identity</summary><code>{v.vehicle_identity_id}</code></details>}</th>
                 <td>{v.powertrain_code}</td><td>{FU_LABEL[v.functional_unit]}</td>
@@ -67,6 +70,7 @@ export function VehicleCatalog() {
                 <td>{version?.research_reference_only || v.has_product_system === false ? "Metadata only"
                   : v.has_product_system && eligible ? <button className="link-btn" onClick={() => setCoverageVariant(v)}>Check coverage<span className="sr-only"> for {displayName(v)}</span></button>
                   : v.has_product_system ? "Linked · execution unavailable" : "Coverage unavailable"}</td>
+                {composition && <td><button className="link-btn" onClick={() => setCompositionVariant(v)}>Composition<span className="sr-only"> of {displayName(v)}</span></button></td>}
               </tr>)}</tbody>
             </table>
           </div>
@@ -76,6 +80,7 @@ export function VehicleCatalog() {
             <button className="btn btn-glass btn-sm" disabled={offset + PAGE_SIZE >= rows.length} onClick={() => setPage(offset / PAGE_SIZE + 1)}>Next vehicles</button>
           </div>
         </>}
+      {composition && compositionVariant?.dataset_version === cat.selectedVersion && <CompositionPanel key={compositionVariant.id} variant={compositionVariant} />}
       {coverageVariant?.dataset_version === cat.selectedVersion && <section aria-live="polite">
         <h3>{displayName(coverageVariant)} · baseline coverage</h3>
         {check.loading ? <p>Checking coverage…</p> : check.error ? <ErrorState error={check.error} onRetry={check.reload} />

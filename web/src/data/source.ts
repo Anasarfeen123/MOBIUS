@@ -8,6 +8,9 @@ import type {
   Comparison,
   Coverage,
   DataMode,
+  CompositionPage,
+  CorrectionPage,
+  DatasetDifference,
   DatasetVersion,
   Health,
   Pair,
@@ -56,6 +59,12 @@ export interface DataSource {
   observations?(datasetVersion: string, processId: string, cursor: string): Promise<CatalogPage<CatalogObservation>>;
   /** Dataset versions held by the database, newest first (LIVE only). */
   datasetVersions?(): Promise<DatasetVersion[]>;
+  /** Composition lines and mass balance of one variant, paginated by cursor (LIVE only). */
+  composition?(variantId: string, cursor?: string): Promise<CompositionPage>;
+  /** Record counts that differ from the parent version, or from `baseId` (LIVE only). */
+  datasetDifferences?(versionId: string, baseId?: string): Promise<DatasetDifference>;
+  /** Correction summaries; authorized research only (LIVE only). */
+  corrections?(datasetVersion?: string, cursor?: string): Promise<CorrectionPage>;
   coverage(variantId: string, scenario?: Scenario): Promise<Coverage>;
   createRun(body: RunCreate): Promise<Run>;
   rerun?(runId: string): Promise<Run>;
@@ -79,7 +88,11 @@ const SAFE_ERRORS: Record<string, string> = {
   SOURCE_REQUIRED: "Required evidence is missing or its licence restricts disclosure.",
   ENGINE_UNAVAILABLE: "The calculation engine is unavailable.",
   VALIDATION_ERROR: "The API could not validate the request.",
+  INTERNAL_ACCESS_DENIED: "This needs internal research access. If you were signed in, your research session has ended.",
 };
+
+/** Fired when the API refuses research access, so a session the server no longer accepts is noticed. */
+export const RESEARCH_DENIED_EVENT = "mobius:research-denied";
 
 const BASE = import.meta.env.VITE_API_BASE ?? "";
 /** Where a second, synthetic-only API answers (the labelled demo dataset), when one is deployed. */
@@ -101,7 +114,9 @@ async function http<T>(path: string, init?: RequestInit, base = BASE): Promise<T
     const body = (await res.json().catch(() => null)) as ApiErrorBody | null;
     const code = body?.error?.code ?? (res.status === 404 ? "NOT_AVAILABLE" : "HTTP_ERROR");
     const safeCode = Object.hasOwn(SAFE_ERRORS, code) || code === "NOT_AVAILABLE" ? code : "HTTP_ERROR";
-    const msg = res.status === 401 || res.status === 403
+    if (safeCode === "INTERNAL_ACCESS_DENIED" && typeof window !== "undefined") window.dispatchEvent(new Event(RESEARCH_DENIED_EVENT));
+    const msg = safeCode === "INTERNAL_ACCESS_DENIED" ? SAFE_ERRORS[safeCode]
+      : res.status === 401 || res.status === 403
       ? "Access to this resource is restricted."
       : SAFE_ERRORS[safeCode] ?? (res.status === 404 ? "This resource is unavailable." : "The MOBIUS API could not complete the request.");
     throw new ApiError(res.status, safeCode, msg);
@@ -127,6 +142,17 @@ export class LiveSource implements DataSource {
     return this.get<Variant[]>(`/api/v1/variants${qs ? `?${qs}` : ""}`);
   };
   datasetVersions = () => this.get<DatasetVersion[]>("/api/v1/dataset-versions");
+  composition = (variantId: string, cursor?: string) =>
+    this.get<CompositionPage>(`/api/v1/variants/${encodeURIComponent(variantId)}/composition${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`);
+  datasetDifferences = (versionId: string, baseId?: string) =>
+    this.get<DatasetDifference>(`/api/v1/dataset-versions/${encodeURIComponent(versionId)}/differences${baseId ? `?base_id=${encodeURIComponent(baseId)}` : ""}`);
+  corrections = (datasetVersion?: string, cursor?: string) => {
+    const q = new URLSearchParams();
+    if (datasetVersion) q.set("dataset_version", datasetVersion);
+    if (cursor) q.set("cursor", cursor);
+    const qs = q.toString();
+    return this.get<CorrectionPage>(`/api/v1/corrections${qs ? `?${qs}` : ""}`);
+  };
   processes: NonNullable<DataSource["processes"]> = (version, filters) => {
     const q = new URLSearchParams({ dataset_version: version });
     for (const [key, value] of Object.entries(filters)) if (value) q.set(key, value);
@@ -197,7 +223,7 @@ export class CachedSource implements DataSource {
   constructor(base = "/cache") {
     this.base = base;
     this.index = fetch(`${base}/index.json`).then(async (r) => {
-      if (!r.ok) throw new ApiError(r.status, "CACHE_EMPTY", "No cached runs are available.");
+      if (!r.ok) throw new ApiError(r.status, "CACHE_EMPTY", "This build has no packaged cached runs. CACHED mode replays verified runs captured from LIVE; none are packaged yet. Use LIVE mode when the API is reachable.");
       const index = await r.json() as CacheIndex;
       if (index.disclosure_scope !== "public") throw new ApiError(403, "CACHE_RESTRICTED", "This cache has no public redistribution approval.");
       return index;
@@ -225,8 +251,9 @@ export class CachedSource implements DataSource {
     const idx = await this.index;
     return version ? idx.parameters.filter((p) => !p.dataset_version || p.dataset_version === version) : idx.parameters;
   };
-  async coverage(variantId: string): Promise<Coverage> {
-    return { variant_id: variantId, complete: true, gaps: [] };
+  // Snapshots store no coverage check; reporting "complete" here would claim what was never checked.
+  async coverage(): Promise<Coverage> {
+    throw new ApiError(404, "NOT_AVAILABLE", "Coverage checks need the LIVE API. Cached snapshots do not store them.");
   }
   async createRun(): Promise<Run> {
     throw new ApiError(409, "CACHED_READ_ONLY", "CACHED mode replays stored runs only. New calculations need the LIVE stack.");

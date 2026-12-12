@@ -202,6 +202,15 @@ for (const path of ["/", "/stages", "/provenance", "/study", "/app", "/app/datab
   });
 }
 
+for (const [width, path] of [[820, "/app/curate"], [820, "/app/database"], [820, "/app/reports"], [390, "/app/curate"], [390, "/app/reports"]] as const) {
+  test(`no horizontal scroll at ${width} px: ${path}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 1000 });
+    await page.goto(path);
+    await page.waitForLoadState("networkidle");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  });
+}
+
 test("results fit at phone width", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await fresh(page);
