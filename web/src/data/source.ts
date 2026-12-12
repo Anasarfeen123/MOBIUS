@@ -88,7 +88,11 @@ const SAFE_ERRORS: Record<string, string> = {
   SOURCE_REQUIRED: "Required evidence is missing or its licence restricts disclosure.",
   ENGINE_UNAVAILABLE: "The calculation engine is unavailable.",
   VALIDATION_ERROR: "The API could not validate the request.",
+  INTERNAL_ACCESS_DENIED: "This needs internal research access. If you were signed in, your research session has ended.",
 };
+
+/** Fired when the API refuses research access, so a session the server no longer accepts is noticed. */
+export const RESEARCH_DENIED_EVENT = "mobius:research-denied";
 
 const BASE = import.meta.env.VITE_API_BASE ?? "";
 /** Where a second, synthetic-only API answers (the labelled demo dataset), when one is deployed. */
@@ -110,7 +114,9 @@ async function http<T>(path: string, init?: RequestInit, base = BASE): Promise<T
     const body = (await res.json().catch(() => null)) as ApiErrorBody | null;
     const code = body?.error?.code ?? (res.status === 404 ? "NOT_AVAILABLE" : "HTTP_ERROR");
     const safeCode = Object.hasOwn(SAFE_ERRORS, code) || code === "NOT_AVAILABLE" ? code : "HTTP_ERROR";
-    const msg = res.status === 401 || res.status === 403
+    if (safeCode === "INTERNAL_ACCESS_DENIED" && typeof window !== "undefined") window.dispatchEvent(new Event(RESEARCH_DENIED_EVENT));
+    const msg = safeCode === "INTERNAL_ACCESS_DENIED" ? SAFE_ERRORS[safeCode]
+      : res.status === 401 || res.status === 403
       ? "Access to this resource is restricted."
       : SAFE_ERRORS[safeCode] ?? (res.status === 404 ? "This resource is unavailable." : "The MOBIUS API could not complete the request.");
     throw new ApiError(res.status, safeCode, msg);

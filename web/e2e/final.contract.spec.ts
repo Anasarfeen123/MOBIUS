@@ -50,7 +50,7 @@ async function fixtures() {
   return { variants: historical, results, comparison, sensitivity };
 }
 
-async function mockApi(page: Page, options: { fail?: boolean; empty?: boolean; engine?: boolean; logoutFails?: boolean; large?: boolean; identityHistory?: boolean; lineage?: boolean } = {}) {
+async function mockApi(page: Page, options: { fail?: boolean; empty?: boolean; engine?: boolean; logoutFails?: boolean; large?: boolean; identityHistory?: boolean; lineage?: boolean; session?: { revoked: boolean } } = {}) {
   const f = await fixtures();
   let authorized = false;
   let polls = 0;
@@ -62,9 +62,10 @@ async function mockApi(page: Page, options: { fail?: boolean; empty?: boolean; e
     const path = url.pathname.replace(/^\/demo-api/, "").replace(/^\/api\/v1/, "");
     const method = req.method();
     // The mock checks browser auth intent via the same-origin credential transport.
-    const internal = authorized && !demo && Boolean((await req.allHeaders()).cookie?.includes("mock-session"));
+    const internal = authorized && !options.session?.revoked && !demo && Boolean((await req.allHeaders()).cookie?.includes("mock-session"));
     const json = (value: unknown, status = 200, headers = {}) => route.fulfill({ json: value, status, headers: { "Cache-Control": "private, no-store", ...headers } });
-    const forbidden = () => json({ error: { code: "FORBIDDEN", message: SECRET } }, 403);
+    // A revoked session answers as the API does when the token is rotated: INTERNAL_ACCESS_DENIED.
+    const forbidden = () => json({ error: { code: options.session?.revoked ? "INTERNAL_ACCESS_DENIED" : "FORBIDDEN", message: SECRET } }, 403);
     if (path === "/health") return json({ status: "ok", database: true, engine: "hybrid", engine_reachable: options.engine !== false,
       synthetic_executable: demo, production_executable: !demo && options.engine !== false,
       internal_calculation_configured: !demo, internal_access_authorized: internal, internal_calculation_executable: internal });
@@ -667,4 +668,70 @@ test("data review points to recorded corrections and offers no simulated review 
   await expect(page.getByRole("button", { name: /approve|reject|publish/i })).toHaveCount(0);
   await panel.getByRole("link", { name: "database explorer" }).click();
   await expect(page).toHaveURL(/\/app\/database/);
+});
+
+test("a composition material opens its process and that process's observations", async ({ page }) => {
+  await mockApi(page, { lineage: true });
+  await page.goto("/app/database?data=live&view=vehicles");
+  await page.getByRole("button", { name: /^Composition of / }).first().click();
+  await page.getByRole("link", { name: "Fixture steel" }).click();
+  await expect(page).toHaveURL(/view=processes&process=steel/);
+  await expect(page.getByLabel("Search processes")).toHaveValue("steel");
+  // A code that matches a listed process opens its observations directly.
+  await page.goto("/app/database?data=live&view=processes&process=vehicle");
+  await expect(page.getByRole("button", { name: "Hide observations for Nexon fixture inventory" })).toBeVisible();
+  await expect(page.getByRole("row", { name: /Unresolved composition mass/ })).toContainText("4.125 kg");
+});
+
+test("switching dataset version clears values set against the previous version and says so", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/app?data=live");
+  await page.getByLabel("Internal research access").fill("mock-token");
+  await page.getByRole("button", { name: "Unlock research data" }).click();
+  const dataset = page.getByRole("combobox", { name: /Dataset version/ });
+  await dataset.selectOption(CURRENT);
+  await configureRun(page);
+  await page.getByRole("navigation", { name: "Parameter groups" }).getByText(/Electricity/).click();
+  const field = page.getByLabel("Charging efficiency", { exact: true });
+  await field.fill("0.9");
+  await field.press("Enter");
+  await page.getByRole("button", { name: /Step 1: Vehicles/ }).click();
+  // PRIVATE has no charging-efficiency parameter: carrying the value over would make the API refuse the run.
+  await dataset.selectOption(PRIVATE);
+  await expect(page.getByText("Scenario values cleared for the new dataset version")).toBeVisible();
+  await expect(page.getByText(`set against ${CURRENT} and does not carry to ${PRIVATE}`)).toBeVisible();
+  await configureRun(page);
+  const submit = page.waitForRequest((request) => request.method() === "POST" && new URL(request.url()).pathname === "/api/v1/runs");
+  await page.getByRole("button", { name: /Run scenario/ }).first().click();
+  expect((await submit).postDataJSON().scenario.overrides).toEqual({});
+});
+
+test("the simulation loads the version's parameters once, from the catalog", async ({ page }) => {
+  await mockApi(page);
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (url.pathname === "/api/v1/parameters") requests.push(url.searchParams.get("dataset_version") ?? "none");
+  });
+  await page.goto("/app?data=live");
+  await configureRun(page);
+  await expect(page.getByLabel("Lifetime distance", { exact: true })).toBeVisible();
+  expect(requests).toEqual([CURRENT]);
+});
+
+test("a research session the API stops accepting is noticed and the page drops research data", async ({ page }) => {
+  const session = { revoked: false };
+  await mockApi(page, { lineage: true, session });
+  await page.goto("/app?data=live");
+  await page.getByLabel("Internal research access").fill("mock-token");
+  await page.getByRole("button", { name: "Unlock research data" }).click();
+  await page.goto("/app/database?data=live");
+  await page.getByRole("combobox", { name: /Catalog dataset version/ }).selectOption(PRIVATE);
+  await expect(page.getByLabel(/^Dataset version .* lineage$/)).toContainText("FIX-001");
+  session.revoked = true;
+  // The next research read is refused; the page rechecks /health and stops presenting the session as signed in.
+  await page.getByRole("combobox", { name: /Catalog dataset version/ }).selectOption(CURRENT);
+  await expect(page.getByText("Your research session has ended. Sign in again under Internal research access in Simulation")).toBeVisible();
+  await expect(page.getByRole("combobox", { name: /Catalog dataset version/ }).locator(`option[value="${PRIVATE}"]`)).toHaveCount(0);
+  await expect(page.getByText(SECRET)).toHaveCount(0);
 });
