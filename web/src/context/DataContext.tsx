@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { DataMode, Health } from "../api/types";
 import { MockSource } from "../data/mockSource";
-import { CachedSource, DEMO_BASE, LiveSource, type DataSource } from "../data/source";
+import { CachedSource, DEMO_BASE, LiveSource, RESEARCH_DENIED_EVENT, type DataSource } from "../data/source";
 
 import { ASSESSMENT_STORAGE_KEY } from "./AssessmentContext";
 
@@ -62,6 +62,8 @@ interface DataContextValue extends DataState {
   refreshReadiness(): Promise<boolean>;
   lockResearch(): Promise<void>;
   logoutError: string | null;
+  /** Set when the API stopped accepting a research session this page still showed as signed in. */
+  researchEnded: string | null;
 }
 
 const Ctx = createContext<DataContextValue>({
@@ -82,6 +84,7 @@ const Ctx = createContext<DataContextValue>({
   refreshReadiness: async () => false,
   lockResearch: async () => undefined,
   logoutError: null,
+  researchEnded: null,
 });
 
 function readDataset(): DatasetChoice {
@@ -183,6 +186,7 @@ export async function resolveSource(req: Requested, base?: string): Promise<Data
 
 export function DataProvider({ children, source }: { children: ReactNode; source?: DataSource }) {
   const [logoutError, setLogoutError] = useState<string | null>(null);
+  const [researchEnded, setResearchEnded] = useState<string | null>(null);
   const [state, setState] = useState<DataState>(
     source
       ? {
@@ -274,6 +278,7 @@ export function DataProvider({ children, source }: { children: ReactNode; source
       if (summary.internalAuthorized) {
         setResearchLock(false);
         setLogoutError(null);
+        setResearchEnded(null);
       }
       return summary.internalAuthorized;
     } catch {
@@ -326,6 +331,18 @@ export function DataProvider({ children, source }: { children: ReactNode; source
     };
   }, [clearResearch, state.internalAuthorized]);
 
+  // A refused research read while signed in: ask /health whether the session still holds.
+  useEffect(() => {
+    if (!state.internalAuthorized) return;
+    const onDenied = () => {
+      void refreshReadiness().then((stillAuthorized) => {
+        if (!stillAuthorized) setResearchEnded("Your research session has ended. Sign in again under Internal research access in Simulation to see research data.");
+      });
+    };
+    window.addEventListener(RESEARCH_DENIED_EVENT, onDenied);
+    return () => window.removeEventListener(RESEARCH_DENIED_EVENT, onDenied);
+  }, [state.internalAuthorized, refreshReadiness]);
+
   const value = useMemo<DataContextValue>(
     () => ({
       ...state,
@@ -338,6 +355,7 @@ export function DataProvider({ children, source }: { children: ReactNode; source
       refreshReadiness,
       lockResearch,
       logoutError,
+      researchEnded,
       setDataset: (next: DatasetChoice) => {
         setChoice(next);
         try {
@@ -347,7 +365,7 @@ export function DataProvider({ children, source }: { children: ReactNode; source
         }
       },
     }),
-    [state, dataset, resolvedDataset, demoAvailable, refreshReadiness, lockResearch, logoutError],
+    [state, dataset, resolvedDataset, demoAvailable, refreshReadiness, lockResearch, logoutError, researchEnded],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

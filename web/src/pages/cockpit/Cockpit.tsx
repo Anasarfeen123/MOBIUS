@@ -314,6 +314,14 @@ export function Cockpit() {
                 {sim.error.message}
               </Banner>
             )}
+            {sim.clearedOnSwitch && (
+              <Banner tone="warning" title="Scenario values cleared for the new dataset version">
+                {sim.clearedOnSwitch.codes.length === 1 ? "1 value was" : `${sim.clearedOnSwitch.codes.length} values were`} set against {sim.clearedOnSwitch.from} and
+                {" "}{sim.clearedOnSwitch.codes.length === 1 ? "does" : "do"} not carry to {sim.clearedOnSwitch.to}: {sim.clearedOnSwitch.codes.join(", ")}.
+                {" "}Defaults now come from {sim.clearedOnSwitch.to}. Set any value again in Scenario or Parameters.
+                {" "}<button type="button" className="link-btn" onClick={sim.dismissClearedOnSwitch}>Dismiss</button>
+              </Banner>
+            )}
             {sim.mode === "cached" && <Banner tone="info" title="Cached historical results">
               <Link to="/app/reports">Browse public snapshots and reports</Link>
             </Banner>}

@@ -946,6 +946,10 @@ button.db-stat:hover {
 @media (max-width: 760px) {
   .review-meter { grid-template-columns: 1fr; justify-items: start; }
 }
+/* Between phone and desktop the meter's counts were squeezed past the panel edge (8 px at 820 px); stack instead. */
+@media (max-width: 1000px) {
+  .review-intro { grid-template-columns: minmax(0, 1fr); }
+}
 
 /* Selected dataset version: four facts from GET /dataset-versions, side by side. */
 .version-readiness {
@@ -966,5 +970,3 @@ button.db-stat:hover {
 .lineage-corrections { margin: 0; padding-left: 1.1rem; font-size: var(--t-13); }
 /* Let the vehicle table scroll inside its wrapper on phones instead of widening the page. */
 .vehicle-catalog { grid-template-columns: minmax(0, 1fr); }
-/* Screen-reader labels are absolutely positioned; keep them inside the scrolling table. */
-.vehicle-catalog .table-wrap { position: relative; }
