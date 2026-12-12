@@ -5268,3 +5268,21 @@ openlca_unit_factor = 1.0
 mapping_evidence = "Read-only nexon-research-scenario-20261211-evidence-v2 provider audit: 1 technosphere input exchanges all name provider uslci-sulfuric-acid-open-2007; provider reference output code is uslci-sulfuric-acid-open-2007 and reference unit matches kg. Sources: uslci-sulfuric-acid-open-reviewed-2007."
 mapping_scope = "research"
 status = "verified"
+
+[mappings.uslci-msw-landfill-proxy-2025]
+flow_id = "18dc75a1-eedf-5315-92ee-befd44ac744d"
+flow_name = "MOBIUS research flow: USLCI MSW landfilling proxy, 2025 snapshot"
+flow_category = "MOBIUS/Foreground"
+flow_type = "product"
+flow_property_id = "93a60a56-a3c8-11da-a746-0800200b9a66"
+flow_property_name = "Mass"
+unit_id = "20aadc24-a391-41cf-b340-3e4529f44bde"
+unit_name = "kg"
+unit_family_code = "mass"
+mobius_reference_unit = "kg"
+openlca_reference_unit = "kg"
+mobius_reference_to_openlca_reference_factor = 1.0
+openlca_unit_factor = 1.0
+mapping_evidence = "Final hosted snapshot nexon-research-scenario-20261211-uslci-v3: the USLCI MSW landfilling proxy process has one exact 1 kg reference output with this code; both downstream technosphere inputs consume the same code in kg and point to that provider. Deterministic MOBIUS UUIDv5 product-flow candidate imported and read-back verified in FLCAC_COMMONS_MERGED - Copy via Desktop IPC on 2026-12-13. This identifies the existing foreign-proxy process output; it does not substitute a Commons flow or harmonize the process's AR6-2021 source factor. Research only."
+mapping_scope = "research"
+status = "verified"

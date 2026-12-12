@@ -1,0 +1,19 @@
+{
+  "@type": "Flow",
+  "@id": "18dc75a1-eedf-5315-92ee-befd44ac744d",
+  "name": "MOBIUS research flow: USLCI MSW landfilling proxy, 2025 snapshot",
+  "description": "Research-only identity for the exact 1 kg reference output flow_code uslci-msw-landfill-proxy-2025 in nexon-research-scenario-20261211-uslci-v3. Represents the USLCI 1004-process matrix landfill proxy; geography is US proxy.",
+  "category": "MOBIUS/Foreground",
+  "flowType": "PRODUCT_FLOW",
+  "flowProperties": [
+    {
+      "conversionFactor": 1.0,
+      "isRefFlowProperty": true,
+      "flowProperty": {
+        "@type": "FlowProperty",
+        "@id": "93a60a56-a3c8-11da-a746-0800200b9a66",
+        "name": "Mass"
+      }
+    }
+  ]
+}
