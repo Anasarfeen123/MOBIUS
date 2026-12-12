@@ -10,7 +10,7 @@ import { useIsMobile } from "../../lib/useIsMobile";
 import { GRID_LABEL } from "../../lib/labels";
 import { POWERTRAIN_HUE, displayName } from "../../lib/names";
 import { ResultsCanvas } from "./ResultsCanvas";
-import { DataTab, ParametersTab, ScenarioTab, VehiclesTab } from "./tabs";
+import { DataTab, ParametersTab, RunAvailability, ScenarioTab, VehiclesTab } from "./tabs";
 import { TABS, useSimulation, type Simulation, type TabId } from "./useSimulation";
 import { AutoHeight, SwapPanel } from "../../components/animate/primitives";
 
@@ -135,7 +135,7 @@ function Coverage({ sim }: { sim: Simulation }) {
   );
 }
 
-function Summary({ sim, go, onRun, mobile }: { sim: Simulation; go: (t: TabId) => void; onRun: () => void; mobile: boolean }) {
+function Summary({ sim, go, onRun, mobile, showBlockers }: { sim: Simulation; go: (t: TabId) => void; onRun: () => void; mobile: boolean; showBlockers: boolean }) {
   const s = sim.state.scenario;
   const reviewStatus = !sim.variants.length
     ? "choose a vehicle"
@@ -194,6 +194,7 @@ function Summary({ sim, go, onRun, mobile }: { sim: Simulation; go: (t: TabId) =
           <span><strong>Review setup</strong><small>{sim.variants.length} vehicle{sim.variants.length === 1 ? "" : "s"} · {reviewStatus}</small></span>
           <Icon name="chevron" />
         </summary>
+        {showBlockers && <RunAvailability blockers={sim.runBlockers} />}
         <dl>{details}</dl>
       </details>
     );
@@ -216,6 +217,7 @@ function Summary({ sim, go, onRun, mobile }: { sim: Simulation; go: (t: TabId) =
           <span className="dot" style={{ ["--c" as string]: sim.status.c }} />
           {sim.status.text}
         </span>
+        {showBlockers && <RunAvailability blockers={sim.runBlockers} />}
         {sim.blockReason && !sim.runBlockers.length && <p className="small ink-3">{sim.blockReason}</p>}
         <button className="btn btn-primary" onClick={onRun} disabled={!sim.canRun} aria-busy={sim.running}>
           {sim.running ? <span className="spinner" /> : <Icon name="play" />} {sim.runLabel}
@@ -331,15 +333,9 @@ export function Cockpit() {
             {sim.mode === "cached" && <Banner tone="info" title="Cached historical results">
               <Link to="/app/reports">Browse public snapshots and reports</Link>
             </Banner>}
-            {sim.runBlockers.length > 0 && (
-              <Banner tone="info" title="New run unavailable">
-                <ul>
-                  {sim.runBlockers.map((blocker) => <li key={blocker}>{blocker}</li>)}
-                </ul>
-              </Banner>
-            )}
             {active === "results" ? (
               <SwapPanel id="results" dir={1}>
+                {sim.runBlockers.length > 0 && <Panel><RunAvailability blockers={sim.runBlockers} /></Panel>}
                 <ResultsCanvas onRun={onRun} onRerun={onRerun} canRun={sim.canRun} canRerun={sim.canRerun} running={sim.running} hasVehicles={sim.variants.length > 0} onEdit={go} />
               </SwapPanel>
             ) : (
@@ -384,7 +380,7 @@ export function Cockpit() {
                     )}
                   </div>
                 </div>
-                <Summary sim={sim} go={go} onRun={onRun} mobile={isMobile} />
+                <Summary sim={sim} go={go} onRun={onRun} mobile={isMobile} showBlockers={active !== "data"} />
               </div>
             )}
             {isMobile && sim.variants.length > 0 && active !== "results" && (

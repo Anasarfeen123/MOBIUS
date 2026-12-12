@@ -297,6 +297,16 @@ export function ScenarioTab({ sim }: { sim: Simulation }) {
   );
 }
 
+export function RunAvailability({ blockers }: { blockers: string[] }) {
+  if (!blockers.length) return null;
+  return (
+    <div className="status-strip" role="status">
+      <strong className="badge badge-adapted"><i /> New run unavailable</strong>
+      <ul>{blockers.map((reason) => <li key={reason}>{reason}</li>)}</ul>
+    </div>
+  );
+}
+
 // ------------------------------------------------------------------ 3 · Missing data
 export function DataTab({ sim }: { sim: Simulation }) {
   const { gaps, state, params } = sim;
@@ -325,6 +335,7 @@ export function DataTab({ sim }: { sim: Simulation }) {
           </>
         }
       />
+      <RunAvailability blockers={sim.runBlockers} />
       {baseline.error || sim.coverage.error ? (
         <ErrorState error={baseline.error ?? sim.coverage.error!} onRetry={() => { baseline.reload(); sim.coverage.reload(); }} />
       ) : !baseline.data || !sim.coverage.data ? (

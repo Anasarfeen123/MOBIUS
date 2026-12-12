@@ -57,7 +57,7 @@ function Provenance({ r, name }: { r: RunResult; name: string }) {
  * ESTIMATED share, user assumptions) stays on one quiet line, so it never disappears after Run.
  * Every figure comes from the stored runs.
  */
-function ResultHero({ b, stale, onEdit, onRerun, canRerun, running }: { b: RunBundle; stale: boolean; onEdit?: (tab: "scenario" | "data" | "parameters") => void; onRerun?: () => void; canRerun?: boolean; running?: boolean }) {
+function ResultHero({ b, stale, onEdit, onRerun, canRerun, running, reportAction }: { b: RunBundle; reportAction: ReactNode; stale: boolean; onEdit?: (tab: "scenario" | "data" | "parameters") => void; onRerun?: () => void; canRerun?: boolean; running?: boolean }) {
   const c = b.comparison;
   const r0 = b.results[0];
   const s = r0.scenario;
@@ -270,13 +270,8 @@ function ResultHero({ b, stale, onEdit, onRerun, canRerun, running }: { b: RunBu
           </div>
         )}
         {b.results.length === 1 && (
-          <div className="hero-metric">
-            <span className="hero-metric-head">
-              <span className="hero-icon" aria-hidden="true">
-                <Icon name="compare" />
-              </span>
-              <span className="label">Comparison</span>
-            </span>
+          <div className="hero-metric readout-cell">
+            <span className="readout-label">Comparison</span>
             <span className="readout-meta">Add a second variant in the same functional unit to see the difference, breakeven and sensitivity.</span>
           </div>
         )}
@@ -310,8 +305,8 @@ function ResultHero({ b, stale, onEdit, onRerun, canRerun, running }: { b: RunBu
                 : "Climate change · method unavailable"}
           </span>
         </span>
-        {(onEdit || (onRerun && canRerun)) && (
-          <span className="ctx-links">
+        <span className="ctx-links">
+            {reportAction}
             {onEdit && (
               <>
                 <button type="button" className="link-btn" onClick={() => onEdit("scenario")}>
@@ -330,8 +325,7 @@ function ResultHero({ b, stale, onEdit, onRerun, canRerun, running }: { b: RunBu
                 Re-run snapshot
               </button>
             )}
-          </span>
-        )}
+        </span>
       </div>
     </Reveal>
   );
@@ -758,9 +752,9 @@ export function ResultsCanvas({ onRun, onRerun, canRun, canRerun, running, hasVe
         <ResultsSkeleton />
       ) : (
         <>
-          <ResultHero b={b} stale={stale} onEdit={onEdit} onRerun={onRerun} canRerun={canRerun} running={running} />
+          <ResultHero b={b} stale={stale} onEdit={onEdit} onRerun={onRerun} canRerun={canRerun} running={running}
+            reportAction={<Link className="link-btn" to="/app/reports" state={snapshotRunIds ? { snapshotRunIds } : undefined}>Assessment report</Link>} />
           <div className="results-tabs">
-            <Link className="btn btn-glass btn-sm" to="/app/reports" state={snapshotRunIds ? { snapshotRunIds } : undefined}>Assessment report</Link>
             <Tabs label="Result views" value={tab} onChange={setTab} items={TABS} />
           </div>
           <AutoHeight className="results-panel-wrap">
