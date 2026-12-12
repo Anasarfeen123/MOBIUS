@@ -973,3 +973,28 @@ button.db-stat:hover {
 .lineage-compare td, .lineage-compare th { vertical-align: top; overflow-wrap: anywhere; }
 /* Let the vehicle table scroll inside its wrapper on phones instead of widening the page. */
 .vehicle-catalog { grid-template-columns: minmax(0, 1fr); }
+
+/* Structural reference flows: drawn as structure (a dashed outline), never with the look of measured evidence. */
+.badge-structural {
+  color: var(--ink-2);
+  background: transparent;
+  border: 1px dashed var(--ink-3);
+}
+.obs-reference > * {
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--ink) 3%, transparent) 0 1px, transparent 1px 6px);
+}
+.obs-reference-unit,
+.obs-inherited {
+  color: var(--ink-3);
+  font-size: var(--t-12);
+}
+.obs-inherited {
+  display: block;
+  margin-top: 2px;
+}
+.structural-note {
+  margin: 0;
+}
+.structural-inherited {
+  margin: 0 0 6px;
+}
