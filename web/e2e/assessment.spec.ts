@@ -316,10 +316,16 @@ test("result charts draw in once, and not at all under reduced motion", async ({
     await expect(page.locator(".gap-bar").first()).toBeVisible();
     await check(".gap-bar");
     await page.getByRole("tab", { name: "Overview" }).click();
-    // The motion is entrance only: once settled, every value is drawn at full length and opacity.
-    await page.waitForTimeout(1200);
-    const opacities = await page.evaluate(() => [...document.querySelectorAll(".tornado-value")].map((t) => getComputedStyle(t).opacity));
-    expect(opacities.every((o) => o === "1")).toBe(true);
+    // Motion is for marks only: value labels are never animated, so a resize or re-render cannot hide them.
+    const values = await page.evaluate(() => [...document.querySelectorAll(".tornado-value")].map((t) => [getComputedStyle(t).opacity, getComputedStyle(t).animationName]));
+    expect(values.length).toBeGreaterThan(0);
+    for (const [opacity, name] of values) {
+      expect(opacity).toBe("1");
+      expect(name).toBe("none");
+    }
+    await page.setViewportSize({ width: 1300, height: 2400 });
+    const afterResize = await page.evaluate(() => [...document.querySelectorAll(".tornado-value")].map((t) => getComputedStyle(t).opacity));
+    expect(afterResize.every((o) => o === "1")).toBe(true);
     await ctx.close();
   }
 });

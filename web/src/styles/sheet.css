@@ -709,23 +709,14 @@ body:has(.shell) {
   animation: bar-grow var(--draw) var(--ease) both;
   animation-delay: calc(var(--i, 0) * 28ms);
 }
-.tornado-row .tornado-value {
-  animation: fade-in var(--med) var(--ease) both;
-  animation-delay: calc(var(--draw) * 0.7 + var(--i, 0) * 28ms);
-}
+/* Values are never animated: a label that re-renders (a resize, a tab switch) must not blink out. */
 @keyframes bar-grow {
   from {
     transform: scaleX(0);
   }
 }
-@keyframes fade-in {
-  from {
-    opacity: 0;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
-  .tornado-bar,
-  .tornado-row .tornado-value {
+  .tornado-bar {
     animation: none;
   }
 }
