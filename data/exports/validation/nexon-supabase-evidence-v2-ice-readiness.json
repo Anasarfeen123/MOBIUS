@@ -1,7 +1,6 @@
 {
   "blockers": [
-    "Verified openLCA mappings are missing for structural product flows: desnz-2025-average-plastics-primary, desnz-2025-maintenance-lubricants-l, desnz-2025-mineral-oil-primary, desnz-2025-tyres-primary, freight-diesel-combustion-giz-2026, global-castings-iron-epd-2024, open-derived-40-60-meg-water-coolant, road-freight-diesel-fuel-based-2026",
-    "The pinned IPCC AR6 2025 errata method is not verified in the live openLCA database; the runner must not fall back to AR6-100."
+    "Verified openLCA mappings are missing for structural product flows: desnz-2025-average-plastics-primary, desnz-2025-maintenance-lubricants-l, desnz-2025-mineral-oil-primary, desnz-2025-tyres-primary, freight-diesel-combustion-giz-2026, global-castings-iron-epd-2024, open-derived-40-60-meg-water-coolant, road-freight-diesel-fuel-based-2026"
   ],
   "calculation_executed": false,
   "characterisation": {
@@ -59,16 +58,13 @@
     }
   },
   "openlca_live_method": {
-    "mismatch_count_to_errata_2025": 17,
-    "observed_category_name": "AR6-100",
-    "observed_category_version": "01.04.002",
-    "observed_factor_count": 134,
-    "observed_method_name": "IPCC",
-    "observed_method_version": "01.04.000",
-    "observed_source_factor_set_sha256": "eb51202ccb46876dd27ee7a352183e8b7cb586308e4908dc7ae0caa50d26e38c",
+    "category_name": "Climate change - IPCC-AR6-GWP100-ERRATA-2025",
+    "factor_count": 135,
+    "factor_set_sha256": "689d982adedd839fbd49eb896f8e736946a60a56df9bae0c1fc0d719de776ee1",
+    "method_name": "IPCC AR6 GWP100 (2025 errata)",
     "requested_category_id": "708760f4-2907-5d00-8056-aa0d2c194979",
     "requested_method_id": "4552904e-25b7-588d-9a99-51f18621193a",
-    "status": "pinned_candidate_not_installed"
+    "status": "pinned_candidate_verified"
   },
   "openlca_request": {
     "impact_category_id": "708760f4-2907-5d00-8056-aa0d2c194979",

@@ -264,6 +264,7 @@ def build_pinned_ar6_openlca_method_package(
                     "@id": FLCAC_CO2_FOSSIL_UNSPECIFIED_FLOW_ID,
                     "name": "Carbon dioxide, fossil",
                     "flowType": "ELEMENTARY_FLOW",
+                    "category": "Elementary flows/Emission to air/unspecified",
                 },
                 "flowProperty": template_prop,
                 "unit": template_unit,
