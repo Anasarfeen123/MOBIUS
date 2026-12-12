@@ -262,7 +262,7 @@ Whitish and near-black with one green accent, plus three strictly separated data
 ### Status, badges and data modes
 - **Good / Warn / Bad** (`good`, `warn`, `bad`): banner icons, status dots and their washes and edges, always with a word.
 - **Badge inks** (`b-verified`, `b-info`, `b-warn`, `b-est`, `b-user`, `b-req`, `b-neutral`): the readable text tones for quality and status words, each on its own 5 to 11% wash. Badges have no border on light.
-- **LIVE / CACHED / ILLUSTRATIVE** (`mode-live`, `mode-cached`, `mode-illustrative`): the mode pill dot, the strip under the top bar (CACHED, ILLUSTRATIVE) and the ILLUSTRATIVE tag on every chart.
+- **LIVE / CACHED / ILLUSTRATIVE** identify data access and replay. In the workspace, ILLUSTRATIVE uses ink-2 on a 45° hatch for the mode dot, strip and chart tag. A live synthetic dataset shows LIVE and SYNTHETIC with “do not quote.” Synthetic results carry that disclosure on charts, reports and exports. Stage colours keep their lifecycle meaning.
 
 ### Data encodings
 - **Stage hues** (`stage-*`): seven hues in the validated order. Used only where colour means stage: the lifecycle ribbon, stage bars, the homepage stage section and the landing page's lifecycle drive (each stage's scenery is drawn in its hue). On light, ribbon fills are the hue at 88% over white with near-black labels; end of life is a full fill with white labels.

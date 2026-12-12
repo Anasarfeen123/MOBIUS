@@ -266,8 +266,9 @@
 .mode-pill.illustrative {
   --c: var(--mode-illustrative);
 }
-.mode-pill.demo {
-  --c: var(--spark);
+.shell .mode-pill.illustrative::before {
+  background: var(--mode-dot-hatch);
+  border: 1px solid var(--mode-illustrative);
 }
 .mode-strip {
   display: flex;
@@ -277,6 +278,9 @@
   font-size: var(--t-12);
   color: var(--ink-2);
   background: var(--mode-strip-illustrative);
+}
+.shell .mode-strip.illustrative {
+  background: var(--mode-hatch), var(--panel-solid);
 }
 .mode-strip.cached {
   background: var(--mode-strip-cached);
@@ -1111,9 +1115,14 @@ input[type="range"]:focus-visible::-webkit-slider-thumb {
 }
 .chart-mode {
   font-size: var(--t-12);
-  font-style: italic;
+  font-weight: 650;
   color: var(--mode-illustrative);
   margin-right: 4px;
+}
+.chart-mode:not(.chart-mode-research) {
+  padding: 2px 6px;
+  border-radius: var(--r-xs);
+  background: var(--mode-hatch), var(--panel-solid);
 }
 .chart-mode-research {
   color: var(--b-warn);

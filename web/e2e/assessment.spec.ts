@@ -217,6 +217,37 @@ test("lifecycle ribbon units support arrow-key selection", async ({ page }) => {
   await expect(ribbon.getByText(/^kg CO2e per vehicle over/)).toBeVisible();
 });
 
+for (const theme of ["light", "dark"] as const) {
+  test(`illustrative chart tags keep their own encoding and text contrast in ${theme} mode`, async ({ page }) => {
+    await page.addInitScript((value) => localStorage.setItem("mobius.theme", value), theme);
+    await page.goto("/app/dev");
+    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+    const tag = page.getByRole("region", { name: "Lifecycle ribbon" }).getByText("Illustrative", { exact: true });
+    await expect(tag).toHaveCSS("background-image", /repeating-linear-gradient/);
+
+    const { contrast, usesStageInk } = await tag.evaluate((element) => {
+      const style = getComputedStyle(element);
+      const reference = document.createElement("span");
+      reference.style.color = "var(--stage-end_of_life)";
+      element.parentElement!.append(reference);
+      const stageInk = getComputedStyle(reference).color;
+      reference.remove();
+      const rgb = (color: string) => color.match(/\d+(?:\.\d+)?/g)!.slice(0, 3).map(Number);
+      const luminance = (channels: number[]) => channels.reduce((sum, channel, i) => {
+        const v = channel / 255;
+        return sum + [0.2126, 0.7152, 0.0722][i] * (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+      }, 0);
+      const foreground = rgb(style.color);
+      const hatch = rgb(style.backgroundColor).map((channel, i) => channel * 0.92 + foreground[i] * 0.08);
+      const a = luminance(foreground);
+      const b = luminance(hatch);
+      return { contrast: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05), usesStageInk: style.color === stageInk };
+    });
+    expect(contrast).toBeGreaterThanOrEqual(4.5);
+    expect(usesStageInk).toBe(false);
+  });
+}
+
 for (const path of ["/", "/stages", "/provenance", "/study", "/app", "/app/database", "/app/methodology"]) {
   test(`no horizontal scroll at phone width: ${path}`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });

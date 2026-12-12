@@ -280,3 +280,14 @@
     --slow: 0ms;
   }
 }
+
+/* Workspace status uses ink and pattern; the public site keeps its existing annotation ink. */
+.shell {
+  --mode-illustrative: var(--ink-2);
+  --mode-hatch: repeating-linear-gradient(
+    45deg,
+    transparent 0 3px,
+    color-mix(in srgb, var(--mode-illustrative) 8%, transparent) 3px 4px
+  );
+  --mode-dot-hatch: repeating-linear-gradient(45deg, transparent 0 2px, var(--mode-illustrative) 2px 3px);
+}
