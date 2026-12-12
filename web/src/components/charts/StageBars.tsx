@@ -1,4 +1,5 @@
 import { STAGES } from "../../api/types";
+import { isSyntheticApiRun } from "../../lib/disclosure";
 import { useInspector } from "../../context/InspectorContext";
 import { compact, mass, signed } from "../../lib/format";
 import { STAGE_LABEL } from "../../lib/labels";
@@ -37,6 +38,7 @@ export function StageBars({ series, colors, title = "Stage by stage" }: { series
       subtitle="kg CO2e per vehicle. Credits are reported separately and never netted."
       legend={series.map((s, i) => ({ label: s.name, color: colors[i] }))}
       illustrative={series.some((s) => s.run.illustrative)}
+      synthetic={series.some(({ run }) => isSyntheticApiRun(run))}
       researchScenario={series.some(
         (s) => Boolean(s.run.research_scenario || s.run.scenario_classification === "internal_research_scenario"),
       )}

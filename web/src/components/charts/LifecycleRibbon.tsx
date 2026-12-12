@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
 import { STAGES, type RunResult } from "../../api/types";
+import { isSyntheticApiRun } from "../../lib/disclosure";
 import { useInspector } from "../../context/InspectorContext";
 import { useStageLens } from "../../context/StageLens";
 import { compact, mass, num, pct, tonnes } from "../../lib/format";
@@ -58,6 +59,7 @@ export function LifecycleRibbon({ series, stale = false }: { series: RibbonSerie
         </>
       }
       illustrative={illustrative}
+      synthetic={series.some(({ run }) => isSyntheticApiRun(run))}
       researchScenario={researchScenario}
       partialInventory={partialInventory}
       table={<StageTable series={series} perKm={perKm} />}

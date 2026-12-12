@@ -254,7 +254,8 @@ test("API fixture journey reconciles lifecycle, sources, sensitivity and printab
   await page.goto("/app?data=live");
   await configureRun(page);
   await page.getByRole("button", { name: /Run scenario/ }).first().click();
-  await expect(page.getByRole("region", { name: "Run result" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Run result" })).toContainText("Synthetic test data: not a MOBIUS result, do not quote.");
+  await expect(page.getByRole("region", { name: "Lifecycle ribbon" })).toContainText("Synthetic · do not quote");
   await expect(page.getByText("NumPy contribution").first()).toBeVisible();
   await page.getByRole("tab", { name: "Lifecycle" }).click();
   await page.getByRole("tabpanel", { name: "Lifecycle", exact: true }).locator('[data-panel="lifecycle"]').getByRole("button", { name: /Nexon\.ev, Use:/ }).click();
@@ -274,7 +275,7 @@ test("API fixture journey reconciles lifecycle, sources, sensitivity and printab
   expect(rows.length).toBeGreaterThan(2);
   for (const row of rows.slice(1)) {
     expect(row).toMatch(/,created-[^,]+,[^,]+,[^,]+,/);
-    expect(row.endsWith(',"ILLUSTRATIVE: not MOBIUS results, do not quote",')).toBe(true);
+    expect(row.endsWith(',"SYNTHETIC (ILLUSTRATIVE): not MOBIUS results, do not quote",')).toBe(true);
   }
   await page.getByRole("link", { name: "Assessment report" }).click();
   await expect(page.getByRole("button", { name: "Print or save PDF" })).toBeEnabled();
@@ -557,6 +558,7 @@ test("dataset switching scopes results and does not send research cookies to dem
   await page.getByRole("button", { name: "Demo data", exact: true }).click();
   expect((await (await request).allHeaders()).cookie).toBeUndefined();
   await expect(page.getByText("DEMO", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("LIVE · SYNTHETIC — do not quote", { exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: "Run result" })).toHaveCount(0);
   await page.getByRole("button", { name: "Real data", exact: true }).click();
   await expect(page.getByRole("region", { name: "Run result" })).toHaveCount(0);

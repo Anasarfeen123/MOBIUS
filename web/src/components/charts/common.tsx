@@ -119,6 +119,7 @@ export function ChartFrame({
   legend,
   table,
   illustrative,
+  synthetic = false,
   researchScenario = false,
   partialInventory = false,
   actions,
@@ -131,6 +132,7 @@ export function ChartFrame({
   legend?: LegendItem[];
   table: ReactNode;
   illustrative: boolean;
+  synthetic?: boolean;
   researchScenario?: boolean;
   partialInventory?: boolean;
   actions?: ReactNode;
@@ -147,12 +149,12 @@ export function ChartFrame({
           {subtitle && <p className="sub">{subtitle}</p>}
         </div>
         <div className="row" style={{ gap: 4, marginLeft: "auto" }}>
-          {illustrative && (
-            <span className="chart-mode" title="Not engine results; do not quote">
-              Illustrative
+          {(illustrative || synthetic) && (
+            <span className="chart-mode" title={synthetic ? "Synthetic test data, do not quote" : "Illustrative model data, do not quote"}>
+              {synthetic ? "Synthetic · do not quote" : "Illustrative"}
             </span>
           )}
-          {!illustrative && researchScenario && (
+          {!illustrative && !synthetic && researchScenario && (
             <span
               className="chart-mode chart-mode-research"
               title="Internal research scenario with restricted disclosure."

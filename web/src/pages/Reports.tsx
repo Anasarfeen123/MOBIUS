@@ -9,7 +9,7 @@ import { outcomeText } from "../components/charts/Breakeven";
 import { useAssessment } from "../context/AssessmentContext";
 import { useData, useSource } from "../context/DataContext";
 import { ApiError } from "../data/source";
-import { canExportResults, publicSourceUrl, restrictedAnalysis } from "../lib/disclosure";
+import { canExportResults, isSyntheticApiRun, publicSourceUrl, restrictedAnalysis } from "../lib/disclosure";
 import { km, num, pct } from "../lib/format";
 import { AR6_EDITION_LABEL, FU_LABEL, FUEL_BOUNDARY_LABEL, GRID_LABEL, STAGE_LABEL } from "../lib/labels";
 import { FIELD_LABEL, VALUE_LABEL } from "../lib/quality";
@@ -44,13 +44,14 @@ function Citation({ source, hash }: { source?: SourceRef | null; hash?: string }
 function AssessmentReport({ bundle: b, snapshots }: { bundle: RunBundle; snapshots: PublicSnapshot[] }) {
   const { results, comparison, tornado } = b;
   const names = results.map((run) => b.names[run.variant_id]);
-  const illustrative = results.some((run) => run.illustrative);
+  const synthetic = results.some(isSyntheticApiRun);
+  const illustrative = synthetic || results.some((run) => run.illustrative);
   const comparisonRestricted = scientificRestriction(results, comparison, "comparison");
   const breakevenRestricted = comparisonRestricted || scientificRestriction(results, comparison, "breakeven");
   const kg = (n?: number | null) => n == null ? undefined : num(n, 2);
   return <article className="assessment-report">
     <header>
-      <p className="eyebrow">MOBIUS · {illustrative ? "DEMO · ILLUSTRATIVE · DO NOT QUOTE" : b.cached ? "CACHED · HISTORICAL" : "LIFECYCLE ASSESSMENT"}</p>
+      <p className="eyebrow">MOBIUS · {illustrative ? "DEMO · ILLUSTRATIVE · DO NOT QUOTE" : b.cached ? "CACHED · HISTORICAL" : "LIFECYCLE ASSESSMENT"}{synthetic && " · SYNTHETIC"}</p>
       <h2>{names.join(" vs ")}</h2>
       <p>Snapshot datasets {Array.from(new Set(results.map((run) => run.dataset_version))).join(" · ")}</p>
       <p>To reproduce, open MOBIUS Reports and load run IDs {results.map((run) => run.run_id).join(", ")}. Each run replays its pinned snapshot; the SHA-256 below identifies it.</p>

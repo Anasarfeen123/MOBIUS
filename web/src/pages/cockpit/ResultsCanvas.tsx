@@ -10,7 +10,7 @@ import { ResultsSkeleton } from "../../components/Skeleton";
 import { Banner, Empty, ErrorState, Panel, QualityBadges, Tabs } from "../../components/ui";
 import { useAssessment } from "../../context/AssessmentContext";
 import { useData } from "../../context/DataContext";
-import { canExportResults, publicSourceUrl } from "../../lib/disclosure";
+import { canExportResults, isSyntheticApiRun, publicSourceUrl } from "../../lib/disclosure";
 import { EvidenceList, HybridEvidence, RunLimitations } from "../results/HybridEvidence";
 import { researchProxyHold, scientificRestriction } from "../results/suitability";
 import { useInspector } from "../../context/InspectorContext";
@@ -63,7 +63,8 @@ function ResultHero({ b, stale, onEdit, onRerun, canRerun, running }: { b: RunBu
   const s = r0.scenario;
   const km0 = km(r0.lifetime_km);
   const assumed = s.user_assumptions.length;
-  const illustrative = b.results.some((r) => r.illustrative);
+  const synthetic = b.results.some(isSyntheticApiRun);
+  const illustrative = synthetic || b.results.some((r) => r.illustrative);
   const researchScenario =
     !illustrative &&
     (b.results.some((r) => Boolean(r.research_scenario || r.scenario_classification === "internal_research_scenario")) ||
@@ -177,7 +178,9 @@ function ResultHero({ b, stale, onEdit, onRerun, canRerun, running }: { b: RunBu
           )}
           {illustrative && (
             <strong className="hero-illus">
-              <Term k="illustrative">Illustrative data</Term>: not MOBIUS results, do not quote.
+              {synthetic ? "Synthetic test data: not a MOBIUS result, do not quote." : (
+                <><Term k="illustrative">Illustrative data</Term>: not MOBIUS results, do not quote.</>
+              )}
             </strong>
           )}
           {researchScenario && (
@@ -439,7 +442,7 @@ function Overview({ b, stale, go }: { b: RunBundle; stale: boolean; go: (t: Tab)
         <KeyFigures b={b} />
       </div>
       <div className="overview-col">
-        {b.tornado ? <Tornado data={b.tornado} /> : <TornadoPending />}
+        {b.tornado ? <Tornado data={b.tornado} synthetic={b.results.some(isSyntheticApiRun)} /> : <TornadoPending />}
         <TopInputs b={b} onAll={() => go("inputs")} />
       </div>
     </div>
@@ -480,7 +483,7 @@ function BreakevenTab({ b }: { b: RunBundle }) {
   return (
     <div className="chart-grid">
       <div className="span-2">
-        <Breakeven data={b.comparison} names={b.names} colors={b.colors} lifetimeKm={b.results[0].lifetime_km} years={b.results[0].scenario.years} />
+        <Breakeven data={b.comparison} names={b.names} colors={b.colors} lifetimeKm={b.results[0].lifetime_km} years={b.results[0].scenario.years} synthetic={b.results.some(isSyntheticApiRun)} />
       </div>
       <p className="chart-caption span-2">
         <Icon name="info" />
@@ -519,7 +522,7 @@ function Sensitivity({ b }: { b: RunBundle }) {
     <div className="chart-grid">
       <div className="span-2">
         {scientificRestriction(b.results, b.comparison, "comparison") && <Banner tone="warning" title="Exploratory sensitivity">Scientific limitations apply to these modeled differences.</Banner>}
-        <Tornado data={b.tornado} />
+        <Tornado data={b.tornado} synthetic={b.results.some(isSyntheticApiRun)} />
       </div>
       <p className="chart-caption span-2">
         <Icon name="info" />
@@ -625,7 +628,8 @@ function Inputs({ b }: { b: RunBundle }) {
 function exportStatus(r: RunResult): [string, string] {
   const eligible = r.scientific_suitability?.publication_eligible;
   return [
-    r.illustrative ? "ILLUSTRATIVE: not MOBIUS results, do not quote" : r.scenario_classification ?? "",
+    isSyntheticApiRun(r) ? "SYNTHETIC (ILLUSTRATIVE): not MOBIUS results, do not quote"
+      : r.illustrative ? "ILLUSTRATIVE: not MOBIUS results, do not quote" : r.scenario_classification ?? "",
     eligible == null ? "" : eligible ? "yes" : "no",
   ];
 }

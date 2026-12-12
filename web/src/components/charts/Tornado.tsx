@@ -8,7 +8,7 @@ import { ChartFrame, hbar, linear, niceTicks, useTooltip } from "./common";
  * One-at-a-time sensitivity of the EV − petrol difference. Each bar spans the change in the
  * difference when the parameter moves from its low to its high sourced bound.
  */
-export function Tornado({ data }: { data: TornadoData }) {
+export function Tornado({ data, synthetic = false }: { data: TornadoData; synthetic?: boolean }) {
   const tt = useTooltip();
   const W = tt.width;
   const left = Math.min(220, Math.round(W * 0.38));
@@ -70,6 +70,7 @@ export function Tornado({ data }: { data: TornadoData }) {
         </>
       }
       illustrative={data.illustrative}
+      synthetic={synthetic}
       researchScenario={Boolean(data.research_scenario || data.scenario_classification === "internal_research_scenario")}
       partialInventory={data.inventory_completeness?.status === "PARTIAL"}
       table={table}

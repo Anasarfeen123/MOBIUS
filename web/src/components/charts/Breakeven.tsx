@@ -26,6 +26,7 @@ export function Breakeven({
   colors,
   lifetimeKm,
   years,
+  synthetic = false,
 }: {
   data: Comparison;
   names: Record<string, string>;
@@ -33,6 +34,7 @@ export function Breakeven({
   lifetimeKm: number;
   /** Lifetime in years; with it the distance axis also reads in years of driving (as the IEA tool does). */
   years?: number;
+  synthetic?: boolean;
 }) {
   const tt = useTooltip();
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
@@ -113,6 +115,7 @@ export function Breakeven({
       }
       legend={data.cumulative.map((c) => ({ label: names[c.variant_id], color: colors[c.variant_id], line: true }))}
       illustrative={data.illustrative}
+      synthetic={synthetic}
       researchScenario={Boolean(data.research_scenario || data.scenario_classification === "internal_research_scenario")}
       partialInventory={partialInventory}
       table={table}

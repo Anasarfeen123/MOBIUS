@@ -32,10 +32,15 @@ describe("dataset switch", () => {
     expect(await probeDemo("/demo-api")).toBe(false);
   });
 
-  it("labels the demo dataset DEMO instead of LIVE", () => {
+  it("discloses synthetic content alongside the live connection and preserves the demo label", () => {
     const { rerender } = render(<ModePill mode="live" demo />);
     expect(screen.getByText("DEMO")).toBeInTheDocument();
+    expect(screen.getByText("LIVE · SYNTHETIC — do not quote")).toBeInTheDocument();
+    rerender(<ModePill mode="live" synthetic />);
+    expect(screen.getByText("LIVE · SYNTHETIC — do not quote")).toBeInTheDocument();
+    expect(screen.queryByText("DEMO")).not.toBeInTheDocument();
     rerender(<ModePill mode="live" />);
     expect(screen.getByText("LIVE")).toBeInTheDocument();
+    expect(screen.queryByText(/SYNTHETIC/)).not.toBeInTheDocument();
   });
 });

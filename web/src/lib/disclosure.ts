@@ -1,5 +1,10 @@
 import type { Comparison, RunResult, SourceRef, Tornado } from "../api/types";
 
+/** Stored API run metadata distinguishes a synthetic calculation from the browser model. */
+export function isSyntheticApiRun(run: RunResult): boolean {
+  return run.mode === "live" && (run.illustrative || run.scenario_classification === "illustrative_synthetic");
+}
+
 export function restrictedAnalysis(item: RunResult | Comparison | Tornado): boolean {
   return item.disclosure_scope === "internal_educational" || item.research_scenario === true ||
     item.scenario_classification === "internal_research_scenario";
