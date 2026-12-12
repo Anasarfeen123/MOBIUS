@@ -927,8 +927,12 @@ def processes(
                            p.stage::text AS category, d.label AS dataset_version,
                            p.verification::text AS verification, p.gwp_set,
                            p.boundary::text AS boundary,
-                           d.status::text AS dataset_status,
                            d.is_synthetic,
+                           (
+                               SELECT mobius.public_dataset_allowed(version.id)
+                               FROM mobius.dataset_version version
+                               WHERE version.label = :dataset_version
+                           ) AS dataset_public_allowed,
                            (
                                SELECT count(DISTINCT es.source_id)::int
                                FROM mobius.exchange e
@@ -969,15 +973,7 @@ def processes(
                                              OR (:allowed_internal AND l.may_transform_values)))
                                      ) IS NOT TRUE
                                  )
-                           ) AS unverified_observation_count,
-                           EXISTS (
-                               SELECT 1 FROM mobius.exchange e
-                               JOIN mobius.exchange_source es ON es.exchange_id = e.id
-                               JOIN mobius.source s ON s.id = es.source_id
-                               JOIN mobius.licence l ON l.id = s.licence_id
-                               WHERE e.process_id = p.id
-                                 AND l.may_redistribute_values IS DISTINCT FROM TRUE
-                           ) AS has_nonredistributable_source
+                           ) AS unverified_observation_count
                     FROM mobius.process p
                     JOIN mobius.dataset_version d ON d.id = p.dataset_version_id
                     WHERE d.label = :dataset_version
@@ -1003,8 +999,7 @@ def processes(
         page_rows = rows[:limit_val]
         items: list[dict[str, Any]] = []
         for r in page_rows:
-            has_restricted = bool(r["has_nonredistributable_source"])
-            if r["is_synthetic"] or (r["dataset_status"] == "published" and not has_restricted):
+            if r["is_synthetic"] or r["dataset_public_allowed"]:
                 dstatus = "public"
             elif allowed_internal:
                 dstatus = "internal_educational"
