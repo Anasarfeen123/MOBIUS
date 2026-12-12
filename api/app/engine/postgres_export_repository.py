@@ -47,6 +47,8 @@ def build_export_from_database(
         raise ExportError(f"Dataset version '{dataset_version_label}' must be {required_status}.")
     if required_status == "published" and version["is_synthetic"]:
         raise ExportError("Synthetic datasets cannot be exported as production models.")
+    if required_status == "published" and allow_research_mappings:
+        raise ExportError("Research flow mappings cannot be used for production exports.")
     if required_status == "published" and allow_test_mappings:
         raise ExportError("Test flow mappings cannot be used for production exports.")
 
@@ -158,6 +160,7 @@ def build_export_from_database_with_config(
     flow_mappings = load_verified_flow_mappings(
         active_database_name=active_database_name,
         active_desktop_version=active_desktop_version,
+        allow_research=allow_research_mappings,
     )
     return build_export_from_database(
         connection=connection,

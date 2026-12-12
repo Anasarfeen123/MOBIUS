@@ -130,7 +130,7 @@ def test_config_wrapper_uses_verified_mappings(
     monkeypatch.setattr(
         repository,
         "load_verified_flow_mappings",
-        lambda **_kwargs: mappings,
+        lambda **kwargs: captured.update(loader_kwargs=kwargs) or mappings,
     )
     monkeypatch.setattr(
         repository,
@@ -149,6 +149,35 @@ def test_config_wrapper_uses_verified_mappings(
     assert captured["flow_mappings"] == mappings
     assert captured["allow_research_mappings"] is False
     assert captured["required_status"] == "draft"
+    assert captured["loader_kwargs"]["allow_research"] is False
+
+
+def test_config_wrapper_explicitly_loads_research_mappings(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    observed: dict[str, Any] = {}
+    mappings = {"research-flow": {"mapping_scope": "research"}}
+
+    def fake_load(**kwargs: Any) -> dict[str, dict[str, str]]:
+        observed.update(kwargs)
+        return mappings
+
+    def fake_build(**kwargs: Any) -> object:
+        observed.update(kwargs)
+        return object()
+
+    monkeypatch.setattr(repository, "load_verified_flow_mappings", fake_load)
+    monkeypatch.setattr(repository, "build_export_from_database", fake_build)
+
+    repository.build_export_from_database_with_config(
+        connection=Mock(),
+        dataset_version_label="research-dataset",
+        allow_research_mappings=True,
+    )
+
+    assert observed["allow_research"] is True
+    assert observed["allow_research_mappings"] is True
+    assert observed["flow_mappings"] == mappings
 
 
 @pytest.mark.skipif(
@@ -241,6 +270,27 @@ def test_production_export_rejects_ineligible_versions_and_test_mappings(
             "test-dataset",
             {},
             allow_test_mappings=allow_test_mappings,
+            required_status="published",
+        )
+
+    assert connection.execute.call_count == 1
+
+
+def test_published_export_rejects_research_mappings() -> None:
+    connection = Mock()
+    connection.execute.return_value.mappings.return_value.one_or_none.return_value = {
+        "id": "published-id",
+        "label": "published-v1",
+        "status": "published",
+        "is_synthetic": False,
+    }
+
+    with pytest.raises(ExportError, match="Research flow mappings"):
+        repository.build_export_from_database(
+            connection,
+            "published-v1",
+            {},
+            allow_research_mappings=True,
             required_status="published",
         )
 

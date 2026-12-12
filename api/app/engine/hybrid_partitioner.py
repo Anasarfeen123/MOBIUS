@@ -241,6 +241,13 @@ def partition_product_system(
                 "must not be re-characterized or mixed with another basis."
             )
 
+        elif gas_basis == "co2e":
+            classification = ExchangePartition.UNHARMONIZED
+            reason = (
+                "An already-characterized CO2e amount cannot be mapped to a "
+                "physical elementary flow, even when its flow code has a mapping."
+            )
+
         elif (
             flow_code in ar6_codes
             and gas_basis == "co2"

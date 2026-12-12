@@ -1,8 +1,8 @@
-﻿# A13 aggregate CO2e harmonisation review — 11 Dec 2026
+# A13 aggregate CO2e harmonisation review — 11 Dec 2026
 
 ## Disposition
 
-**A13 is partially complete as an evidence classification, but not as a harmonisation task.** Track 1's 12 December correction attributes the 23 aggregate `ghg_co2e_air` exchanges and 25 `co2_fossil_air` rows to the local `seed-v0.2` snapshot in `mobius_dev_20261211.dump`, not the hosted Supabase database. Track 1 separately confirmed fossil origin for those 25 physical CO2 rows. The earlier `mobius_recovery_20261208` / `nexon-research-scenario-20261208-v3` audit found 119 source-confirmed fossil-origin groups; that count belongs to a different dataset and must not be conflated with the local dump's 25 fossil-CO2 plus 23 aggregate-CO2e rows.
+**A13 is partially complete as an evidence classification, but not as a harmonisation task.** Track 1's 12 December correction attributes the 23 aggregate `ghg_co2e_air` exchanges and 25 `co2_fossil_air` rows to the local `seed-v0.2` snapshot in `mobius_dev_20261211.dump`, not the hosted Supabase database. Track 1 separately confirmed fossil origin for those 25 physical CO2 rows. A separate read-only audit of the hosted Supabase database on 12 Dec 2026 found 142 `ghg_co2e_air` exchanges and 124 rows coded `co2_fossil_air` with process `gas_basis=co2` in the paired Nexon snapshot `nexon-research-scenario-20261211-evidence-v2`; it also found two `co2_biogenic_air` exchanges. One additional exchange uses the `co2_fossil_air` code while its process declares `gas_basis=co2e` and `gwp_set=RESEARCH-SCENARIO-MIXED-GWP100`; it is not a physical fossil-CO2 inventory and must remain unharmonized. The newer `nexon-research-scenario-20261211-uslci-v3` snapshot contains only the BEV, not a matched ICE/BEV pair, and has two such `co2_fossil_air`-coded CO2e exchanges. The earlier `mobius_recovery_20261208` / `nexon-research-scenario-20261208-v3` audit found 119 source-confirmed fossil-origin groups; that count belongs to another database and must not be conflated with either hosted snapshot or the local dump.
 
 For every aggregate `ghg_co2e_air` record, retain the reported CO2e amount and its source-reported GWP basis as metadata. Do not convert it to elementary fossil CO2, and do not apply the selected AR6 errata factor set to an already-characterized total. This is consistent with the existing hybrid-engine guard that excludes aggregate CO2e from physical flow mapping. Continue to disclose mixed method bases in results and limitations.
 
@@ -17,7 +17,7 @@ For every aggregate `ghg_co2e_air` record, retain the reported CO2e amount and i
 | Other battery-study rows, copper, NITI aluminium | The provided review records unknown or AR5/EF 3.0 bases and aggregate totals, with no complete gas-by-gas inventories available in this workspace. | Preserve each stated/uncertain basis. No defensible numeric harmonization is currently supported. |
 | Abdul-Manan India WTT | The record is CO2e-only; the source's per-gas modeling is not published. The cited global refining split does not establish an India-specific fuel-production split. | Keep the reported WTT CO2e and its inferred/uncertain basis; do not use the global refining split as a conversion factor. |
 
-These categories summarize the supplied check; this review has not independently replayed the row-level join against the dump. The hosted Supabase database remains a separate source and was not queried for these counts.
+These source classifications summarize the supplied check. The hosted counts above are a separate read-only inventory census; the hosted rows do not include gas-by-gas inventories that would support numeric conversion. The CO2e totals remain already characterized on their recorded or uncertain bases.
 
 ## What can be completed now
 
@@ -28,7 +28,7 @@ These categories summarize the supplied check; this review has not independently
 
 ## Remaining evidence needed to close A13
 
-1. A row-level source export from the hosted Supabase database, preserving the distinction from the `nexon-recovery` reference database.
+1. Repeat the hosted inventory census against any successor snapshot selected for publication and reconcile its exchange-level source/basis records. Do not substitute the separate `nexon-recovery` reference database.
 2. The team-copy PDFs for Tata GI wire, JSW wire rod, Parsol 6 mm, Planilux, and any other rows whose method labels remain unchecked.
 3. For Dai et al., a reproducible copy of the revised GREET2 2018 model and the study-specific inputs or authors' gas-resolved inventory outputs. The published component CO2e breakdown alone is insufficient.
 4. Per-gas source inventories or explicit gas-resolved outputs for all other AR5/unknown-basis studies. If unavailable, retain them with their reported basis and exclude them from strict errata-aligned subtotals.
