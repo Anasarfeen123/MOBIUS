@@ -1,12 +1,12 @@
 schema_version = 1
 
 [openlca_database]
-name = "FLCAC_COMMONS_MERGED - Copy"
+name = "FLCAC_COMMONS_MERGED"
 desktop_version = "2.7.1"
 verified_by = "operator"
-verified_on = "2026-12-12"
+verified_on = "2026-12-08"
 verification_method = "manual_desktop"
-evidence = "Track 2 operator attested the active openLCA Desktop database as FLCAC_COMMONS_MERGED - Copy and authorized research registry activation on 2026-12-12; IPC readback verified the pinned IPCC AR6 2025 errata method and all 35 Nexon candidate flows. Existing 256 MOBIUS foreground product flows are inherited from the copied database."
+evidence = "Active database confirmed by operator; 256 MOBIUS foreground product flows imported and independently read back by UUID, name, flow type and reference flow property."
 
 
 # IPC identities are read back, but all mappings remain research-only until scientific review.
