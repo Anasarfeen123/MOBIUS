@@ -11,6 +11,7 @@ import { useData } from "../context/DataContext";
 import { publicSourceUrl } from "../lib/disclosure";
 import { ProcessCatalog } from "./database/ProcessCatalog";
 import { VehicleCatalog } from "./database/VehicleCatalog";
+import { VersionLineage } from "./database/Lineage";
 import { useCatalog } from "../context/CatalogContext";
 import { useInspector } from "../context/InspectorContext";
 import { downloadText, toCsv } from "../lib/csv";
@@ -161,6 +162,7 @@ function VersionReadiness({ version: v }: { version: DatasetVersion }) {
     <div><dt>Vehicles</dt><dd>{v.variant_count ?? "Unavailable"}{v.pinned_count != null ? ` · ${v.pinned_count} with a pinned product system` : ""}</dd></div>
     <div><dt>Inventory</dt><dd>{inventory ? `${INVENTORY_LABEL[inventory.status] ?? inventory.status}${inventory.cutoff_flows ? ` · ${inventory.cutoff_flows} cut-off flows` : ""}` : "Unavailable"}</dd></div>
     <div><dt>Calculation</dt><dd>{calculation}</dd></div>
+    {v.public_disclosure_allowed !== undefined && <div><dt>Public disclosure</dt><dd>{v.public_disclosure_allowed ? "Allowed" : "Not allowed: authorized sessions only"}</dd></div>}
   </dl>;
 }
 
@@ -272,6 +274,7 @@ export function Database() {
         </select></label>
         <p>{cat.versions.length} accessible versions. Vehicle counts and records below describe the selected version.</p>
         {selected && <VersionReadiness version={selected} />}
+        {selected && <VersionLineage key={selected.id} version={selected} />}
       </Panel>}
       <div className="db-views">
         <Tabs

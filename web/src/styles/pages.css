@@ -957,3 +957,14 @@ button.db-stat:hover {
 }
 .version-readiness dt { color: var(--ink-3); }
 .version-readiness dd { margin: 2px 0 0; color: var(--ink); }
+
+/* Parent link, record differences and corrections under the version readiness. */
+.version-lineage { margin-top: 16px; display: grid; gap: 8px; }
+.version-lineage h3 { margin: 0; font-size: var(--t-14, 14px); }
+.lineage-wrap { max-width: 40rem; }
+.lineage-wrap caption { caption-side: top; text-align: left; font-size: var(--t-13); color: var(--ink-2); padding: 8px 12px 4px; }
+.lineage-corrections { margin: 0; padding-left: 1.1rem; font-size: var(--t-13); }
+/* Let the vehicle table scroll inside its wrapper on phones instead of widening the page. */
+.vehicle-catalog { grid-template-columns: minmax(0, 1fr); }
+/* Screen-reader labels are absolutely positioned; keep them inside the scrolling table. */
+.vehicle-catalog .table-wrap { position: relative; }
