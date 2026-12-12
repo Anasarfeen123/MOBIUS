@@ -635,3 +635,96 @@ def test_disabled_internal_mode_blocks_draft_and_ref_datasets_and_refuses_ref_ru
             )
             db.execute(text("DELETE FROM mobius.dataset_version WHERE id = :id"), {"id": ref_ds_id})
         engine.dispose()
+
+
+def test_mobius_audit_ro_rls_and_privilege_isolation() -> None:
+    """Verify mobius_audit_ro reads allowlisted rows and is denied writes and private data."""
+    from pathlib import Path
+
+    from sqlalchemy.exc import ProgrammingError
+
+    url = os.environ["MOBIUS_TEST_DATABASE_URL"]
+    repo_root = Path(__file__).resolve().parents[2]
+    roles_sql = (repo_root / "db" / "security" / "least_privilege_roles.sql").read_text(
+        encoding="utf-8"
+    )
+    rls_sql = (repo_root / "db" / "security" / "supabase_quarantine_rls.sql").read_text(
+        encoding="utf-8"
+    )
+
+    engine = create_engine(url)
+    try:
+        with engine.connect() as conn:
+            trans = conn.begin()
+            try:
+                conn.execute(
+                    text(
+                        "DO $$ BEGIN "
+                        "IF NOT EXISTS ("
+                        "SELECT 1 FROM pg_roles WHERE rolname = 'mobius_audit_ro'"
+                        ") THEN "
+                        "CREATE ROLE mobius_audit_ro "
+                        "NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE INHERIT; "
+                        "END IF; "
+                        "END $$;"
+                    )
+                )
+                raw_cur = conn.connection.cursor()
+                raw_cur.execute(roles_sql)
+                raw_cur.execute(rls_sql)
+
+                vis_id = str(uuid4())
+                quar_id = str(uuid4())
+                conn.execute(
+                    text(
+                        "INSERT INTO mobius.dataset_version (id, label, status) "
+                        "VALUES (:v_id, :v_lbl, 'draft'), (:q_id, :q_lbl, 'draft')"
+                    ),
+                    {
+                        "v_id": vis_id,
+                        "v_lbl": f"audit-vis-{vis_id[:8]}",
+                        "q_id": quar_id,
+                        "q_lbl": f"audit-quar-{quar_id[:8]}",
+                    },
+                )
+                conn.execute(
+                    text(
+                        "INSERT INTO mobius_private.public_runtime_dataset_allowlist "
+                        "(dataset_version_id, label, tier_reason) VALUES (:id, :lbl, 'test')"
+                    ),
+                    {"id": vis_id, "lbl": f"audit-vis-{vis_id[:8]}"},
+                )
+                conn.execute(
+                    text(
+                        "INSERT INTO mobius_private.quarantined_dataset "
+                        "(dataset_version_id, label, reason) VALUES (:id, :lbl, 'test')"
+                    ),
+                    {"id": quar_id, "lbl": f"audit-quar-{quar_id[:8]}"},
+                )
+
+                conn.execute(text("SET LOCAL ROLE mobius_audit_ro"))
+                visible_ids = {
+                    str(r[0])
+                    for r in conn.execute(text("SELECT id FROM mobius.dataset_version")).fetchall()
+                }
+                assert vis_id in visible_ids
+                assert quar_id not in visible_ids
+
+                bad_stmts = (
+                    "INSERT INTO mobius.dataset_version (id, label, status) "
+                    f"VALUES ('{uuid4()}', 'bad', 'draft')",
+                    f"UPDATE mobius.dataset_version SET label = 'bad' WHERE id = '{vis_id}'",
+                    f"DELETE FROM mobius.dataset_version WHERE id = '{vis_id}'",
+                    "TRUNCATE mobius.dataset_version",
+                    "CREATE TABLE mobius.audit_ro_forbidden (id int)",
+                    "SELECT * FROM mobius_private.quarantined_dataset",
+                )
+                for stmt in bad_stmts:
+                    sp = conn.begin_nested()
+                    with pytest.raises(ProgrammingError):
+                        conn.execute(text(stmt))
+                    sp.rollback()
+            finally:
+                trans.rollback()
+    finally:
+        engine.dispose()
