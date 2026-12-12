@@ -275,3 +275,68 @@ test("homepage shows the matching pencil sketch when WebGL 2 is disabled", async
   await expect(page.locator(".hsheet-3d-canvas")).toHaveCount(0);
   expect(modelRequests).toEqual([]);
 });
+
+async function runNexonPair(page: Page) {
+  await pickNexonPair(page);
+  await page.getByLabel("Real-world-to-test ratio (petrol)").fill("0.85");
+  await page.getByLabel("Assumption for Petrol kerb weight").fill("1250");
+  await page.getByLabel("Assumption for Petrol AC refrigerant charge").fill("500");
+  await page.getByRole("button", { name: /Run scenario/ }).first().click();
+  await expect(hero(page)).toBeVisible();
+}
+
+const animated = (page: Page, selector: string) =>
+  page.evaluate(
+    (sel) =>
+      [...document.querySelectorAll(sel)].map((el) => {
+        const cs = getComputedStyle(el);
+        return { name: cs.animationName, duration: cs.animationDuration };
+      }),
+    selector,
+  );
+
+test("result charts draw in once, and not at all under reduced motion", async ({ browser }) => {
+  for (const reducedMotion of ["no-preference", "reduce"] as const) {
+    const ctx = await browser.newContext({ reducedMotion, viewport: { width: 1440, height: 900 } });
+    const page = await ctx.newPage();
+    await runNexonPair(page);
+    await expect(page.locator(".ribbon-track").first()).toBeVisible();
+    await expect(page.locator(".tornado-bar").first()).toBeVisible();
+    const check = async (sel: string) => {
+      const anim = await animated(page, sel);
+      expect(anim.length, sel).toBeGreaterThan(0);
+      for (const a of anim) {
+        if (reducedMotion === "reduce") expect(a.name, sel).toBe("none");
+        else expect(a.duration, sel).not.toBe("0s");
+      }
+    };
+    await check(".ribbon-track");
+    await check(".tornado-bar");
+    await page.getByRole("tab", { name: "Lifecycle" }).click();
+    await expect(page.locator(".gap-bar").first()).toBeVisible();
+    await check(".gap-bar");
+    await page.getByRole("tab", { name: "Overview" }).click();
+    // Motion is for marks only: value labels are never animated, so a resize or re-render cannot hide them.
+    await expect(page.locator(".tornado-value").first()).toBeAttached();
+    const values = await page.evaluate(() => [...document.querySelectorAll(".tornado-value")].map((t) => [getComputedStyle(t).opacity, getComputedStyle(t).animationName]));
+    expect(values.length).toBeGreaterThan(0);
+    for (const [opacity, name] of values) {
+      expect(opacity).toBe("1");
+      expect(name).toBe("none");
+    }
+    await page.setViewportSize({ width: 1300, height: 2400 });
+    const afterResize = await page.evaluate(() => [...document.querySelectorAll(".tornado-value")].map((t) => getComputedStyle(t).opacity));
+    expect(afterResize.every((o) => o === "1")).toBe(true);
+    await ctx.close();
+  }
+});
+
+test("small ribbon stages keep a visible share label outside the band", async ({ page }) => {
+  await runNexonPair(page);
+  const callouts = page.locator(".ribbon-callouts").first();
+  await expect(callouts).toBeVisible();
+  // Every label is a share; none reads 0% for a stage that is present.
+  const labels = await callouts.locator("text").allTextContents();
+  expect(labels.length).toBeGreaterThan(0);
+  for (const l of labels) expect(l).toMatch(/^(<1|[1-7])%$/);
+});

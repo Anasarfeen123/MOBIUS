@@ -1249,6 +1249,27 @@ def source_detail(
         row = (
             db.execute(
                 text("""
+                    -- Demo citations remain available when every linked dataset is synthetic.
+                    WITH demo_source_versions AS (
+                        SELECT p.dataset_version_id FROM mobius.parameter p
+                        WHERE :synthetic AND p.source_id = :id
+                        UNION
+                        SELECT v.dataset_version_id FROM mobius.vehicle_variant v
+                        WHERE :synthetic AND v.source_id = :id
+                        UNION
+                        SELECT v.dataset_version_id FROM mobius.vehicle_specification spec
+                        JOIN mobius.vehicle_variant v ON v.id = spec.variant_id
+                        WHERE :synthetic AND spec.source_id = :id
+                        UNION
+                        SELECT v.dataset_version_id FROM mobius.vehicle_composition c
+                        JOIN mobius.vehicle_variant v ON v.id = c.variant_id
+                        WHERE :synthetic AND c.source_id = :id
+                        UNION
+                        SELECT p.dataset_version_id FROM mobius.exchange_source es
+                        JOIN mobius.exchange e ON e.id = es.exchange_id
+                        JOIN mobius.process p ON p.id = e.process_id
+                        WHERE :synthetic AND es.source_id = :id
+                    )
                     SELECT s.id, s.citation_key, s.title, s.publisher, s.edition, s.url,
                            s.published_on, l.code AS licence_code,
                            l.may_store_values, l.may_transform_values, l.may_redistribute_values,
@@ -1259,9 +1280,21 @@ def source_detail(
                       AND (
                           (:internal AND l.may_store_values AND l.may_transform_values)
                           OR mobius.public_source_allowed(s.id)
+                          OR (
+                              :synthetic AND l.may_store_values AND l.may_transform_values
+                              AND l.may_redistribute_values AND (
+                                  SELECT bool_and(d.is_synthetic)
+                                  FROM demo_source_versions v
+                                  JOIN mobius.dataset_version d ON d.id = v.dataset_version_id
+                              ) IS TRUE
+                          )
                       )
                 """),
-                {"id": source_id, "internal": allowed_internal},
+                {
+                    "id": source_id,
+                    "internal": allowed_internal,
+                    "synthetic": execution.adapter.synthetic,
+                },
             )
             .mappings()
             .first()

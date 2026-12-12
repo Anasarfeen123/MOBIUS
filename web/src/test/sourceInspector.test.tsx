@@ -219,3 +219,115 @@ describe("Source Inspector: closing", () => {
     expect(dialog).toHaveTextContent("No source on record.");
   });
 });
+
+describe("Source Inspector: keyboard-only use", () => {
+  function Page({ target }: { target: InspectTarget }) {
+    const { inspect } = useInspector();
+    return (
+      <>
+        <button type="button">Before</button>
+        <main>
+          <button type="button" onClick={() => inspect(target)}>
+            Open inspector
+          </button>
+          <button type="button">After</button>
+        </main>
+        <SourceInspector />
+      </>
+    );
+  }
+
+  async function openWithKeyboard() {
+    render(
+      <InspectorProvider>
+        <Page target={{ kind: "parameter", parameter: makeParameter() }} />
+      </InspectorProvider>,
+    );
+    const trigger = screen.getByRole("button", { name: "Open inspector" });
+    trigger.focus();
+    await userEvent.keyboard("{Enter}");
+    const dialog = await screen.findByRole("dialog");
+    return { trigger, dialog };
+  }
+
+  it("moves focus into the dialog and keeps Tab and Shift+Tab inside it", async () => {
+    const { dialog } = await openWithKeyboard();
+    const close = screen.getByRole("button", { name: "Close inspector" });
+    expect(close).toHaveFocus();
+    // Forward through every stop and past the last one: focus wraps and never leaves the dialog.
+    const stops = dialog.querySelectorAll("a[href], button:not([disabled]), summary, [tabindex]:not([tabindex='-1'])").length;
+    for (let i = 0; i < stops + 2; i += 1) {
+      await userEvent.tab();
+      expect(dialog).toContainElement(document.activeElement as HTMLElement);
+    }
+    // Backward from the first stop wraps to the last.
+    close.focus();
+    await userEvent.tab({ shift: true });
+    expect(dialog).toContainElement(document.activeElement as HTMLElement);
+    expect(document.activeElement).not.toBe(close);
+  });
+
+  it("makes the page behind inert while open, and restores it on close", async () => {
+    await openWithKeyboard();
+    const outside = screen.getByText("Before");
+    expect(outside.closest("[inert]")).not.toBeNull();
+    expect(screen.getByText("After").closest("[inert]")).not.toBeNull();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(outside.closest("[inert]")).toBeNull();
+  });
+
+  it("closes on Escape and returns focus to the trigger", async () => {
+    const { trigger } = await openWithKeyboard();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+  });
+
+  it("returns focus to the trigger when closed with its Close button", async () => {
+    const { trigger } = await openWithKeyboard();
+    await userEvent.keyboard("{Enter}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+  });
+});
+
+describe("Source Inspector: structural reference flows", () => {
+  it("marks a reference flow as structure and says its labels may be the process's", async () => {
+    const observation = {
+      id: "obs-ref", process_id: "p-1", process_code: "test-process", code: "test-process",
+      label: "test-process (reference)", unit: "unit", value: 1, withheld: null, may_redistribute_values: true,
+      quality, source: null, derivation_status: "measured", dataset_version: "test-v1",
+      is_reference: true, observation_kind: "reference_flow", citation_status: "missing",
+    } as unknown as CatalogObservation;
+    render(
+      <InspectorProvider>
+        <Open target={{ kind: "observation", observation }} />
+        <SourceInspector />
+      </InspectorProvider>,
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveTextContent("Reference flow · structural");
+    expect(dialog).toHaveTextContent("not a measured inventory observation");
+    expect(dialog).toHaveTextContent("may be inherited from the process record");
+    // The recorded verification is still shown, not hidden or upgraded.
+    expect(dialog).toHaveTextContent("VERIFIED");
+    expect(dialog).toHaveTextContent("Reference flow: no citation.");
+    expect(dialog).not.toHaveTextContent("Citation missing.");
+  });
+
+  it("treats an older API's is_reference flag the same way", async () => {
+    const observation = {
+      id: "obs-ref2", process_id: "p-1", process_code: "test-process", code: "test-process",
+      label: "legacy reference", unit: "unit", value: 1, withheld: null, may_redistribute_values: true,
+      quality, source: null, derivation_status: "measured", dataset_version: "test-v1", is_reference: true,
+    } as unknown as CatalogObservation;
+    render(
+      <InspectorProvider>
+        <Open target={{ kind: "observation", observation }} />
+        <SourceInspector />
+      </InspectorProvider>,
+    );
+    expect(await screen.findByRole("dialog")).toHaveTextContent("Reference flow · structural");
+  });
+});

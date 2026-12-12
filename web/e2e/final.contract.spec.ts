@@ -3,6 +3,21 @@ import { expect, test, type Page } from "@playwright/test";
 import type { Run, RunResult, Scenario, Variant } from "../src/api/types";
 import { PAIRS, PARAMETERS, POWERTRAINS, SEGMENTS, VARIANTS } from "../src/data/fixtures";
 import { num } from "../src/lib/format";
+
+// Opt-in visual QA: SHOTS_DIR=<dir> [SHOTS_WIDTH=390|820|1440] [SHOTS_THEME=light|dark] saves screenshots.
+const SHOTS = process.env.SHOTS_DIR;
+const SHOTS_WIDTH = Number(process.env.SHOTS_WIDTH || 1440);
+const SHOTS_THEME = process.env.SHOTS_THEME || "light";
+async function prepareShots(page: Page) {
+  if (!SHOTS) return;
+  await page.addInitScript((theme) => localStorage.setItem("mobius.theme", theme), SHOTS_THEME);
+  await page.setViewportSize({ width: SHOTS_WIDTH, height: SHOTS_WIDTH < 600 ? 844 : 1000 });
+}
+async function shot(page: Page, name: string) {
+  if (!SHOTS) return;
+  await page.waitForTimeout(700); // let entrance transitions settle
+  await page.screenshot({ path: `${SHOTS}/${name}-${SHOTS_WIDTH}-${SHOTS_THEME}.png` });
+}
 import { compare, computeResult, tornado } from "../src/data/model";
 
 const CURRENT = "fixture-current";
@@ -50,7 +65,7 @@ async function fixtures() {
   return { variants: historical, results, comparison, sensitivity };
 }
 
-async function mockApi(page: Page, options: { fail?: boolean; empty?: boolean; engine?: boolean; logoutFails?: boolean; large?: boolean; identityHistory?: boolean; lineage?: boolean; session?: { revoked: boolean } } = {}) {
+async function mockApi(page: Page, options: { fail?: boolean; empty?: boolean; engine?: boolean; logoutFails?: boolean; large?: boolean; identityHistory?: boolean; lineage?: boolean; signInReadiness?: Promise<void>; session?: { revoked: boolean } } = {}) {
   const f = await fixtures();
   let authorized = false;
   let polls = 0;
@@ -66,6 +81,7 @@ async function mockApi(page: Page, options: { fail?: boolean; empty?: boolean; e
     const json = (value: unknown, status = 200, headers = {}) => route.fulfill({ json: value, status, headers: { "Cache-Control": "private, no-store", ...headers } });
     // A revoked session answers as the API does when the token is rotated: INTERNAL_ACCESS_DENIED.
     const forbidden = () => json({ error: { code: options.session?.revoked ? "INTERNAL_ACCESS_DENIED" : "FORBIDDEN", message: SECRET } }, 403);
+    if (path === "/health" && internal) await options.signInReadiness;
     if (path === "/health") return json({ status: "ok", database: true, engine: "hybrid", engine_reachable: options.engine !== false,
       synthetic_executable: demo, production_executable: !demo && options.engine !== false,
       internal_calculation_configured: !demo, internal_access_authorized: internal, internal_calculation_executable: internal });
@@ -93,6 +109,25 @@ async function mockApi(page: Page, options: { fail?: boolean; empty?: boolean; e
       { id: "correction-1", code: "FIX-001", found_on: "2026-12-10", old_dataset_version: CURRENT, new_dataset_version: PRIVATE, has_resolution: true },
       { id: "correction-2", code: "FIX-002", found_on: "2026-12-11", old_dataset_version: CURRENT, new_dataset_version: null, has_resolution: false },
     ] }) : forbidden();
+    // #103 source-version comparison for a correction's version pair.
+    if (options.lineage && path === "/corrections/correction-1/source-differences") {
+      if (!internal) return forbidden();
+      const open = { code: "PUBLIC-FIXTURE", may_store_values: true, may_transform_values: true, may_redistribute_values: true };
+      const cite = (locator: string) => ({ id: "catalog-source", citation_key: "fixture-primary", title: "Inventory fixture source", edition: null, locator });
+      const side = (record_id: string, extra: object) => ({ record_id, value: null, low: null, high: null, unit: null, verification: "verified",
+        withheld: false, citation: null, licence: open, ...extra });
+      return json({ correction_id: "correction-1", old_dataset_version: CURRENT, new_dataset_version: PRIVATE, next_cursor: null, items: [
+        { kind: "parameter", identity: ["charging_efficiency"],
+          previous: side("p-old", { value: 0.85, low: 0.8, high: 0.9, unit: "fraction", citation: cite("Table 2") }),
+          successor: side("p-new", { value: 0.88, low: 0.8, high: 0.9, unit: "fraction", citation: cite("Table 3") }) },
+        { kind: "exchange", identity: ["nexon-inventory", "output", "nexon-vehicle", "true", "false", ""],
+          previous: side("r-old", { value: 1, unit: "item", verification: "unverified" }),
+          successor: side("r-new", { value: 1, unit: "item" }) },
+        { kind: "exchange", identity: ["nexon-inventory", "input", "steel", "false", "false", "steel"],
+          previous: side("s-old", { value: 600, unit: "kg", citation: cite("Table 4") }),
+          successor: side("s-new", { withheld: true, licence: { ...open, code: "RESTRICTED-FIXTURE", may_redistribute_values: false } }) },
+      ] });
+    }
     const compositionMatch = options.lineage ? /^\/variants\/([^/]+)\/composition$/.exec(path) : null;
     if (compositionMatch) {
       const line = { material_id: "m", basis: "measured", origin: "india", mass_low_kg: null, mass_high_kg: null, withheld: false, source_id: "catalog-source" };
@@ -139,9 +174,17 @@ async function mockApi(page: Page, options: { fail?: boolean; empty?: boolean; e
         label: "Residual inventory fixture", unit: "kg", value: 4.125, withheld: null, derivation_status: "cutoff",
         may_redistribute_values: true, dataset_version: version,
         quality: PARAMETERS[0].quality, source: { id: "catalog-source", title: "Inventory fixture source", locator: "PDF page 9", citation_key: "fixture-primary" } };
-      return json({ total: 2, next_cursor: null, items: [row, { ...row, id: "restricted-observation", code: "restricted-flow",
+      const restricted = { ...row, id: "restricted-observation", code: "restricted-flow",
         label: "Restricted fixture flow", value: 12345.67, may_redistribute_values: false,
-        source: { id: "never-fetch", title: SECRET, locator: SECRET, url: "https://example.invalid/private.pdf", citation_key: "fixture-restricted" } }] });
+        source: { id: "never-fetch", title: SECRET, locator: SECRET, url: "https://example.invalid/private.pdf", citation_key: "fixture-restricted" } };
+      if (!options.lineage) return json({ total: 2, next_cursor: null, items: [row, restricted] });
+      // #103 adds observation_kind and citation_status.
+      const kinds = { is_reference: false, observation_kind: "inventory_observation", citation_status: "available" };
+      return json({ total: 4, next_cursor: null, items: [{ ...row, ...kinds }, { ...restricted, ...kinds },
+        { ...row, ...kinds, id: "reference-observation", code: "nexon-vehicle", label: "Reference output", unit: "item", value: 1,
+          derivation_status: "measured", source: null, is_reference: true, observation_kind: "reference_flow", citation_status: "missing" },
+        { ...row, ...kinds, id: "missing-citation", code: "paint", label: "Paint", unit: "kg", value: 9, derivation_status: "measured",
+          source: null, citation_status: "missing" }] });
     }
     if (path === "/sources/catalog-source") return json({ id: "catalog-source", title: "Inventory fixture source",
       citation_key: "fixture-primary", publisher: "Fixture publisher", edition: "Fixture edition", licence_code: "PUBLIC-FIXTURE",
@@ -759,11 +802,21 @@ test("a composition material opens its process and that process's observations",
 });
 
 test("switching dataset version clears values set against the previous version and says so", async ({ page }) => {
-  await mockApi(page);
+  let finishSignIn!: () => void;
+  const signInReadiness = new Promise<void>((resolve) => { finishSignIn = resolve; });
+  await mockApi(page, { signInReadiness });
   await page.goto("/app?data=live");
   await page.getByLabel("Internal research access").fill("mock-token");
   await page.getByRole("button", { name: "Unlock research data" }).click();
   const dataset = page.getByRole("combobox", { name: /Dataset version/ });
+  try {
+    // Keep the public scope mounted while the server confirms the research session.
+    await expect(dataset).toBeDisabled();
+    await expect(page.getByRole("radio", { name: /Passenger cars/ })).toBeDisabled();
+  } finally {
+    finishSignIn();
+  }
+  await expect(dataset.locator(`option[value="${PRIVATE}"]`)).toHaveCount(1);
   await dataset.selectOption(CURRENT);
   await configureRun(page);
   await page.getByRole("navigation", { name: "Parameter groups" }).getByText(/Electricity/).click();
@@ -809,4 +862,69 @@ test("a research session the API stops accepting is noticed and the page drops r
   await expect(page.getByText("Your research session has ended. Sign in again under Internal research access in Simulation")).toBeVisible();
   await expect(page.getByRole("combobox", { name: /Catalog dataset version/ }).locator(`option[value="${PRIVATE}"]`)).toHaveCount(0);
   await expect(page.getByText(SECRET)).toHaveCount(0);
+});
+
+test("observations separate structural reference flows from inventory values with a missing citation", async ({ page }) => {
+  await prepareShots(page);
+  await mockApi(page, { lineage: true });
+  await page.goto("/app/database?data=live&view=processes&process=vehicle");
+  const table = page.getByRole("region", { name: "Process observations" });
+  await expect(table.getByRole("rowheader", { name: /nexon-vehicle/ })).toContainText("Reference flow");
+  await expect(table.getByRole("rowheader", { name: /^paint$/ })).not.toContainText("Reference flow");
+  await page.getByRole("button", { name: "Inspect nexon-vehicle" }).click();
+  const inspector = page.getByRole("dialog");
+  await expect(inspector).toContainText("Reference flow: no citation.");
+  await expect(inspector).toContainText("not a measured inventory");
+  await expect(inspector).toContainText("may be inherited from the process record");
+  await expect(inspector).not.toContainText("Citation missing.");
+  await expect(table.getByRole("row", { name: /nexon-vehicle/ })).toContainText("Structural · not an observation");
+  await shot(page, "106-reference-flow-inspector");
+  // Keyboard only: Tab and Shift+Tab stay inside the dialog, the page behind is inert, Escape returns focus.
+  const insideDialog = () => page.evaluate(() => Boolean(document.activeElement?.closest('[role="dialog"]')));
+  for (let i = 0; i < 12; i += 1) {
+    await page.keyboard.press(i % 3 === 2 ? "Shift+Tab" : "Tab");
+    expect(await insideDialog()).toBe(true);
+  }
+  expect(await page.evaluate(() => Boolean(document.querySelector("main")?.closest("[inert]")))).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Inspect nexon-vehicle" })).toBeFocused();
+  await page.getByRole("button", { name: "Inspect paint" }).click();
+  await expect(inspector).toContainText("Citation missing.");
+  await expect(inspector).not.toContainText("Reference flow");
+});
+
+test("a correction compares stored source values across its versions without revealing withheld ones", async ({ page }) => {
+  await prepareShots(page);
+  await mockApi(page, { lineage: true });
+  await page.goto("/app?data=live");
+  await page.getByLabel("Internal research access").fill("mock-token");
+  await page.getByRole("button", { name: "Unlock research data" }).click();
+  await page.getByRole("link", { name: "Database", exact: true }).click();
+  await page.getByRole("combobox", { name: /Catalog dataset version/ }).selectOption(PRIVATE);
+  const lineage = page.getByLabel(/^Dataset version .* lineage$/);
+  // FIX-002 has no successor version, so there is nothing to compare.
+  await expect(lineage.getByRole("button", { name: /for FIX-002/ })).toHaveCount(0);
+  await lineage.getByRole("button", { name: "Compare source values for FIX-001" }).click();
+  const table = page.getByRole("region", { name: "Source values changed by FIX-001" });
+  const param = table.getByRole("row", { name: /charging_efficiency/ });
+  await expect(param).toContainText("Parameter");
+  // Value and range share one precision, so stored digits compare column for column.
+  await expect(param).toContainText("0.85 (0.80–0.90) fraction");
+  await expect(param).toContainText("0.88 (0.80–0.90) fraction");
+  await expect(param).toContainText("fixture-primary · Table 3");
+  await expect(param).toContainText("value, locator");
+  const reference = table.getByRole("row", { name: /nexon-vehicle/ });
+  await expect(reference).toContainText("Reference flow (structural)");
+  await expect(reference).toContainText("verification");
+  const steel = table.getByRole("row", { name: /input steel/ });
+  await expect(steel).toContainText("Inventory exchange");
+  await expect(steel).toContainText("600 kg");
+  await expect(steel).toContainText("Withheld (licence RESTRICTED-FIXTURE)");
+  await expect(steel).toContainText("values not comparable (withheld), licence");
+  await expect(lineage).toContainText("A listed change is not proof that this correction caused it.");
+  await (SHOTS ? page.getByRole("region", { name: /Source values changed by/ }).scrollIntoViewIfNeeded() : Promise.resolve());
+  await shot(page, "106-correction-comparison");
+  await expect(lineage).not.toContainText(SECRET);
+  await lineage.getByRole("button", { name: "Hide source values for FIX-001" }).click();
+  await expect(table).toHaveCount(0);
 });

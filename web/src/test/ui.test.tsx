@@ -52,6 +52,11 @@ describe("QualityBadges", () => {
     render(<QualityBadges quality={null} />);
     expect(screen.getByText("SOURCE REQUIRED")).toBeInTheDocument();
   });
+  it("a cited value with no quality record never reads SOURCE REQUIRED", () => {
+    render(<QualityBadges quality={null} hasSource />);
+    expect(screen.getByText("NO QUALITY LABELS")).toBeInTheDocument();
+    expect(screen.queryByText("SOURCE REQUIRED")).not.toBeInTheDocument();
+  });
 });
 
 function TabsHarness() {
@@ -108,7 +113,7 @@ describe("LifecycleRibbon", () => {
         </StageLensProvider>
       </InspectorProvider>,
     );
-    expect(screen.getByRole("img", { name: /Car A, end-of-life credits -800 kg, reported separately/ })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: /Car A, end-of-life credits −800 kg, reported separately/ })).toBeInTheDocument();
     const total = () => document.querySelector(".ribbon-row .total")?.textContent?.replace(/\s+/g, " ").trim();
     expect(total()).toBe("7.0 t");
     expect(screen.getByText("Illustrative")).toBeInTheDocument();

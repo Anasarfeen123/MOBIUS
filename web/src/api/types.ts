@@ -131,6 +131,36 @@ export interface CorrectionPage {
   next_cursor: string | null;
 }
 
+/** One side of a stored record compared across a correction's version pair (#103 contract). */
+export interface SourceDifferenceSide {
+  record_id: string;
+  /** Value, range and unit are null when the current licence withholds them. */
+  value: number | null;
+  low: number | null;
+  high: number | null;
+  unit: string | null;
+  verification: string;
+  withheld: boolean;
+  citation: { id: string; citation_key: string; title: string; edition: string | null; locator: string | null } | null;
+  licence: { code: string; may_store_values: boolean; may_transform_values: boolean; may_redistribute_values: boolean };
+}
+
+export interface SourceDifference {
+  kind: "parameter" | "exchange";
+  /** Parameter: [code]. Exchange: [process, direction, flow, is_reference, is_elementary, provider]. */
+  identity: string[];
+  previous: SourceDifferenceSide;
+  successor: SourceDifferenceSide;
+}
+
+export interface SourceDifferencePage {
+  correction_id: string;
+  old_dataset_version: string;
+  new_dataset_version: string;
+  items: SourceDifference[];
+  next_cursor: string | null;
+}
+
 // ---------------------------------------------------------------- taxonomy
 export interface Subcategory {
   code: string;
@@ -243,6 +273,10 @@ export interface CatalogObservation {
   source: SourceRef | null;
   derivation_status: string;
   dataset_version: string;
+  /** #103 additions; absent on APIs before it. */
+  is_reference?: boolean;
+  observation_kind?: "reference_flow" | "inventory_observation";
+  citation_status?: "available" | "missing" | "withheld";
 }
 
 export type ParameterStatus = "sourced" | "assumption" | "source_required";

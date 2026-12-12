@@ -278,7 +278,7 @@
   flex-direction: column;
   gap: 12px;
   min-width: 0;
-  animation: route-in 460ms var(--ease) both;
+  animation: route-in var(--slow) var(--ease) both;
 }
 @keyframes route-in {
   from {
@@ -288,7 +288,7 @@
 }
 .value-flash {
   border-radius: 6px;
-  animation: value-flash 900ms var(--ease);
+  animation: value-flash var(--draw) var(--ease);
 }
 @keyframes value-flash {
   from {
@@ -533,7 +533,7 @@
   --fill: 100%;
 }
 .step-tab[aria-current="step"] .step-tab-num {
-  animation: step-pop 520ms var(--ease);
+  animation: step-pop var(--slow) var(--ease);
 }
 @keyframes step-pop {
   0% {
@@ -586,7 +586,7 @@
    Site pages cross in with a short fade and lift. Arriving in the app from the site, the sidebar
    slides in and the work area follows, so the switch between the two layouts reads as one move. */
 .site-route-in {
-  animation: site-route-in 420ms var(--ease) both;
+  animation: site-route-in var(--slow) var(--ease) both;
 }
 @keyframes site-route-in {
   from {
@@ -595,10 +595,10 @@
   }
 }
 .shell > .nav {
-  animation: shell-nav-in 520ms var(--ease) both;
+  animation: shell-nav-in var(--slow) var(--ease) both;
 }
 .shell > .main {
-  animation: shell-main-in 520ms var(--ease) 60ms both;
+  animation: shell-main-in var(--slow) var(--ease) 60ms both;
 }
 @keyframes shell-nav-in {
   from {

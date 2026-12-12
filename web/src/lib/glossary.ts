@@ -101,6 +101,10 @@ export const GLOSSARY = {
     term: "Snapshot hash",
     text: "A SHA-256 fingerprint of every input to a run. The same inputs always give the same hash.",
   },
+  synthetic: {
+    term: "Synthetic",
+    text: "Labelled test data run on the live API and engine to check the software. These are not MOBIUS results and must not be quoted.",
+  },
   illustrative: {
     term: "Illustrative",
     text: "Interface development data. These are not MOBIUS results and must not be quoted.",

@@ -234,6 +234,7 @@ def stored_result(
     *,
     allow_internal_educational_use: bool = False,
     internal_auth_denied: bool = False,
+    allow_historical_engine: bool = False,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     run = stored_run(db, run_id)
     require_run_disclosure(
@@ -245,11 +246,13 @@ def stored_result(
         run_disclosure_scope=run["snapshot"].get("disclosure_scope"),
         allow_synthetic=execution.adapter.synthetic,
     )
-    if (
-        run["engine"] != execution.adapter.kind
-        or bool(run["snapshot"].get("synthetic")) != execution.adapter.synthetic
-        or run["snapshot"].get("versions", {}).get("engine") != execution.adapter.version
-    ):
+    same_engine = (
+        run["engine"] == execution.adapter.kind
+        and run["snapshot"].get("versions", {}).get("engine") == execution.adapter.version
+    )
+    same_data_mode = bool(run["snapshot"].get("synthetic")) == execution.adapter.synthetic
+    archival_read = allow_historical_engine and run["status"] == "succeeded"
+    if not same_data_mode or not (same_engine or archival_read):
         raise MobiusError("VERSION_MISMATCH", "Run belongs to a different engine mode", 409)
     if run["status"] in ("queued", "running"):
         raise MobiusError(
@@ -395,6 +398,7 @@ def result(
             execution,
             allow_internal_educational_use=allowed_internal,
             internal_auth_denied=auth_denied,
+            allow_historical_engine=True,
         )
         _apply_restricted_cache_headers(
             response,

@@ -4,7 +4,7 @@ import { Link, useLocation } from "react-router-dom";
 import { STAGES, type PublicSnapshot, type SourceRef } from "../api/types";
 import { Page } from "../components/AppShell";
 import { Icon } from "../components/Icon";
-import { Banner, ErrorState, Panel } from "../components/ui";
+import { Banner, Empty, ErrorState, Panel, useNotMobiusWord } from "../components/ui";
 import { outcomeText } from "../components/charts/Breakeven";
 import { useAssessment } from "../context/AssessmentContext";
 import { useData, useSource } from "../context/DataContext";
@@ -45,12 +45,14 @@ function AssessmentReport({ bundle: b, snapshots }: { bundle: RunBundle; snapsho
   const { results, comparison, tornado } = b;
   const names = results.map((run) => b.names[run.variant_id]);
   const illustrative = results.some((run) => run.illustrative);
+  // A labelled test run on the live API is synthetic test data, not an illustrative mock: name it as the results page does.
+  const notMobius = useNotMobiusWord() === "Synthetic" ? "SYNTHETIC TEST DATA" : "DEMO · ILLUSTRATIVE";
   const comparisonRestricted = scientificRestriction(results, comparison, "comparison");
   const breakevenRestricted = comparisonRestricted || scientificRestriction(results, comparison, "breakeven");
   const kg = (n?: number | null) => n == null ? undefined : num(n, 2);
   return <article className="assessment-report">
     <header>
-      <p className="eyebrow">MOBIUS · {illustrative ? "DEMO · ILLUSTRATIVE · DO NOT QUOTE" : b.cached ? "CACHED · HISTORICAL" : "LIFECYCLE ASSESSMENT"}</p>
+      <p className="eyebrow">MOBIUS · {illustrative ? `${notMobius} · DO NOT QUOTE` : b.cached ? "CACHED · HISTORICAL" : "LIFECYCLE ASSESSMENT"}</p>
       <h2>{names.join(" vs ")}</h2>
       <p>Snapshot datasets {Array.from(new Set(results.map((run) => run.dataset_version))).join(" · ")}</p>
       <p>To reproduce, open MOBIUS Reports and load run IDs {results.map((run) => run.run_id).join(", ")}. Each run replays its pinned snapshot; the SHA-256 below identifies it.</p>
@@ -218,7 +220,7 @@ export function Reports() {
   return <Page title="Reports" crumbs={[{ to: "/", label: "MOBIUS" }, { label: "Reports" }]}>
     <Panel title="Lifecycle assessment report" sub="Print or save a PDF from a completed run.">
       <div className="row">
-        <Link className="btn btn-glass" to="/app?step=results">Open simulation results</Link>
+        <Link className={`btn ${ids.length ? "btn-glass" : "btn-primary"}`} to="/app?step=results">Open simulation results</Link>
         {allowed && requested && <Link className="btn btn-glass" to="/app/snapshot" state={{ snapshotRunIds: ids }}>View snapshot charts</Link>}
         {allowed && <button className="btn btn-primary" type="button" disabled={!printable} onClick={() => window.print()}><Icon name="download" /> Print or save PDF</button>}
       </div>
@@ -235,7 +237,7 @@ export function Reports() {
         <label htmlFor="report-run-ids">Historical run IDs</label>
         <div className="row"><input id="report-run-ids" value={entry} onChange={(event) => { setEntry(event.target.value); setEntryError(null); }}
           placeholder="One or two run IDs" aria-invalid={entryError ? true : undefined} aria-describedby={entryError ? "report-run-ids-error" : undefined} />
-          <button className="btn btn-glass" type="submit" disabled={!entry.trim()}>Load snapshot</button></div>
+          <button className={`btn ${entry.trim() ? "btn-primary" : "btn-glass"}`} type="submit" disabled={!entry.trim()}>Load snapshot</button></div>
         {entryError && <p id="report-run-ids-error" className="field-error" role="alert">{entryError}</p>}
         {requested && state.runIds.length > 0 && <button type="button" className="link-btn" onClick={() => setRequested(null)}>Return to current runs</button>}
         {!!history.data?.length && <label>Public cached run
@@ -245,8 +247,8 @@ export function Reports() {
           </select>
         </label>}
       </form>}
+      {!ids.length && <Empty icon="reports" title="No report yet">Run a scenario or open a saved public snapshot to create a report.</Empty>}
     </Panel>
-    {!ids.length && <p>Run a scenario or open a saved public snapshot to create a report.</p>}
     {ids.length > 0 && !b && !bundle.error && <p role="status">Loading assessment snapshot…</p>}
     {ids.length > 0 && bundle.error && <ErrorState error={lookupError(bundle.error, Boolean(requested))} onRetry={bundle.reload} />}
     {b?.results.length ? <>

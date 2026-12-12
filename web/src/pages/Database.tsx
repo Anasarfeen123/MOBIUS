@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import type { DatasetVersion, ParameterDef } from "../api/types";
 import { POWERTRAIN_HUE } from "../lib/names";
@@ -103,7 +103,7 @@ function QualityCell({ p }: { p: ParameterDef }) {
         </span>
       </span>
     );
-  return p.status === "sourced" ? <QualityBadges quality={p.quality} /> : <ParamStatusBadge status={p.status} />;
+  return p.status === "sourced" ? <QualityBadges quality={p.quality} hasSource /> : <ParamStatusBadge status={p.status} />;
 }
 const rangeText = (p: ParameterDef, sep = "–") => (p.low !== null && p.high !== null && p.low !== p.high ? `${num(p.low)}${sep}${num(p.high)}` : null);
 /** Most solid first: verified, then unverified, then no source. */
@@ -153,17 +153,37 @@ const INVENTORY_LABEL: Record<string, string> = {
 };
 
 /** What the API says about the selected version: status, vehicles, inventory and what it can calculate. */
+/** A qualifier on its own line; the hidden separator keeps the sentence whole for screen readers and copy. */
+function Sub({ sep, children }: { sep: string; children: ReactNode }) {
+  return <><span className="sr-only">{sep}</span><small>{children}</small></>;
+}
+
+type Tone = "good" | "warn" | "bad" | "neutral";
+const INVENTORY_TONE: Record<string, Tone> = { COMPLETE: "good", PARTIAL: "warn", RESEARCH_PROXY: "warn", BLOCKED: "bad" };
+
+/**
+ * What the API says about the selected version: status, vehicles, inventory and what it can calculate.
+ * A readout strip: each cell's state carries a tone dot, and always its words; the tone never stands alone.
+ */
 function VersionReadiness({ version: v }: { version: DatasetVersion }) {
   const inventory = v.inventory_completeness;
   const calculation = v.research_reference_only ? "Reference only: not for calculation"
     : v.production_eligible ? "Production runs" : v.research_eligible ? "Authorized research runs only" : "Not calculation-ready";
+  const calculationTone: Tone = v.research_reference_only ? "neutral" : v.production_eligible ? "good" : "warn";
+  const statusTone: Tone = v.is_synthetic ? "neutral" : v.status === "published" ? "good" : "neutral";
+  const cell = (term: string, value: ReactNode, tone: Tone = "neutral") => (
+    <div data-tone={tone}><dt>{term}</dt><dd>{tone !== "neutral" && <i className="tone-dot" aria-hidden="true" />}{value}</dd></div>
+  );
   return <dl className="version-readiness" aria-label={`Dataset version ${v.label} readiness`}>
-    <div><dt>Status</dt><dd>{v.is_synthetic ? "Synthetic demo · " : ""}{v.status}{v.published_at ? ` · published ${v.published_at.slice(0, 10)}` : ` · created ${v.created_at.slice(0, 10)}`}</dd></div>
-    <div><dt>Vehicles</dt><dd>{v.variant_count ?? "Unavailable"}{v.pinned_count != null ? ` · ${v.pinned_count} with a pinned product system` : ""}</dd></div>
-    <div><dt>Inventory</dt><dd>{inventory ? `${INVENTORY_LABEL[inventory.status] ?? inventory.status}${inventory.cutoff_flows ? ` · ${inventory.cutoff_flows} dataset-wide cut-off flows` : ""}` : "Unavailable"}</dd></div>
-    <div><dt>Calculation</dt><dd>{calculation}</dd></div>
+    {cell("Status", <>{v.is_synthetic ? "Synthetic demo · " : ""}{v.status}<Sub sep=" · ">{v.published_at ? `published ${v.published_at.slice(0, 10)}` : `created ${v.created_at.slice(0, 10)}`}</Sub></>, statusTone)}
+    {cell("Vehicles", <>{v.variant_count ?? "Unavailable"}{v.pinned_count != null && <Sub sep=" · ">{v.pinned_count} with a pinned product system</Sub>}</>)}
+    {cell("Inventory", inventory ? <>{INVENTORY_LABEL[inventory.status] ?? inventory.status}{inventory.cutoff_flows ? <Sub sep=" · ">{inventory.cutoff_flows} dataset-wide cut-off flows</Sub> : null}</> : "Unavailable",
+      inventory ? INVENTORY_TONE[inventory.status] ?? "neutral" : "neutral")}
+    {cell("Calculation", calculation, calculationTone)}
     {/* Dataset access only: publication eligibility of a result comes from that run's scientific_suitability. */}
-    {v.public_disclosure_allowed !== undefined && <div><dt>Public catalogue access</dt><dd>{v.public_disclosure_allowed ? "Allowed (not a publication approval for results)" : "Not allowed: authorized sessions only"}</dd></div>}
+    {v.public_disclosure_allowed !== undefined && cell("Public catalogue access",
+      v.public_disclosure_allowed ? <>Allowed<Sub sep=" ">(not a publication approval for results)</Sub></> : <>Not allowed<Sub sep=": ">authorized sessions only</Sub></>,
+      v.public_disclosure_allowed ? "good" : "warn")}
   </dl>;
 }
 
@@ -267,13 +287,13 @@ export function Database() {
 
   return (
     <Page title="Lifecycle database" crumbs={[{ to: "/", label: "MOBIUS" }, { label: "Database" }]}>
-      {mode === "live" && !cat.versionsError && cat.versions.length > 0 && <Panel title="Dataset version history">
-        <label>Catalog dataset version <select className="input" value={cat.selectedVersion ?? ""} onChange={(event) => { close(); cat.selectVersion(event.target.value); }}>
+      {mode === "live" && !cat.versionsError && cat.versions.length > 0 && <Panel className="version-panel" title="Dataset version history"
+        sub={`${cat.versions.length} accessible versions. Vehicle counts and records below describe the selected version.`}
+        actions={<label className="version-picker"><span>Catalog dataset version</span> <select className="input" value={cat.selectedVersion ?? ""} onChange={(event) => { close(); cat.selectVersion(event.target.value); }}>
           {cat.versions.map((version) => <option key={version.id} value={version.label}>
             {version.label} · {version.is_synthetic ? "Demo" : version.research_reference_only ? "Reference only" : version.status}
           </option>)}
-        </select></label>
-        <p>{cat.versions.length} accessible versions. Vehicle counts and records below describe the selected version.</p>
+        </select></label>}>
         {selected && <VersionReadiness version={selected} />}
         {selected && <VersionLineage key={selected.id} version={selected} />}
       </Panel>}
@@ -286,7 +306,7 @@ export function Database() {
             { value: "inputs", label: cat.data && !noDataset ? `Simulation inputs · ${all.length}` : "Simulation inputs" },
             { value: "vehicles", label: "Vehicles & coverage" },
             { value: "processes", label: "Processes & observations" },
-            { value: "seed", label: `Bundled seed records · ${seed.records.length}` },
+            { value: "seed", label: `Bundled seed records · ${seed.records.length} · not the live catalogue` },
           ]}
         />
       </div>

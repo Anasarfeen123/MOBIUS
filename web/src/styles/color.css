@@ -169,15 +169,15 @@ body:has(.shell)::before {
 
 /* ---------------------------------------------------------------- where you are: marigold */
 
-/* Sidebar: the active page is tinted and outlined all round, its icon marigold. */
+/* Sidebar: the active page is ink on a neutral tint; its marker is the marigold dot (sheet.css). */
 .shell .nav-link.active,
 [data-theme="dark"] .shell .nav-link.active {
   color: var(--ink);
-  background: var(--spark-wash);
-  box-shadow: inset 0 0 0 1px var(--spark-line);
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  box-shadow: none;
 }
 .shell .nav-link.active svg {
-  color: var(--spark-ink);
+  color: var(--ink);
 }
 
 /* Step bar: the current step is marigold, done steps green, gaps orange. */
