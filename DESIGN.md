@@ -334,7 +334,7 @@ Depth is frost plus soft shadow. Panels are 84% white over the grey ground with 
 
 ## Shapes
 
-Softly rounded, never sharp. Panels 18px; step tabs, choice cards, segments, inner lists and table frames 14px; inputs, nav links, parameter rows and tooltips 10px; badges 6px. Buttons, chips, mode pills, option pills and legend toggles are full pills. Radio dots are circles that fill to a 5px ring when chosen; ticks are 18px squares at 5px. The ribbon is a capsule: 12px ends, 2px gaps, the credit tail a half capsule. The brand mark is an image (the ribbon loop) in a 9px rounded tile beside the 0.3em-tracked wordmark.
+In the workspace, solid content sheets have a 12px radius, a hairline and a light 1px shadow. Buttons and controls use 8px, and badges use 4px. Chips, filters and mode pills retain a pill shape. The sidebar and top bar use frost, with a solid fallback for reduced transparency. Radio dots are circles that fill to a 5px ring when chosen; ticks are 18px squares at 5px. The ribbon is a capsule: 12px ends, 2px gaps, the credit tail a half capsule. The brand mark is an image (the ribbon loop) in a 9px rounded tile beside the 0.3em-tracked wordmark.
 
 ## Components
 

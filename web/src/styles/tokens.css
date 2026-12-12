@@ -291,6 +291,7 @@
   --t-20: 1.25rem;
   --t-readout: 2.75rem;
   --label-tracking: 0.07em;
+  --sheet-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 4%, transparent);
   --mode-illustrative: var(--ink-2);
   --mode-hatch: repeating-linear-gradient(
     45deg,

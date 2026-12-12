@@ -172,22 +172,6 @@ body:has(.shell)::before {
   background-size: var(--s-6) var(--s-6);
 }
 
-/* Cards: a soft top sheen and a real offset shadow, so layers read as layers. */
-.shell .glass,
-.shell .panel {
-  background-image: linear-gradient(180deg, color-mix(in srgb, var(--ink) 2.5%, transparent), transparent 140px);
-  box-shadow:
-    0 1px 2px rgba(10, 30, 18, 0.06),
-    0 18px 36px -24px rgba(10, 30, 18, 0.32);
-}
-[data-theme="dark"] .shell .glass,
-[data-theme="dark"] .shell .panel {
-  background-image: linear-gradient(180deg, rgba(232, 230, 224, 0.035), transparent 160px);
-  box-shadow:
-    0 1px 0 rgba(232, 230, 224, 0.06) inset,
-    0 22px 44px -26px rgba(0, 0, 0, 0.85);
-}
-
 /* ---------------------------------------------------------------- where you are: marigold */
 
 /* The rail marks the active destination and navigation icons use one ink. */

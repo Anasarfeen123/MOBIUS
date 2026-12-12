@@ -4,18 +4,36 @@ body:has(.shell)::after {
   display: none;
 }
 
-/* ---------------------------------------------------------------- one material */
+/* Solid content sheets. The shell chrome and raised overlays use their own surfaces. */
 .shell .glass {
-  background: var(--surface);
+  background: var(--panel-solid);
   border: 1px solid var(--edge);
-  box-shadow: none;
-  -webkit-backdrop-filter: none;
+  border-radius: var(--r-lg);
+  box-shadow: var(--sheet-shadow);
   backdrop-filter: none;
 }
-.shell .glass-raised {
+.shell .glass.glass-raised {
   background: var(--panel-raised);
   border-color: var(--edge-strong);
   box-shadow: var(--shadow-raised);
+}
+.shell .nav.glass {
+  --chrome-surface: var(--layer-nav);
+}
+.shell .topbar.glass {
+  --chrome-surface: var(--layer-top);
+}
+.shell :is(.nav, .topbar).glass {
+  background: var(--chrome-surface);
+  box-shadow: var(--shadow);
+}
+@media (prefers-reduced-transparency: no-preference) {
+  @supports (backdrop-filter: blur(1px)) {
+    .shell :is(.nav, .topbar).glass {
+      background: color-mix(in srgb, var(--chrome-surface) 88%, transparent);
+      backdrop-filter: blur(var(--blur));
+    }
+  }
 }
 .shell .dither-dots::after {
   display: none;
@@ -759,10 +777,6 @@ body:has(.shell)::after {
 
 /* ---------------------------------------------------------------- soft dashboard shapes
    Rounder cards, a pill step bar, round header buttons and larger figures. */
-.shell .glass,
-.shell .panel {
-  border-radius: var(--r-lg);
-}
 .shell .panel-head h2 {
   font-size: var(--t-15);
   font-weight: 650;
@@ -852,10 +866,10 @@ body:has(.shell)::after {
   padding: 18px;
 }
 .shell .choice-card {
-  border-radius: 16px;
+  border-radius: var(--r-md);
 }
 .shell .vcard {
-  border-radius: 18px;
+  border-radius: var(--r-lg);
 }
 .choice-card .choice-top {
   align-self: stretch;
@@ -903,21 +917,6 @@ body:has(.shell)::after {
   }
 }
 
-/* Shell and sheet surfaces. */
-.shell .nav,
-.shell .nav.glass {
-  background: var(--layer-nav);
-  border: 1px solid var(--edge);
-}
-.shell .topbar,
-.shell .topbar.glass {
-  background: var(--layer-top);
-  border: 1px solid var(--edge);
-}
-.shell .glass:not(.nav):not(.topbar) {
-  background: var(--layer-card);
-  border: 1px solid var(--edge);
-}
 .shell .step-tabs {
   background: var(--layer-nav);
 }
