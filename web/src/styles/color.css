@@ -264,14 +264,6 @@ body:has(.shell)::before {
 }
 
 /* Stat cards on the Database page: the number takes its card's tone. */
-.db-stat[data-tone="good"] strong,
-.db-stat[data-tone="warn"] strong,
-.db-stat[data-tone="bad"] strong {
-  color: color-mix(in srgb, var(--tone) 78%, var(--ink));
-}
-.db-stat {
-  background-image: linear-gradient(160deg, color-mix(in srgb, var(--tone, var(--accent-fill)) 9%, transparent), transparent 60%);
-}
 
 /* Primary actions read as the one green thing to press. */
 .shell .btn-primary {

@@ -203,22 +203,18 @@ function ResultHero({ b, stale, onEdit, onRerun, canRerun, running }: { b: RunBu
       {b.cached && <Banner tone="info" title="Cached historical results">These results replay saved snapshots.</Banner>}
       {proxyHold && c?.comparable && <Banner tone="warning" title="Definitive ranking on hold for research-proxy inventories">This inventory relies on research proxies (foreign, generic or unpublished inputs). The API rates it for comparison, but definitive rankings and crossovers for such inventories await the scientific owner's approval. Totals and stage results are shown as calculated.</Banner>}
       {breakevenRestricted && c?.comparable && <Banner tone="warning" title="Definitive breakeven unavailable">Review the scientific limits and inventory coverage in Calculation evidence.</Banner>}
-      <div className="hero-metrics">
-        {b.results.map((r) => {
-          const isEv = b.variants.find((v) => v.id === r.variant_id)?.powertrain_code === "BEV";
-          return (
-            <div key={r.run_id} className="hero-metric" data-hue={isEv ? "elec" : "fuel"}>
-              <span className="hero-metric-head">
-                <span className="hero-icon" aria-hidden="true">
-                  <Icon name={isEv ? "use" : "fuel"} />
-                </span>
-                <span className="label">{b.names[r.variant_id]}</span>
+      <div className="hero-metrics readout-strip">
+        {b.results.map((r) => (
+            <div key={r.run_id} className="hero-metric readout-cell">
+              <span className="readout-label">
+                <i className="hero-series-swatch" style={{ backgroundColor: b.colors[r.variant_id] }} aria-hidden="true" />
+                {b.names[r.variant_id]}
               </span>
-              <span className="value num">
+              <span className="value num readout-value">
                 <CountingNumber value={r.total_kg_co2e} format={tonnes} />
                 <small>t CO2e</small>
               </span>
-              <span className="sub">
+              <span className="readout-meta">
                 <Term k="lifecycle">Lifecycle</Term> total · <span className="num">{num((r.total_kg_co2e / r.lifetime_km) * 1000, 0)}</span> g/km
                 {occ > 1 && (
                   <>
@@ -229,47 +225,34 @@ function ResultHero({ b, stale, onEdit, onRerun, canRerun, running }: { b: RunBu
               </span>
               <Provenance r={r} name={b.names[r.variant_id]} />
             </div>
-          );
-        })}
+        ))}
         {comparisonStatement && (
-          <div className="hero-metric hero-metric-diff">
-            <span className="hero-metric-head">
-              <span className="hero-icon" aria-hidden="true">
-                <Icon name="delta" />
-              </span>
-              <span className="label">Difference</span>
-            </span>
-            <span className="value value-text">{comparisonStatement}</span>
-            <span className="sub">
+          <div className="hero-metric hero-metric-diff readout-cell">
+            <span className="readout-label">Difference</span>
+            <span className="value readout-text">{comparisonStatement}</span>
+            <span className="readout-meta">
               EV − petrol: {difference > 0 ? "+" : difference < 0 ? "−" : ""}{tonnes(Math.abs(difference))} t CO2e
               {difference !== 0 && iceTotal > 0 && <> · {pct(Math.abs(difference) / iceTotal, 0)} of petrol total</>}
             </span>
           </div>
         )}
         {b.results.length === 2 && c?.comparable && !breakevenRestricted && c.breakeven && (
-          <div className="hero-metric" data-hue="life">
-            <span className="hero-metric-head">
-              <span className="hero-icon" aria-hidden="true">
-                <Icon name="flag" />
-              </span>
-              <span className="label">
-                <Term k="breakeven">Break-even</Term>
-              </span>
-            </span>
+          <div className="hero-metric readout-cell">
+            <span className="readout-label"><Term k="breakeven">Break-even</Term></span>
             {c.breakeven.outcome === "ev_lower_from_first_km" ? (
-              <span className="value value-text">From the first km</span>
+              <span className="value readout-text">From the first km</span>
             ) : c.breakeven.outcome === "multiple_crossovers" ? (
-              <span className="value value-text">Multiple crossovers</span>
+              <span className="value readout-text">Multiple crossovers</span>
             ) : c.breakeven.d_star_km != null && c.breakeven.within_lifetime !== false ? (
-              <span className="value num">
+              <span className="value num readout-value">
                 {num(Math.round(c.breakeven.d_star_km / 1000) * 1000)}
                 <small>km</small>
               </span>
             ) : (
-              <span className="value value-text">None within {km0}</span>
+              <span className="value readout-text">None within {km0}</span>
             )}
             {c.breakeven.within_lifetime === false ? (
-              <span className="sub">
+              <span className="readout-meta">
                 {c.breakeven.d_star_km
                   ? `If per-km emissions held, the lines would meet at ≈ ${num(Math.round(c.breakeven.d_star_km / 1000) * 1000)} km${
                       kmPerYear > 0 ? `, about ${num(Math.round(c.breakeven.d_star_km / kmPerYear), 0)} years of driving` : ""
@@ -277,7 +260,7 @@ function ResultHero({ b, stale, onEdit, onRerun, canRerun, running }: { b: RunBu
                   : outcomeText(c.breakeven)}
               </span>
             ) : (
-              <span className="sub">
+              <span className="readout-meta">
                 {outcomeText(c.breakeven)}
                 {c.breakeven.d_star_km && kmPerYear > 0 && (
                   <> · about year {num(Math.max(1, Math.ceil(c.breakeven.d_star_km / kmPerYear)), 0)} at {num(kmPerYear, 0)} km a year</>
@@ -294,7 +277,7 @@ function ResultHero({ b, stale, onEdit, onRerun, canRerun, running }: { b: RunBu
               </span>
               <span className="label">Comparison</span>
             </span>
-            <span className="sub">Add a second variant in the same functional unit to see the difference, breakeven and sensitivity.</span>
+            <span className="readout-meta">Add a second variant in the same functional unit to see the difference, breakeven and sensitivity.</span>
           </div>
         )}
       </div>

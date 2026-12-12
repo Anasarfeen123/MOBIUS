@@ -22,20 +22,14 @@ import seed from "../data/seedRecords.generated.json";
 import { SeedRecords } from "./database/SeedRecords";
 import { Insights, RangeGlyph, relativeSpread } from "./database/Insights";
 import { CountingNumber, Reveal } from "../components/animate/primitives";
-import type { IconName } from "../components/Icon";
 
 /** One overview figure. Pressing a card applies its filter to the table below. */
-function StatCard({ icon, value, label, note, tone, active, onClick }: { icon: IconName; value: number; label: string; note: string; tone: "ink" | "good" | "warn" | "bad"; active?: boolean; onClick: () => void }) {
+function StatCard({ value, label, note, tone, active, onClick }: { value: number; label: string; note: string; tone: "ink" | "good" | "warn" | "bad"; active?: boolean; onClick: () => void }) {
   return (
-    <button type="button" className="db-stat dither-dots" data-tone={tone} aria-pressed={active} onClick={onClick}>
-      <span className="db-stat-icon" aria-hidden="true">
-        <Icon name={icon} />
-      </span>
-      <span className="db-stat-value">
-        <CountingNumber value={value} />
-      </span>
-      <span className="db-stat-label">{label}</span>
-      <span className="db-stat-note">{note}</span>
+    <button type="button" className="db-stat readout-cell" data-tone={tone} aria-pressed={active} onClick={onClick}>
+      <span className="readout-label">{label}</span>
+      <span className="readout-value"><CountingNumber value={value} /></span>
+      <span className="readout-meta">{note}</span>
     </button>
   );
 }
@@ -323,11 +317,11 @@ export function Database() {
           )}
           {cat.data && (
             <Reveal onMount className="db-overview" aria-label="Dataset overview">
-              <div className="db-stats">
-                <StatCard icon="database" value={all.length} label="Parameters" note="Inputs the simulation reads" tone="ink" active={f === "ALL"} onClick={() => setF("ALL")} />
-                <StatCard icon="check" value={count("VERIFIED")} label="Verified" note="Primary source checked" tone="good" active={f === "VERIFIED"} onClick={() => setF("VERIFIED")} />
-                <StatCard icon="info" value={count("UNVERIFIED")} label="Unverified" note="Primary read pending" tone="warn" active={f === "UNVERIFIED"} onClick={() => setF("UNVERIFIED")} />
-                <StatCard icon="alert" value={sourceRequiredCount} label="Source required" note="Blocks official runs" tone="bad" active={f === "SOURCE_REQUIRED"} onClick={() => setF("SOURCE_REQUIRED")} />
+              <div className="db-stats readout-strip">
+                <StatCard value={all.length} label="Parameters" note="Inputs the simulation reads" tone="ink" active={f === "ALL"} onClick={() => setF("ALL")} />
+                <StatCard value={count("VERIFIED")} label="Verified" note="Primary source checked" tone="good" active={f === "VERIFIED"} onClick={() => setF("VERIFIED")} />
+                <StatCard value={count("UNVERIFIED")} label="Unverified" note="Primary read pending" tone="warn" active={f === "UNVERIFIED"} onClick={() => setF("UNVERIFIED")} />
+                <StatCard value={sourceRequiredCount} label="Source required" note="Blocks official runs" tone="bad" active={f === "SOURCE_REQUIRED"} onClick={() => setF("SOURCE_REQUIRED")} />
               </div>
               <div
                 className="db-coverage"

@@ -340,42 +340,6 @@ body:has(.shell)::after {
   font-size: clamp(1.75rem, 2.6vw, 2.375rem);
   font-weight: 680;
 }
-.hero-metric {
-  grid-template-columns: 40px minmax(0, 1fr);
-  column-gap: 14px;
-  padding: 16px 18px;
-  background: var(--surface-2);
-  border-color: var(--edge);
-}
-.hero-metric > * {
-  grid-column: 2;
-}
-.hero-metric .label svg {
-  display: none;
-}
-.hero-icon {
-  grid-column: 1 !important;
-  grid-row: 1 / span 4;
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: var(--icon-badge);
-  color: var(--accent);
-}
-.hero-icon svg {
-  width: 20px;
-  height: 20px;
-}
-.hero-metric .value {
-  font-size: 1.875rem;
-}
-.hero-metric-diff[data-tone="worse"],
-.hero-metric-diff[data-tone="better"] {
-  background: var(--emph-bg);
-  border-color: var(--emph-edge);
-}
 .results-tabs {
   background: transparent;
   border-bottom: 1px solid var(--edge);
@@ -432,8 +396,7 @@ body:has(.shell)::after {
 [data-hue="life"] { --hue: var(--hue-life); }
 [data-hue="green"] { --hue: var(--hue-green); }
 [data-hue="rose"] { --hue: var(--hue-rose); }
-.hue-badge,
-.hero-icon {
+.hue-badge {
   color: var(--hue, var(--accent));
   background: color-mix(in srgb, var(--hue, var(--accent)) 14%, transparent);
 }
@@ -459,9 +422,6 @@ body:has(.shell)::after {
   stroke: var(--hue-rose);
   fill: color-mix(in srgb, var(--hue-rose) 18%, transparent);
 }
-.hero-metric[data-hue] {
-  border-top: 2px solid color-mix(in srgb, var(--hue) 70%, transparent);
-}
 .step-guide {
   margin: 0;
   gap: 4px 12px;
@@ -472,17 +432,6 @@ body:has(.shell)::after {
 .step-guide-progress {
   font-size: var(--t-12);
   color: var(--ink-3);
-}
-.hero-metric .value.value-text {
-  font-size: var(--t-18);
-  line-height: 1.35;
-  letter-spacing: -0.01em;
-}
-.hero-metrics {
-  align-items: start;
-}
-.hero-metric {
-  height: 100%;
 }
 
 /* Six result tabs never widen the page: the strip scrolls on its own at phone width. */
@@ -853,18 +802,6 @@ body:has(.shell)::after {
   font-size: var(--t-12);
 }
 /* Bigger figures on the result cards. */
-.shell .hero-metric .value {
-  font-size: 2.25rem;
-  letter-spacing: -0.03em;
-  font-weight: 650;
-}
-.shell .hero-metric .value.value-text {
-  font-size: var(--t-18);
-}
-.shell .hero-metric {
-  border-radius: 18px;
-  padding: 18px;
-}
 .shell .choice-card {
   border-radius: var(--r-md);
 }
@@ -926,7 +863,6 @@ body:has(.shell)::after {
 .shell .choice-card,
 .shell .prow,
 .shell .toggle-list,
-.shell .hero-metric,
 .shell .vstep-starter,
 .shell .table-wrap {
   background: var(--layer-inner);
@@ -1197,32 +1133,6 @@ body:has(.shell)::after {
 }
 
 /* Database: compact figure cards (icon beside the number) and a borderless coverage line. */
-.shell .db-stat {
-  grid-template-columns: auto minmax(0, 1fr);
-  grid-template-areas: "icon value" "icon label" "icon note";
-  column-gap: 14px;
-  row-gap: 0;
-  align-items: center;
-  padding: 16px 18px;
-  border-radius: 18px;
-  background: var(--layer-card);
-}
-.shell .db-stat-icon {
-  align-self: start;
-  width: 40px;
-  height: 40px;
-  margin: 0;
-  border-radius: 12px;
-}
-.shell .db-stat-value {
-  font-size: 1.75rem;
-}
-.shell .db-stat-label {
-  margin-top: 4px;
-}
-.shell .db-stat::after {
-  display: none;
-}
 .shell .db-coverage {
   padding: 2px 4px 0;
   border: 0;
@@ -1974,50 +1884,9 @@ tr.clickable:focus-visible .db-open svg {
    label, the figure under it, one line of context, and any footer pinned to the bottom so a row of
    cards lines up. Choice cards share rows across the group (subgrid), so drawings, sentences and
    source tags sit on the same lines even when one title wraps. */
-.shell .hero-metric {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 16px 18px 14px;
-}
-.shell .hero-metric > * {
-  grid-column: auto;
-}
-.hero-metric-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  margin-bottom: 4px;
-}
-.shell .hero-icon {
-  flex: none;
-  grid-row: auto;
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-}
-.shell .hero-icon svg {
-  width: 17px;
-  height: 17px;
-}
-.shell .hero-metric .value {
-  font-size: 2rem;
-}
-.shell .hero-metric .value.value-text {
-  font-size: var(--t-18);
-  line-height: 1.3;
-}
-.shell .hero-metric .sub {
-  line-height: 1.45;
-}
 .shell .hero-metric .hero-hash {
   margin-top: auto;
   padding-top: 8px;
-}
-.shell .hero-metric[data-hue] {
-  border-top-width: 1px;
-  border-top-color: var(--edge);
 }
 
 .shell .choice-grid {
