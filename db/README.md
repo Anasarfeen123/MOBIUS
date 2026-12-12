@@ -32,6 +32,12 @@ Migration 0031 adds shared catalogue and provenance views and documents key owne
 relationships. See the [view reference and ERD](../docs/integration/schema-and-views.md)
 for consumers and deployment order.
 
+Migration 0032 protects queued run identifiers and adds catalogue lookup indexes.
+The [release readiness report](../docs/integration/database-architecture-release.md)
+covers the upgrade sequence and sync compatibility. Run
+`psql -X -v ON_ERROR_STOP=1 -f db/audit_supabase_schema.sql` with an authorized
+read-only connection to compare deployed schemas and effective access.
+
 ## Protect integrated drafts
 
 `make migrate` is a fresh-schema operation, not a general repeatable migration runner.
