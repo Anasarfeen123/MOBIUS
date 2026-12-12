@@ -60,7 +60,7 @@ The integration adds 2.5 kB to the entry chunk and 2.6 kB gzipped to the Databas
 No approved Nexon calculation exists, so the demonstration uses **ILLUSTRATIVE** data. Every screen, report and CSV row is marked "do not quote". Say this first.
 
 1. **What MOBIUS calculates** (`/`): cradle-to-grave CO2e in seven stages, per vehicle and per km, compared to tailpipe-only. Open `/stages`.
-2. **Vehicles** (`/app?data=illustrative`): Passenger cars, Compact SUV, Nexon petrol and Nexon.ev.
+2. **Vehicles** (`/app`, in the illustrative build below): Passenger cars, Compact SUV, Nexon petrol and Nexon.ev. The ILLUSTRATIVE pill and "Not MOBIUS results · do not quote" stay on screen.
 3. **Scenario**: constant CEA grid against the two illustrative trajectories, E20, lifetime.
 4. **Missing data**: three inputs have no source. Enter labelled assumptions (as in `e2e/assessment.spec.ts`) and point out that the result is now *exploratory*. This shows evidence gaps are not hidden.
 5. **Results**: the lifecycle ribbon with credits shown below zero and never netted; the per-km figure; the evidence-quality shares.
@@ -69,7 +69,9 @@ No approved Nexon calculation exists, so the demonstration uses **ILLUSTRATIVE**
 8. **Reproducibility** (`/app/database`, live API if available): dataset version, readiness, lineage, corrections, composition and mass balance. Each run states its version, run ID and snapshot hash, and Reports reloads a run by ID.
 9. **Limitations**: Methodology page. No ISO conformity claim, cut-offs, AR6 basis pending approval, and research-proxy rankings held.
 
-**Fallback:** illustrative mode runs fully in the browser, with no API or network. CACHED replay is not available until a verified cache is packaged (Siddharth).
+**Illustrative build.** A production build ignores `?data=`, by design; that works only on the dev server. For the demo, build with `VITE_DATA_MODE=illustrative npm run build` and serve `dist/` from the demo laptop (for example `npx vite preview`). Checked on 12 Dec: served locally with the API unreachable, steps 2–9 ran end to end with the do-not-quote label on the result and report, and no `/api/v1` request was made.
+
+**Fallback:** that same locally served build needs no API and no internet. Keep the browser able to reach the local server: later steps load their code on demand, so a browser switched fully offline before they load will stall. CACHED replay is not available until a verified cache is packaged (Siddharth).
 
 ## Release blocker register
 
