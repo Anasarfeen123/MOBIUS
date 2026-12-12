@@ -604,3 +604,11 @@ test("an API without the architecture reads says so instead of showing empty lin
   await expect(page.getByText("Composition records are not available: this API does not provide them")).toBeVisible();
   await expect(page.getByLabel("Mass balance")).toHaveCount(0);
 });
+
+test("CACHED with no packaged cache says so instead of reporting a failure", async ({ page }) => {
+  await page.route("**/cache/**", (route) => route.fulfill({ status: 404, body: "" }));
+  await page.goto("/app?data=cached");
+  await expect(page.getByRole("heading", { name: "No cached results in this build" }).first()).toBeVisible();
+  await expect(page.getByText("Something went wrong")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Retry" })).toHaveCount(0);
+});

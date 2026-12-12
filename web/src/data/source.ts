@@ -217,7 +217,7 @@ export class CachedSource implements DataSource {
   constructor(base = "/cache") {
     this.base = base;
     this.index = fetch(`${base}/index.json`).then(async (r) => {
-      if (!r.ok) throw new ApiError(r.status, "CACHE_EMPTY", "No cached runs are available.");
+      if (!r.ok) throw new ApiError(r.status, "CACHE_EMPTY", "This build has no packaged cached runs. CACHED mode replays verified runs captured from LIVE; none are packaged yet. Use LIVE mode when the API is reachable.");
       const index = await r.json() as CacheIndex;
       if (index.disclosure_scope !== "public") throw new ApiError(403, "CACHE_RESTRICTED", "This cache has no public redistribution approval.");
       return index;
@@ -245,8 +245,9 @@ export class CachedSource implements DataSource {
     const idx = await this.index;
     return version ? idx.parameters.filter((p) => !p.dataset_version || p.dataset_version === version) : idx.parameters;
   };
-  async coverage(variantId: string): Promise<Coverage> {
-    return { variant_id: variantId, complete: true, gaps: [] };
+  // Snapshots store no coverage check; reporting "complete" here would claim what was never checked.
+  async coverage(): Promise<Coverage> {
+    throw new ApiError(404, "NOT_AVAILABLE", "Coverage checks need the LIVE API. Cached snapshots do not store them.");
   }
   async createRun(): Promise<Run> {
     throw new ApiError(409, "CACHED_READ_ONLY", "CACHED mode replays stored runs only. New calculations need the LIVE stack.");
