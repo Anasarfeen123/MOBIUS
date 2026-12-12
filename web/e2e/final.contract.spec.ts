@@ -612,3 +612,13 @@ test("CACHED with no packaged cache says so instead of reporting a failure", asy
   await expect(page.getByText("Something went wrong")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Retry" })).toHaveCount(0);
 });
+
+test("database tables keep screen-reader labels inside their scroll area at phone width", async ({ page }) => {
+  await mockApi(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const view of ["processes", "vehicles", "inputs"]) {
+    await page.goto(`/app/database?view=${view}&data=live`);
+    await page.waitForLoadState("networkidle");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), view).toBeLessThanOrEqual(0);
+  }
+});
