@@ -164,7 +164,9 @@ REVOKE ALL ON SCHEMA mobius FROM mobius_app;
 REVOKE ALL ON ALL TABLES IN SCHEMA mobius FROM mobius_app;
 GRANT USAGE ON SCHEMA mobius TO mobius_app;
 GRANT SELECT ON ALL TABLES IN SCHEMA mobius TO mobius_app;
-GRANT INSERT, UPDATE ON mobius.calc_run TO mobius_app;
+GRANT INSERT ON mobius.calc_run TO mobius_app;
+GRANT UPDATE (status, error, finished_at, worker_token, claimed_at, lease_until, attempt_count)
+    ON mobius.calc_run TO mobius_app;
 GRANT INSERT ON mobius.result, mobius.result_stage, mobius.audit_log TO mobius_app;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA mobius TO mobius_app;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA mobius TO mobius_app;
