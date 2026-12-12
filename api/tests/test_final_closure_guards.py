@@ -566,3 +566,22 @@ def test_strict_sync_cli_execute_positive_pg_integration(tmp_path: Path) -> None
         with psycopg.connect(admin_dsn, autocommit=True) as admin:
             for d in (src_db, reh_db, dst_db):
                 admin.execute(f"DROP DATABASE IF EXISTS {d}")
+
+
+def test_numpy_solver_equilibration_preserves_singularity_guard() -> None:
+    import numpy as np
+
+    from app.engine.numpy_solver import SingularTechnosphereError, _solve_equilibrated
+
+    # Unit-scaled 2x2 matrix with raw condition > 1e12 (mimicking lifetime_km=1.2e6)
+    # but equilibrated condition ~ 1.0 and exact analytical solution.
+    a_scaled = np.array([[1.0, -1.2e6], [0.0, 1.0]], dtype=np.float64)
+    b_scaled = np.array([0.0, 1.0], dtype=np.float64)
+    assert float(np.linalg.cond(a_scaled)) > 1e12
+    x = _solve_equilibrated(a_scaled, b_scaled, condition_limit=1e12)
+    assert np.allclose(x, np.array([1.2e6, 1.0]), rtol=1e-12, atol=1e-12)
+
+    # Truly ill-conditioned / singular matrix must still be rejected.
+    a_singular = np.array([[1.0, 1.0], [1.0, 1.0 + 1e-15]], dtype=np.float64)
+    with pytest.raises(SingularTechnosphereError, match="ill-conditioned"):
+        _solve_equilibrated(a_singular, np.array([1.0, 1.0]), condition_limit=1e12)

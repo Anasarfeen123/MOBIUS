@@ -180,6 +180,66 @@ def convert_amount(
     return float(converted)
 
 
+def _equilibrate_technology(
+    technology: FloatArray,
+    condition_limit: float,
+) -> tuple[FloatArray, FloatArray, FloatArray]:
+    """Row-and-column infinity-norm equilibration preserving exact mathematical equivalence."""
+    row_scale = np.max(np.abs(technology), axis=1)
+    if np.any(row_scale == 0) or not np.isfinite(row_scale).all():
+        raise SingularTechnosphereError("Technology matrix has a zero or non-finite row.")
+    a_row = technology / row_scale[:, np.newaxis]
+    col_scale = np.max(np.abs(a_row), axis=0)
+    if np.any(col_scale == 0) or not np.isfinite(col_scale).all():
+        raise SingularTechnosphereError("Technology matrix has a zero or non-finite column.")
+    a_eq = a_row / col_scale[np.newaxis, :]
+    if not np.isfinite(a_eq).all():
+        raise SingularTechnosphereError("Equilibrated technology matrix is non-finite.")
+    try:
+        eq_condition = float(np.linalg.cond(a_eq))
+    except np.linalg.LinAlgError as exc:
+        raise SingularTechnosphereError("Technology matrix is singular.") from exc
+    if not np.isfinite(eq_condition) or eq_condition > condition_limit:
+        raise SingularTechnosphereError(
+            f"Technology matrix is ill-conditioned (condition number {eq_condition:.6g})."
+        )
+    return a_eq, row_scale, col_scale
+
+
+def _solve_equilibrated(
+    technology: FloatArray,
+    demand_vector: FloatArray,
+    condition_limit: float,
+) -> FloatArray:
+    """Solve technology @ x = demand_vector via equilibration and verify unscaled residual."""
+    a_eq, row_scale, col_scale = _equilibrate_technology(technology, condition_limit)
+    b_eq = demand_vector / row_scale
+    if not np.isfinite(b_eq).all():
+        raise SingularTechnosphereError("Equilibrated demand vector is non-finite.")
+    try:
+        y = np.linalg.solve(a_eq, b_eq)
+    except np.linalg.LinAlgError as exc:
+        raise SingularTechnosphereError("Technology matrix is singular.") from exc
+    scaling = y / col_scale
+    with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
+        residual = np.abs(technology @ scaling - demand_vector)
+        denom = np.abs(technology) @ np.abs(scaling) + np.abs(demand_vector)
+        ratios = np.divide(residual, denom, out=np.zeros_like(residual), where=denom > 0)
+    if (
+        not np.isfinite(scaling).all()
+        or not np.isfinite(residual).all()
+        or not np.isfinite(denom).all()
+        or not np.isfinite(ratios).all()
+        or np.any((denom == 0) & (residual != 0))
+    ):
+        raise MatrixModelError("Matrix solution produced a non-finite or invalid residual.")
+    if float(ratios.max()) > 1e-12:
+        raise SingularTechnosphereError(
+            f"Technology matrix solution failed backward error check ({float(ratios.max()):.6g})."
+        )
+    return np.asarray(scaling, dtype=np.float64)
+
+
 def build_inventory_model(
     bundle: ExportBundle,
     demand_flow_id: str,
@@ -372,11 +432,7 @@ def build_inventory_model(
         functional_unit=functional_unit,
     )
     _validate_inventory_model(model, demand)
-    condition = float(np.linalg.cond(technology))
-    if not np.isfinite(condition) or condition > condition_limit:
-        raise SingularTechnosphereError(
-            f"Technology matrix is ill-conditioned (condition number {condition:.6g})."
-        )
+    _equilibrate_technology(technology, condition_limit)
     return model, demand, plan
 
 
@@ -694,15 +750,7 @@ class NumpyEngine:
     ) -> InventoryResult:
         """Solve technosphere demand and return inventory without requiring LCIA."""
         demand_vector = _validate_inventory_model(model, demand)
-        condition = float(np.linalg.cond(model.technology))
-        if not np.isfinite(condition) or condition > self.condition_limit:
-            raise SingularTechnosphereError(
-                f"Technology matrix is ill-conditioned (condition number {condition:.6g})."
-            )
-        try:
-            scaling = np.linalg.solve(model.technology, demand_vector)
-        except np.linalg.LinAlgError as exc:
-            raise SingularTechnosphereError("Technology matrix is singular.") from exc
+        scaling = _solve_equilibrated(model.technology, demand_vector, self.condition_limit)
         inventory_values = model.interventions @ scaling
         process_values = model.interventions * scaling[np.newaxis, :]
         if not np.isfinite(scaling).all() or not np.isfinite(inventory_values).all():
@@ -788,15 +836,7 @@ class NumpyEngine:
     ) -> tuple[float, FloatArray]:
         """Return total impact and per-process contributions for a validated model."""
         demand_vector = _validate_model(model, demand)
-        condition = float(np.linalg.cond(model.technology))
-        if not np.isfinite(condition) or condition > condition_limit:
-            raise SingularTechnosphereError(
-                f"Technology matrix is ill-conditioned (condition number {condition:.6g})."
-            )
-        try:
-            scaling = np.linalg.solve(model.technology, demand_vector)
-        except np.linalg.LinAlgError as exc:
-            raise SingularTechnosphereError("Technology matrix is singular.") from exc
+        scaling = _solve_equilibrated(model.technology, demand_vector, condition_limit)
         per_process = np.sum(
             model.characterisation[:, np.newaxis] * model.interventions * scaling[np.newaxis, :],
             axis=0,
