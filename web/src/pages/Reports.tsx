@@ -8,6 +8,7 @@ import { Banner, ErrorState, Panel } from "../components/ui";
 import { outcomeText } from "../components/charts/Breakeven";
 import { useAssessment } from "../context/AssessmentContext";
 import { useData, useSource } from "../context/DataContext";
+import { ApiError } from "../data/source";
 import { canExportResults, publicSourceUrl, restrictedAnalysis } from "../lib/disclosure";
 import { km, num, pct } from "../lib/format";
 import { FU_LABEL, GRID_LABEL, STAGE_LABEL } from "../lib/labels";
@@ -169,6 +170,14 @@ function AssessmentReport({ bundle: b, snapshots }: { bundle: RunBundle; snapsho
   </article>;
 }
 
+/** A typed run ID the API rejects or cannot find is an input problem, not an outage: say so. */
+function lookupError(error: Error, typed: boolean): Error {
+  if (!typed || !(error instanceof ApiError)) return error;
+  if (error.code === "VALIDATION_ERROR") return new ApiError(error.status, error.code, "This is not a valid run ID. Check the ID and try again.");
+  if (error.code === "NOT_AVAILABLE") return new ApiError(error.status, error.code, "No run with this ID is available. Check the ID and try again.");
+  return error;
+}
+
 export function Reports() {
   const { state, stale } = useAssessment();
   const { internalAuthorized, mode } = useData();
@@ -179,6 +188,7 @@ export function Reports() {
     return ids.length ? ids : null;
   });
   const [entry, setEntry] = useState("");
+  const [entryError, setEntryError] = useState<string | null>(null);
   const ids = requested ?? state.runIds;
   const bundle = useRunBundle(ids);
   const b = bundle.data;
@@ -208,11 +218,19 @@ export function Reports() {
       </div>
       {mode !== "illustrative" && !internalAuthorized && <form className="report-lookup" onSubmit={(event) => {
         event.preventDefault();
-        setRequested([...new Set(entry.trim().split(/[\s,]+/).filter(Boolean))].slice(0, 2));
+        const entered = [...new Set(entry.trim().split(/[\s,]+/).filter(Boolean))];
+        if (entered.length > 2) {
+          setEntryError(`Enter one or two run IDs. ${entered.length} were entered.`);
+          return;
+        }
+        setEntryError(null);
+        setRequested(entered);
       }}>
         <label htmlFor="report-run-ids">Historical run IDs</label>
-        <div className="row"><input id="report-run-ids" value={entry} onChange={(event) => setEntry(event.target.value)} placeholder="One or two run IDs" />
+        <div className="row"><input id="report-run-ids" value={entry} onChange={(event) => { setEntry(event.target.value); setEntryError(null); }}
+          placeholder="One or two run IDs" aria-invalid={entryError ? true : undefined} aria-describedby={entryError ? "report-run-ids-error" : undefined} />
           <button className="btn btn-glass" type="submit" disabled={!entry.trim()}>Load snapshot</button></div>
+        {entryError && <p id="report-run-ids-error" className="field-error" role="alert">{entryError}</p>}
         {requested && state.runIds.length > 0 && <button type="button" className="link-btn" onClick={() => setRequested(null)}>Return to current runs</button>}
         {!!history.data?.length && <label>Public cached run
           <select value="" onChange={(event) => setEntry((prev) => [prev, event.target.value].filter(Boolean).join(", "))}>
@@ -224,7 +242,7 @@ export function Reports() {
     </Panel>
     {!ids.length && <p>Run a scenario or open a saved public snapshot to create a report.</p>}
     {ids.length > 0 && !b && !bundle.error && <p role="status">Loading assessment snapshot…</p>}
-    {ids.length > 0 && bundle.error && <ErrorState error={bundle.error} onRetry={bundle.reload} />}
+    {ids.length > 0 && bundle.error && <ErrorState error={lookupError(bundle.error, Boolean(requested))} onRetry={bundle.reload} />}
     {b?.results.length ? <>
       {!exportable
         ? <Banner tone="warning" title="Report export is restricted">A report requires publicly redistributable results and evidence. Internal research and runs with unknown or restricted disclosure permissions cannot be printed or exported.</Banner>

@@ -155,6 +155,8 @@ async function mockApi(page: Page, options: { fail?: boolean; empty?: boolean; e
       const [, id, isResult] = runMatch;
       if (id === "pending") return json({ error: { code: "RUN_NOT_READY", message: SECRET } }, 409);
       if (id === "failure") return json({ error: { code: "RUN_FAILED", message: SECRET } }, 409);
+      if (id === "malformed") return json({ error: { code: "VALIDATION_ERROR", message: SECRET } }, 422);
+      if (id === "missing") return json({ error: { code: "NOT_AVAILABLE", message: SECRET } }, 404);
       const result = created.get(id)?.result ?? f.results.find((r) => r.run_id === id);
       if (id === "misrouted-research") return json({ ...f.results[0], run_id: id, disclosure_scope: "internal_educational", limitations: [SECRET] });
       if (!result) return forbidden();
@@ -350,6 +352,18 @@ test("historical lookup handles pending, failed and inaccessible runs", async ({
   await expect(page.locator("body")).not.toContainText(SECRET);
   await load("misrouted-research");
   await expect(page.getByText("Access to this resource is restricted.")).toBeVisible();
+  await expect(page.locator("body")).not.toContainText(SECRET);
+  // A mistyped ID is an input problem, not an outage, and extra IDs are refused rather than dropped.
+  await load("malformed");
+  await expect(page.getByRole("alert")).toContainText("This is not a valid run ID.");
+  await load("missing");
+  await expect(page.getByRole("alert")).toContainText("No run with this ID is available.");
+  let requests = 0;
+  page.on("request", (request) => { if (/\/runs\/(?:a|b|c)\//.test(request.url())) requests++; });
+  await load("a, b c");
+  await expect(page.getByText("Enter one or two run IDs. 3 were entered.")).toBeVisible();
+  await expect(page.getByLabel("Historical run IDs")).toHaveAttribute("aria-invalid", "true");
+  expect(requests).toBe(0);
   await expect(page.locator("body")).not.toContainText(SECRET);
   await load(ids.join(", "));
   await expect(page.getByRole("button", { name: "Print or save PDF" })).toBeEnabled();
