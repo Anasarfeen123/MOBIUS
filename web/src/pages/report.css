@@ -15,7 +15,9 @@
 .report-table .report-citation { overflow-wrap: anywhere; }
 .report-table thead { background: var(--thead-bg); }
 .report-lookup { display: grid; gap: .4rem; max-width: 38rem; margin-top: 1rem; }
-.report-lookup :is(input, select) { max-width: 100%; padding: .45rem; }
+.report-lookup .row { flex-wrap: wrap; }
+.report-lookup .row .input { flex: 1 1 min(100%, 15rem); width: auto; }
+.report-lookup .input { font-family: var(--mono); }
 @page {
   size: A4;
   margin: 16mm;

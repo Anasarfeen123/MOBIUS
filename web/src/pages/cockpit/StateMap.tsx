@@ -75,7 +75,7 @@ export default function StateMap({ value, onChange, gridScenario }: { value: str
       <div className="statemap-side">
         <label className="statemap-select">
           <span>State or union territory</span>
-          <select value={value ?? ""} onChange={(e) => onChange(e.target.value || null)}>
+          <select className="input" value={value ?? ""} onChange={(e) => onChange(e.target.value || null)}>
             <option value="">All-India (default)</option>
             {INDIA_REGIONS.map((r) => (
               <option key={r.name} value={r.name}>

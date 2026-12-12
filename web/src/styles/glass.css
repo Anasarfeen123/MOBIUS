@@ -153,6 +153,9 @@
     color var(--fast) var(--ease),
     transform var(--fast) var(--ease);
 }
+.shell .btn {
+  border-radius: var(--r-sm);
+}
 .btn svg {
   width: 16px;
   height: 16px;
@@ -797,6 +800,33 @@
     border-color var(--fast) var(--ease),
     background var(--fast) var(--ease);
 }
+.shell .input {
+  height: 36px;
+  max-width: 100%;
+  min-width: 0;
+  color: var(--ink);
+}
+.shell select.input {
+  appearance: none;
+  padding-inline-end: var(--s-8);
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--ink-3) 50%),
+    linear-gradient(135deg, var(--ink-3) 50%, transparent 50%);
+  background-position: right 15px center, right 11px center;
+  background-repeat: no-repeat;
+  background-size: 4px 4px;
+}
+.shell .input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+@media (forced-colors: active) {
+  .shell select.input {
+    appearance: auto;
+    background-image: none;
+    padding-inline-end: var(--s-2);
+  }
+}
 .input::placeholder {
   color: var(--ink-3);
   font-weight: 450;
@@ -807,7 +837,7 @@
 .input:focus {
   outline: none;
   border-color: var(--focus);
-  background: var(--panel-solid);
+  background-color: var(--panel-solid);
   box-shadow: 0 0 0 3px var(--accent-wash);
 }
 .input[aria-invalid="true"] {

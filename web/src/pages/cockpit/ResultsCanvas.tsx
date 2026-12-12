@@ -768,7 +768,7 @@ export function ResultsCanvas({ onRun, onRerun, canRun, canRerun, running, hasVe
             <SwapPanel id={tab} dir={TABS.findIndex((t) => t.value === tab) >= prevTab.current ? 1 : -1}>
               {tab === "overview" && <>
                 <Overview b={b} stale={stale} go={setTab} />
-                <Panel title="Calculation evidence">
+                <Panel title="Calculation evidence" className="calculation-evidence">
                   {b.results.map((run) => <details key={run.run_id} open={run.engine === "hybrid" || undefined}>
                     <summary>{b.names[run.variant_id]}</summary>
                     <RunLimitations run={run} />

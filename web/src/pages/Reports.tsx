@@ -234,13 +234,13 @@ export function Reports() {
         setRequested(entered);
       }}>
         <label htmlFor="report-run-ids">Historical run IDs</label>
-        <div className="row"><input id="report-run-ids" value={entry} onChange={(event) => { setEntry(event.target.value); setEntryError(null); }}
+        <div className="row"><input className="input" id="report-run-ids" value={entry} onChange={(event) => { setEntry(event.target.value); setEntryError(null); }}
           placeholder="One or two run IDs" aria-invalid={entryError ? true : undefined} aria-describedby={entryError ? "report-run-ids-error" : undefined} />
           <button className="btn btn-glass" type="submit" disabled={!entry.trim()}>Load snapshot</button></div>
         {entryError && <p id="report-run-ids-error" className="field-error" role="alert">{entryError}</p>}
         {requested && state.runIds.length > 0 && <button type="button" className="link-btn" onClick={() => setRequested(null)}>Return to current runs</button>}
         {!!history.data?.length && <label>Public cached run
-          <select value="" onChange={(event) => setEntry((prev) => [prev, event.target.value].filter(Boolean).join(", "))}>
+          <select className="input" value="" onChange={(event) => setEntry((prev) => [prev, event.target.value].filter(Boolean).join(", "))}>
             <option value="">Choose a cached snapshot</option>
             {history.data.map((run) => <option key={run.id} value={run.id}>{run.dataset_version} · {run.id}</option>)}
           </select>
