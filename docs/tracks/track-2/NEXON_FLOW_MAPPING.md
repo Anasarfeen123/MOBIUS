@@ -39,17 +39,28 @@ ecoinvent/Commons market flow. The mapping review preserves each provider's
 source key, process code, reference unit and consumer set in the generated
 [structural mapping manifest](../../../data/exports/foreground/nexon-research-scenario-20261211-evidence-v2/structural_flow_mapping_candidates.csv).
 The accompanying JSON-LD candidate bundle contains deterministic UUIDv5 flow
-IDs and was imported to `FLCAC_COMMONS_MERGED - Copy` only. IPC readback
-confirmed all 35 flow IDs, names, product-flow types, reference properties and
-their unit groups; Supabase and the original Commons database were not changed.
+IDs and was imported to `FLCAC_COMMONS_MERGED - Copy` only. On 12 Dec 2026,
+the Track 2 operator approved the Desktop identity attestation and research
+registry activation for that copy. The registry now includes all 35 mappings
+as verified research scope entries; the normal production loader still
+excludes research mappings. IPC readback confirmed the pinned errata method
+and all 35 flow IDs, names, product-flow types, reference properties and unit
+groups. IPC does not expose the active database name, so the database-name
+attestation comes from the operator. Supabase and the original Commons
+database were not changed.
 The flow registry now treats `MOBIUS/Foreground` as a MOBIUS-side grouping
 label when an imported product flow has no openLCA category, matching the
 existing foreground-flow catalogue convention. The exception does not apply
 to elementary flows.
 
-These mappings remain **research candidates**, not production approvals. The
-existing shared mapping registry is attested to `FLCAC_COMMONS_MERGED`; adding
-the copy's IDs to the active registry requires the copy's operator/Desktop
-identity attestation. Track 3 owns adoption into the hosted export path after
-Track 2 supplies this manifest. No Nexon JSON-LD export or calculation is
-claimed by this mapping review.
+These mappings remain **research-only**, not production approvals. Track 3
+owns adoption into the hosted export path. A read-only export attempt using
+the research registry now gets past the 35 structural codes but stops at
+`ghg_co2e_air`: the hosted snapshot contains 142 such aggregate-CO2e exchanges
+and two `co2_biogenic_air` elementary exchanges without mappings. The other
+22 unmapped codes are explicitly marked cutoff exchanges without providers.
+Their identities, cut-off reasons and scientific dispositions still need
+review; none was replaced with a generic flow. The aggregate CO2e exchanges
+cannot be relabelled or characterized with the 2025 errata without gas-level
+inventories and an approved basis. Therefore no complete Nexon JSON-LD export,
+product system or calculation is claimed.

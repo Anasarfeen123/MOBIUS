@@ -31,6 +31,25 @@ def test_unresolved_mapping_configuration_fails_without_writes() -> None:
     assert client.put_calls == 0
 
 
+def test_research_mappings_require_explicit_registry_opt_in(monkeypatch) -> None:
+    observed: dict[str, Any] = {}
+
+    def load_mappings(**kwargs: Any) -> dict[str, Any]:
+        observed.update(kwargs)
+        return {}
+
+    monkeypatch.setattr("app.engine.flow_registry.load_verified_flow_mappings", load_mappings)
+    with pytest.raises(FlowRegistryError, match="No verified flow mappings"):
+        register_product_flows(
+            FakeClient(),
+            active_database_name="FLCAC_COMMONS_MERGED - Copy",
+            active_desktop_version="2.7.1",
+            allow_research_mappings=True,
+        )
+
+    assert observed["allow_research"] is True
+
+
 def test_mobius_foreground_label_matches_uncategorized_openlca_product_flow() -> None:
     flow = type("Flow", (), {"category": None})()
     mapping = {"flow_type": "product", "flow_category": "MOBIUS/Foreground"}
