@@ -10,10 +10,21 @@ The demo runs entirely from the laptop. It never downloads, builds or pulls anyt
 Copy these together. None of them is in Git, and none contains a password.
 
 - the whole `dist/` folder: `mobius-images.tar`, `mobius-images.tar.sha256`, `mobius-images.tar.manifest.json`, `image-manifest.txt`
-- the approved offline database dump (the published seed-v0.1 dump, kept out of Git)
+- the approved offline database dump, kept out of Git, and a receipt with its SHA-256, migration baseline and exact published dataset label **[CONFIRM]**
 - the backup video (3 minutes)
 
 Never put a connection string, an API key or a `.env` file on the stick or in the repository.
+
+Verify the label against the selected dump before copying it. This command reads
+the archive locally and prints only published labels:
+
+```bash
+pg_restore --data-only --schema=mobius --table=dataset_version --file=- /path/to/mobius.dump |
+  awk -F '\t' '/^COPY / { rows=1; next } $0=="\\." { rows=0 } rows && $3=="published" { print $2 }'
+```
+
+Compare that label and the SHA-256 with the handoff receipt. A draft in a working
+snapshot does not establish the published demo version.
 
 ## Laptop requirements
 
