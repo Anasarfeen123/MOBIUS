@@ -41,7 +41,8 @@ Catalogue years per provider live in `CATALOG` in `src/lib/carImages.ts` (carima
 
 - **Make names.** Datasets name the company ("Tata Motors"); the catalogue and providers use the brand ("Tata"). `providerMake` strips company suffixes before matching.
 - **One body, several powertrains.** A catalogued model's combustion variants share its petrol photo (the Nexon diesel uses the Nexon petrol photo); the EV keeps its own.
-- **No photo.** Vehicles outside the catalogue, such as the study-representative vehicles, get a labelled "No photo" frame, never a picture of a different car.
+- **Model-family photos.** Other named models use a checked Wikimedia Commons photo of their model family (70 models; `src/data/modelPhotos.generated.ts`, built by `scripts/vehicle-photos/build.py` from `manifest.json`, credits in `public/vehicles/ATTRIBUTION.md`). The caption says it is the model family, not the exact trim or year.
+- **No photo.** Representative and sector-average entries, and named models with no checked photo, show a line drawing of their body type (`src/components/VehicleSketch.tsx`), never a picture of a different car.
 - **Research sessions** use the bundled photos only: with research access unlocked, or in CACHED mode, no image request leaves the machine.
 
 The public story pages keep the bundled, colour-graded tiles so the Nexon pair always reads as one set with stated credits.
@@ -70,3 +71,4 @@ The public story pages keep the bundled, colour-graded tiles so the Nexon pair a
 - Colour is never the only carrier of meaning: every badge carries its word, every chart has a legend and a table twin.
 - Every exported table (Database, run inputs, run parameters) carries its sources, quality fields and dataset version.
 - `prefers-reduced-motion` stops the hero drift and panel motion.
+- The drafting cursor (`src/components/DraftingCursor.tsx`) is decorative and aria-hidden, keeps the system cursor, steps aside over text fields and keyboard focus, and can be switched off beside the theme control.
