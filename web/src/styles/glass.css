@@ -1249,3 +1249,8 @@ input[type="range"]:focus-visible::-webkit-slider-thumb {
     animation: none;
   }
 }
+/* A dataset that failed an integrity check (VERSION_MISMATCH): out of date, not missing evidence. */
+.badge-stale {
+  color: var(--warn);
+  background: var(--warn-wash);
+}

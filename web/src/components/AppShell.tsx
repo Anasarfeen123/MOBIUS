@@ -9,6 +9,7 @@ import { useData } from "../context/DataContext";
 import { POWERTRAIN_HUE, displayName } from "../lib/names";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { Icon, type IconName } from "./Icon";
+import { SignInButton, SignInDialog } from "./SignIn";
 import { SourceInspector } from "./SourceInspector";
 import { AppRouteSkeleton, TopLoader } from "./Skeleton";
 import { ModeNote, ModePill, Wordmark } from "./ui";
@@ -186,7 +187,7 @@ function MobileMode({ mode }: { mode: DataMode }) {
 }
 
 export function AppShell() {
-  const { mode, reason, logoutError, researchEnded } = useData();
+  const { mode, reason, logoutError, researchEnded, internalConfigured } = useData();
   const catalog = useCatalog();
   const { pathname } = useLocation();
   const mobile = useIsMobile(900);
@@ -208,16 +209,16 @@ export function AppShell() {
   };
 
   const controls = <>
-    {catalog.internalAuthorized && <button
+    {catalog.internalAuthorized ? <button
       type="button"
       className="btn btn-glass btn-sm nav-lock"
       onClick={() => void catalog.logoutInternal()}
-      aria-label="Lock research access"
-      data-tip="Lock research access"
+      aria-label="Sign out"
+      data-tip="Signed in for research data · sign out"
     >
       <Icon name="lock" />
-      <span>Lock research access</span>
-    </button>}
+      <span>Sign out</span>
+    </button> : internalConfigured && <SignInButton className="btn btn-glass btn-sm nav-lock" tip="Sign in for research data" />}
     <DatasetSwitch />
     <div className="nav-tools">
       <ThemeToggle theme={theme} setTheme={setTheme} />
@@ -294,6 +295,7 @@ export function AppShell() {
         )}
       </div>
       <SourceInspector />
+      <SignInDialog />
       <DraftingCursor variant="app" />
       <TopLoader active={!mode || catalog.loading} />
     </div>

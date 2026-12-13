@@ -2981,3 +2981,94 @@ tr.clickable:focus-visible .db-open svg {
 .shell.is-nav-collapsed .dataset-switch-label {
   display: none;
 }
+
+/* Research sign-in: a short prompt in the Vehicles step, and one dialog for the whole app. */
+.internal-access.is-prompt {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.internal-access.is-prompt p {
+  grid-column: auto;
+  color: var(--ink-2);
+  font-size: var(--t-13);
+}
+.internal-access.is-prompt p strong {
+  color: var(--ink);
+}
+.internal-access.is-prompt .btn svg {
+  width: 14px;
+  height: 14px;
+}
+@media (max-width: 640px) {
+  .internal-access.is-prompt {
+    grid-template-columns: 1fr;
+    justify-items: start;
+  }
+}
+.signin {
+  width: min(420px, calc(100vw - 32px));
+  padding: 0;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--edge-strong);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-raised);
+}
+.signin::backdrop {
+  background: rgba(10, 14, 12, 0.42);
+  backdrop-filter: blur(3px);
+}
+.signin form {
+  display: grid;
+  gap: var(--s-2);
+  padding: var(--s-5);
+}
+.signin-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.signin h2 {
+  margin: 0;
+  font-size: var(--t-18);
+}
+.signin-x {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  color: var(--ink-3);
+  background: none;
+  border: 0;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+}
+.signin-x:hover,
+.signin-x:focus-visible {
+  color: var(--ink);
+  background: var(--edge);
+}
+.signin-x svg {
+  width: 16px;
+  height: 16px;
+}
+.signin-lede {
+  margin: 0 0 var(--s-2);
+  color: var(--ink-2);
+  font-size: var(--t-13);
+}
+.signin label {
+  color: var(--ink-2);
+  font-size: var(--t-13);
+  font-weight: 600;
+}
+.signin-note {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: var(--t-12);
+}
+.signin-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--s-2);
+  margin-top: var(--s-2);
+}

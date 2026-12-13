@@ -116,7 +116,7 @@ export function useSimulation() {
       if (!internalConfigured) {
         runBlockers.push("Choose an eligible published dataset to calculate in this deployment.");
       } else if (!internalAuthorized) {
-        runBlockers.push("Sign in under Internal research access in Vehicles.");
+        runBlockers.push("Sign in from the sidebar to use research data.");
       } else if (dataset?.pinned_count === 0) {
         runBlockers.push("This draft has no pinned product systems. Choose a calculation-ready version in Vehicles.");
       } else if (researchCalculations && dataset?.research_eligible === false) {

@@ -3,8 +3,10 @@ import type { CoverageGap, ParameterDef } from "../../api/types";
 import { InfoTip } from "../../components/Tip";
 import { ParamStatusBadge, QualityBadges, Range } from "../../components/ui";
 import { useAssessment } from "../../context/AssessmentContext";
+import { useCatalog } from "../../context/CatalogContext";
 import { useInspector } from "../../context/InspectorContext";
 import { num } from "../../lib/format";
+import { DEMO_DATASET_VERSION } from "../../lib/datasetLineage";
 import { STAGE_LABEL } from "../../lib/labels";
 import { rangeError, validate } from "./params";
 import { scenarioFix, sentence } from "./scenarioGaps";
@@ -135,6 +137,9 @@ export function GapRow({ g, variant }: { g: CoverageGap; variant: string }) {
   const v = state.scenario.overrides[g.code];
   // A refused scenario setting names its setting and offers the change that clears it.
   const fix = g.stage === "scenario" && !g.assumable ? scenarioFix(g.reason) : null;
+  // VERSION_MISMATCH is an integrity check on the dataset (for example a product system edited after
+  // it was pinned), not missing evidence: label it as out of date and offer a dataset that runs.
+  const stale = g.code === "VERSION_MISMATCH";
   // Unique per row: two vehicles can lack the same input, and every refused scenario setting shares one code.
   const id = `g-${g.code}-${useId().replace(/[^A-Za-z0-9_-]/g, "")}`;
   const [draft, setDraft] = useState(v === undefined ? "" : String(v));
@@ -151,7 +156,7 @@ export function GapRow({ g, variant }: { g: CoverageGap; variant: string }) {
     <div className="prow" data-required="true" data-filled={filled}>
       <div className="prow-top">
         <label htmlFor={id}>
-          {fix ? `Scenario: ${fix.label}` : g.label} <span className="ink-3" style={{ fontWeight: 500 }}>· {variant}</span>
+          {stale ? "Dataset version" : fix ? `Scenario: ${fix.label}` : g.label} <span className="ink-3" style={{ fontWeight: 500 }}>· {variant}</span>
         </label>
         {g.assumable ? (
           <input
@@ -171,6 +176,8 @@ export function GapRow({ g, variant }: { g: CoverageGap; variant: string }) {
               else if (!validate(n, g.unit ?? "", g.code)) setAssumption(g.code, n);
             }}
           />
+        ) : stale ? (
+          <DemoPairFix describedBy={`${id}-why`} />
         ) : fix ? (
           <button type="button" className="btn btn-glass btn-sm prow-fix" aria-describedby={`${id}-why`} onClick={() => updateScenario(fix.patch)}>
             {fix.action}
@@ -188,6 +195,10 @@ export function GapRow({ g, variant }: { g: CoverageGap; variant: string }) {
         <span className="badge">{g.stage === "parameter" ? "Parameter" : g.stage === "scenario" ? "Scenario" : STAGE_LABEL[g.stage]}</span>
         {filled ? (
           <QualityBadges quality={null} userAssumption />
+        ) : stale ? (
+          <span className="badge badge-stale">
+            <i /> OUT OF DATE
+          </span>
         ) : (
           <span className="badge badge-source_required">
             <i /> SOURCE REQUIRED
@@ -205,6 +216,8 @@ export function GapRow({ g, variant }: { g: CoverageGap; variant: string }) {
             {sentence(g.reason)}
             {g.hint && <> <span className="ink-2">{g.hint}</span></>}
           </>
+        ) : stale ? (
+          `${sentence(g.reason)} This dataset version failed its integrity check, so it can't be calculated until Track 3 re-pins it. Choose another dataset version.`
         ) : fix ? (
           `${sentence(g.reason)} Calculations can't use this setting until its data is sourced.`
         ) : (
@@ -212,5 +225,28 @@ export function GapRow({ g, variant }: { g: CoverageGap; variant: string }) {
         )}
       </span>
     </div>
+  );
+}
+
+/** Switches to the Nexon demo pair, whose pins verify. Shown only when that pair is listed and not already chosen. */
+function DemoPairFix({ describedBy }: { describedBy: string }) {
+  const { versions, selectedVersion, selectVersion } = useCatalog();
+  const { state, toggleVariant } = useAssessment();
+  if (selectedVersion === DEMO_DATASET_VERSION || !versions.some((v) => v.label === DEMO_DATASET_VERSION)) {
+    return <span className="small prow-cannot">Needs re-pinning</span>;
+  }
+  return (
+    <button
+      type="button"
+      className="btn btn-glass btn-sm prow-fix"
+      aria-describedby={describedBy}
+      onClick={() => {
+        // Vehicle ids belong to one dataset version, so the choice is cleared as the Vehicles step does.
+        state.variantIds.forEach((v) => toggleVariant(v));
+        selectVersion(DEMO_DATASET_VERSION);
+      }}
+    >
+      Use the demo pair
+    </button>
   );
 }

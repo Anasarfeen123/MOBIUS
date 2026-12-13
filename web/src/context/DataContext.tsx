@@ -339,7 +339,7 @@ export function DataProvider({ children, source }: { children: ReactNode; source
     if (!state.internalAuthorized) return;
     const onDenied = () => {
       void refreshReadiness().then((stillAuthorized) => {
-        if (!stillAuthorized) setResearchEnded("Your research session has ended. Sign in again under Internal research access in Simulation to see research data.");
+        if (!stillAuthorized) setResearchEnded("Your research session has ended. Sign in again from the sidebar to see research data.");
       });
     };
     window.addEventListener(RESEARCH_DENIED_EVENT, onDenied);
