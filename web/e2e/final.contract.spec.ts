@@ -250,8 +250,12 @@ async function mockApi(page: Page, options: { fail?: boolean; empty?: boolean; e
 }
 
 async function configureRun(page: Page) {
-  await page.getByRole("radio", { name: /Passenger cars/ }).click();
-  await page.getByRole("radio", { name: /Compact SUV/ }).click();
+  // The vehicle list loads after the segment choice; retry if a click lands before the catalogue settles.
+  await expect(async () => {
+    await page.getByRole("radio", { name: /Passenger cars/ }).check({ timeout: 3_000 });
+    await page.getByRole("radio", { name: /Compact SUV/ }).check({ timeout: 3_000 });
+    await expect(page.getByRole("checkbox", { name: /Nexon petrol/ })).toBeVisible({ timeout: 3_000 });
+  }).toPass({ timeout: 20_000 });
   await page.getByRole("checkbox", { name: /Nexon petrol/ }).click();
   await page.getByRole("checkbox", { name: /Nexon\.ev/ }).click();
   await page.getByRole("button", { name: "Next: Scenario" }).click();

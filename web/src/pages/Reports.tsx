@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link, useLocation } from "react-router-dom";
 import { STAGES, type PublicSnapshot, type SourceRef } from "../api/types";
@@ -14,6 +14,7 @@ import { km, num, pct } from "../lib/format";
 import { AR6_EDITION_LABEL, FU_LABEL, FUEL_BOUNDARY_LABEL, GRID_LABEL, STAGE_LABEL } from "../lib/labels";
 import { FIELD_LABEL, VALUE_LABEL } from "../lib/quality";
 import { useAsync } from "../lib/useAsync";
+import { clearRecentRuns, readRecentRuns, type RecentRun } from "../lib/recentRuns";
 import { EvidenceList, HybridEvidence, RunLimitations } from "./results/HybridEvidence";
 import { readSnapshotIds } from "./results/snapshotNavigation";
 import { researchProxyHold, scientificRestriction } from "./results/suitability";
@@ -201,6 +202,11 @@ export function Reports() {
   const bundle = useRunBundle(ids);
   const b = bundle.data;
   const history = useAsync(async () => source.historicalRuns?.() ?? [], [source]);
+  const [forgotten, setForgotten] = useState(0);
+  // Re-read after each loaded bundle: opening a run adds it to the list.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const recent = useMemo(() => readRecentRuns(source.mode), [source.mode, bundle.data, forgotten]);
+  const addRun = (id: string) => setEntry((prev) => [...new Set([...prev.split(/[\s,]+/).filter(Boolean), id])].join(", "));
   const exportable = b && canExportResults(b.results, mode, internalAuthorized) &&
     ![b.comparison, b.tornado].some((item) => item && restrictedAnalysis(item));
   const allowed = b && !bundle.loading && !bundle.error && exportable;
@@ -246,6 +252,7 @@ export function Reports() {
             {history.data.map((run) => <option key={run.id} value={run.id}>{run.dataset_version} · {run.id}</option>)}
           </select>
         </label>}
+        <RecentRuns runs={recent} onAdd={addRun} onForget={() => { clearRecentRuns(source.mode); setForgotten((n) => n + 1); }} />
       </form>}
       {!ids.length && <ReportAnatomy />}
     </Panel>
@@ -276,6 +283,31 @@ const REPORT_PARTS: { title: string; what: string }[] = [
   { title: "Sensitivity analysis", what: "The parameters that move the EV − petrol difference most, low and high." },
   { title: "Run record, per vehicle", what: "Specifications, scenario, provenance and limitations, the inputs used with their quality and citations (licence-restricted values withheld), and the snapshot SHA-256." },
 ];
+
+/** Public runs this browser has opened, each with the dataset, engine and method it ran with. */
+export function RecentRuns({ runs, onAdd, onForget }: { runs: RecentRun[]; onAdd: (id: string) => void; onForget: () => void }) {
+  if (!runs.length) return null;
+  return <div className="recent-runs">
+    <div className="recent-runs-head">
+      <h3>Recent runs in this browser</h3>
+      <button type="button" className="link-btn" onClick={onForget}>Forget list</button>
+    </div>
+    <p className="small ink-3">Public runs opened here, newest first. A run keeps the dataset and engine it ran with. Add one or two to the lookup.</p>
+    <div className="table-wrap" role="region" aria-label="Recent runs" tabIndex={0}>
+      <table className="table recent-runs-table">
+        <thead><tr><th scope="col">Vehicle</th><th scope="col">Dataset</th><th scope="col">Engine</th><th scope="col">Method</th><th scope="col">Opened</th><th scope="col"><span className="sr-only">Add</span></th></tr></thead>
+        <tbody>{runs.map((run) => <tr key={run.id}>
+          <th scope="row">{run.vehicle}<span className="small ink-3 mono" title={run.id}>{run.id.slice(0, 8)}</span></th>
+          <td>{run.dataset_version}</td>
+          <td>{run.engine}{run.engine_version && <span className="small ink-3">{run.engine_version}</span>}</td>
+          <td>{run.method ?? "—"}</td>
+          <td>{run.seen_at.slice(0, 10)}</td>
+          <td><button type="button" className="link-btn" aria-label={`Add run ${run.id} (${run.vehicle}) to the lookup`} onClick={() => onAdd(run.id)}>Add</button></td>
+        </tr>)}</tbody>
+      </table>
+    </div>
+  </div>;
+}
 
 export function ReportAnatomy() {
   return (
