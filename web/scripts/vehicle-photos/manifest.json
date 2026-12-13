@@ -717,7 +717,8 @@
  {
   "id": "tata-harrierev",
   "brand": "tata",
-  "model": "^harrier",
+  "model": "^harrier[. -]?ev\\b",
+  "raw": true,
   "label": "Tata Harrier.ev",
   "body": "SUV",
   "image": "https://imgd.aeplcdn.com/1280x720/n/cw/ec/139585/harrier-ev-exterior-right-front-three-quarter-58.png?isig=0&q=85",

@@ -36,6 +36,8 @@ describe("model-family photos", () => {
     // Electric and hybrid bodies that differ from their siblings match on the name as written.
     expect(id({ make: "Hyundai", model: "Creta Electric", powertrain_code: "BEV" })).toBe("hyundai-cretaev");
     expect(id({ make: "Hyundai", model: "Creta", powertrain_code: "ICE_PETROL" })).toBe("hyundai-creta");
+    expect(id({ make: "Tata Motors", model: "Harrier.ev (OEM Spec)", powertrain_code: "BEV" })).toBe("tata-harrierev");
+    expect(id({ make: "Tata Motors", model: "Harrier Diesel", powertrain_code: "ICE_DIESEL" })).toBeUndefined();
     expect(id({ make: "Honda Cars India", model: "City e:HEV (NITI 4W)", powertrain_code: "HEV" })).toBe("honda-cityhev");
     expect(id({ make: "Honda Cars India", model: "City", powertrain_code: "ICE_PETROL" })).toBe("honda-city");
     expect(id({ make: "Hero", model: "Super Splendor XTEC", powertrain_code: "ICE_PETROL" })).toBe("hero-supersplendor");

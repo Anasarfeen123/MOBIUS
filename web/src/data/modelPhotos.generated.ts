@@ -81,7 +81,7 @@ export const MODEL_PHOTOS: ModelPhoto[] = [
   { id: "tata-acev", brand: "tata", model: /^ace ?\.?ev/i, label: "Tata Ace EV", bodyLabel: "Small goods carrier", src: "/vehicles/models/tata-acev.webp", tile: "/vehicles/models/tata-acev.webp", cutout: true },
   { id: "tata-ace", brand: "tata", model: /^ace(?!\s*\.?ev)/i, label: "Tata Ace Gold", bodyLabel: "Small goods carrier", src: "/vehicles/models/tata-ace.webp", tile: "/vehicles/models/tata-ace.webp", cutout: true },
   { id: "tata-curvv", brand: "tata", model: /^curvv/i, label: "Tata Curvv.ev", bodyLabel: "Coupé SUV", src: "/vehicles/models/tata-curvv.webp", tile: "/vehicles/models/tata-curvv.webp", cutout: true },
-  { id: "tata-harrierev", brand: "tata", model: /^harrier/i, label: "Tata Harrier.ev", bodyLabel: "SUV", src: "/vehicles/models/tata-harrierev.webp", tile: "/vehicles/models/tata-harrierev.webp", cutout: true },
+  { id: "tata-harrierev", brand: "tata", model: /^harrier[. -]?ev\b/i, raw: true, label: "Tata Harrier.ev", bodyLabel: "SUV", src: "/vehicles/models/tata-harrierev.webp", tile: "/vehicles/models/tata-harrierev.webp", cutout: true },
   { id: "tata-prima", brand: "tata", model: /^prima/i, label: "Tata Prima 5530.S", bodyLabel: "Tractor-trailer", src: "/vehicles/models/tata-prima.webp", tile: "/vehicles/models/tata-prima.webp", cutout: false },
   { id: "tata-signa", brand: "tata", model: /^signa/i, label: "Tata Signa 2823.T", bodyLabel: "Rigid truck", src: "/vehicles/models/tata-signa.webp", tile: "/vehicles/models/tata-signa.webp", cutout: false },
   { id: "tata-intra", brand: "tata", model: /^intra/i, label: "Tata Intra V30", bodyLabel: "Pickup", src: "/vehicles/models/tata-intra.webp", tile: "/vehicles/models/tata-intra.webp", cutout: true },
