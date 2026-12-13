@@ -228,9 +228,7 @@ def test_committed_readiness_reports_record_a_research_recommendation_only(
     assert report["status"] == "ready_for_engine_preflight"
     assert report["calculation_executed"] is False
     assert report["characterisation"]["approval_status"] == "research_recommendation"
-    assert report["mapping_validation"]["unresolved_flow_codes"][
-        "structural_product_flows"
-    ] == []
+    assert report["mapping_validation"]["unresolved_flow_codes"]["structural_product_flows"] == []
     assert report["mapping_validation"]["unresolved_flow_codes"]["elementary_flows"] == [
         "ghg_co2e_air"
     ]
