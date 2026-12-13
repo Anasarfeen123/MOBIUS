@@ -664,6 +664,43 @@ def test_mixed_powertrain_scoped_resolution_and_api_execution(
             assert aud["readiness_dimensions"]["hash_verified"] == 12
             assert aud["root_cause_counts"].get("HYDROGEN_WTT_MISSING", 0) >= 2
 
+            # 6b. Mirai conditional US EPA/DOE reference + partial H2 WTG/delivery factors
+            for pcode, punit, pval in (
+                ("research-canonical-mirai-2024-us-xle-economy", "km/kg", 115.872768),
+                ("research-canonical-h2-us-smr-wtg-co2e", "kg CO2e/kg", 9.3),
+                ("research-canonical-h2-us-pipeline-station-co2e", "kg CO2e/kg", 1.2),
+            ):
+                conn.execute(
+                    text("""
+                        INSERT INTO mobius.parameter(
+                            id, dataset_version_id, code, description, unit_symbol,
+                            base_value, low_value, high_value, source_id, locator,
+                            publication_status, verification, estimation_basis
+                        ) VALUES (
+                            :id, :dv, :code, :code, :unit, :val, :val, :val,
+                            (SELECT id FROM mobius.source LIMIT 1), 'p. 1',
+                            'draft', 'verified', 'estimated'
+                        )
+                    """),
+                    {"id": uuid.uuid4(), "dv": dv_id, "code": pcode, "unit": punit, "val": pval},
+                )
+            with pytest.raises(MobiusError, match="partial"):
+                resolve_snapshot(
+                    conn,
+                    vids["fcev_mirai"],
+                    base_scen,
+                    adapter,
+                    allow_internal_educational_use=True,
+                )
+            _, snap_mirai = resolve_snapshot(
+                conn, vids["fcev_mirai"], scen_h2, adapter, allow_internal_educational_use=True
+            )
+            assert snap_mirai["parameters"]["fe_test"] == pytest.approx(115.872768)
+            assert any(
+                w["rule_code"] == "FOREIGN_MARKET_ECONOMY_PROXY"
+                for w in snap_mirai["validation_warnings"]
+            )
+
         # 7. Real API end-to-end execution + comparison + tornado sensitivity
         monkeypatch.setenv("MOBIUS_DATABASE_URL", sa_url)
         monkeypatch.setenv("MOBIUS_ENGINE", "numpy")

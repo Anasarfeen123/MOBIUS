@@ -969,30 +969,57 @@ def resolve_snapshot(
                     )
                 )
                 cohort_key = cohort_for_variant(str(row["subcategory_code"]), pt_code)
-                if eco_spec_code not in present_codes and cohort_key is not None:
-                    cohort_param_code = (
-                        f"research-ceew-2025-{cohort_key}-"
-                        f"{pt_code.lower().replace('_', '-')}-economy"
-                    )
-                    cp = (
-                        db.execute(
-                            text("""
-                                SELECT p.base_value, p.unit_symbol, p.source_id, p.locator,
-                                       s.citation_key, l.may_store_values, l.may_transform_values,
-                                       l.may_redistribute_values
-                                FROM mobius.parameter p
-                                JOIN mobius.source s ON s.id = p.source_id
-                                JOIN mobius.licence l ON l.id = s.licence_id
-                                WHERE p.dataset_version_id = :dv AND p.code = :code
-                                  AND p.verification = 'verified'
-                                  AND l.may_store_values AND l.may_transform_values
-                                  AND NULLIF(TRIM(p.locator), '') IS NOT NULL
-                            """),
-                            {"dv": row["dataset_version_id"], "code": cohort_param_code},
+                if eco_spec_code not in present_codes:
+                    cp = None
+                    if cohort_key is not None:
+                        cohort_param_code = (
+                            f"research-ceew-2025-{cohort_key}-"
+                            f"{pt_code.lower().replace('_', '-')}-economy"
                         )
-                        .mappings()
-                        .first()
-                    )
+                        cp = (
+                            db.execute(
+                                text("""
+                                    SELECT p.base_value, p.unit_symbol, p.source_id, p.locator,
+                                           s.citation_key, l.may_store_values,
+                                           l.may_transform_values, l.may_redistribute_values
+                                    FROM mobius.parameter p
+                                    JOIN mobius.source s ON s.id = p.source_id
+                                    JOIN mobius.licence l ON l.id = s.licence_id
+                                    WHERE p.dataset_version_id = :dv AND p.code = :code
+                                      AND p.verification = 'verified'
+                                      AND l.may_store_values AND l.may_transform_values
+                                      AND NULLIF(TRIM(p.locator), '') IS NOT NULL
+                                """),
+                                {"dv": row["dataset_version_id"], "code": cohort_param_code},
+                            )
+                            .mappings()
+                            .first()
+                        )
+                    if (
+                        cp is None
+                        and pt_code == "FCEV"
+                        and str(row["subcategory_code"]).startswith("CAR_")
+                    ):
+                        cp = (
+                            db.execute(
+                                text("""
+                                    SELECT p.base_value, p.unit_symbol, p.source_id, p.locator,
+                                           s.citation_key, l.may_store_values,
+                                           l.may_transform_values, l.may_redistribute_values
+                                    FROM mobius.parameter p
+                                    JOIN mobius.source s ON s.id = p.source_id
+                                    JOIN mobius.licence l ON l.id = s.licence_id
+                                    WHERE p.dataset_version_id = :dv
+                                      AND p.code = 'research-canonical-mirai-2024-us-xle-economy'
+                                      AND p.verification = 'verified'
+                                      AND l.may_store_values AND l.may_transform_values
+                                      AND NULLIF(TRIM(p.locator), '') IS NOT NULL
+                                """),
+                                {"dv": row["dataset_version_id"]},
+                            )
+                            .mappings()
+                            .first()
+                        )
                     if cp is not None and float(cp["base_value"]) > 0:
                         val = (
                             1000.0 / float(cp["base_value"])
@@ -1296,10 +1323,21 @@ def resolve_snapshot(
             if (
                 hydrogen is None or hydrogen.get("locator") in {None, "", "research_99_coverage"}
             ) and "h2_wtt_kg_co2e_per_kg" not in scenario.user_assumptions:
+                partial_h2 = sorted(
+                    str(r["code"])
+                    for r in param_rows
+                    if str(r["code"]).startswith("research-canonical-h2-")
+                )
+                extra = (
+                    f" Only partial US WTG/delivery references exist ({', '.join(partial_h2)}); "
+                    "WTG factors are not complete WTT pathways and are never summed automatically."
+                    if partial_h2
+                    else ""
+                )
                 raise MobiusError(
                     "SOURCE_REQUIRED",
                     "Hydrogen WTT pathway evidence is missing for a fresh FCEV calculation; "
-                    "India green hydrogen threshold is not a full WTT factor",
+                    "India green hydrogen threshold is not a full WTT factor." + extra,
                     409,
                 )
     else:

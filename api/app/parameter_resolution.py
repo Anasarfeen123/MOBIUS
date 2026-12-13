@@ -466,6 +466,42 @@ def resolve_scoped_parameters(
                     ),
                 }
             )
+        elif (
+            validation_mode == "HACKATHON"
+            and allow_internal_educational_use
+            and powertrain_code == "FCEV"
+            and subcategory_code.startswith("CAR_")
+            and "research-canonical-mirai-2024-us-xle-economy" in by_code
+            and _is_permitted_param(
+                by_code["research-canonical-mirai-2024-us-xle-economy"],
+                allow_internal=allow_internal_educational_use,
+            )
+            and str(by_code["research-canonical-mirai-2024-us-xle-economy"].get("unit_symbol"))
+            == "km/kg"
+        ):
+            mirai_p = by_code["research-canonical-mirai-2024-us-xle-economy"]
+            _bind(
+                "fe_test",
+                mirai_p,
+                tier="conditional_foreign_reference",
+                applicability=f"{subcategory_code}:FCEV",
+                extra_note=(
+                    "US EPA/DOE 2024 Mirai XLE rating (115.872768 km/kg); "
+                    "conditional foreign-market reference, not India-certified"
+                ),
+            )
+            warnings.append(
+                {
+                    "rule_code": "FOREIGN_MARKET_ECONOMY_PROXY",
+                    "severity": "WARNING",
+                    "field": "fe_test",
+                    "message": (
+                        "Using conditional US EPA/DOE 2024 Mirai XLE reference "
+                        f"({indexed['fe_test']['base_value']} km/kg); "
+                        "not an India-certified specification."
+                    ),
+                }
+            )
         elif "fe_test" in by_code:
             _bind(
                 "fe_test",
