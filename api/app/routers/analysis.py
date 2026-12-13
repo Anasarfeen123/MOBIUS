@@ -12,7 +12,7 @@ from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy import Connection, text
 
 from app.aggregate_research import validate_model
-from app.calc.breakeven import breakeven, numerical_breakeven
+from app.calc.breakeven import Outcome, breakeven, numerical_breakeven
 from app.calc.sensitivity import ParameterRange, tornado
 from app.engine_adapter import CalculationError
 from app.errors import MobiusError
@@ -731,22 +731,40 @@ def comparison(
             [*ev_result.get("limitation_codes", []), *ice_result.get("limitation_codes", [])]
         )
     )
+    comp_completeness = merge_inventory_completeness(
+        ev_result.get("inventory_completeness"),
+        ice_result.get("inventory_completeness"),
+    )
     comp_suitability = merge_scientific_suitability(
         ev_result.get("scientific_suitability"),
         ice_result.get("scientific_suitability"),
         comparable=True,
     )
+    if research_scenario and comp_suitability.get("breakeven_suitable", True):
+        comp_suitability["breakeven_suitable"] = False
+    if comp_completeness and not comp_completeness.get("breakeven_suitable", True):
+        comp_suitability["breakeven_suitable"] = False
+    breakeven_definitive = bool(comp_suitability.get("breakeven_suitable", True))
+    if breakeven_definitive:
+        breakeven_payload = {
+            "outcome": be.outcome,
+            "d_star_km": be.d_star_km,
+            "within_lifetime": be.within_lifetime,
+            "crossovers_km": be.crossovers_km,
+        }
+    else:
+        breakeven_payload = {
+            "outcome": Outcome.NOT_ELIGIBLE,
+            "d_star_km": None,
+            "within_lifetime": None,
+            "crossovers_km": (),
+        }
     return {
         "run_ids": [ev_run["id"], ice_run["id"]],
         "comparable": True,
         "reasons": [],
         "difference_kg_co2e": ev_result["total_kg_co2e"] - ice_result["total_kg_co2e"],
-        "breakeven": {
-            "outcome": be.outcome,
-            "d_star_km": be.d_star_km,
-            "within_lifetime": be.within_lifetime,
-            "crossovers_km": be.crossovers_km,
-        },
+        "breakeven": breakeven_payload,
         "cumulative": [
             {"variant_id": str(ev_run["variant_id"]), "points": ev_curve},
             {"variant_id": str(ice_run["variant_id"]), "points": ice_curve},
@@ -756,12 +774,9 @@ def comparison(
         "scenario_classification": classification,
         "limitations": limitations,
         "limitation_codes": limitation_codes,
-        "inventory_completeness": merge_inventory_completeness(
-            ev_result.get("inventory_completeness"),
-            ice_result.get("inventory_completeness"),
-        ),
+        "inventory_completeness": comp_completeness,
         "scientific_suitability": comp_suitability,
-        "breakeven_definitive": bool(comp_suitability.get("breakeven_suitable", True)),
+        "breakeven_definitive": breakeven_definitive,
     }
 
 

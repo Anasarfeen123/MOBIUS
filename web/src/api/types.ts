@@ -62,6 +62,11 @@ export interface DatasetVersion {
     cutoff_flows: number;
     breakeven_suitable: boolean;
     comparison_suitable: boolean;
+    executable_vehicle_count?: number;
+    vehicle_count?: number;
+    catalogue_available?: boolean;
+    product_systems_available?: boolean;
+    reasons?: string[];
   } | null;
 }
 
@@ -326,6 +331,9 @@ export interface Coverage {
     unit: string | null;
     evidence_class: string | null;
     evidence_grade: string | null;
+    effective_disposition?: string;
+    verification_passed?: boolean;
+    disposition_reason?: string | null;
     source_id: string | null;
     locator: string | null;
     withheld: boolean;
@@ -427,6 +435,7 @@ export type InventoryCompletenessStatus =
   | "COMPLETE"
   | "PARTIAL"
   | "RESEARCH_PROXY"
+  | "NOT_APPLICABLE"
   | "BLOCKED";
 
 export interface InventoryCompleteness {
@@ -547,7 +556,8 @@ export type BreakevenOutcome =
   | "ev_never_lower"
   | "no_crossover"
   | "multiple_crossovers"
-  | "endpoint_equality";
+  | "endpoint_equality"
+  | "not_eligible";
 
 export interface Comparison {
   run_ids: [string, string];

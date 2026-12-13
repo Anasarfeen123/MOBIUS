@@ -449,6 +449,25 @@ class Comparison(BaseModel):
     scientific_suitability: ScientificSuitability | None = None
     breakeven_definitive: bool = True
 
+    @model_validator(mode="after")
+    def suppress_ineligible_breakeven(self) -> "Comparison":
+        suitability_allows = (
+            self.scientific_suitability.breakeven_suitable
+            if self.scientific_suitability is not None
+            else True
+        )
+        if (not self.breakeven_definitive or not suitability_allows) and (
+            self.breakeven.d_star_km is not None
+            or self.breakeven.within_lifetime is not None
+            or self.breakeven.crossovers_km
+            or self.breakeven.outcome != Outcome.NOT_ELIGIBLE
+        ):
+            raise ValueError(
+                "Ineligible comparison cannot expose definitive breakeven "
+                "outcomes or crossover distances"
+            )
+        return self
+
 
 class TornadoBarResult(BaseModel):
     code: str
