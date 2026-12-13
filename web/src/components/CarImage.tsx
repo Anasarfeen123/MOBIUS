@@ -3,6 +3,7 @@ import { Icon } from "./Icon";
 import { VehicleSketch } from "./VehicleSketch";
 import { useData } from "../context/DataContext";
 import { carImageProvider, carImageSources, type CarImageProvider, type CarQuery } from "../lib/carImages";
+import { CUTOUT_SRCS } from "../data/vehiclePhotos";
 
 /** How long a remote provider may take before the next source is tried; the bundled photo is never cut off. */
 const LOAD_TIMEOUT_MS = 6000;
@@ -72,6 +73,7 @@ export function CarImage({
         src={src}
         alt={alt}
         data-provider={carImageProvider(src)}
+        data-cutout={CUTOUT_SRCS.has(src) || undefined}
         data-loaded={loaded || undefined}
         onLoad={() => {
           setLoadedSrc(src);

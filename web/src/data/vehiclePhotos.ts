@@ -43,6 +43,9 @@ export const VEHICLE_PHOTOS: Record<string, VehiclePhoto> = {
 /** Every named model beyond the Nexon pair. */
 export const MODEL_PHOTOS: ModelPhoto[] = ALL_PHOTOS.filter((p) => !p.pair);
 
+/** Bundled pictures that are cut-outs: every frame shows them whole, never cropped past their ground line. */
+export const CUTOUT_SRCS: ReadonlySet<string> = new Set(ALL_PHOTOS.filter((p) => p.cutout).flatMap((p) => [p.src, p.tile]));
+
 /** Sector averages, stand-ins and labelled test data name no real model, so they never get a photograph. */
 const NOT_A_MODEL = /representative|psi-20|niti|ceew|itf|generic|average|fleet|composite|synthetic/i;
 
