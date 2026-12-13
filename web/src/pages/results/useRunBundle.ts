@@ -6,6 +6,7 @@ import { recordRecentRuns } from "../../lib/recentRuns";
 import { useCatalog } from "../../context/CatalogContext";
 import { useData, useSource } from "../../context/DataContext";
 import { useAsync } from "../../lib/useAsync";
+import { useState } from "react";
 
 export interface RunBundle {
   results: RunResult[];
@@ -16,7 +17,33 @@ export interface RunBundle {
   tornado: Tornado | null;
   /** True while the sensitivity for this pair is still being calculated (it re-runs every sourced range). */
   tornadoPending: boolean;
+  /** The pair is not scientifically suitable for comparison, so sensitivity waits for an explicit request. */
+  sensitivityDeferred?: boolean;
+  requestSensitivity?: () => void;
   cached?: boolean;
+}
+
+// One sensitivity request per data source, access state and run pair, shared by every view
+// (Reports, then the snapshot charts) instead of recalculated by each. Failures are dropped so
+// a later view can try again.
+const sensitivityRequests = new WeakMap<DataSource, Map<string, Promise<Tornado | null>>>();
+
+export function requestPairSensitivity(source: DataSource, ids: [string, string], internalAuthorized: boolean): Promise<Tornado | null> {
+  const bySource = sensitivityRequests.get(source) ?? new Map<string, Promise<Tornado | null>>();
+  sensitivityRequests.set(source, bySource);
+  const key = `${internalAuthorized ? "internal" : "public"}:${ids.join(",")}`;
+  const existing = bySource.get(key);
+  if (existing) return existing;
+  const request = source.tornado(ids).catch(() => {
+    bySource.delete(key);
+    return null;
+  });
+  bySource.set(key, request);
+  return request;
+}
+
+export function hasPairSensitivity(source: DataSource, ids: string, internalAuthorized: boolean): boolean {
+  return sensitivityRequests.get(source)?.has(`${internalAuthorized ? "internal" : "public"}:${ids}`) ?? false;
 }
 
 export const SERIES_COLOR = { ICE: "var(--series-ice)", BEV: "var(--series-ev)" };
@@ -32,7 +59,7 @@ export function useRunBundle(runIds: string[]) {
   const catalog = useCatalog();
   const key = runIds.join(",");
   const currentVariants = catalog.data?.variants;
-  const base = useAsync<Omit<RunBundle, "tornado" | "tornadoPending"> & { key: string; source: DataSource }>(async () => {
+  const base = useAsync<Omit<RunBundle, "tornado" | "tornadoPending" | "sensitivityDeferred" | "requestSensitivity"> & { key: string; source: DataSource }>(async () => {
     const results = await Promise.all(runIds.map((id) => source.result(id)));
     if (!internalAuthorized && results.some((result) => restrictedAnalysis(result) ||
       (source instanceof LiveSource && !publicResult(result)))) {
@@ -65,10 +92,15 @@ export function useRunBundle(runIds: string[]) {
   }, [source, key, currentVariants, internalAuthorized]);
 
   const currentBase = base.data?.key === key && base.data.source === source ? base.data : undefined;
-  const pairKey = currentBase?.comparison?.comparable ? currentBase.results.map((r) => r.run_id).join(",") : "";
+  const [requestedPair, setRequestedPair] = useState("");
+  const comparablePair = currentBase?.comparison?.comparable ? currentBase.results.map((r) => r.run_id).join(",") : "";
+  // Arithmetic alignment alone is not enough: an unsuitable pair waits for an explicit request.
+  const suitable = currentBase?.comparison?.scientific_suitability?.comparison_suitable !== false;
+  const pairKey = comparablePair && (suitable || requestedPair === comparablePair ||
+    hasPairSensitivity(source, comparablePair, internalAuthorized)) ? comparablePair : "";
   const sens = useAsync(
     async () => {
-      const tornado = pairKey ? await source.tornado(pairKey.split(",") as [string, string]).catch(() => null) : null;
+      const tornado = pairKey ? await requestPairSensitivity(source, pairKey.split(",") as [string, string], internalAuthorized) : null;
       return { source, key: pairKey, tornado: tornado && (internalAuthorized || !restrictedAnalysis(tornado)) ? tornado : null };
     },
     [source, pairKey, internalAuthorized],
@@ -76,6 +108,8 @@ export function useRunBundle(runIds: string[]) {
   const current = sens.data?.key === pairKey && sens.data.source === source;
   const data: RunBundle | undefined = currentBase && {
     ...currentBase, tornado: current ? sens.data!.tornado : null, tornadoPending: Boolean(pairKey) && !current,
+    sensitivityDeferred: Boolean(comparablePair) && !pairKey,
+    requestSensitivity: comparablePair && !pairKey ? () => setRequestedPair(comparablePair) : undefined,
   };
   return { ...base, data };
 }
