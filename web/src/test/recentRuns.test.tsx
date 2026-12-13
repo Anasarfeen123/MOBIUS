@@ -63,3 +63,16 @@ describe("recent runs", () => {
     expect(container).toBeEmptyDOMElement();
   });
 });
+
+describe("historical run lookup errors", () => {
+  it("says a missing run is absent from this site's database", async () => {
+    const { lookupError } = await import("../pages/Reports");
+    const { ApiError } = await import("../data/source");
+    const e = lookupError(new ApiError(404, "NOT_AVAILABLE", "Run does not exist"), true);
+    expect(e.message).toMatch(/This database has no run with this ID/);
+    expect(e.message).toMatch(/connected to that database/);
+    const other = new ApiError(403, "INTERNAL_ACCESS_DENIED", "denied");
+    expect(lookupError(other, true)).toBe(other);
+    expect(lookupError(new ApiError(404, "NOT_AVAILABLE", "x"), false).message).toBe("x");
+  });
+});

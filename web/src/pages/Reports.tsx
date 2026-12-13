@@ -180,10 +180,10 @@ function AssessmentReport({ bundle: b, snapshots }: { bundle: RunBundle; snapsho
 }
 
 /** A typed run ID the API rejects or cannot find is an input problem, not an outage: say so. */
-function lookupError(error: Error, typed: boolean): Error {
+export function lookupError(error: Error, typed: boolean): Error {
   if (!typed || !(error instanceof ApiError)) return error;
   if (error.code === "VALIDATION_ERROR") return new ApiError(error.status, error.code, "This is not a valid run ID. Check the ID and try again.");
-  if (error.code === "NOT_AVAILABLE") return new ApiError(error.status, error.code, "No run with this ID is available. Check the ID and try again.");
+  if (error.code === "NOT_AVAILABLE") return new ApiError(error.status, error.code, "This database has no run with this ID that this session can open. A run is stored in the database that made it: check the ID, or open the MOBIUS site connected to that database.");
   return error;
 }
 
