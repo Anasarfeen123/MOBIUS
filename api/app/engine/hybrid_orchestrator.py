@@ -228,7 +228,7 @@ def _filtered_bundle(
     *,
     included_ids: set[str],
     engine_label: str,
-    partition: HybridPartition,
+    partition: HybridPartition | None = None,
     research_only: bool = False,
 ) -> ExportBundle:
     """Copy a bundle while retaining only explicitly selected exchanges."""
@@ -282,12 +282,13 @@ def _filtered_bundle(
         if str(row.get("exchange_id")) in included_ids
     ]
 
-    manifest["hybrid_accounting_contract"] = {
-        "strict_subtotal_exchange_ids": list(partition.strict_subtotal_exchange_ids),
-        "strict_subtotal_excludes_unharmonized": True,
-        "reconciliation_ledger": partition.reconciliation_ledger(),
-        "reconciliation_ledger_is_not_added_to_strict_subtotal": True,
-    }
+    if partition is not None:
+        manifest["hybrid_accounting_contract"] = {
+            "strict_subtotal_exchange_ids": list(partition.strict_subtotal_exchange_ids),
+            "strict_subtotal_excludes_unharmonized": True,
+            "reconciliation_ledger": partition.reconciliation_ledger(),
+            "reconciliation_ledger_is_not_added_to_strict_subtotal": True,
+        }
 
     serialized_processes = []
 
