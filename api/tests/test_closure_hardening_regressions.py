@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import shutil
 import subprocess
 from datetime import date
 from pathlib import Path
@@ -243,6 +244,9 @@ def test_aggregate_research_rejects_nonfinite_total_overflow() -> None:
 
 def test_demo_sh_checksum_verification_strict_filename_and_corruption(tmp_path: Path) -> None:
     """scripts/demo.sh checksum check must reject wrong filenames and corrupted archives."""
+    if not shutil.which("bash") or not shutil.which("sha256sum"):
+        pytest.skip("requires bash and sha256sum")
+
     archive = tmp_path / "mobius-images.tar"
     archive.write_bytes(b"valid-archive-bytes")
     digest = hashlib.sha256(archive.read_bytes()).hexdigest()

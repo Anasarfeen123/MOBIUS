@@ -8,7 +8,56 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 
-from calculate_nexon_hybrid import _benchmark_summary, _cutoff_baseline_eol_credit_ids
+from calculate_nexon_hybrid import (
+    AR6_CATEGORY_ID,
+    AR6_FACTOR_COUNT,
+    AR6_FACTOR_SET_SHA256,
+    AR6_METHOD_ID,
+    DATABASE,
+    DATASET,
+    _benchmark_summary,
+    _cutoff_baseline_eol_credit_ids,
+    _selected_method_and_category,
+)
+
+
+def test_runner_targets_supabase_final_pair_and_pinned_errata_candidate() -> None:
+    import json
+
+    manifest = json.loads(
+        (
+            Path(__file__).resolve().parents[2]
+            / "data/exports/validation/ar6-errata-2025-method-manifest.json"
+        ).read_text(encoding="utf-8")
+    )
+
+    assert DATABASE == "postgres"
+    assert DATASET == "nexon-research-scenario-20261211-evidence-v2"
+    assert manifest["impact_method_id"] == AR6_METHOD_ID
+    assert manifest["impact_category_id"] == AR6_CATEGORY_ID
+    assert AR6_FACTOR_COUNT == manifest["factor_count"] == 135
+    assert manifest["openlca_factor_set_sha256"] == AR6_FACTOR_SET_SHA256
+    assert manifest["source_method_id"] != AR6_METHOD_ID
+    assert manifest["source_category_id"] != AR6_CATEGORY_ID
+
+
+def test_runner_refuses_to_fall_back_when_pinned_candidate_is_not_imported() -> None:
+    class Client:
+        def get(self, *_args, **_kwargs):
+            return None
+
+    class Engine:
+        def ping(self):
+            return True
+
+        def client(self):
+            return Client()
+
+        def close(self, _client):
+            return None
+
+    with pytest.raises(RuntimeError, match=r"Impact method .* was not found"):
+        _selected_method_and_category(Engine())
 
 
 def run(snapshot: str, elapsed: float) -> dict:

@@ -207,6 +207,38 @@ def test_aggregate_co2e_is_never_sent_to_numpy_ar6():
     assert "e-co2e" in result.unharmonized_exchange_ids
 
 
+def test_co2e_basis_cannot_use_a_fossil_co2_elementary_mapping():
+    resolved = make_resolved()
+    processes = tuple(
+        {
+            **process,
+            "gas_basis": "co2e",
+            "gwp_set": "RESEARCH-SCENARIO-MIXED-GWP100",
+        }
+        if process["id"] == "physical-co2"
+        else process
+        for process in resolved.processes
+    )
+    mislabelled = FakeResolved(
+        processes=processes,
+        exchanges=resolved.exchanges,
+        units=resolved.units,
+        exchange_sources=resolved.exchange_sources,
+    )
+
+    result = partition(
+        mislabelled,
+        verified_ar6_flow_codes={"co2_fossil_air"},
+        ar6_method_approved=True,
+    )
+
+    assert "e-co2" in result.unharmonized_exchange_ids
+    assert "e-co2" not in result.openlca_exchange_ids
+    assert "e-co2" not in result.numpy_ar6_exchange_ids
+    record = next(row for row in result.records if row.exchange_id == "e-co2")
+    assert "cannot be mapped to a physical elementary flow" in record.reason
+
+
 def test_physical_co2_requires_verified_flow_and_approved_method():
     result = partition(
         verified_ar6_flow_codes={"co2_fossil_air"},
