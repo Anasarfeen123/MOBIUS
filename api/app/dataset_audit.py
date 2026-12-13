@@ -13,7 +13,59 @@ from uuid import UUID
 from sqlalchemy import Connection, text
 
 from app.canonical_release import CANONICAL_CATEGORIES, resolve_canonical_release
+from app.errors import MobiusError
 from app.validation_modes import ValidationMode, validate_variant_for_mode
+
+
+def _fetch_required_specs_map(db: Connection) -> dict[tuple[str, str], list[str]]:
+    rows = (
+        db.execute(
+            text("""
+                SELECT subcategory_code, powertrain_code, required_specifications, 1 AS prio
+                FROM mobius.category_profile_production
+                UNION ALL
+                SELECT subcategory_code, powertrain_code, required_specifications, 2 AS prio
+                FROM mobius.category_profile
+                ORDER BY prio
+            """)
+        )
+        .mappings()
+        .all()
+    )
+    out: dict[tuple[str, str], list[str]] = {}
+    for r in rows:
+        key = (str(r["subcategory_code"]), str(r["powertrain_code"]))
+        if key not in out and r["required_specifications"]:
+            out[key] = [str(x) for x in r["required_specifications"]]
+    return out
+
+
+def _boundary_violation_processes(db: Connection, dv_id: UUID) -> set[str]:
+    rows = db.execute(
+        text("SELECT item FROM mobius.boundary_violations(:dv_id)"),
+        {"dv_id": dv_id},
+    ).fetchall()
+    return {str(r[0]) for r in rows if r[0] is not None}
+
+
+def _variant_closure_codes(db: Connection, dv_id: UUID, model_ref: str | None) -> set[str]:
+    if not model_ref:
+        return set()
+    rows = db.execute(
+        text("""
+            WITH RECURSIVE closure(id) AS (
+                SELECT p.id FROM mobius.process p
+                WHERE p.dataset_version_id = :dv_id AND p.code = :mref
+                UNION
+                SELECT e.provider_id FROM mobius.exchange e
+                JOIN closure c ON c.id = e.process_id
+                WHERE e.provider_id IS NOT NULL
+            )
+            SELECT p.code FROM closure c JOIN mobius.process p ON p.id = c.id
+        """),
+        {"dv_id": dv_id, "mref": model_ref},
+    ).fetchall()
+    return {str(r[0]) for r in rows}
 
 
 def audit_dataset_version_operational(
@@ -24,6 +76,8 @@ def audit_dataset_version_operational(
     mode: ValidationMode = "HACKATHON",
     segment_code: str | None = None,
     allowed_internal: bool = False,
+    engine_kind: str | None = None,
+    engine_version: str | None = None,
 ) -> dict[str, Any]:
     """Audit one dataset version (optionally filtered to one of the 6 categories)."""
     dv_meta = (
@@ -40,20 +94,39 @@ def audit_dataset_version_operational(
     if dv_meta is None:
         return {"dataset_version": dataset_label, "found": False}
 
+    if (
+        not allowed_internal
+        and not dv_meta["is_synthetic"]
+        and (dv_meta["status"] != "published" or dv_meta["research_reference_only"])
+    ):
+        raise MobiusError(
+            "INTERNAL_ACCESS_DENIED",
+            "Restricted or unapproved candidate dataset requires internal authorization",
+            403,
+        )
+
     variants = (
         db.execute(
             text("""
                 SELECT v.id, v.subcategory_code, sub.segment_code, v.powertrain_code,
                        v.make, v.model, v.variant,
                        ps.variant_id IS NOT NULL AS has_product_system,
-                       ps.engine::text AS engine,
+                       ps.engine::text AS ps_engine,
+                       ps.engine_version AS ps_engine_version,
+                       ps.synthetic AS ps_synthetic,
+                       ps.model_ref AS model_ref,
                        EXISTS (
                            SELECT 1 FROM mobius.vehicle_composition vc
-                           JOIN mobius.process p ON p.id = vc.material_process_id
+                           LEFT JOIN mobius.process p ON p.id = vc.material_process_id
                            WHERE vc.variant_id = v.id
                              AND p.dataset_version_id IS DISTINCT FROM v.dataset_version_id
                        ) AS unresolved_composition,
-                       coalesce(bal.rel_error <= 0.05, true) AS mass_balance_ok
+                       (
+                           bal.variant_id IS NOT NULL
+                           AND bal.composition_row_count > 0
+                           AND bal.rel_error IS NOT NULL
+                           AND bal.rel_error <= 0.03
+                       ) AS mass_balance_ok
                 FROM mobius.vehicle_variant v
                 JOIN mobius.subcategory sub ON sub.code = v.subcategory_code
                 LEFT JOIN mobius.vehicle_product_system ps ON ps.variant_id = v.id
@@ -68,17 +141,14 @@ def audit_dataset_version_operational(
         .all()
     )
 
-    boundary_violation_count = db.execute(
-        text("SELECT count(*) FROM mobius.boundary_violations(:dv_id)"),
-        {"dv_id": dataset_version_id},
-    ).scalar_one()
-    boundary_ok = int(boundary_violation_count or 0) == 0
+    bv_items = _boundary_violation_processes(db, dataset_version_id)
+    req_map = _fetch_required_specs_map(db)
 
     spec_rows = (
         db.execute(
             text("""
                 SELECT vs.id, vs.variant_id, vs.code, vs.value, vs.unit_symbol,
-                       vs.source_id, vs.locator, vs.quality, vs.evidence_class,
+                       vs.source_id, vs.locator, vs.assumption_note, vs.quality, vs.evidence_class,
                        vs.source_observation_status, vs.derivation_status,
                        vs.evidence_grade, vs.legacy_classification_exempt,
                        s.citation_key,
@@ -106,17 +176,13 @@ def audit_dataset_version_operational(
         .mappings()
         .all()
     )
+
+    redact_restricted = not allowed_internal and not bool(dv_meta["is_synthetic"])
     specs_by_variant: dict[UUID, list[dict[str, Any]]] = {}
     for sr in spec_rows:
         row_dict = dict(sr)
         row_dict["dataset_version"] = dataset_label
-        if (
-            not allowed_internal
-            and not dv_meta["is_synthetic"]
-            and not row_dict.get("may_redistribute_values")
-        ):
-            # Do not leak restricted raw values in public audit summaries
-            row_dict["value_redacted"] = True
+        row_dict["is_synthetic"] = bool(dv_meta["is_synthetic"])
         specs_by_variant.setdefault(sr["variant_id"], []).append(row_dict)
 
     all_findings: list[dict[str, Any]] = []
@@ -129,18 +195,39 @@ def audit_dataset_version_operational(
 
     for v in variants:
         v_specs = specs_by_variant.get(v["id"], [])
+        has_ps = bool(v["has_product_system"])
+        if engine_kind is not None and engine_version is not None:
+            compat_ps = (
+                has_ps
+                and v["ps_engine"] == engine_kind
+                and v["ps_engine_version"] == engine_version
+                and bool(v["ps_synthetic"]) == bool(dv_meta["is_synthetic"])
+            )
+        else:
+            compat_ps = has_ps and bool(v["ps_synthetic"]) == bool(dv_meta["is_synthetic"])
+
+        if bv_items and v["model_ref"]:
+            closure_codes = _variant_closure_codes(db, dataset_version_id, v["model_ref"])
+            variant_boundary_ok = not bool(bv_items & closure_codes)
+        else:
+            variant_boundary_ok = not bool(bv_items)
+
+        mandatory_codes = req_map.get((str(v["subcategory_code"]), str(v["powertrain_code"])), ())
+
         eligible, findings = validate_variant_for_mode(
             dataset_version=dataset_label,
             variant_id=str(v["id"]),
             powertrain_code=v["powertrain_code"],
             specs=v_specs,
-            has_product_system=bool(v["has_product_system"]),
-            has_compatible_product_system=bool(v["has_product_system"]),
+            has_product_system=has_ps,
+            has_compatible_product_system=compat_ps,
             unresolved_composition=bool(v["unresolved_composition"]),
             mass_balance_ok=bool(v["mass_balance_ok"]),
-            boundary_ok=boundary_ok,
+            boundary_ok=variant_boundary_ok,
+            mandatory_codes=mandatory_codes,
             mode=mode,
             is_synthetic=bool(dv_meta["is_synthetic"]),
+            redact_restricted=redact_restricted,
         )
         has_warnings = any(f.severity == "WARNING" for f in findings)
         if not eligible:
@@ -158,6 +245,32 @@ def audit_dataset_version_operational(
             if f.evidence_ref:
                 affected_sources.add(f.evidence_ref)
 
+    strict_publication_blockers: list[dict[str, Any]] = []
+    if mode == "PUBLICATION":
+        pb_rows = (
+            db.execute(
+                text("""
+                    SELECT b.rule, b.item, b.detail
+                    FROM mobius.publish_blockers(:dv_id) b
+                    UNION ALL
+                    SELECT 'MISSING_REQUIRED_SPEC', s.variant_id::text,
+                           'mandatory specification ' || s.code || ' is missing or unverified'
+                    FROM mobius.missing_required_vehicle_specs(:dv_id) s
+                """),
+                {"dv_id": dataset_version_id},
+            )
+            .mappings()
+            .all()
+        )
+        strict_publication_blockers = [
+            {
+                "rule": r["rule"],
+                "item": None if redact_restricted else r["item"],
+                "detail": r["detail"],
+            }
+            for r in pb_rows
+        ]
+
     return {
         "dataset_version": dataset_label,
         "dataset_status": dv_meta["status"],
@@ -166,6 +279,7 @@ def audit_dataset_version_operational(
         "segment_code": segment_code,
         "mode": mode,
         "total_variants": len(variants),
+        "empty_category": len(variants) == 0,
         "ready_clean": ready_count,
         "ready_with_assumptions": ready_with_warnings_count,
         "blocked": blocked_count,
@@ -176,6 +290,7 @@ def audit_dataset_version_operational(
         "warning_count": sum(1 for f in all_findings if f["severity"] == "WARNING"),
         "info_count": sum(1 for f in all_findings if f["severity"] == "INFO"),
         "findings": all_findings,
+        "strict_publication_blockers": strict_publication_blockers,
     }
 
 
@@ -188,12 +303,24 @@ def build_canonical_audit_report(
 ) -> dict[str, Any]:
     """Build a structured audit report separating active canonical release from others."""
     release = resolve_canonical_release(db, release_key=release_key, require_enabled=False)
+    if release is not None and not allowed_internal and not release.is_active:
+        raise MobiusError(
+            "INTERNAL_ACCESS_DENIED",
+            "Unapproved or inactive candidate releases require internal authorization",
+            403,
+        )
+
     category_reports: dict[str, Any] = {}
     if release is not None:
         for seg in CANONICAL_CATEGORIES:
             mapping = release.categories.get(seg)
             if mapping is None:
-                category_reports[seg] = {"segment_code": seg, "mapped": False}
+                category_reports[seg] = {
+                    "segment_code": seg,
+                    "mapped": False,
+                    "total_variants": 0,
+                    "empty_category": True,
+                }
             else:
                 category_reports[seg] = audit_dataset_version_operational(
                     db,

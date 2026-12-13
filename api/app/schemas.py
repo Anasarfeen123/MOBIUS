@@ -49,6 +49,7 @@ class Scenario(BaseModel):
     e20_fe_penalty_basis: Literal["e20_calibrated", "e10_uncalibrated"] | None = None
     overrides: dict[str, float] = Field(default_factory=dict)
     user_assumptions: list[str] = Field(default_factory=list)
+    validation_mode: Literal["HACKATHON", "RESEARCH", "PUBLICATION"] | None = None
 
     @model_validator(mode="after")
     def validate_assumptions(self) -> "Scenario":
@@ -372,6 +373,8 @@ class RunResult(BaseModel):
     ] = "validated_production"
     limitations: list[str] = Field(default_factory=list)
     limitation_codes: list[str] = Field(default_factory=list)
+    validation_mode: Literal["HACKATHON", "RESEARCH", "PUBLICATION"] | None = None
+    validation_warnings: list[dict[str, Any]] = Field(default_factory=list)
     inventory_completeness: InventoryCompleteness | None = None
     scientific_suitability: ScientificSuitability | None = None
     hybrid_detail: dict[str, Any] | None = None
@@ -447,6 +450,8 @@ class Comparison(BaseModel):
     ] = "validated_production"
     limitations: list[str] = Field(default_factory=list)
     limitation_codes: list[str] = Field(default_factory=list)
+    validation_mode: Literal["HACKATHON", "RESEARCH", "PUBLICATION"] | None = None
+    validation_warnings: list[dict[str, Any]] = Field(default_factory=list)
     inventory_completeness: InventoryCompleteness | None = None
     scientific_suitability: ScientificSuitability | None = None
     breakeven_definitive: bool = True
@@ -495,6 +500,8 @@ class Tornado(BaseModel):
     ] = "validated_production"
     limitations: list[str] = Field(default_factory=list)
     limitation_codes: list[str] = Field(default_factory=list)
+    validation_mode: Literal["HACKATHON", "RESEARCH", "PUBLICATION"] | None = None
+    validation_warnings: list[dict[str, Any]] = Field(default_factory=list)
     inventory_completeness: InventoryCompleteness | None = None
     scientific_suitability: ScientificSuitability | None = None
     excluded: list[dict[str, str]] = Field(default_factory=list)

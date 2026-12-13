@@ -269,11 +269,12 @@ def test_canonical_release_postgres_lifecycle_and_endpoints(
                 dv_id = src["id"]
                 src_label = src["label"]
 
+            target_lbl = f"test-canon-ds-{uuid.uuid4().hex[:6]}"
             # Dry run
             dry = consolidate_release(
                 conn,
                 source_dataset_label=src_label,
-                target_dataset_label=src_label,
+                target_dataset_label=target_lbl,
                 release_key="test-canonical-v1",
                 release_label="Test Canonical v1",
                 dry_run=True,
@@ -285,17 +286,27 @@ def test_canonical_release_postgres_lifecycle_and_endpoints(
                 applied = consolidate_release(
                     conn,
                     source_dataset_label=src_label,
-                    target_dataset_label=src_label,
+                    target_dataset_label=target_lbl,
                     release_key="test-canonical-v1",
                     release_label="Test Canonical v1",
                     dry_run=False,
                 )
                 assert applied["dry_run"] is False
 
-            # Activate atomically
+            # Unapproved candidate activation is rejected
+            with pytest.raises(DBAPIError), conn.begin_nested():
+                conn.execute(
+                    text("SELECT mobius.activate_canonical_release('test-canonical-v1', 'pytest')")
+                )
+
+            # Approve candidate; activation still rejects if any of the 6 categories is empty
             conn.execute(
-                text("SELECT mobius.activate_canonical_release('test-canonical-v1', 'pytest')")
+                text("SELECT mobius.approve_canonical_release('test-canonical-v1', 'pytest')")
             )
+            with pytest.raises(DBAPIError), conn.begin_nested():
+                conn.execute(
+                    text("SELECT mobius.activate_canonical_release('test-canonical-v1', 'pytest')")
+                )
 
             # Verify synthetic dataset cannot be activated
             synth_id = uuid.uuid4()
@@ -345,7 +356,7 @@ def test_canonical_release_postgres_lifecycle_and_endpoints(
             get_settings.cache_clear()
             monkeypatch.setenv("MOBIUS_CANONICAL_RELEASE_ENABLED", "true")
             monkeypatch.setenv("MOBIUS_CANONICAL_RELEASE_KEY", "test-canonical-v1")
-            assert resolve_category_dataset_label(conn, category="CAR") == src_label
+            assert resolve_category_dataset_label(conn, category="CAR") == target_lbl
 
         # API endpoint check (after transaction committed)
         monkeypatch.setenv("MOBIUS_DATABASE_URL", sa_url)
@@ -361,8 +372,7 @@ def test_canonical_release_postgres_lifecycle_and_endpoints(
             assert r_rel.json()["active_release"]["release_key"] == "test-canonical-v1"
 
             r_aud = client.get("/api/v1/audit/canonical?mode=HACKATHON")
-            assert r_aud.status_code == 200
-            assert r_aud.json()["mode"] == "HACKATHON"
+            assert r_aud.status_code == 403
     finally:
         get_settings.cache_clear()
         engine.dispose()

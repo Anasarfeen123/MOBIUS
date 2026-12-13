@@ -54,6 +54,7 @@ from app.production_model import (
 from app.provenance.snapshot import snapshot_hash
 from app.run_store import Claim, claim_next, fail, recover_stale, retry, succeed
 from app.schemas import RunResult, Scenario
+from app.validation_modes import ValidationMode, validate_variant_for_mode
 
 if TYPE_CHECKING:
     from app.engine.hybrid_result import HybridMethodEquivalenceEvidence
@@ -460,7 +461,10 @@ def fetch_variant_specifications(
                        ) AS is_internal_permitted,
                        s.citation_key, s.title, s.publisher, s.edition,
                        l.code AS licence_code, l.may_store_values, l.may_transform_values,
-                       l.may_redistribute_values
+                       l.may_redistribute_values,
+                       EXISTS (
+                           SELECT 1 FROM mobius.source_document sd WHERE sd.source_id = s.id
+                       ) AS has_source_document
                 FROM mobius.vehicle_specification v
                 LEFT JOIN mobius.source s ON s.id = v.source_id
                 LEFT JOIN mobius.licence l ON l.id = s.licence_id
@@ -938,19 +942,105 @@ def resolve_snapshot(
             api_version=__version__,
             quality_version=QUALITY_ATTRIBUTION_VERSION,
         )
+    eff_mode: ValidationMode = scenario.validation_mode or get_settings().default_validation_mode
+    validation_warnings: list[dict[str, Any]] = []
     if not synthetic:
-        req_err, _ = check_variant_required_specs(
-            db,
-            variant_id=variant_id,
-            dataset_version_id=row["dataset_version_id"],
-            subcategory_code=str(row["subcategory_code"]),
-            powertrain_code=str(row["powertrain_code"]),
-            kerb_weight_kg=row["kerb_weight_kg"],
-            dataset_status=str(row["status"]),
-            internal_mode=bool(allow_internal_educational_use),
-        )
-        if req_err is not None:
-            raise MobiusError("SOURCE_REQUIRED", req_err, 409)
+        if eff_mode in {"HACKATHON", "RESEARCH"}:
+            mode_specs = fetch_variant_specifications(
+                db, variant_id=variant_id, dataset_status=str(row["status"])
+            )
+            req_specs = db.execute(
+                text(
+                    "SELECT required_specifications FROM mobius.category_profile_production "
+                    "WHERE subcategory_code = :sub AND powertrain_code = :pt"
+                ),
+                {"sub": row["subcategory_code"], "pt": row["powertrain_code"]},
+            ).scalar_one_or_none()
+            if req_specs is None and not (
+                row["subcategory_code"] == "CAR_COMPACT_SUV"
+                and row["powertrain_code"] in ("ICE_PETROL", "BEV")
+            ):
+                req_specs = db.execute(
+                    text(
+                        "SELECT required_specifications FROM mobius.category_profile "
+                        "WHERE subcategory_code = :sub AND powertrain_code = :pt"
+                    ),
+                    {"sub": row["subcategory_code"], "pt": row["powertrain_code"]},
+                ).scalar_one_or_none()
+            bal_row = (
+                db.execute(
+                    text("""
+                        SELECT composition_row_count, rel_error
+                        FROM mobius.v_composition_balance
+                        WHERE variant_id = :vid
+                    """),
+                    {"vid": variant_id},
+                )
+                .mappings()
+                .first()
+            )
+            mass_ok = bool(
+                bal_row is not None
+                and int(bal_row["composition_row_count"] or 0) > 0
+                and bal_row["rel_error"] is not None
+                and float(bal_row["rel_error"]) <= 0.03
+            )
+            bv_count = db.execute(
+                text("SELECT count(*) FROM mobius.boundary_violations(:dv)"),
+                {"dv": row["dataset_version_id"]},
+            ).scalar_one()
+            mode_ok, mode_findings = validate_variant_for_mode(
+                dataset_version=str(row["label"]),
+                variant_id=str(variant_id),
+                powertrain_code=str(row["powertrain_code"]),
+                specs=[
+                    {
+                        **dict(s),
+                        "dataset_version": str(row["label"]),
+                        "is_synthetic": False,
+                        "source_document_id": "registered"
+                        if s.get("has_source_document")
+                        else None,
+                    }
+                    for s in mode_specs
+                ],
+                has_product_system=row["model_ref"] is not None,
+                has_compatible_product_system=(
+                    row["engine"] == adapter.kind
+                    and row["engine_version"] == adapter.version
+                    and bool(row["model_synthetic"]) == synthetic
+                ),
+                unresolved_composition=has_unresolved_composition(db, variant_id),
+                mass_balance_ok=mass_ok,
+                boundary_ok=int(bv_count or 0) == 0,
+                mandatory_codes=list(req_specs or ()),
+                mode=eff_mode,
+                is_synthetic=False,
+                redact_restricted=not allow_internal_educational_use,
+            )
+            if not mode_ok:
+                first_err = next((f for f in mode_findings if f.severity == "ERROR"), None)
+                raise MobiusError(
+                    "SOURCE_REQUIRED",
+                    first_err.message if first_err else "Vehicle evidence failed validation",
+                    409,
+                )
+            validation_warnings = [
+                f.as_dict() for f in mode_findings if f.severity in {"WARNING", "INFO"}
+            ]
+        else:
+            req_err, _ = check_variant_required_specs(
+                db,
+                variant_id=variant_id,
+                dataset_version_id=row["dataset_version_id"],
+                subcategory_code=str(row["subcategory_code"]),
+                powertrain_code=str(row["powertrain_code"]),
+                kerb_weight_kg=row["kerb_weight_kg"],
+                dataset_status=str(row["status"]),
+                internal_mode=bool(allow_internal_educational_use),
+            )
+            if req_err is not None:
+                raise MobiusError("SOURCE_REQUIRED", req_err, 409)
     if not synthetic and (
         row["vehicle_source_id"] is None
         or row["vehicle_store"] is not True
@@ -1598,6 +1688,8 @@ def resolve_snapshot(
         "boundary": row["boundary"],
         "characterisation": row["characterisation"],
         "synthetic": synthetic,
+        "validation_mode": eff_mode,
+        "validation_warnings": validation_warnings,
         "disclosure_scope": (
             "public"
             if (synthetic or (row["status"] == "published" and not any_nonredistributable))
@@ -2342,6 +2434,8 @@ def build_payload(claim: Claim, calculated: Calculated) -> dict[str, Any]:
             "scenario_classification": classification,
             "limitations": limitations,
             "limitation_codes": limitation_codes,
+            "validation_mode": snapshot.get("validation_mode"),
+            "validation_warnings": snapshot.get("validation_warnings", []),
             "inventory_completeness": completeness,
             "scientific_suitability": suitability,
             "functional_unit": snapshot["variant"]["functional_unit"],

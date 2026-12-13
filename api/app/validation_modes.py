@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal
@@ -12,7 +13,6 @@ Severity = Literal["ERROR", "WARNING", "INFO"]
 
 VALID_MODES: tuple[ValidationMode, ...] = ("HACKATHON", "RESEARCH", "PUBLICATION")
 
-# Essential specs required to run a calculation for a vehicle powertrain.
 ESSENTIAL_CALC_SPECS_COMMON: tuple[str, ...] = ("kerb_weight_kg",)
 ESSENTIAL_CALC_SPECS_BY_POWERTRAIN: dict[str, tuple[str, ...]] = {
     "BEV": ("battery_capacity_kwh", "energy_consumption_wh_per_km"),
@@ -24,6 +24,22 @@ ESSENTIAL_CALC_SPECS_BY_POWERTRAIN: dict[str, tuple[str, ...]] = {
     "FFV": ("arai_fuel_efficiency_kmpl",),
     "HEV": ("arai_fuel_efficiency_kmpl",),
     "FCEV": ("arai_fuel_efficiency_kmpl",),
+}
+
+# Alternative energy/fuel spec aliases accepted for heavy vehicles, CNG, and FCEV.
+ESSENTIAL_SPEC_ALIASES: dict[str, tuple[str, ...]] = {
+    "arai_fuel_efficiency_kmpl": (
+        "arai_fuel_efficiency_kmpl",
+        "fuel_efficiency_kmpl",
+        "cng_fuel_economy_km_per_kg",
+        "h2_fuel_economy_km_per_kg",
+        "fuel_consumption_l_per_100km",
+    ),
+    "energy_consumption_wh_per_km": (
+        "energy_consumption_wh_per_km",
+        "energy_consumption_kwh_per_km",
+        "energy_consumption_kwh_per_100km",
+    ),
 }
 
 
@@ -73,6 +89,7 @@ class SeparatedSpecQualification:
     rationale: str
     source_citation: str | None = None
     has_registered_document: bool = False
+    has_uncertainty_or_method: bool = False
 
 
 def _derive_kind(
@@ -95,7 +112,13 @@ def _derive_kind(
         return "calculated"
     if (
         ev_class
-        in {"engineering_estimate", "model_family_range", "proxy", "research_proxy", "estimated"}
+        in {
+            "engineering_estimate",
+            "model_family_range",
+            "proxy",
+            "research_proxy",
+            "estimated",
+        }
         or grade in {"model_family_range", "historical_literature_proxy", "engineering_estimate"}
         or est_basis in {"estimated", "proxy", "midpoint"}
     ):
@@ -136,7 +159,15 @@ class SpecificationResolutionService:
         deriv_status = str(spec.get("derivation_status") or "").strip().lower()
         legacy_exempt = bool(spec.get("legacy_classification_exempt"))
 
-        # Observation verification alone NEVER proves exact variant applicability.
+        raw_quality = spec.get("quality")
+        quality: Mapping[str, Any] = raw_quality if isinstance(raw_quality, Mapping) else {}
+        has_uncertainty_or_method = bool(
+            spec.get("assumption_note")
+            or quality.get("estimation_basis")
+            or quality.get("uncertainty")
+            or ev_grade
+        )
+
         exact_variant_applicable = bool(
             source_observation_verified
             and derivation_kind in {"measured", "declared"}
@@ -158,17 +189,25 @@ class SpecificationResolutionService:
             and deriv_status in {"not_derived", ""}
         ) or (legacy_exempt and bool(spec.get("is_exact_oem_verified")))
 
-        may_store = bool(spec.get("may_store_values", True))
-        may_transform = bool(spec.get("may_transform_values", True))
-        may_redistribute = bool(spec.get("may_redistribute_values", False))
+        # Missing licence metadata MUST fail closed unless explicitly synthetic.
+        is_synth = bool(spec.get("is_synthetic"))
+        may_store = True if is_synth else (spec.get("may_store_values") is True)
+        may_transform = True if is_synth else (spec.get("may_transform_values") is True)
+        may_redistribute = True if is_synth else (spec.get("may_redistribute_values") is True)
 
-        # Calculation eligibility by mode
         has_citation_or_source = bool(source_id is not None and locator) or bool(
             source_citation and locator
         )
         hack_ok = value_exists and has_citation_or_source and may_store and may_transform
+        # RESEARCH mode requires DB-linked source, locator, verified observation or
+        # documented estimate/uncertainty metadata.
         research_ok = (
-            value_exists and source_id is not None and bool(locator) and may_store and may_transform
+            value_exists
+            and source_id is not None
+            and bool(locator)
+            and may_store
+            and may_transform
+            and (source_observation_verified or has_uncertainty_or_method)
         )
         pub_ok = (
             value_exists
@@ -232,6 +271,7 @@ class SpecificationResolutionService:
             rationale=rationale,
             source_citation=source_citation,
             has_registered_document=has_doc,
+            has_uncertainty_or_method=has_uncertainty_or_method,
         )
 
     @classmethod
@@ -240,12 +280,9 @@ class SpecificationResolutionService:
         candidates: Sequence[Mapping[str, Any]],
         *,
         mode: ValidationMode = "HACKATHON",
+        redact_restricted: bool = False,
     ) -> tuple[dict[str, SeparatedSpecQualification], list[ValidationFinding]]:
-        """Deterministically resolve candidate specs per code and flag conflicts.
-
-        Never chooses a candidate merely because it is newer; ranks strictly by
-        applicability & verification tier, then source citation key, then value.
-        """
+        """Deterministically resolve candidate specs per code and flag conflicts."""
         grouped: dict[str, list[tuple[Mapping[str, Any], SeparatedSpecQualification]]] = {}
         for row in candidates:
             q = cls.qualify_spec(row)
@@ -280,28 +317,55 @@ class SpecificationResolutionService:
 
             distinct_vals = {round(q.value, 6) for _, q in items if q.value is not None}
             if len(distinct_vals) > 1:
+                any_restricted = any(not q.redistribution_eligible for _, q in items)
+                if redact_restricted and any_restricted:
+                    msg = (
+                        f"Multiple conflicting values for {code} "
+                        "(restricted values withheld; authorized review required)."
+                    )
+                    ev_ref = None
+                else:
+                    msg = (
+                        f"Multiple conflicting values for {code} "
+                        f"({sorted(distinct_vals)}); "
+                        f"selected {chosen_q.value} ({chosen_q.effective_disposition})."
+                    )
+                    ev_ref = chosen_q.source_citation
                 findings.append(
                     ValidationFinding(
                         rule_code="CONFLICTING_SPEC_EVIDENCE",
                         severity="WARNING",
                         dataset_version=str(chosen_raw.get("dataset_version") or ""),
-                        variant_id=str(chosen_raw.get("variant_id"))
-                        if chosen_raw.get("variant_id")
-                        else None,
+                        variant_id=(
+                            str(chosen_raw.get("variant_id"))
+                            if chosen_raw.get("variant_id")
+                            else None
+                        ),
                         field=code,
                         mode=mode,
-                        message=(
-                            f"Multiple conflicting values for {code} "
-                            f"({sorted(distinct_vals)}); "
-                            f"selected {chosen_q.value} ({chosen_q.effective_disposition})."
-                        ),
+                        message=msg,
                         remediation=(
                             "Reconcile conflicting specification records in a candidate review."
                         ),
-                        evidence_ref=chosen_q.source_citation,
+                        evidence_ref=ev_ref,
                     )
                 )
         return selected, findings
+
+
+def _find_with_alias(
+    resolved: Mapping[str, SeparatedSpecQualification], code: str
+) -> tuple[str, SeparatedSpecQualification | None]:
+    if code in resolved:
+        return code, resolved[code]
+    for alias in ESSENTIAL_SPEC_ALIASES.get(code, ()):
+        if alias in resolved:
+            return alias, resolved[alias]
+    return code, None
+
+
+def _sanitize_restricted_text(text_val: str) -> str:
+    return re.sub(r"-?\d+(?:\.\d+)?", "[REDACTED]", text_val)
 
 
 def validate_variant_for_mode(
@@ -318,11 +382,9 @@ def validate_variant_for_mode(
     mandatory_codes: Sequence[str] = (),
     mode: ValidationMode = "HACKATHON",
     is_synthetic: bool = False,
+    redact_restricted: bool = False,
 ) -> tuple[bool, list[ValidationFinding]]:
-    """Evaluate a vehicle variant under HACKATHON, RESEARCH, or PUBLICATION mode.
-
-    Returns ``(eligible, findings)``. Any ``ERROR`` finding makes ``eligible = False``.
-    """
+    """Evaluate a vehicle variant under HACKATHON, RESEARCH, or PUBLICATION mode."""
     findings: list[ValidationFinding] = []
 
     if not has_product_system:
@@ -347,9 +409,7 @@ def validate_variant_for_mode(
                 variant_id=variant_id,
                 field="vehicle_product_system",
                 mode=mode,
-                message=(
-                    "Pinned product system engine mode or version does not match active runtime."
-                ),
+                message="Pinned product system engine/version does not match active runtime.",
                 remediation="Pin a compatible product system for the active engine.",
             )
         )
@@ -377,7 +437,7 @@ def validate_variant_for_mode(
                 variant_id=variant_id,
                 field="vehicle_composition",
                 mode=mode,
-                message="Material composition total is outside kerb-mass tolerance.",
+                message="Material composition is missing or outside 3% kerb-mass tolerance.",
                 remediation="Reconcile material masses against vehicle kerb mass.",
             )
         )
@@ -400,32 +460,34 @@ def validate_variant_for_mode(
         return not any(f.severity == "ERROR" for f in findings), findings
 
     resolved, conflict_findings = SpecificationResolutionService.resolve_candidates(
-        specs, mode=mode
+        specs,
+        mode=mode,
+        redact_restricted=redact_restricted,
     )
     findings.extend(conflict_findings)
 
-    essential = set(ESSENTIAL_CALC_SPECS_COMMON) | set(
+    essential_base = set(ESSENTIAL_CALC_SPECS_COMMON) | set(
         ESSENTIAL_CALC_SPECS_BY_POWERTRAIN.get(powertrain_code, ())
     )
-    required_all = essential | set(mandatory_codes)
+    required_all = essential_base | set(mandatory_codes) if mandatory_codes else essential_base
 
-    for code in sorted(required_all):
-        q = resolved.get(code)
-        is_essential = code in essential
+    for req_code in sorted(required_all):
+        resolved_code, q = _find_with_alias(resolved, req_code)
+        is_essential = req_code in essential_base
         if q is None or not q.value_exists:
             if is_essential or mode == "PUBLICATION":
                 findings.append(
                     ValidationFinding(
-                        rule_code="MISSING_ESSENTIAL_SPEC"
-                        if is_essential
-                        else "MISSING_MANDATORY_SPEC",
+                        rule_code=(
+                            "MISSING_ESSENTIAL_SPEC" if is_essential else "MISSING_MANDATORY_SPEC"
+                        ),
                         severity="ERROR",
                         dataset_version=dataset_version,
                         variant_id=variant_id,
-                        field=code,
+                        field=req_code,
                         mode=mode,
-                        message=f"Required specification {code} is missing.",
-                        remediation=f"Provide a sourced value for {code}.",
+                        message=f"Required specification {req_code} is missing.",
+                        remediation=f"Provide a sourced value for {req_code}.",
                     )
                 )
             else:
@@ -435,42 +497,49 @@ def validate_variant_for_mode(
                         severity="INFO" if mode == "HACKATHON" else "WARNING",
                         dataset_version=dataset_version,
                         variant_id=variant_id,
-                        field=code,
+                        field=req_code,
                         mode=mode,
-                        message=f"Optional/secondary specification {code} is not populated.",
-                        remediation=f"Add sourced {code} for higher completeness.",
+                        message=f"Secondary specification {req_code} is not populated.",
+                        remediation=f"Add sourced {req_code} for higher completeness.",
                     )
                 )
             continue
 
+        restricted = redact_restricted and not q.redistribution_eligible
+        ev_ref = None if restricted else q.source_citation
+
         if q.value is not None and q.value < 0:
+            val_txt = "[REDACTED]" if restricted else str(q.value)
             findings.append(
                 ValidationFinding(
                     rule_code="NEGATIVE_SPEC_VALUE",
                     severity="ERROR",
                     dataset_version=dataset_version,
                     variant_id=variant_id,
-                    field=code,
+                    field=resolved_code,
                     mode=mode,
                     message=(
-                        f"Specification {code} has physically invalid negative value {q.value}."
+                        f"Specification {resolved_code} has physically invalid negative "
+                        f"value {val_txt}."
                     ),
+                    evidence_ref=ev_ref,
                 )
             )
             continue
 
         if not q.calculation_eligible[mode]:
+            rationale = _sanitize_restricted_text(q.rationale) if restricted else q.rationale
             findings.append(
                 ValidationFinding(
                     rule_code="SPEC_INELIGIBLE_FOR_MODE",
                     severity="ERROR",
                     dataset_version=dataset_version,
                     variant_id=variant_id,
-                    field=code,
+                    field=resolved_code,
                     mode=mode,
-                    message=f"Specification {code} failed {mode} gate: {q.rationale}",
+                    message=f"Specification {resolved_code} failed {mode} gate: {rationale}",
                     remediation="Supply verified source provenance and required rights.",
-                    evidence_ref=q.source_citation,
+                    evidence_ref=ev_ref,
                 )
             )
         elif not q.exact_variant_applicable or not q.has_registered_document:
@@ -484,13 +553,20 @@ def validate_variant_for_mode(
                     severity="WARNING",
                     dataset_version=dataset_version,
                     variant_id=variant_id,
-                    field=code,
+                    field=resolved_code,
                     mode=mode,
-                    message=f"Specification {code} uses {q.effective_disposition}: {q.rationale}",
+                    message=(
+                        f"Specification {resolved_code} uses {q.effective_disposition}"
+                        if restricted
+                        else (
+                            f"Specification {resolved_code} uses "
+                            f"{q.effective_disposition}: {q.rationale}"
+                        )
+                    ),
                     remediation=(
                         "Verify exact OEM document and register source_document before PUBLICATION."
                     ),
-                    evidence_ref=q.source_citation,
+                    evidence_ref=ev_ref,
                 )
             )
 
