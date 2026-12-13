@@ -9,8 +9,8 @@ test("the vehicle register preserves units and opens a keyboard-returnable recor
   const petrol = table.getByRole("button", { name: "Tata Nexon petrol", exact: true });
   await expect(page.getByText("1–2 of 2 vehicles")).toBeVisible();
   await expect(table.getByRole("row", { name: /Nexon petrol/ })).toContainText("vehicle-km");
-  await expect(page.getByRole("img", { name: "2023 Tata Nexon XZA+" })).toBeVisible();
-  await expect(page.getByText("Representative photo", { exact: false })).toHaveCount(2);
+  await expect(page.getByRole("img", { name: "Tata Nexon", exact: true })).toBeVisible();
+  await expect(page.getByText("Model family photo, not the exact trim", { exact: true })).toHaveCount(2);
 
   await petrol.focus();
   await page.keyboard.press("Enter");
@@ -58,7 +58,7 @@ test("phone filters come before compact reference photos with credits and touch 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(catalogUrl);
   const search = page.getByRole("searchbox", { name: "Search vehicles" });
-  const photo = page.getByRole("img", { name: "2023 Tata Nexon XZA+" });
+  const photo = page.getByRole("img", { name: "Tata Nexon", exact: true });
   await expect(photo).toBeVisible();
   expect(await search.evaluate((input, img) =>
     Boolean(input.compareDocumentPosition(img!) & Node.DOCUMENT_POSITION_FOLLOWING), await photo.elementHandle()),
@@ -66,7 +66,7 @@ test("phone filters come before compact reference photos with credits and touch 
   const searchBox = (await search.boundingBox())!;
   expect(searchBox.y + searchBox.height, "search above the fold").toBeLessThan(844);
   expect((await photo.boundingBox())!.height, "photo masthead height").toBeLessThanOrEqual(100);
-  await expect(page.getByText("Representative photo", { exact: false })).toHaveCount(2);
+  await expect(page.getByText("Model family photo, not the exact trim", { exact: true })).toHaveCount(2);
   const plateLinks = page.locator(".catalog-plate .catalog-record-link");
   for (const link of await plateLinks.all()) expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   for (const label of ["Powertrain", "Functional unit", "Specifications", "Product system", "Baseline coverage"])

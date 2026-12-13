@@ -435,17 +435,7 @@ export function VehicleStep() {
                   {shownPhotos.length > 0 ? ". " : "."}
                 </>
               )}
-              {shownPhotos.length > 0 && "Photos: "}
-              {shownPhotos.map((ph, i) => (
-                <span key={ph.src}>
-                  {i > 0 && "; "}
-                  <a href={ph.source} target="_blank" rel="noreferrer">
-                    {ph.reference}
-                  </a>{" "}
-                  ({ph.licence})
-                </span>
-              ))}
-              {shownPhotos.length > 0 && "."}
+              {shownPhotos.length > 0 && "Photos show the model family, not the exact trim or year."}
             </p>
           )}
           {unavailable.length > 0 && (

@@ -1,7 +1,7 @@
 import { STAGE_LABEL } from "../../lib/labels";
 import { gaps, useTitle } from "./data";
 import { NextPage, PageHero } from "./SiteLayout";
-import { PhotoCredit, VehicleTile } from "./tiles";
+import { VehicleTile } from "./tiles";
 
 export function Study() {
   useTitle("Study · MOBIUS");
@@ -18,7 +18,6 @@ export function Study() {
           </span>
           <VehicleTile which="BEV" />
         </div>
-        <PhotoCredit />
       </section>
       <section className="story-body" id="gaps" aria-labelledby="gaps-title">
         <div className="section-head">

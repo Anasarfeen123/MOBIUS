@@ -6,7 +6,7 @@ import { MODEL_PHOTOS } from "../../data/vehiclePhotos";
 
 /*
   The catalogue beyond the Nexon pair, as two slow drifting rows of plates. Named models carry their
-  photograph (every one credited below the wall); representative and sector-average entries carry a
+  photograph; representative and sector-average entries carry a
   drawing of their body type, because no single model's photo would be true of them.
 
   The rows drift only while on screen, pause under the pointer or keyboard focus, and stand still
@@ -33,6 +33,7 @@ type Plate = {
   title: string;
   kind: string;
   photo?: string;
+  cutout?: boolean;
   sketch?: string;
 };
 
@@ -42,6 +43,7 @@ function plates(): [Plate[], Plate[]] {
     title: p.label,
     kind: p.bodyLabel,
     photo: p.tile,
+    cutout: p.cutout,
   }));
   const sketches: Plate[] = BODY_TYPES.map((b) => ({
     key: b.code,
@@ -69,8 +71,9 @@ function PlateCard({ p, hidden }: { p: Plate; hidden?: boolean }) {
           <img
             src={p.photo}
             alt={hidden ? "" : p.title}
-            width={960}
-            height={540}
+            width={1200}
+            height={675}
+            data-cutout={p.cutout || undefined}
             loading="lazy"
             decoding="async"
           />
@@ -146,10 +149,7 @@ export function FleetWall() {
           Browse the vehicle database <Icon name="arrowRight" />
         </Link>
         <span>
-          Photos from Wikimedia Commons under Creative Commons or public-domain
-          terms, colour-graded and cropped to 16:9 (
-          <a href="/vehicles/ATTRIBUTION.md">photographers and licences</a>). A
-          photo shows the model family, not the exact trim or year on record.
+          A photo shows the model family, not the exact trim or year on record.
         </span>
       </p>
     </section>

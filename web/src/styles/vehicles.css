@@ -88,6 +88,10 @@
   height: 100%;
   object-fit: cover;
 }
+/* A cut-out stands on its own ground line in a transparent 16:9 frame: show all of it, never crop. */
+img[data-cutout] {
+  object-fit: contain !important;
+}
 .vehicle-plate > .vehicle-sketch {
   width: 82%;
 }

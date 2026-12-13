@@ -50,22 +50,22 @@ function VehicleThumb({ v }: { v: Variant }) {
   const photo = photoForVehicle(v);
   return (
     <span className="catalog-thumb vehicle-plate" data-kind={photo ? "photo" : "sketch"} aria-hidden="true">
-      {photo ? <img src={photo.tile} alt="" width={960} height={540} loading="lazy" decoding="async" /> : <VehicleSketch subcategory={v.subcategory_code} />}
+      {photo ? <img src={photo.tile} alt="" width={1200} height={675} loading="lazy" decoding="async" data-cutout={photo.cutout || undefined} /> : <VehicleSketch subcategory={v.subcategory_code} />}
     </span>
   );
 }
 
-/** The record's picture, with its credit, or the drawing labelled for what it is. */
+/** The record's picture, or the drawing labelled for what it is. */
 function RecordPicture({ v }: { v: Variant }) {
   const photo = photoForVehicle(v);
   return (
     <figure className="catalog-record-picture">
       <div className="vehicle-plate">
-        {photo ? <img src={photo.tile} alt={`${photo.reference.split(" · ")[0]}, model family photo`} width={960} height={540} decoding="async" />
+        {photo ? <img src={photo.tile} alt={`${photo.label}, model family photo`} width={1200} height={675} decoding="async" data-cutout={photo.cutout || undefined} />
           : <VehicleSketch subcategory={v.subcategory_code} />}
       </div>
       <figcaption>
-        {photo ? <>Model family photo, not the exact trim · <a href={photo.source} target="_blank" rel="noreferrer">{photo.reference}</a> ({photo.licence})</>
+        {photo ? <>{photo.label} · model family photo, not the exact trim or year</>
           : "Body-type drawing · this record names no single model, so no photograph is shown"}
       </figcaption>
     </figure>
@@ -79,13 +79,13 @@ function ReferenceVehicles({ vehicles, onOpen }: { vehicles: Variant[]; onOpen: 
         const photo = referencePhoto(vehicle)!;
         return (
           <figure key={vehicle.id} className="catalog-plate">
-            <img src={photo.tile} width={1200} height={675} alt={photo.reference.split(" · ")[0]} />
+            <img src={photo.tile} width={1200} height={675} alt={photo.label} data-cutout={photo.cutout || undefined} />
             <figcaption>
               <Powertrain code={vehicle.powertrain_code} />
               <button type="button" className="catalog-record-link" onClick={(event) => onOpen(event, vehicle)}>
                 <span>{vehicleName(vehicle)}</span><span aria-hidden="true">↗</span>
               </button>
-              <span className="catalog-credit">Representative photo · <a href={photo.source}>{photo.reference} ({photo.licence})</a></span>
+              <span className="catalog-credit">Model family photo, not the exact trim</span>
             </figcaption>
           </figure>
         );
