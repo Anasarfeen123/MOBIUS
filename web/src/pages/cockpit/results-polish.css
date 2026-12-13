@@ -106,3 +106,10 @@
   height: 14px;
   margin-top: 2px;
 }
+
+details.hero-research { margin: 0; font-size: 0.875rem; color: var(--ink-2); }
+details.hero-research summary { cursor: pointer; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+details.hero-research summary span { color: var(--ink-3); }
+details.hero-research[open] summary span { visibility: hidden; }
+details.hero-research ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 4px; max-width: 110ch; }
+@media print { details.hero-research ul { display: grid; } }

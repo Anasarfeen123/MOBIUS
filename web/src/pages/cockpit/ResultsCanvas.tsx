@@ -194,12 +194,20 @@ function ResultHero({ b, stale, onEdit, onRerun, canRerun, running }: { b: RunBu
             </strong>
           )}
           {researchScenario && (
-            <p className="hero-research" style={{ margin: 0 }}>
-              <strong>Internal research scenario (not production-validated):</strong>{" "}
-              {limitations.length > 0
-                ? limitations.join(" ")
-                : "Internal research results are restricted to the authorized session."}
-            </p>
+            limitations.length > 0 ? (
+              <details className="hero-research">
+                <summary>
+                  <strong>Internal research scenario (not production-validated)</strong>
+                  <span>{limitations.length} {limitations.length === 1 ? "limitation" : "limitations"}: show</span>
+                </summary>
+                <ul>{limitations.map((item) => <li key={item}>{item}</li>)}</ul>
+              </details>
+            ) : (
+              <p className="hero-research" style={{ margin: 0 }}>
+                <strong>Internal research scenario (not production-validated):</strong>{" "}
+                Internal research results are restricted to the authorized session.
+              </p>
+            )
           )}
         </div>
       )}
