@@ -3,7 +3,7 @@
 Owner: Track 5 (Siddharth). Used for the offline dress rehearsals and the Grand Finale.
 Last updated: 13 December 2026. Lines marked **[CONFIRM]** must be checked against the final release before the day.
 
-The demo runs entirely from the laptop. It never downloads, builds or pulls anything, and it never changes the database.
+The demo runs entirely from the laptop. It never downloads, builds or pulls anything, and it never changes the database. The offline laptop is the main demo; the hosted site is a bonus only if the hosted API is redeployed in time.
 
 ## What goes on the USB stick
 
@@ -106,12 +106,12 @@ The health check lists two production blockers: no approved characterisation met
 
 - Real runs are blocked until the two production blockers are cleared.
 - The correction demo is fixture text, not live records.
-- AI-assisted extraction: the extractor (`tools/extraction/extract.py`, merged in #113) uses Google Gemini (`gemini-3.5-flash`). Only the two public Gazette PDFs (ELV Rules 2025, Battery Waste Management Rules 2022) were sent to it, with approval from Udarsh. Its only scored run is a smoke benchmark of 9 items (6 table, 3 prose) on 12 Dec 2026, scored by `score.py`: Gemini 9/9 values, units and pages (boundary 8/9), the no-key rules baseline 2/9 values. The unedited `score.py` output is in `tools/extraction/benchmark/results/`. **[CONFIRM after the results PR merges]** If quoted, say n = 9 with wide intervals, and that false acceptance and scanned pages were not evaluated and there is no OCR. Never quote a number that `score.py` has not produced from a real extractor run.
+- AI-assisted extraction: the extractor (`tools/extraction/extract.py`, merged in #113) uses Google Gemini (`gemini-3.5-flash`). Only the two public Gazette PDFs (ELV Rules 2025, Battery Waste Management Rules 2022) were sent to it, with approval from Udarsh. Its only scored run is a smoke benchmark of 9 items (6 table, 3 prose) on 12 Dec 2026, scored by `score.py`: Gemini 9/9 values, units and pages (boundary 8/9), the no-key rules baseline 2/9 values. The unedited `score.py` output is in `tools/extraction/benchmark/results/`. If quoted, say n = 9 with wide intervals, and that false acceptance and scanned pages were not evaluated and there is no OCR. Never quote a number that `score.py` has not produced from a real extractor run.
 - Any AI-proposed value is a draft, always unverified, until a curator has read it in the primary source.
 
 ## Before the day (checklist)
 
-- [ ] Final release commit agreed with Anas. **[CONFIRM]** whether it is `main` or a release branch.
+- [ ] Release commit: Anas tags `main` at the last `api/` or `web/` merge (cut-off 15 Dec 12:00 IST) and posts the SHA. Freeze from that tag and record the SHA here: ____. **[CONFIRM after the tag]**
 - [ ] On a good network: `powershell -ExecutionPolicy Bypass -File scripts\clean-boot.ps1 -SaveImages`, then `powershell -ExecutionPolicy Bypass -File scripts\freeze-release.ps1`. Do not change `api/` or `web/` afterwards, or freeze again.
 - [ ] `wsl -d Ubuntu bash scripts/demo.sh` ends with Ready and no `[warn] Tracked files differ`.
 - [ ] Repeat with Wi-Fi off, after `docker compose down` and `docker rmi mobius-api mobius-web postgres:16-alpine` (never `-v`). The images must load from `dist/`.
