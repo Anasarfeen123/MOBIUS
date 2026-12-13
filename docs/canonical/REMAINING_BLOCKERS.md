@@ -1,6 +1,12 @@
 # Remaining Blockers
 
-1. **Live Supabase deployment (Owner: ChatGPT + Udarsh authorization):** Migration `0035_canonical_release_architecture.sql` and candidate canonical release registration/activation have not been executed against live Supabase (prohibited during Phases 1–3).
-2. **GitHub Actions billing/spending limit (Owner: Anas / repo admin):** GitHub Actions jobs on `Anasarfeen123/MOBIUS` are currently blocked at runner start until billing/spending limit is resolved.
-3. **Live openLCA IPC parity (if external IPC server is not running during isolated test runs):** NumPy/graph/SQL checks pass independently; full openLCA 2.7.1 IPC parity requires an active local openLCA IPC server on `http://localhost:8081`.
-4. **Scientific evidence gaps (existing):** Strict `PUBLICATION` mode still blocks draft research datasets with `PARTIAL` cutoffs, `model_family_range` kerb mass (`1229 kg`), `MIXED_GWP_CHARACTERISATION`, and non-redistributable licences (`HACKATHON` mode discloses these as `WARNING`s without blocking screening calculations).
+1. **Candidate Graph Hashes Not Yet Applied on Live Supabase (`db/canonical/06_update_candidate_hashes.sql`):**
+   - All 100 candidate hashes are independently verified and ready in `db/canonical/06_update_candidate_hashes.sql`, awaiting authorized live execution by ChatGPT.
+2. **35 Unresolved Material Holds (`mobius.canonical_consolidation_conflict`):**
+   - `approve_canonical_release('canon-2026-v1', ...)` intentionally fails closed until the 35 material consolidation conflicts are reviewed and marked resolved.
+3. **Staging Quarantine (`mobius_private.quarantined_dataset`):**
+   - `mobius-canonical-candidate-v1` remains intentionally quarantined and inactive (`is_active = false`, `status = 'draft'`).
+4. **Hydrogen (`FCEV`) Well-to-Tank Pathway & Mirai Economy:**
+   - Neither Toyota Mirai nor Tata Starbus H2 has a verified full hydrogen WTT emission factor (`h2_wtt_kg_co2e_per_kg`), and Toyota Mirai lacks a cohort economy parameter in the current canonical registry. Both fail closed unless explicit conditional `user_assumptions` are provided for Starbus.
+5. **External openLCA IPC (`V6`):**
+   - `V6` (`tests/validation/test_acceptance.py:116` and `tests/test_openlca_integration.py:11`) requires an operator-running openLCA 2.7.1 IPC server (`MOBIUS_OPENLCA_INTEGRATION=1`). NumPy reference calculation (`545.9845 kg CO2e`) passes; `17/18` acceptance checks pass without live IPC.
