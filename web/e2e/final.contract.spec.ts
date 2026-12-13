@@ -523,7 +523,10 @@ test("network outage falls back to public historical snapshots without synthetic
   await page.getByRole("link", { name: "View snapshot charts" }).click();
   await expect(page.getByRole("region", { name: "Run result" })).toBeVisible();
   await page.getByRole("tab", { name: "Lifecycle" }).click();
-  const ribbon = page.getByRole("region", { name: "Lifecycle ribbon" });
+  const ribbon = page
+    .getByRole("tabpanel", { name: "Lifecycle", exact: true })
+    .locator('[data-panel="lifecycle"]')
+    .getByRole("region", { name: "Lifecycle ribbon" });
   await ribbon.getByRole("button", { name: "Table" }).click();
   await expect(ribbon.getByRole("row", { name: /EoL credits/ })).toBeVisible();
   await page.getByRole("link", { name: "Assessment report" }).click();
