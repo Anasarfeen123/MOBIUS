@@ -702,9 +702,21 @@ def comparison(
             or allowed_internal
         ),
     )
+    # A comparison changes with the runs' suitability, so it is never cached anywhere.
+    response.headers["Cache-Control"] = "no-store, private"
+    response.headers["Pragma"] = "no-cache"
     ev_curve, ice_curve = _curve(ev_run, ev_result), _curve(ice_run, ice_result)
+    comp_suitability = merge_scientific_suitability(
+        ev_result.get("scientific_suitability"),
+        ice_result.get("scientific_suitability"),
+        comparable=True,
+    )
+    breakeven_available = bool(comp_suitability.get("breakeven_suitable", False))
     scenario = ev_result["scenario"]
-    if scenario["grid_scenario"] == "constant" and not scenario["battery_replacement"]:
+    if not breakeven_available:
+        # Arithmetic still compares; a crossover distance would be a claim the evidence can't carry.
+        be = None
+    elif scenario["grid_scenario"] == "constant" and not scenario["battery_replacement"]:
         be = breakeven(
             ev_result["fixed_kg_co2e"],
             ev_result["per_km_kg_co2e"],
@@ -731,22 +743,32 @@ def comparison(
             [*ev_result.get("limitation_codes", []), *ice_result.get("limitation_codes", [])]
         )
     )
-    comp_suitability = merge_scientific_suitability(
-        ev_result.get("scientific_suitability"),
-        ice_result.get("scientific_suitability"),
-        comparable=True,
+    unavailable_reason = (
+        None
+        if breakeven_available
+        else "; ".join(comp_suitability.get("reasons") or [])
+        or "Break-even is not scientifically suitable for this pair."
     )
     return {
         "run_ids": [ev_run["id"], ice_run["id"]],
         "comparable": True,
         "reasons": [],
         "difference_kg_co2e": ev_result["total_kg_co2e"] - ice_result["total_kg_co2e"],
-        "breakeven": {
-            "outcome": be.outcome,
-            "d_star_km": be.d_star_km,
-            "within_lifetime": be.within_lifetime,
-            "crossovers_km": be.crossovers_km,
-        },
+        "breakeven": (
+            {
+                "outcome": be.outcome,
+                "d_star_km": be.d_star_km,
+                "within_lifetime": be.within_lifetime,
+                "crossovers_km": be.crossovers_km,
+            }
+            if be is not None
+            else {
+                "outcome": "unavailable",
+                "d_star_km": None,
+                "within_lifetime": None,
+                "crossovers_km": [],
+            }
+        ),
         "cumulative": [
             {"variant_id": str(ev_run["variant_id"]), "points": ev_curve},
             {"variant_id": str(ice_run["variant_id"]), "points": ice_curve},
@@ -761,7 +783,9 @@ def comparison(
             ice_result.get("inventory_completeness"),
         ),
         "scientific_suitability": comp_suitability,
-        "breakeven_definitive": bool(comp_suitability.get("breakeven_suitable", True)),
+        "breakeven_definitive": breakeven_available,
+        "breakeven_available": breakeven_available,
+        "breakeven_unavailable_reason": unavailable_reason,
     }
 
 

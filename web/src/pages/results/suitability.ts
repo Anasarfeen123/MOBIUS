@@ -35,5 +35,9 @@ export function scientificRestriction(results: RunResult[], comparison: Comparis
       (item.hybrid_detail?.missing_stages?.length ?? 0) > 0 ||
       (item.hybrid_detail?.unharmonized_exchanges?.length ?? 0) > 0
     )),
-  ) || (purpose === "breakeven" && comparison?.breakeven_definitive === false);
+  ) || (purpose === "breakeven" && (
+    comparison?.breakeven_definitive === false ||
+    comparison?.breakeven_available === false ||
+    comparison?.breakeven.outcome === "unavailable"
+  ));
 }

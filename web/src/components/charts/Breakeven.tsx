@@ -17,6 +17,7 @@ export const OUTCOME_TEXT: Record<Comparison["breakeven"]["outcome"], string> = 
   no_crossover: "No crossover in the reported curves",
   multiple_crossovers: "Multiple crossovers; neither vehicle remains lower throughout",
   endpoint_equality: "The cumulative totals are equal at the last observed distance",
+  unavailable: "Break-even not reported: the evidence does not support a crossover distance",
 };
 
 /** Cumulative emissions vs distance for both vehicles; crossover marked when it exists. */
