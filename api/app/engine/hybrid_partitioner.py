@@ -45,6 +45,31 @@ class HybridPartition:
     ar6_characterization_enabled: bool
     research_only: bool
 
+    def reconciliation_ledger(self) -> list[dict[str, Any]]:
+        """Return the output contract's auditable, JSON-compatible exchange ledger."""
+        return [
+            {
+                "exchange_id": record.exchange_id,
+                "process_id": record.process_id,
+                "process_code": record.process_code,
+                "flow_code": record.flow_code,
+                "classification": record.classification.value,
+                "amount": record.amount,
+                "unit": record.unit,
+                "direction": record.direction,
+                "gas_basis": record.gas_basis,
+                "gwp_set": record.gwp_set,
+                "reason": record.reason,
+                "source_records": [dict(source) for source in record.source_records],
+            }
+            for record in self.records
+        ]
+
+    @property
+    def strict_subtotal_exchange_ids(self) -> tuple[str, ...]:
+        """Exchanges included in one of the characterized hybrid engine views."""
+        return tuple(sorted((*self.openlca_exchange_ids, *self.numpy_ar6_exchange_ids)))
+
     def summary(self) -> dict[str, int]:
         return {
             "processes": len(self.process_ids),

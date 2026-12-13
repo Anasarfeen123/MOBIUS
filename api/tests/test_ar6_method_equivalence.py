@@ -88,6 +88,7 @@ def test_verify_ar6_edition_configs_passes() -> None:
     assert cfg["IPCC-AR6-GWP100-ERRATA-2025"]["factors"]["ch4_nonfossil_air"] == 25.3
     assert cfg["IPCC-AR6-GWP100-ERRATA-2025"]["factors"]["ch4_generic_air"] == 26.2
     assert cfg["IPCC-AR6-GWP100-ERRATA-2025"]["factors"]["n2o_air"] == 267.0
+    assert cfg["IPCC-AR6-GWP100-ERRATA-2025"]["factors"]["ghg_co2e_air"] == 1.0
     assert cfg["IPCC-AR6-GWP100-ERRATA-2025"]["accepts_co2e_gwp_sets"] == [
         "IPCC-AR6-GWP100-ERRATA-2025"
     ]

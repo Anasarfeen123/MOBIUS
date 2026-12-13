@@ -228,6 +228,7 @@ def _filtered_bundle(
     *,
     included_ids: set[str],
     engine_label: str,
+    partition: HybridPartition,
     research_only: bool = False,
 ) -> ExportBundle:
     """Copy a bundle while retaining only explicitly selected exchanges."""
@@ -280,6 +281,13 @@ def _filtered_bundle(
         for row in manifest.get("exchange_sources", [])
         if str(row.get("exchange_id")) in included_ids
     ]
+
+    manifest["hybrid_accounting_contract"] = {
+        "strict_subtotal_exchange_ids": list(partition.strict_subtotal_exchange_ids),
+        "strict_subtotal_excludes_unharmonized": True,
+        "reconciliation_ledger": partition.reconciliation_ledger(),
+        "reconciliation_ledger_is_not_added_to_strict_subtotal": True,
+    }
 
     serialized_processes = []
 
@@ -452,6 +460,7 @@ def build_hybrid_execution_plan(
         source_bundle,
         included_ids=openlca_ids,
         engine_label="openlca",
+        partition=partition,
         research_only=partition.research_only,
     )
 
@@ -459,6 +468,7 @@ def build_hybrid_execution_plan(
         source_bundle,
         included_ids=numpy_ids,
         engine_label="numpy_ar6",
+        partition=partition,
         research_only=partition.research_only,
     )
 
@@ -479,6 +489,8 @@ def build_hybrid_execution_plan(
         "openlca_exchange_ids": sorted(openlca_ids),
         "numpy_exchange_ids": sorted(numpy_ids),
         "unharmonized_exchange_ids": sorted(partition.unharmonized_exchange_ids),
+        "strict_subtotal_exchange_ids": list(partition.strict_subtotal_exchange_ids),
+        "reconciliation_ledger": partition.reconciliation_ledger(),
         "cutoff_exchange_ids": sorted(partition.cutoff_exchange_ids),
         "ar6_characterization_enabled": partition.ar6_characterization_enabled,
         "research_only": partition.research_only,
