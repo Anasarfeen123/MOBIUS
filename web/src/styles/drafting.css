@@ -581,11 +581,11 @@ html[data-theme="dark"]:has(.site) body::before {
     scale var(--slow) var(--ease),
     opacity var(--med) var(--ease);
 }
-.drafting-guides[data-target="true"] .drafting-target {
+.drafting-guides[data-mode="target"] .drafting-target {
   scale: 1;
   opacity: 1;
 }
-.drafting-guides[data-target="true"] :is(.drafting-guide-x, .drafting-guide-y) {
+.drafting-guides[data-mode="target"] :is(.drafting-guide-x, .drafting-guide-y) {
   opacity: 0.35;
 }
 .drafting-ref {
@@ -608,8 +608,8 @@ html[data-theme="dark"]:has(.site) body::before {
 }
 /* A hint or a name reads as a label, not a coordinate: ink on paper, the reference stays marigold. */
 .drafting-ref:is([data-kind="hint"], [data-kind="name"]) {
-  background: var(--sheet-ink, #1c1b18);
-  color: var(--paper, #f3efe5);
+  background: var(--sheet-ink, var(--ink));
+  color: var(--paper, var(--panel-solid));
   font-family: var(--sans, inherit);
   font-size: 11px;
   font-weight: 500;
@@ -776,4 +776,90 @@ html[data-theme="dark"]:has(.site) body::before {
   .drafting-prick {
     display: none;
   }
+}
+
+/* Off, over a text field (the caret needs the room), or no tag to show. */
+.drafting-table[data-enabled="false"] {
+  display: none;
+}
+.drafting-guides[data-mode="text"] {
+  opacity: 0 !important;
+}
+.drafting-ref[data-kind="none"] {
+  display: none;
+}
+
+/* In the app the guides are short arms round the pointer: they never cross a table being read. */
+.drafting-table[data-variant="app"] {
+  z-index: 70;
+}
+.drafting-table[data-variant="app"] .drafting-guide-x {
+  right: auto;
+  width: 44px;
+  translate: calc(var(--gx, -100px) - 22px) var(--gy, -100px);
+  background: linear-gradient(90deg, transparent, var(--spark-line) 30% 38%, transparent 38% 62%, var(--spark-line) 62% 70%, transparent);
+}
+.drafting-table[data-variant="app"] .drafting-guide-y {
+  bottom: auto;
+  height: 44px;
+  translate: var(--gx, -100px) calc(var(--gy, -100px) - 22px);
+  background: linear-gradient(180deg, transparent, var(--spark-line) 30% 38%, transparent 38% 62%, var(--spark-line) 62% 70%, transparent);
+}
+.drafting-table[data-variant="app"] .drafting-target {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--panel-solid) 70%, transparent);
+}
+/* Smaller brackets in the app: rows and pills sit close together. */
+.drafting-table[data-variant="app"] .drafting-snap i {
+  width: 10px;
+  height: 10px;
+}
+
+/* ---------------------------------------------------------------- cursor switch */
+.cursor-toggle[aria-pressed="true"] svg {
+  color: var(--spark-ink);
+}
+@media (pointer: coarse), (max-width: 760px) {
+  .cursor-toggle {
+    display: none !important;
+  }
+}
+.nav-tools {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.nav-tools .theme-switch {
+  flex: 1;
+}
+.nav-cursor {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--edge);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--ink) 3%, transparent);
+  color: var(--ink-3);
+  cursor: pointer;
+  transition: color var(--fast) var(--ease), background-color var(--fast) var(--ease);
+}
+.nav-cursor svg {
+  width: 15px;
+  height: 15px;
+}
+.nav-cursor:hover {
+  color: var(--ink);
+}
+.nav-cursor[aria-pressed="true"] {
+  background: var(--spark-wash);
+  border-color: var(--spark-line);
+}
+.nav-cursor:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+.shell.is-nav-collapsed .nav-tools {
+  flex-direction: column;
 }

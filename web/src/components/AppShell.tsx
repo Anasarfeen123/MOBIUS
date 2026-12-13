@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { useIsMobile } from "../lib/useIsMobile";
 import { applyTheme, readTheme, type Theme } from "../lib/theme";
+import { CursorToggle, DraftingCursor } from "./DraftingCursor";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { useAssessment } from "../context/AssessmentContext";
 import { useCatalog } from "../context/CatalogContext";
@@ -218,7 +219,10 @@ export function AppShell() {
       <span>Lock research access</span>
     </button>}
     <DatasetSwitch />
-    <ThemeToggle theme={theme} setTheme={setTheme} />
+    <div className="nav-tools">
+      <ThemeToggle theme={theme} setTheme={setTheme} />
+      <CursorToggle className="nav-cursor" />
+    </div>
   </>;
 
   return (
@@ -290,6 +294,7 @@ export function AppShell() {
         )}
       </div>
       <SourceInspector />
+      <DraftingCursor variant="app" />
       <TopLoader active={!mode || catalog.loading} />
     </div>
   );
