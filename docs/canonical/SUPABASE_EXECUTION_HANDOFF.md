@@ -1,93 +1,50 @@
-# Supabase Execution Handoff (For ChatGPT After Explicit Udarsh Authorization)
+# Supabase Execution Handoff — Canonical Release Architecture
 
-**Strict Notice:** Phases 1–3 on `udarsh-track3` were executed **without** connecting to, dumping, or modifying live Supabase. ChatGPT must obtain explicit authorization from Udarsh before running any write operation below.
+This handoff separates **implemented repository code**, **executable server-side SQL files** for ChatGPT's authorized Supabase execution, and **authorized Python runtime verification** (for `model_content_hash()` which cannot be computed in SQL alone).
 
-## 1. Status Separation
+> **Safety Rule:** Local development scripts (`scripts/consolidate_canonical_release.py`, `scripts/verify_canonical_hashes.py`) default to read-only / dry-run and refuse live Supabase hostnames unless `--allow-authorized-target` is explicitly supplied by the authorized operator. Zero historical datasets, runs, or snapshots are deleted or overwritten.
 
-| Scope | Status | Owner |
+---
+
+## 1. Execution Order & File Paths
+
+Execute the following files in exact order against the authorized Supabase database:
+
+1. **Schema & Security Migration (Admin / `mobius_migrator`):**
+   - `db/migrations/0035_canonical_release_architecture.sql`
+   - `db/security/least_privilege_roles.sql` *(re-applies least-privilege ACLs and ensures `approve_canonical_release` and `activate_canonical_release` remain revoked from `PUBLIC`, `mobius_app`, `mobius_curator`, `mobius_auditor`, `mobius_exporter`, `mobius_team_researcher`, and `mobius_private_reader`)*
+2. **Step 1 — Read-Only Preflight (SQL):**
+   - `db/canonical/01_preflight.sql`
+3. **Step 2 — Transactional Candidate Consolidation (SQL):**
+   - `db/canonical/02_consolidate_candidate.sql`
+   - *Optional session overrides before running:* `SET mobius.canon_release_key = 'canon-2026-v1'; SET mobius.canon_release_label = 'Canonical Operational Release'; SET mobius.canon_target_label = 'mobius-canonical-candidate-v1';`
+   - Creates a new `draft` candidate `dataset_version`, copies/remaps units, processes (preserving scientifically distinct processes under deterministic scoped codes), exchanges, `exchange_source`, parameters, reconciled 7-part `vehicle_variant` identities, specifications, compositions, product systems, persistent `mobius.canonical_lineage`, and `mobius.canonical_consolidation_conflict` rows.
+4. **Step 3 — Authorized Python Runtime Hash Verification (Python Runtime, No DB Backup Needed):**
+   - `scripts/verify_canonical_hashes.py --release-key canon-2026-v1 --dsn "$AUTHORIZED_DSN" --allow-authorized-target [--write]`
+   - Connects directly to read only the candidate dataset's graph tables, runs `load_product_system()` + `model_content_hash()`, and verifies or pins exact 64-hex `model_content_sha256` values.
+5. **Step 4 — Candidate Readiness & Conflict Verification (SQL):**
+   - `db/canonical/03_verify_candidate.sql`
+   - Confirms 6/6 category coverage, zero mass-balance (>3% or missing) failures, zero boundary violations, zero missing hashes, and zero unresolved material conflicts.
+6. **Step 5 — Explicit Owner Approval & Atomic Activation (SQL, Owner Role Only):**
+   - `db/canonical/04_approve_and_activate.sql`
+   - Calls `mobius.approve_canonical_release(release_key, current_user)` (binds `approved_content_sha256` to the verified candidate state) and `mobius.activate_canonical_release(release_key, current_user)`.
+7. **Rollback Procedure (SQL, Owner Role Only):**
+   - `db/canonical/05_rollback.sql` *(switches active release atomically back to `:rollback_release_key`)*
+
+---
+
+## 2. SQL vs. Python Runtime Boundary
+
+| Step | Executable In SQL Only? | Requires Python Runtime? |
 |---|---|---|
-| Additive migration `0035`, validation modes, audit & API/UI code | **Implemented & verified on disposable PG17** | Udarsh (`udarsh-track3`) |
-| Live schema preflight, migration `0035` apply, SQL candidate build & activation | **Pending authorized execution** | ChatGPT (with Udarsh approval) |
-| Live `model_content_sha256` recomputation for Python `numpy-fallback`/`hybrid` graphs | **Cannot be performed via SQL alone** (requires Python `app.production_model.model_content_hash`) | Authorized API/CI runner or read-only hash verifier |
-| Missing OEM `source_document` registrations & remaining evidence gaps | **External evidence dependency** | Track 1 |
+| Preflight & source dataset discovery | **Yes** (`01_preflight.sql`) | No |
+| Candidate `dataset_version`, units, processes, exchanges, variants, specs, compositions, lineage, conflicts | **Yes** (`02_consolidate_candidate.sql`) | No |
+| Exact `model_content_sha256` calculation (`app.production_model.model_content_hash`) | No | **Yes** (`scripts/verify_canonical_hashes.py`) |
+| 6-category readiness audit & strict `publication_eligibility_blockers` | **Yes** (`03_verify_candidate.sql`) | No |
+| Content-bound approval & atomic activation / rollback | **Yes** (`04_approve_and_activate.sql`, `05_rollback.sql`) | No |
 
-## 2. Preflight SQL (Read-Only)
+---
 
-```sql
--- 1. Confirm 0034 is present and 0035 objects do not yet exist
-SELECT to_regclass('mobius_private.evidence_qualification_ledger') AS ledger_0034,
-       to_regclass('mobius.canonical_release') AS canonical_0035,
-       to_regclass('mobius.canonical_release_category') AS canonical_cat_0035;
+## 3. Strict Publication Preflight for `draft` Candidates
 
--- 2. Confirm all 6 canonical segments exist ('2W','3W','CAR','BUS','LGV','MHGV')
-SELECT code, name, tier, sort_order FROM mobius.segment ORDER BY sort_order;
-
--- 3. Snapshot current dataset counts (do NOT modify or delete historical versions)
-SELECT status, is_synthetic, research_reference_only, count(*)
-FROM mobius.dataset_version
-GROUP BY 1, 2, 3
-ORDER BY 1, 2, 3;
-```
-
-## 3. Migration Execution Order
-
-1. Apply `db/migrations/0035_canonical_release_architecture.sql` in one transaction.
-2. Verify `mobius_app` and `mobius_auditor` have `SELECT` on `mobius.canonical_release`, `mobius.canonical_release_category`, `mobius.v_canonical_active_catalogue`, and `EXECUTE` on `mobius.operational_readiness_audit(text)` — while `approve_canonical_release` and `activate_canonical_release` remain `REVOKE`d from `PUBLIC`.
-3. Do **not** alter existing production roles or weaken `mobius_private` RLS.
-
-## 4. Bounded Server-Side Candidate Consolidation SQL (Idempotent, Zero-Delete)
-
-Run inside an explicit `BEGIN; ... COMMIT;` (with `ROLLBACK;` on any conflict):
-
-1. **Create candidate `dataset_version`** (`status = 'draft'`, `is_synthetic = false`, `research_reference_only = false`, deterministic `id`).
-2. **Copy `unit_family`, `unit`, `process`, `exchange`, `exchange_source`, `parameter`** from approved non-synthetic, non-reference-only sources using deterministic UUID5 / `ON CONFLICT DO NOTHING`, remapping `provider_id` and `unit_id` within the candidate version.
-3. **Vehicle identity deduplication & conflict check (read-only preflight before insert):**
-
-```sql
-SELECT lower(coalesce(v.make, '')) AS make, lower(v.model) AS model,
-       coalesce(v.model_year::text, '') AS yr, lower(v.variant) AS variant,
-       v.powertrain_code, v.subcategory_code,
-       count(*) AS source_rows, array_agg(dv.label ORDER BY dv.created_at DESC) AS sources
-FROM mobius.vehicle_variant v
-JOIN mobius.dataset_version dv ON dv.id = v.dataset_version_id
-WHERE NOT dv.is_synthetic AND NOT dv.research_reference_only
-GROUP BY 1, 2, 3, 4, 5, 6
-HAVING count(*) > 1;
-```
-
-4. **Copy reconciled `vehicle_variant`, `vehicle_specification`, `vehicle_composition` (remapping `material_process_id` to candidate processes), and `vehicle_product_system`.**
-5. **Reproducing Python `model_content_sha256` without downloading production DB:**
-   - Run `consolidate_canonical_release.py` or a read-only verification job inside the authorized runtime environment (e.g., Render one-off job / authorized CI runner) that calls `load_product_system(conn, candidate_dv_id, model_ref)` and `model_content_hash(...)` and updates `vehicle_product_system.model_content_sha256` on the **draft candidate only**. SQL alone cannot replicate Python's canonical JSON serialization (`model_content_hash`).
-
-## 5. Candidate Operational & Strict Publication Verification (Works on `draft` Candidates)
-
-```sql
--- 1. Operational readiness across all 6 categories (3% mass balance, empty-category check)
-SELECT * FROM mobius.operational_readiness_audit('mobius-canonical-v1');
-
--- 2. Strict publication blockers on the DRAFT candidate (does NOT require status='published')
-SELECT rule, count(*) AS blocker_count
-FROM (
-    SELECT b.rule FROM mobius.publish_blockers('<candidate_dv_uuid>'::uuid) b
-    UNION ALL
-    SELECT 'MISSING_REQUIRED_SPEC' FROM mobius.missing_required_vehicle_specs('<candidate_dv_uuid>'::uuid)
-) q
-GROUP BY rule
-ORDER BY blocker_count DESC;
-```
-
-## 6. Approval, Atomic Activation & Failure Recovery
-
-```sql
--- Step A: Explicit owner approval (requires owner/admin role)
-SELECT mobius.approve_canonical_release('mobius-canonical-v1', 'udarsh');
-
--- Step B: Atomic activation (fails closed if any of the 6 categories is empty or has errors)
-SELECT mobius.activate_canonical_release('mobius-canonical-v1', 'udarsh');
-
--- Rollback: Switch back atomically to the previous release key
-SELECT mobius.activate_canonical_release('<previous_release_key>', 'udarsh');
-```
-
-- **Failure recovery:** Any error inside `activate_canonical_release` aborts the transaction and leaves the existing `is_active = true` release untouched.
-- **API toggle:** Only after activation succeeds, set `MOBIUS_CANONICAL_RELEASE_ENABLED=true` and `MOBIUS_CANONICAL_RELEASE_KEY=mobius-canonical-v1`. Setting `MOBIUS_CANONICAL_RELEASE_ENABLED=false` reverts API behavior immediately.
+When checking strict publication readiness on a `draft` candidate before publishing, invoke `mobius_private.publication_eligibility_blockers(candidate_dataset_version_id)` directly on the candidate UUID (which inspects specs, compositions, boundaries, licences, and hashes regardless of `status = 'draft'`).
