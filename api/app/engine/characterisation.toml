@@ -150,4 +150,4 @@ note = "AR6 WG1 Ch.7 Table 7.15 (7 Oct 2025 errata) N2O GWP100 = 267."
 [methods."IPCC-AR6-GWP100-ERRATA-2025".factors.ghg_co2e_air]
 factor = 1.0
 unit = "kg"
-note = "Accepts already-characterised CO2e strictly under IPCC-AR6-GWP100-ERRATA-2025."
+note = "Generic method passthrough only: an already-characterised CO2e amount explicitly labelled IPCC-AR6-GWP100-ERRATA-2025 retains its value at factor 1.0; this does not characterize physical gases and does not admit aggregates to the stricter hybrid physical-gas subtotal."

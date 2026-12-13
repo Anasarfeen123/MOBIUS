@@ -20,3 +20,47 @@ These counts describe the research snapshot examined in PR #69. The Nexon bluepr
 - Test both engines on the same verified inventory and characterization basis before claiming equivalent results. NumPy can run without the Commons setup once the inputs and method have been verified.
 
 The standalone openLCA runner can check process contributions for a system whose use phase is calculated separately. The production run queue and its gates are documented in [the production run path](../../integration/production-run-path.md). Raw source exports and builders with restricted values are held separately from this integration.
+
+## Final hosted Nexon dataset: structural mapping resolution (12 Dec 2026)
+
+Read-only inspection of `postgres` / `mobius`, dataset
+`nexon-research-scenario-20261211-evidence-v2`, resolves the identity question
+for the readiness report's 8 ICE and 33 BEV structural mapping gaps. These are
+35 distinct flow codes (six shared between powertrains) used in 54 input
+exchanges. Each exchange has exactly one provider. Across all 35 codes, the
+provider reference output has the same flow code as the input and an identical
+unit symbol. There are no provider/reference-flow/unit mismatches in this
+structural set.
+
+The defensible mapping is one unique **MOBIUS foreground product flow per
+exact provider reference-flow code**. These codes name products/services inside
+the research model; they are not requests to substitute a similarly named
+ecoinvent/Commons market flow. The mapping review preserves each provider's
+source key, process code, reference unit and consumer set in the generated
+[structural mapping manifest](../../../data/exports/foreground/nexon-research-scenario-20261211-evidence-v2/structural_flow_mapping_candidates.csv).
+The accompanying JSON-LD candidate bundle contains deterministic UUIDv5 flow
+IDs and was imported to `FLCAC_COMMONS_MERGED - Copy` only. On 12 Dec 2026,
+the Track 2 operator approved the Desktop identity attestation and research
+registry activation for that copy. The registry now includes all 35 mappings
+as verified research scope entries; the normal production loader still
+excludes research mappings. IPC readback confirmed the pinned errata method
+and all 35 flow IDs, names, product-flow types, reference properties and unit
+groups. IPC does not expose the active database name, so the database-name
+attestation comes from the operator. Supabase and the original Commons
+database were not changed.
+The flow registry now treats `MOBIUS/Foreground` as a MOBIUS-side grouping
+label when an imported product flow has no openLCA category, matching the
+existing foreground-flow catalogue convention. The exception does not apply
+to elementary flows.
+
+These mappings remain **research-only**, not production approvals. Track 3
+owns adoption into the hosted export path. A read-only export attempt using
+the research registry now gets past the 35 structural codes but stops at
+`ghg_co2e_air`: the hosted snapshot contains 142 such aggregate-CO2e exchanges
+and two `co2_biogenic_air` elementary exchanges without mappings. The other
+22 unmapped codes are explicitly marked cutoff exchanges without providers.
+Their identities, cut-off reasons and scientific dispositions still need
+review; none was replaced with a generic flow. The aggregate CO2e exchanges
+cannot be relabelled or characterized with the 2025 errata without gas-level
+inventories and an approved basis. Therefore no complete Nexon JSON-LD export,
+product system or calculation is claimed.

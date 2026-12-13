@@ -24,7 +24,9 @@ stable IDs is safe after inspecting the report.
 
 ## Flow mappings and unit conversion
 
-`flow_mappings.toml` keeps the candidate mappings unresolved. Its
+`flow_mappings.toml` records the operator-attested `FLCAC_COMMONS_MERGED - Copy`
+identity and read-back-verified mappings. All configured mappings remain
+research scope; the default loader excludes them. Its
 `[openlca_database]` section is the local record of the exact database name
 that an operator checked in openLCA Desktop, who checked it, the date, and the
 `manual_desktop` verification method. IPC does not expose the active database
@@ -41,6 +43,15 @@ the category path. `mapping_scope = "test_only"` fixtures are never returned
 by the production registry and the exporter rejects them unless a test-only
 opt-in is explicitly passed. The mapping registry performs read-only
 descriptor checks; it never creates flows or generates UUIDs.
+
+The 35 Nexon structural-flow mappings were activated in this registry on
+12 Dec 2026 after the Track 2 operator approved the Desktop identity
+attestation. Explicit research callers can request them with
+`allow_research_mappings=True`; production callers cannot. IPC verification
+confirmed all 292 configured mapping descriptors in the copied database.
+The hosted Nexon export remains blocked by aggregate `ghg_co2e_air`,
+`co2_biogenic_air`, and explicit cutoff records without providers; no complete
+product system or calculation is claimed.
 
 The exporter uses this dimensional formula:
 
@@ -62,8 +73,8 @@ factor is 3.6. Same-reference kg/kg and t*km/t*km conversions use factors of
 1. Incompatible unit families, mismatched MOBIUS reference units, absent
 bridge definitions, non-finite factors, and non-positive factors are refused.
 
-The current database candidates are not approved mappings. The openLCA energy
-reference is MJ while the fixture’s MOBIUS energy-family reference is kWh; the
+The fixture-specific energy candidates are not approved mappings. The openLCA
+energy reference is MJ while the fixture’s MOBIUS energy-family reference is kWh; the
 mapping must explicitly declare that bridge. `co2_fossil_air` remains
 unresolved because the fixture/source contract does not establish an
 elementary-flow subcompartment. No generic air compartment may be chosen by

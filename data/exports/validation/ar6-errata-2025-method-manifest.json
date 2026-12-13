@@ -1,5 +1,5 @@
 {
-  "archive_sha256": "1efab72f1d21efd2d02cd887d8f4daaf616f2a473fce311cab638c23f8706548",
+  "archive_sha256": "dbaa363a0abe80b504855e6ddff538f4e4cff50c6680602711ba2dc9da0f6e27",
   "edition": "IPCC-AR6-GWP100-ERRATA-2025",
   "factor_count": 135,
   "fossil_co2_factor_kg_co2e_per_kg": 1.0,
@@ -17,7 +17,7 @@
     "The fossil-specific CO2 factor is included for the A11 source-confirmed research mapping.",
     "Track 1/Track 2 and scientific production approval remain required before production use."
   ],
-  "openlca_factor_set_sha256": "7f8db985b1eae4e2cd9eb20a007a1cb469fe738a16911ad1e56459184d6e9de2",
+  "openlca_factor_set_sha256": "689d982adedd839fbd49eb896f8e736946a60a56df9bae0c1fc0d719de776ee1",
   "openlca_schema_version": 2,
   "pinned_candidate_mismatch_count": 0,
   "production_method_attestation_created": false,

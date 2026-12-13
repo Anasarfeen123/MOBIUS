@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import type { DatasetVersion, Variant } from "../../api/types";
 import { Icon, type IconName } from "../../components/Icon";
 import { InfoTip } from "../../components/Tip";
@@ -173,7 +173,7 @@ export function VehicleStep() {
                   ? " · draft, internal research"
                   : ""}
             </span>
-
+            {versions.length > 1 && <Link className="small" to="/app/database?view=all">Find a vehicle in all {versions.length} versions</Link>}
           </div>
         </section>
       )}

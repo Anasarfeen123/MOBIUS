@@ -122,7 +122,12 @@ def test_research_factor_loading_keeps_ar6_editions_distinct() -> None:
         assert errata[f"flow-{code}"].value == errata_value
 
 
-def make_synthetic_nexon_plan(vehicle: str, demand_amount: float):
+def make_synthetic_nexon_plan(
+    vehicle: str,
+    demand_amount: float,
+    *,
+    root_gwp_set: str | None = AR6_METHOD,
+):
     """Build a plumbing-only fixture; values are not Nexon inventory data."""
     root_id = f"synthetic-{vehicle}-root"
     supplier_id = f"synthetic-{vehicle}-supplier"
@@ -136,7 +141,7 @@ def make_synthetic_nexon_plan(vehicle: str, demand_amount: float):
             "name": f"SYNTHETIC TEST ONLY {vehicle} root",
             "stage": None,
             "gas_basis": "co2",
-            "gwp_set": AR6_METHOD,
+            "gwp_set": root_gwp_set,
         },
         {
             "id": supplier_id,
@@ -593,3 +598,25 @@ def test_synthetic_factor_plumbing_keeps_aggregate_co2e_out_of_ar6_inventory():
     assert all(
         "aggregate-co2e" not in exchange_id for exchange_id in plan.partition.numpy_ar6_exchange_ids
     )
+
+
+def test_hybrid_plan_exposes_unknown_basis_aggregate_in_ledger_not_strict_subtotal():
+    """End-to-end plan output preserves unconfirmed CO2e basis outside strict subtotal."""
+    plan, _demand_flow_id, _demand_amount = make_synthetic_nexon_plan(
+        "nexon-ev-45-lfp", 1.0, root_gwp_set="GWP basis unconfirmed"
+    )
+
+    output_contract = plan.openlca_bundle.manifest["hybrid_accounting_contract"]
+    aggregate = next(
+        row
+        for row in output_contract["reconciliation_ledger"]
+        if row["exchange_id"] == "nexon-ev-45-lfp-aggregate-co2e"
+    )
+
+    assert aggregate["classification"] == "UNHARMONIZED"
+    assert aggregate["gwp_set"] == "GWP basis unconfirmed"
+    assert aggregate["amount"] == 99.0
+    assert aggregate["unit"] == "kg"
+    assert aggregate["exchange_id"] not in output_contract["strict_subtotal_exchange_ids"]
+    assert output_contract["strict_subtotal_excludes_unharmonized"] is True
+    assert output_contract["reconciliation_ledger_is_not_added_to_strict_subtotal"] is True

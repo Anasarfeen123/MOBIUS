@@ -55,16 +55,16 @@ mapping_scope = "{mapping_scope}"
     )
 
 
-def test_default_config_excludes_provisional_mapping() -> None:
+def test_default_config_excludes_research_mappings() -> None:
     assert (
         load_verified_flow_mappings(
-            active_database_name="FLCAC_COMMONS_MERGED",
+            active_database_name="FLCAC_COMMONS_MERGED - Copy",
             active_desktop_version="2.7.1",
         )
         == {}
     )
     mappings = load_verified_flow_mappings(
-        active_database_name="FLCAC_COMMONS_MERGED",
+        active_database_name="FLCAC_COMMONS_MERGED - Copy",
         active_desktop_version="2.7.1",
         allow_research=True,
     )
@@ -73,6 +73,7 @@ def test_default_config_excludes_provisional_mapping() -> None:
     assert all(mapping["status"] == "verified" for mapping in mappings.values())
     assert all(mapping["mapping_scope"] == "research" for mapping in mappings.values())
     assert "ghg_co2e_air" not in mappings
+    assert "dai-2019-greet2018-anode-graphite" in mappings
 
 
 def test_default_config_records_separate_desktop_and_library_attestations() -> None:
@@ -83,7 +84,7 @@ def test_default_config_records_separate_desktop_and_library_attestations() -> N
     with lock_path.open("rb") as file:
         lock = tomllib.load(file)
 
-    assert config["openlca_database"]["name"] == "FLCAC_COMMONS_MERGED"
+    assert config["openlca_database"]["name"] == "FLCAC_COMMONS_MERGED - Copy"
     assert config["openlca_database"]["desktop_version"] == "2.7.1"
     assert lock["engine"]["openlca"] == "2.7.1"
     assert lock["libraries"] == {"olca-ipc": "2.7.0", "olca-schema": "2.7.0"}

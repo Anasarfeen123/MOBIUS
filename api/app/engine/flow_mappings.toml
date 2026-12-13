@@ -1,12 +1,12 @@
 schema_version = 1
 
 [openlca_database]
-name = "FLCAC_COMMONS_MERGED"
+name = "FLCAC_COMMONS_MERGED - Copy"
 desktop_version = "2.7.1"
 verified_by = "operator"
-verified_on = "2026-12-08"
+verified_on = "2026-12-12"
 verification_method = "manual_desktop"
-evidence = "Active database confirmed by operator; 256 MOBIUS foreground product flows imported and independently read back by UUID, name, flow type and reference flow property."
+evidence = "Track 2 operator attested the active openLCA Desktop database as FLCAC_COMMONS_MERGED - Copy and authorized research registry activation on 2026-12-12; IPC readback verified the pinned IPCC AR6 2025 errata method and all 35 Nexon candidate flows. Existing 256 MOBIUS foreground product flows are inherited from the copied database."
 
 
 # IPC identities are read back, but all mappings remain research-only until scientific review.
@@ -5270,8 +5270,8 @@ mapping_scope = "research"
 status = "verified"
 
 [mappings.uslci-msw-landfill-proxy-2025]
-flow_id = "9f53d2e8-c12d-5d6f-9b81-2f6d6c3c8a10"
-flow_name = "USLCI MSW landfilling (1004-process matrix AR6 2021 foreign proxy)"
+flow_id = "18dc75a1-eedf-5315-92ee-befd44ac744d"
+flow_name = "MOBIUS research flow: USLCI MSW landfilling proxy, 2025 snapshot"
 flow_category = "MOBIUS/Foreground"
 flow_type = "product"
 flow_property_id = "93a60a56-a3c8-11da-a746-0800200b9a66"
@@ -5283,7 +5283,7 @@ mobius_reference_unit = "kg"
 openlca_reference_unit = "kg"
 mobius_reference_to_openlca_reference_factor = 1.0
 openlca_unit_factor = 1.0
-mapping_evidence = "Read-only nexon-research-scenario-20261211-uslci-v3 provider audit: 2 technosphere input exchanges (uslci-sulfur-at-plant-open-2007: 0.0328 kg, uslci-sulfuric-acid-open-2007: 0.0005 kg) resolve to provider uslci-msw-landfill-proxy-2025 (reference output 1.0 kg, co2_fossil_air 0.763339 kg)."
+mapping_evidence = "Final hosted snapshot nexon-research-scenario-20261211-uslci-v3: the USLCI MSW landfilling proxy process has one exact 1 kg reference output with this code; both downstream technosphere inputs consume the same code in kg and point to that provider. Deterministic MOBIUS UUIDv5 product-flow candidate imported and read-back verified in FLCAC_COMMONS_MERGED - Copy via Desktop IPC on 2026-12-13. This identifies the existing foreign-proxy process output; it does not substitute a Commons flow or harmonize the process's AR6-2021 source factor. Research only."
 mapping_scope = "research"
 status = "verified"
 [mappings.ev-brake-fluid-dot4-cutoff]

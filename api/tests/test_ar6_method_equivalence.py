@@ -88,6 +88,7 @@ def test_verify_ar6_edition_configs_passes() -> None:
     assert cfg["IPCC-AR6-GWP100-ERRATA-2025"]["factors"]["ch4_nonfossil_air"] == 25.3
     assert cfg["IPCC-AR6-GWP100-ERRATA-2025"]["factors"]["ch4_generic_air"] == 26.2
     assert cfg["IPCC-AR6-GWP100-ERRATA-2025"]["factors"]["n2o_air"] == 267.0
+    assert cfg["IPCC-AR6-GWP100-ERRATA-2025"]["factors"]["ghg_co2e_air"] == 1.0
     assert cfg["IPCC-AR6-GWP100-ERRATA-2025"]["accepts_co2e_gwp_sets"] == [
         "IPCC-AR6-GWP100-ERRATA-2025"
     ]
@@ -145,7 +146,7 @@ def test_source_confirmed_fossil_co2_mapping_is_characterized_and_research_scope
     from app.engine.flow_mapping_config import load_verified_flow_mappings
 
     mappings = load_verified_flow_mappings(
-        active_database_name="FLCAC_COMMONS_MERGED",
+        active_database_name="FLCAC_COMMONS_MERGED - Copy",
         active_desktop_version="2.7.1",
         allow_research=True,
     )
