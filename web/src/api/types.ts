@@ -610,3 +610,46 @@ export interface Tornado {
 export interface ApiErrorBody {
   error: { code: string; message: string; details: Record<string, unknown> };
 }
+
+export type ValidationMode = "HACKATHON" | "RESEARCH" | "PUBLICATION";
+export type ValidationSeverity = "ERROR" | "WARNING" | "INFO";
+
+export interface ValidationFinding {
+  rule_code: string;
+  severity: ValidationSeverity;
+  dataset_version: string;
+  variant_id: string | null;
+  field: string | null;
+  mode: ValidationMode;
+  message: string;
+  remediation?: string | null;
+  evidence_ref?: string | null;
+}
+
+export interface CanonicalCategorySummary {
+  code: string;
+  name: string;
+  regulatory_codes: string[];
+  tier: Tier;
+  subcategory_count: number;
+  variant_count: number;
+  dataset_version: string | null;
+  dataset_status: string | null;
+}
+
+export interface CanonicalReleaseStatus {
+  canonical_release_enabled: boolean;
+  active_release: {
+    release_key: string;
+    label: string;
+    release_role: string;
+    dataset_version: string;
+    categories: Record<string, {
+      segment_code: string;
+      segment_name: string;
+      dataset_version: string;
+      dataset_status: string;
+    }>;
+  } | null;
+  categories: CanonicalCategorySummary[];
+}

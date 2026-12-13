@@ -15,6 +15,13 @@ from sqlalchemy import Connection, text
 from sqlalchemy.engine import RowMapping
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.canonical_release import (
+    is_canonical_release_enabled,
+    list_canonical_categories,
+    resolve_canonical_release,
+    resolve_category_dataset_label,
+)
+from app.dataset_audit import build_canonical_audit_report
 from app.errors import MobiusError
 from app.execution import (
     ARCHIVED_COMPOSITION_REASON,
@@ -37,6 +44,7 @@ from app.parameter_resolution import canonical_parameter, slider_step
 from app.provenance.snapshot import snapshot_hash
 from app.run_store import enqueue
 from app.schemas import CatalogObservationPage, Run, RunCreate, Scenario
+from app.validation_modes import VALID_MODES, ValidationMode
 
 router = APIRouter(tags=["catalogue"])
 
@@ -473,6 +481,7 @@ def variants(
     response: Response,
     execution: Annotated[ExecutionService, Depends(get_execution)],
     subcategory: str | None = None,
+    category: str | None = None,
     powertrain: str | None = None,
     dataset_version: str | None = None,
     all_versions: bool = False,
@@ -495,7 +504,16 @@ def variants(
     limit_val = max(1, min(limit, 500)) if limit is not None else None
     offset_val = max(0, offset)
     with database(execution) as db:
-        _require_internal_auth_if_draft(db, dataset_version, allowed_internal)
+        resolved_dv = (
+            dataset_version
+            if all_versions
+            else resolve_category_dataset_label(
+                db,
+                category=category,
+                dataset_version=dataset_version,
+            )
+        )
+        _require_internal_auth_if_draft(db, resolved_dv, allowed_internal)
         rows = db.execute(
             text(f"""
                 SELECT v.id, v.dataset_version_id, v.subcategory_code, v.powertrain_code,
@@ -521,7 +539,9 @@ def variants(
                        v.composition_row_count AS comp_count,
                        coalesce(v.composition_kg, 0.0) AS comp_mass
                 FROM mobius.v_vehicle_catalogue v
+                LEFT JOIN mobius.subcategory sub ON sub.code = v.subcategory_code
                 WHERE (CAST(:subcategory AS text) IS NULL OR v.subcategory_code = :subcategory)
+                  AND (CAST(:category AS text) IS NULL OR sub.segment_code = :category)
                   AND (CAST(:powertrain AS text) IS NULL OR v.powertrain_code = :powertrain)
                   AND (CAST(:q AS text) IS NULL
                        OR v.model ILIKE '%' || :q || '%'
@@ -541,12 +561,13 @@ def variants(
             """),
             {
                 "subcategory": subcategory,
+                "category": category,
                 "powertrain": powertrain,
                 "q": q.strip() if q else None,
                 "synthetic": execution.adapter.synthetic,
                 "engine_kind": execution.adapter.kind,
                 "engine_version": execution.adapter.version,
-                "dataset_version": dataset_version,
+                "dataset_version": resolved_dv,
                 "allowed_internal": allowed_internal,
                 "all_versions": all_versions,
                 "limit_val": limit_val,
@@ -2488,3 +2509,78 @@ def verified_run_snapshot(
     if not valid_hash:
         raise MobiusError("SNAPSHOT_CORRUPT", "Stored snapshot hash does not match", 409)
     return row
+
+
+@router.get("/canonical-release")
+def canonical_release_status(
+    request: Request,
+    response: Response,
+    execution: Annotated[ExecutionService, Depends(get_execution)],
+) -> dict[str, Any]:
+    """Return active canonical release configuration and 6-category mappings."""
+    allowed_internal, _ = enforce_internal_auth_state(request, execution)
+    if getattr(execution, "allow_internal_educational_use", False):
+        _set_no_store(response)
+    enabled = is_canonical_release_enabled()
+    with database(execution) as db:
+        release = resolve_canonical_release(db, require_enabled=False)
+        categories = list_canonical_categories(db, allowed_internal=allowed_internal)
+    return {
+        "canonical_release_enabled": enabled,
+        "active_release": (
+            {
+                "release_key": release.release_key,
+                "label": release.label,
+                "release_role": release.release_role,
+                "dataset_version": release.dataset_version_label,
+                "categories": {
+                    k: {
+                        "segment_code": v.segment_code,
+                        "segment_name": v.segment_name,
+                        "dataset_version": v.dataset_version_label,
+                        "dataset_status": v.dataset_status,
+                    }
+                    for k, v in release.categories.items()
+                },
+            }
+            if release is not None
+            else None
+        ),
+        "categories": categories,
+    }
+
+
+@router.get("/categories")
+def canonical_categories(
+    request: Request,
+    response: Response,
+    execution: Annotated[ExecutionService, Depends(get_execution)],
+) -> list[dict[str, Any]]:
+    """Return all six MOBIUS vehicle categories with variant counts and release mappings."""
+    allowed_internal, _ = enforce_internal_auth_state(request, execution)
+    if getattr(execution, "allow_internal_educational_use", False):
+        _set_no_store(response)
+    with database(execution) as db:
+        return list_canonical_categories(db, allowed_internal=allowed_internal)
+
+
+@router.get("/audit/canonical")
+def canonical_audit(
+    request: Request,
+    response: Response,
+    execution: Annotated[ExecutionService, Depends(get_execution)],
+    mode: ValidationMode = "HACKATHON",
+    release_key: str | None = None,
+) -> dict[str, Any]:
+    """Return deduplicated operational/research/publication readiness audit."""
+    if mode not in VALID_MODES:
+        raise MobiusError("VALIDATION_ERROR", f"Unsupported validation mode {mode!r}", 422)
+    allowed_internal, _ = enforce_internal_auth_state(request, execution)
+    _set_no_store(response)
+    with database(execution) as db:
+        return build_canonical_audit_report(
+            db,
+            mode=mode,
+            release_key=release_key,
+            allowed_internal=allowed_internal,
+        )
