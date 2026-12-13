@@ -127,7 +127,10 @@ export function LifecycleRibbon({ series, stale = false }: { series: RibbonSerie
         <>
           {perKm ? `g CO2e per km over ${compact(series[0].run.lifetime_km)} km` : `kg CO2e per vehicle over ${compact(series[0].run.lifetime_km)} km`}
           <InfoTip label="How to read the ribbon" title="Lifecycle ribbon">
-            Seven stages, cradle to grave. End-of-life credits hang below zero and are never netted from the total.
+            {partialInventory
+              ? "Seven stages, showing only the contributions in the stored model. Unresolved cut-off flows are left out, so this is not a complete cradle-to-grave total."
+              : "Seven stages, cradle to grave."}{" "}
+            End-of-life credits hang below zero and are never netted from the total.
           </InfoTip>
         </>
       }
