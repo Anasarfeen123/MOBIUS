@@ -4,34 +4,13 @@ BEGIN;
 
 CREATE SCHEMA IF NOT EXISTS mobius_private;
 
--- Sync quarantine helper only when the cloud quarantine overlay is installed.
+-- Preserve the cloud quarantine function, including the fail-closed allowlist.
+-- Never replace an existing function or grant new quarantine privileges.
 DO $$
 BEGIN
-    IF to_regclass('mobius_private.quarantined_dataset') IS NOT NULL THEN
-        EXECUTE $fn$
-            CREATE OR REPLACE FUNCTION mobius.is_dataset_quarantined(p_dataset_version_id uuid)
-            RETURNS boolean
-            LANGUAGE sql STABLE SECURITY DEFINER
-            SET search_path = mobius, mobius_private, pg_catalog, pg_temp AS $inner$
-                SELECT EXISTS (
-                    SELECT 1 FROM mobius_private.quarantined_dataset q
-                    WHERE q.dataset_version_id = p_dataset_version_id
-                );
-            $inner$;
-        $fn$;
-        REVOKE ALL ON FUNCTION mobius.is_dataset_quarantined(uuid) FROM PUBLIC;
-        IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'mobius_app') THEN
-            GRANT EXECUTE ON FUNCTION mobius.is_dataset_quarantined(uuid) TO mobius_app;
-        END IF;
-        IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'mobius_auditor') THEN
-            GRANT EXECUTE ON FUNCTION mobius.is_dataset_quarantined(uuid) TO mobius_auditor;
-        END IF;
-        IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'mobius_curator') THEN
-            GRANT EXECUTE ON FUNCTION mobius.is_dataset_quarantined(uuid) TO mobius_curator;
-        END IF;
-        IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'mobius_migrator') THEN
-            GRANT EXECUTE ON FUNCTION mobius.is_dataset_quarantined(uuid) TO mobius_migrator;
-        END IF;
+    IF to_regclass('mobius_private.quarantined_dataset') IS NOT NULL
+       AND to_regprocedure('mobius.is_dataset_quarantined(uuid)') IS NULL THEN
+        RAISE EXCEPTION 'Cloud quarantine overlay incomplete; install the reviewed overlay before continuing';
     END IF;
 END $$;
 
@@ -40,43 +19,31 @@ ALTER TABLE mobius.canonical_release_category ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mobius.canonical_lineage ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mobius.canonical_consolidation_conflict ENABLE ROW LEVEL SECURITY;
 
+-- Registry policies: explicit role scope; do not expose lineage/conflict rows.
 DO $$
+DECLARE t text; pol text;
 BEGIN
-    IF NOT EXISTS (
-        SELECT 1 FROM pg_policies
-        WHERE schemaname = 'mobius' AND tablename = 'canonical_release' AND policyname = 'canonical_registry_reader'
-    ) THEN
-        CREATE POLICY canonical_registry_reader ON mobius.canonical_release
-            FOR SELECT USING (true);
-    END IF;
-    IF NOT EXISTS (
-        SELECT 1 FROM pg_policies
-        WHERE schemaname = 'mobius' AND tablename = 'canonical_release_category' AND policyname = 'canonical_category_reader'
-    ) THEN
-        CREATE POLICY canonical_category_reader ON mobius.canonical_release_category
-            FOR SELECT USING (true);
-    END IF;
-    IF NOT EXISTS (
-        SELECT 1 FROM pg_policies
-        WHERE schemaname = 'mobius' AND tablename = 'canonical_lineage' AND policyname = 'canonical_lineage_reader'
-    ) THEN
-        CREATE POLICY canonical_lineage_reader ON mobius.canonical_lineage
-            FOR SELECT USING (true);
-    END IF;
-    IF NOT EXISTS (
-        SELECT 1 FROM pg_policies
-        WHERE schemaname = 'mobius' AND tablename = 'canonical_consolidation_conflict' AND policyname = 'canonical_conflict_reader'
-    ) THEN
-        CREATE POLICY canonical_conflict_reader ON mobius.canonical_consolidation_conflict
-            FOR SELECT USING (true);
-    END IF;
+    FOR t, pol IN SELECT * FROM (VALUES ('canonical_release','canonical_registry_reader'),('canonical_release_category','canonical_category_reader')) AS v(t,pol)
+    LOOP
+        IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='mobius' AND tablename=t AND policyname=pol) THEN
+            IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='mobius_app') AND EXISTS (SELECT 1 FROM pg_roles WHERE rolname='mobius_auditor') THEN
+                EXECUTE format('CREATE POLICY %I ON mobius.%I FOR SELECT TO mobius_app,mobius_auditor USING (true)',pol,t);
+            END IF;
+        END IF;
+    END LOOP;
 END $$;
 
 -- Ensure active canonical catalogue view executes with invoker permissions.
 ALTER VIEW mobius.v_canonical_active_catalogue SET (security_invoker = true);
 
 -- Owner-restricted research evidence classification view for vehicle specifications.
-CREATE OR REPLACE VIEW mobius_private.vehicle_specification_research_evidence_v1
+-- Fresh-install fallback only; cloud deployments have a richer 42-column view
+-- and dependent evidence registries. Preserve that definition and its semantics.
+DO $$
+BEGIN
+    IF to_regclass('mobius_private.vehicle_specification_research_evidence_v1') IS NULL THEN
+        EXECUTE $view$
+CREATE VIEW mobius_private.vehicle_specification_research_evidence_v1
 WITH (security_invoker = true) AS
 SELECT
     s.id AS specification_id,
@@ -124,6 +91,9 @@ JOIN mobius.vehicle_variant v ON v.id = s.variant_id
 JOIN mobius.dataset_version d ON d.id = v.dataset_version_id
 LEFT JOIN mobius.source src ON src.id = s.source_id
 LEFT JOIN mobius.licence l ON l.id = src.licence_id;
+        $view$;
+    END IF;
+END $$;
 
 -- Restrict private research views from public and runtime roles.
 REVOKE ALL ON mobius_private.vehicle_specification_research_evidence_v1 FROM PUBLIC;
@@ -131,7 +101,7 @@ DO $$
 DECLARE
     r text;
 BEGIN
-    FOREACH r IN ARRAY ARRAY['mobius_app', 'mobius_auditor', 'mobius_exporter', 'mobius_team_researcher'] LOOP
+    FOREACH r IN ARRAY ARRAY['anon','authenticated','service_role','mobius_app','mobius_runtime','mobius_auditor','mobius_curator','mobius_exporter','mobius_team_researcher','mobius_private_reader'] LOOP
         IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = r) THEN
             EXECUTE format(
                 'REVOKE ALL ON mobius_private.vehicle_specification_research_evidence_v1 FROM %I',
