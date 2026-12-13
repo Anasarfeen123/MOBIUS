@@ -428,7 +428,7 @@ test("fails closed on Report print for 404, 403, and mismatched SHA-256", async 
     await page.getByLabel("Historical run IDs").fill(`${RUN_EV_1}, ${RUN_ICE_1}`);
     await page.getByRole("button", { name: "Load snapshot" }).click();
 
-    await expect(page.getByText("Printable report unavailable")).toBeVisible();
+    await expect(page.getByText("Print is off: provenance not verified")).toBeVisible();
     await expect(page.getByRole("button", { name: /Print or save PDF/ })).toBeDisabled();
     expect(await page.locator(".assessment-print").count()).toBe(0);
   }

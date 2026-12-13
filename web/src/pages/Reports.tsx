@@ -479,7 +479,7 @@ export function Reports() {
           {stale && !requested && <Banner tone="warning" title="Earlier scenario">This report uses the saved run snapshot. Recent scenario edits apply when you run again.</Banner>}
           {allowed && snapshotResult.status === "loading" && <p role="status">Loading public snapshot evidence…</p>}
           {allowed && !snapshotReady && snapshotResult.status !== "loading" && snapshotResult.message && (
-            <Banner tone="warning" title="Printable report unavailable">
+            <Banner tone="warning" title="Print is off: provenance not verified">
               {snapshotResult.message}
               {snapshotResult.retryable && (
                 <>
