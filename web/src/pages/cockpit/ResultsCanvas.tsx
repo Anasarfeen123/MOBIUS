@@ -528,11 +528,23 @@ function Sensitivity({ b }: { b: RunBundle }) {
         </div>
       </div>
     );
+  if (b.comparison && b.tornadoEligible === false)
+    return (
+      <Panel>
+        <Empty icon="bars" title="Sensitivity unavailable for this pair">
+          Scientific limitations prevent automated sensitivity analysis for this comparison. Review the calculation evidence for details.
+        </Empty>
+      </Panel>
+    );
   if (b.comparison && !b.tornado)
     return (
       <Panel>
-        <Empty icon="bars" title="Sensitivity could not be calculated">
-          The engine did not return the one-at-a-time ranges for this pair. The result above is unaffected; re-run to try again.
+        <Empty
+          icon="bars"
+          title="Sensitivity could not be calculated"
+          action={b.retryTornado ? <button type="button" className="btn btn-glass" onClick={b.retryTornado}>Retry sensitivity</button> : undefined}
+        >
+          The engine did not return the one-at-a-time ranges for this pair. The result above is unaffected; retry or re-run to try again.
         </Empty>
       </Panel>
     );

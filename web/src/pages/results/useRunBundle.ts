@@ -1,3 +1,4 @@
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, LiveSource, type DataSource } from "../../data/source";
 import type { Comparison, RunResult, Tornado, Variant } from "../../api/types";
 import { publicResult, restrictedAnalysis } from "../../lib/disclosure";
@@ -6,6 +7,7 @@ import { recordRecentRuns } from "../../lib/recentRuns";
 import { useCatalog } from "../../context/CatalogContext";
 import { useData, useSource } from "../../context/DataContext";
 import { useAsync } from "../../lib/useAsync";
+import { scientificRestriction } from "./suitability";
 
 export interface RunBundle {
   results: RunResult[];
@@ -16,10 +18,63 @@ export interface RunBundle {
   tornado: Tornado | null;
   /** True while the sensitivity for this pair is still being calculated (it re-runs every sourced range). */
   tornadoPending: boolean;
+  tornadoError?: unknown | null;
+  tornadoEligible?: boolean;
+  retryTornado?: () => void;
   cached?: boolean;
 }
 
 export const SERIES_COLOR = { ICE: "var(--series-ice)", BEV: "var(--series-ev)" };
+
+const MAX_TORNADO_CACHE_ENTRIES = 32;
+let tornadoCache = new WeakMap<DataSource, Map<string, Tornado>>();
+let tornadoInFlight = new WeakMap<DataSource, Map<string, Promise<Tornado>>>();
+
+/** Clear cached and in-flight sensitivity results (e.g. on logout or authorization loss). */
+export function clearSensitivityCache(): void {
+  tornadoCache = new WeakMap<DataSource, Map<string, Tornado>>();
+  tornadoInFlight = new WeakMap<DataSource, Map<string, Promise<Tornado>>>();
+}
+
+function loadTornadoShared(
+  source: DataSource,
+  ids: [string, string],
+  cacheKey: string,
+): Promise<Tornado> {
+  let cacheMap = tornadoCache.get(source);
+  if (!cacheMap) {
+    cacheMap = new Map();
+    tornadoCache.set(source, cacheMap);
+  }
+  const cached = cacheMap.get(cacheKey);
+  if (cached !== undefined) return Promise.resolve(cached);
+
+  let inFlightMap = tornadoInFlight.get(source);
+  if (!inFlightMap) {
+    inFlightMap = new Map();
+    tornadoInFlight.set(source, inFlightMap);
+  }
+  const existing = inFlightMap.get(cacheKey);
+  if (existing) return existing;
+
+  const promise = source.tornado(ids).then(
+    (result) => {
+      inFlightMap!.delete(cacheKey);
+      if (cacheMap!.size >= MAX_TORNADO_CACHE_ENTRIES) {
+        const oldest = cacheMap!.keys().next().value;
+        if (oldest !== undefined) cacheMap!.delete(oldest);
+      }
+      cacheMap!.set(cacheKey, result);
+      return result;
+    },
+    (err) => {
+      inFlightMap!.delete(cacheKey);
+      throw err;
+    },
+  );
+  inFlightMap.set(cacheKey, promise);
+  return promise;
+}
 
 /**
  * Load results for the runs and, for an EV/ICE pair, the comparison. Sensitivity loads on its own:
@@ -64,18 +119,72 @@ export function useRunBundle(runIds: string[]) {
     };
   }, [source, key, currentVariants, internalAuthorized]);
 
+  const prevAuth = useRef(internalAuthorized);
+  useEffect(() => {
+    if (prevAuth.current && !internalAuthorized) clearSensitivityCache();
+    prevAuth.current = internalAuthorized;
+  }, [internalAuthorized]);
+
+  const [retryNonce, setRetryNonce] = useState(0);
   const currentBase = base.data?.key === key && base.data.source === source ? base.data : undefined;
-  const pairKey = currentBase?.comparison?.comparable ? currentBase.results.map((r) => r.run_id).join(",") : "";
+  const sensitivityEligible = Boolean(
+    currentBase?.comparison?.comparable &&
+    currentBase.comparison.scientific_suitability?.comparison_suitable !== false &&
+    !scientificRestriction(currentBase.results, currentBase.comparison, "comparison"),
+  );
+  const authScope = internalAuthorized ? "internal" : "public";
+  const sensitivityKey = sensitivityEligible && currentBase
+    ? [
+        authScope,
+        currentBase.results.map((r) => `${r.run_id}:${r.snapshot_hash ?? ""}`).join(","),
+        currentBase.results.map((r) => JSON.stringify([r.scenario ?? null, r.fuel_boundary ?? null])).join("|"),
+      ].join("::")
+    : "";
+  const pairIds = sensitivityEligible && currentBase
+    ? (currentBase.results.map((r) => r.run_id) as [string, string])
+    : null;
+
+  const retryTornado = useCallback(() => {
+    if (sensitivityKey) {
+      tornadoCache.get(source)?.delete(sensitivityKey);
+      tornadoInFlight.get(source)?.delete(sensitivityKey);
+    }
+    setRetryNonce((n) => n + 1);
+  }, [source, sensitivityKey]);
+
   const sens = useAsync(
     async () => {
-      const tornado = pairKey ? await source.tornado(pairKey.split(",") as [string, string]).catch(() => null) : null;
-      return { source, key: pairKey, tornado: tornado && (internalAuthorized || !restrictedAnalysis(tornado)) ? tornado : null };
+      if (!sensitivityKey || !pairIds) {
+        return { source, key: "", auth: authScope, tornado: null as Tornado | null, error: null as unknown };
+      }
+      try {
+        const tornado = await loadTornadoShared(source, pairIds, sensitivityKey);
+        return {
+          source,
+          key: sensitivityKey,
+          auth: authScope,
+          tornado: tornado && (internalAuthorized || !restrictedAnalysis(tornado)) ? tornado : null,
+          error: null as unknown,
+        };
+      } catch (err) {
+        return { source, key: sensitivityKey, auth: authScope, tornado: null as Tornado | null, error: err };
+      }
     },
-    [source, pairKey, internalAuthorized],
+    [source, sensitivityKey, authScope, internalAuthorized, retryNonce],
   );
-  const current = sens.data?.key === pairKey && sens.data.source === source;
+  const current = Boolean(
+    sensitivityKey &&
+    sens.data?.key === sensitivityKey &&
+    sens.data.source === source &&
+    sens.data.auth === authScope,
+  );
   const data: RunBundle | undefined = currentBase && {
-    ...currentBase, tornado: current ? sens.data!.tornado : null, tornadoPending: Boolean(pairKey) && !current,
+    ...currentBase,
+    tornado: current ? sens.data!.tornado : null,
+    tornadoPending: Boolean(sensitivityKey) && !current,
+    tornadoError: current ? sens.data!.error : null,
+    tornadoEligible: sensitivityEligible,
+    retryTornado,
   };
   return { ...base, data };
 }

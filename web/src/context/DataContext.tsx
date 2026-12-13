@@ -3,6 +3,7 @@ import type { DataMode, Health } from "../api/types";
 import { MockSource } from "../data/mockSource";
 import { CachedSource, DEMO_BASE, LiveSource, RESEARCH_DENIED_EVENT, type DataSource } from "../data/source";
 
+import { clearSensitivityCache } from "../pages/results/useRunBundle";
 import { ASSESSMENT_STORAGE_KEY } from "./AssessmentContext";
 
 const LOCK_KEY = "mobius.research-locked";
@@ -294,6 +295,7 @@ export function DataProvider({ children, source }: { children: ReactNode; source
   }, [state.source, dataset]);
 
   const clearResearch = useCallback(() => {
+    clearSensitivityCache();
     setResearchLock(true);
     setState((current) => ({
       ...current,

@@ -15,7 +15,7 @@ export default defineConfig({
     ? "research.live.spec.ts"
     : synthetic
       ? "live.synthetic.spec.ts"
-      : ["assessment.spec.ts", "final.contract.spec.ts", "catalog.editorial.spec.ts"],
+      : ["assessment.spec.ts", "final.contract.spec.ts", "catalog.editorial.spec.ts", "review.findings.spec.ts"],
   timeout: 30_000,
   fullyParallel: false,
   reporter: process.env.CI ? "github" : "list",
@@ -25,9 +25,9 @@ export default defineConfig({
     launchOptions: process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {},
   },
   webServer: {
-    command: `npx vite --port ${port} --strictPort --bypass-lock`,
+    command: `./node_modules/.bin/vite --port ${port} --strictPort --bypass-lock`,
     port,
-    reuseExistingServer: false,
+    reuseExistingServer: !process.env.CI,
     env: {
       VITE_DATA_MODE: synthetic || research ? "live" : "mock",
       MOBIUS_DEV_AUTO_PROXY_TOKEN: "0",
