@@ -8,7 +8,9 @@ tests with the same marker as needed.
 
 import json
 import os
+from io import BytesIO
 from pathlib import Path
+from zipfile import ZipFile
 
 import numpy as np
 import pytest
@@ -104,14 +106,17 @@ def test_v06_desktop_vs_ipc() -> None:
     assert len(pkg.process_ids_by_stage) == 8
     assert len({s for s in pkg.canonical_stage_by_process_id.values() if s is not None}) == 7
     assert pkg.zip_sha256 and pkg.model_sha256 and pkg.impact_method_sha256
+    with ZipFile(BytesIO(pkg.zip_bytes)) as archive:
+        assert f"lcia_categories/{pkg.impact_category_id}.json" in archive.namelist()
+        assert f"lcia_methods/{pkg.impact_method_id}.json" in archive.namelist()
 
     if os.getenv("MOBIUS_OPENLCA_INTEGRATION") != "1" or not os.getenv(
         "MOBIUS_OPENLCA_SERVER_VERSION"
     ):
         pytest.skip(
             "BLOCKED_EXTERNAL: self-contained V6 AR6 JSON-LD model built and verified via "
-            "NumpyEngine (545.9845 kg CO2e), but live openLCA 2.7.1 Desktop/IPC runtime is not "
-            "available here (share.greendelta.com rate-limited; Nexon Commons 0/256)."
+            "NumpyEngine (545.9845 kg CO2e). Enable the live IPC check with "
+            "MOBIUS_OPENLCA_INTEGRATION and MOBIUS_OPENLCA_SERVER_VERSION."
         )
 
     receipt_path = os.getenv("MOBIUS_OPENLCA_DESKTOP_RECEIPT_PATH", "").strip()

@@ -552,8 +552,8 @@ def build_v6_reference_jsonld_package(
             ("flow_properties", [fp_mass, fp_item]),
             ("flows", [*elem_flows, *product_flows]),
             ("processes", all_processes),
-            ("impact_categories", [impact_category]),
-            ("impact_methods", [impact_method]),
+            ("lcia_categories", [impact_category]),
+            ("lcia_methods", [impact_method]),
             ("product_systems", [product_system]),
         ]
         for folder, objs in folder_map:
