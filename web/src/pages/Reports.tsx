@@ -180,10 +180,10 @@ function AssessmentReport({ bundle: b, snapshots }: { bundle: RunBundle; snapsho
 }
 
 /** A typed run ID the API rejects or cannot find is an input problem, not an outage: say so. */
-function lookupError(error: Error, typed: boolean): Error {
+export function lookupError(error: Error, typed: boolean): Error {
   if (!typed || !(error instanceof ApiError)) return error;
   if (error.code === "VALIDATION_ERROR") return new ApiError(error.status, error.code, "This is not a valid run ID. Check the ID and try again.");
-  if (error.code === "NOT_AVAILABLE") return new ApiError(error.status, error.code, "No run with this ID is available. Check the ID and try again.");
+  if (error.code === "NOT_AVAILABLE") return new ApiError(error.status, error.code, "This database has no run with this ID that this session can open. A run is stored in the database that made it: check the ID, or open the MOBIUS site connected to that database.");
   return error;
 }
 
@@ -227,10 +227,10 @@ export function Reports() {
     <Panel title="Lifecycle assessment report" sub="Print or save a PDF from a completed run.">
       <div className="row">
         <Link className={`btn ${ids.length ? "btn-glass" : "btn-primary"}`} to="/app?step=results">Open simulation results</Link>
-        {allowed && requested && <Link className="btn btn-glass" to="/app/snapshot" state={{ snapshotRunIds: ids }}>View snapshot charts</Link>}
+        {requested && b && !bundle.loading && !bundle.error && <Link className="btn btn-glass" to="/app/snapshot" state={{ snapshotRunIds: ids }}>View snapshot charts</Link>}
         {allowed && <button className="btn btn-primary" type="button" disabled={!printable} onClick={() => window.print()}><Icon name="download" /> Print or save PDF</button>}
       </div>
-      {mode !== "illustrative" && !internalAuthorized && <form className="report-lookup" onSubmit={(event) => {
+      {mode !== "illustrative" && <form className="report-lookup" onSubmit={(event) => {
         event.preventDefault();
         const entered = [...new Set(entry.trim().split(/[\s,]+/).filter(Boolean))];
         if (entered.length > 2) {

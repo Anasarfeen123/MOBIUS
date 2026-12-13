@@ -104,7 +104,7 @@ test("live synthetic pair reaches results, sensitivity, a matching report and hi
   await replay.goto("/app/reports?data=live");
   await replay.getByLabel("Historical run IDs").fill("00000000-0000-4000-8000-000000000000");
   await replay.getByRole("button", { name: "Load snapshot" }).click();
-  await expect(replay.getByRole("alert")).toContainText("No run with this ID is available.");
+  await expect(replay.getByRole("alert")).toContainText("This database has no run with this ID");
   await replay.getByLabel("Historical run IDs").fill(runs.map((run) => run.run_id).join(", "));
   await replay.getByRole("button", { name: "Load snapshot" }).click();
   const replayed = replay.locator(".report-screen");

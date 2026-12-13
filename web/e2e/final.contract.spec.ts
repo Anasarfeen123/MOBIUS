@@ -452,7 +452,7 @@ test("historical lookup handles pending, failed and inaccessible runs", async ({
   await load("malformed");
   await expect(page.getByRole("alert")).toContainText("This is not a valid run ID.");
   await load("missing");
-  await expect(page.getByRole("alert")).toContainText("No run with this ID is available.");
+  await expect(page.getByRole("alert")).toContainText("This database has no run with this ID");
   let requests = 0;
   page.on("request", (request) => { if (/\/runs\/(?:a|b|c)\//.test(request.url())) requests++; });
   await load("a, b c");
