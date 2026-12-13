@@ -34,6 +34,9 @@ class Settings(BaseSettings):
     internal_access_token: str | None = None
     owner_catalogue_directory: Path | None = None
     owner_catalogue_token: str | None = None
+    canonical_release_enabled: bool = False
+    canonical_release_key: str | None = None
+    default_validation_mode: Literal["HACKATHON", "RESEARCH", "PUBLICATION"] = "PUBLICATION"
 
 
 @lru_cache
