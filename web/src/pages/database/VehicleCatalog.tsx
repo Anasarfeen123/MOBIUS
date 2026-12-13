@@ -4,7 +4,8 @@ import type { Coverage, Variant } from "../../api/types";
 import { ErrorState } from "../../components/ui";
 import { useCatalog } from "../../context/CatalogContext";
 import { useData } from "../../context/DataContext";
-import { VEHICLE_PHOTOS, type VehiclePhoto } from "../../data/vehiclePhotos";
+import { photoForVehicle, VEHICLE_PHOTOS, type VehiclePhoto } from "../../data/vehiclePhotos";
+import { VehicleSketch } from "../../components/VehicleSketch";
 import { FU_LABEL, POWERTRAIN_SHORT } from "../../lib/labels";
 import { displayName } from "../../lib/names";
 import { useAsync } from "../../lib/useAsync";
@@ -42,6 +43,33 @@ function referencePhoto(v: Variant): VehiclePhoto | undefined {
 
 function Powertrain({ code }: { code: string }) {
   return <span className="catalog-powertrain" data-powertrain={code}>{powertrainName(code)}</span>;
+}
+
+/** A row's picture: the model family's photo when one is checked, otherwise a drawing of the body type. */
+function VehicleThumb({ v }: { v: Variant }) {
+  const photo = photoForVehicle(v);
+  return (
+    <span className="catalog-thumb vehicle-plate" data-kind={photo ? "photo" : "sketch"} aria-hidden="true">
+      {photo ? <img src={photo.tile} alt="" width={960} height={540} loading="lazy" decoding="async" /> : <VehicleSketch subcategory={v.subcategory_code} />}
+    </span>
+  );
+}
+
+/** The record's picture, with its credit, or the drawing labelled for what it is. */
+function RecordPicture({ v }: { v: Variant }) {
+  const photo = photoForVehicle(v);
+  return (
+    <figure className="catalog-record-picture">
+      <div className="vehicle-plate">
+        {photo ? <img src={photo.tile} alt={`${photo.reference.split(" · ")[0]}, model family photo`} width={960} height={540} decoding="async" />
+          : <VehicleSketch subcategory={v.subcategory_code} />}
+      </div>
+      <figcaption>
+        {photo ? <>Model family photo, not the exact trim · <a href={photo.source} target="_blank" rel="noreferrer">{photo.reference}</a> ({photo.licence})</>
+          : "Body-type drawing · this record names no single model, so no photograph is shown"}
+      </figcaption>
+    </figure>
+  );
 }
 
 function ReferenceVehicles({ vehicles, onOpen }: { vehicles: Variant[]; onOpen: OpenRecord }) {
@@ -272,6 +300,7 @@ export function VehicleCatalog() {
               <tbody role="rowgroup">{rows.slice(offset, offset + PAGE_SIZE).map((v) => <tr key={v.id} role="row"
                 data-vehicle-identity={v.vehicle_identity_id} data-selected={picked?.id === v.id || undefined}>
                 <th role="rowheader" scope="row">
+                  <VehicleThumb v={v} />
                   <button type="button" className="catalog-record-link" onClick={(event) => openRecord(event, v)}
                     aria-controls={picked?.id === v.id ? recordId : undefined} aria-expanded={picked?.id === v.id}>
                     <span>{vehicleName(v)}</span><span aria-hidden="true">↗</span>
@@ -308,6 +337,7 @@ export function VehicleCatalog() {
           </div>
           <button type="button" className="catalog-control" onClick={closeRecord}>Close vehicle record</button>
         </header>
+        <RecordPicture v={picked} />
         <dl className="catalog-facts">
           <div><dt>Model year</dt><dd>{picked.model_year ?? "Not recorded"}</dd></div>
           <div><dt>Functional unit</dt><dd>{FU_LABEL[picked.functional_unit]}</dd></div>

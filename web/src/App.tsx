@@ -1,7 +1,6 @@
 import { lazy, Suspense, useEffect, type ComponentType } from "react";
 import { MotionLayer } from "./components/MotionLayer";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
-import { AmbientField } from "./components/AmbientField";
 import { AppShell } from "./components/AppShell";
 import { SiteSkeleton, TopLoader } from "./components/Skeleton";
 import { AssessmentProvider } from "./context/AssessmentContext";
@@ -180,7 +179,6 @@ function DatasetScope() {
         defaultBlend={defaultBlend}
       >
         <InspectorProvider>
-          <AmbientField />
           <AppRoutes />
         </InspectorProvider>
       </AssessmentProvider>

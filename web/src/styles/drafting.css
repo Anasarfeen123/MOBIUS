@@ -1,0 +1,779 @@
+/*
+  The drawing set, carried through the whole public site.
+
+  The cover sheet (hero.css) and the stage sheets (drive.css) are drawn on ruled paper. Everything
+  after them used to sit on a soft colour field, so the page changed worlds halfway down. Here every
+  public page shares the paper: a warm sheet with a 24 px grid, hairline rules instead of floating
+  white cards, registration marks at the corners of each drawing, and ink that is drawn in, not faded.
+
+  Motion thesis: sheets are plotted. A block that scrolls into view is wiped in left to right, as a
+  pen plotter draws it, while its rule lines extend from the corner. Feedback stays quick: a hovered
+  sheet lifts its contents, never itself. Under prefers-reduced-motion everything is already drawn.
+*/
+
+/* ---------------------------------------------------------------- paper ground */
+.site {
+  --paper: #f3efe5;
+  --paper-2: #e9e3d4;
+  --paper-card: #f8f5ee;
+  --rule: rgba(40, 36, 28, 0.85);
+  --rule-mid: rgba(40, 36, 28, 0.32);
+  --rule-soft: rgba(40, 36, 28, 0.16);
+  --grid: rgba(40, 36, 28, 0.055);
+  --sheet-ink: #1d1a14;
+  --sheet-ink-2: #4f4a3f;
+  --sheet-shadow:
+    0 1px 0 rgba(40, 36, 28, 0.06), 0 22px 36px -28px rgba(40, 36, 28, 0.42);
+  --sheet-shadow-lift:
+    0 1px 0 rgba(40, 36, 28, 0.08), 0 30px 48px -26px rgba(40, 36, 28, 0.5);
+  --plot: cubic-bezier(0.65, 0, 0.35, 1);
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px),
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size:
+    120px 120px,
+    120px 120px,
+    24px 24px,
+    24px 24px;
+  background-position: -16px -16px;
+  color: var(--sheet-ink);
+}
+[data-theme="dark"] .site {
+  --paper: #141310;
+  --paper-2: #1c1a16;
+  --paper-card: #1a1814;
+  --rule: rgba(236, 228, 210, 0.78);
+  --rule-mid: rgba(236, 228, 210, 0.3);
+  --rule-soft: rgba(236, 228, 210, 0.14);
+  --grid: rgba(236, 228, 210, 0.045);
+  --sheet-ink: #ede6d6;
+  --sheet-ink-2: #b9b09d;
+  --sheet-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.4), 0 22px 36px -24px rgba(0, 0, 0, 0.7);
+  --sheet-shadow-lift:
+    0 1px 0 rgba(0, 0, 0, 0.5), 0 30px 48px -22px rgba(0, 0, 0, 0.8);
+}
+.site ::selection {
+  background: color-mix(in srgb, var(--spark) 42%, transparent);
+  color: var(--sheet-ink);
+}
+.site :focus-visible {
+  outline-color: var(--spark-line);
+}
+/* Scrollbar in the paper's own ink. */
+html:has(.site),
+html:has(.site) body {
+  scrollbar-color: rgba(40, 36, 28, 0.32) transparent;
+  background: #f3efe5;
+}
+html[data-theme="dark"]:has(.site),
+html[data-theme="dark"]:has(.site) body,
+[data-theme="dark"] .site {
+  scrollbar-color: rgba(236, 228, 210, 0.3) transparent;
+}
+html[data-theme="dark"]:has(.site),
+html[data-theme="dark"]:has(.site) body {
+  background: #141310;
+}
+/* The app's soft glow ground stays in the app; the public pages are paper to the last pixel. */
+html:has(.site) body::before {
+  background: #f3efe5;
+}
+html[data-theme="dark"]:has(.site) body::before {
+  background: #141310;
+}
+
+/* ---------------------------------------------------------------- sheets (cards) */
+/* Every surface below the hero is a sheet: warm card stock, square-ish corners, one hairline. */
+.site
+  :is(
+    .story-card,
+    .bento-card,
+    .next-page-link,
+    .site-footer-card,
+    .methods-card,
+    .run-step-panel,
+    .deck-card,
+    .pv-vehicle,
+    .study-pair .photo-tile
+  ) {
+  border: 1px solid var(--rule-soft);
+  border-radius: 6px;
+  background: var(--paper-card);
+  box-shadow: var(--sheet-shadow);
+  color: var(--sheet-ink);
+}
+.site :is(.bento-vignette) {
+  border-radius: 4px;
+  border-color: var(--rule-soft);
+  background: var(--paper-2);
+}
+.site .bento-vignette > * {
+  border-radius: 4px 4px 0 0;
+  border-color: var(--rule-soft);
+  background: var(--paper-card);
+}
+.site
+  :is(
+    .page-hero p,
+    .section-head p,
+    .closing p,
+    .bento-copy p,
+    .story-aside,
+    .audiences-lead p
+  ) {
+  color: var(--sheet-ink-2);
+}
+
+/* Hover: the sheet stays put under the pointer; its contents and its shadow answer. */
+.site :is(.bento-card, .next-page-link) {
+  translate: none !important;
+  transition:
+    box-shadow var(--slow) var(--ease),
+    border-color var(--slow) var(--ease);
+}
+.site :is(.bento-card, .next-page-link):hover {
+  box-shadow: var(--sheet-shadow-lift);
+  border-color: var(--rule-mid);
+}
+.site .bento-copy {
+  transition: translate var(--slow) var(--ease);
+}
+.site .bento-card:hover .bento-copy {
+  translate: 0 -3px;
+}
+
+/* Registration marks: a drawn sheet shows its corners. */
+.site
+  :is(
+    .story-card,
+    .bento-card,
+    .next-page-link,
+    .methods-card,
+    .site-footer-card
+  ) {
+  position: relative;
+}
+.site :is(.story-card, .bento-card, .methods-card, .site-footer-card)::before,
+.site :is(.story-card, .bento-card, .methods-card, .site-footer-card)::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  width: 12px;
+  height: 12px;
+  border: 0 solid var(--rule-mid);
+  pointer-events: none;
+}
+.site :is(.story-card, .bento-card, .methods-card, .site-footer-card)::before {
+  left: -7px;
+  top: -7px;
+  border-left-width: 1px;
+  border-top-width: 1px;
+}
+.site :is(.story-card, .bento-card, .methods-card, .site-footer-card)::after {
+  right: -7px;
+  bottom: -7px;
+  border-right-width: 1px;
+  border-bottom-width: 1px;
+}
+.site :is(.bento-card, .site-footer-card) {
+  overflow: visible;
+}
+.site .bento-vignette {
+  overflow: hidden;
+}
+.site .site-footer-card {
+  overflow: clip visible;
+}
+
+/* ---------------------------------------------------------------- headings on the sheet */
+.site :is(.page-hero h1, .section-head h2, .closing h2, .audiences-lead h2) {
+  color: var(--sheet-ink);
+}
+/* A dimension line under each centred heading: ticks at both ends, drawn out from the middle. */
+.site :is(.page-hero, .section-head, .closing) > :is(h1, h2)::after {
+  content: "";
+  display: block;
+  width: min(220px, 40%);
+  height: 9px;
+  margin: 18px auto 0;
+  background:
+    linear-gradient(var(--rule-mid), var(--rule-mid)) center / 100% 1px
+      no-repeat,
+    linear-gradient(var(--rule-mid), var(--rule-mid)) left center / 1px 9px
+      no-repeat,
+    linear-gradient(var(--rule-mid), var(--rule-mid)) right center / 1px 9px
+      no-repeat;
+}
+.site .section-head:not(:has(> h2:only-child)) > h2::after {
+  margin-bottom: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .site :is(.page-hero, .section-head, .closing) > :is(h1, h2)::after {
+    transform-origin: center;
+    animation: dim-draw calc(var(--draw) * 1.6) var(--plot)
+      calc(var(--med) * 1.3) both;
+    animation-timeline: view();
+    animation-range: entry 10% cover 30%;
+  }
+  @supports not (animation-timeline: view()) {
+    .site :is(.page-hero, .section-head, .closing) > :is(h1, h2)::after {
+      animation-timeline: auto;
+      animation-range: normal;
+    }
+  }
+}
+@keyframes dim-draw {
+  from {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+}
+
+/* ---------------------------------------------------------------- plotted reveal */
+/* Replaces the generic rise for public pages: the block is wiped in along the pen's path. A mask,
+   not a clip-path, so the element keeps its full box for the IntersectionObserver that reveals it. */
+@media (prefers-reduced-motion: no-preference) {
+  .site [data-reveal="pending"],
+  .site [data-reveal="in"] {
+    -webkit-mask-image: linear-gradient(
+      90deg,
+      #000 0 45%,
+      transparent 55% 100%
+    );
+    mask-image: linear-gradient(90deg, #000 0 45%, transparent 55% 100%);
+    -webkit-mask-size: 240% 100%;
+    mask-size: 240% 100%;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+  }
+  .site [data-reveal="pending"] {
+    opacity: 0;
+    translate: none;
+    -webkit-mask-position: 100% 0;
+    mask-position: 100% 0;
+  }
+  .site [data-reveal="in"] {
+    opacity: 1;
+    translate: none;
+    -webkit-mask-position: 0 0;
+    mask-position: 0 0;
+    transition:
+      opacity var(--slow) var(--ease) var(--reveal-delay, 0ms),
+      -webkit-mask-position calc(var(--draw) * 1.6) var(--plot)
+        var(--reveal-delay, 0ms),
+      mask-position calc(var(--draw) * 1.6) var(--plot) var(--reveal-delay, 0ms);
+  }
+  /* Once drawn, drop the mask so nothing stays composited. */
+  .site [data-reveal="done"] {
+    opacity: 1;
+  }
+}
+
+/* ---------------------------------------------------------------- footer and closing */
+.site .site-footer-mark {
+  color: var(--sheet-ink);
+  opacity: 0.08;
+}
+.site .closing {
+  position: relative;
+}
+.site .closing .btn-primary {
+  border-radius: 999px;
+}
+
+/* ---------------------------------------------------------------- nav on paper */
+.site .pill-nav-wrap[data-scrolled="true"] .pill-nav {
+  background: color-mix(in srgb, var(--paper) 88%, transparent);
+  border-color: var(--rule-soft);
+}
+
+/* ---------------------------------------------------------------- fleet wall (site/FleetWall.tsx) */
+.fleet {
+  display: grid;
+  gap: var(--s-10);
+  padding: 112px 0 24px;
+  margin-inline: -16px;
+}
+.fleet .section-head {
+  padding-inline: 16px;
+}
+.fleet-wall {
+  display: grid;
+  gap: 18px;
+  /* The rows run off both edges of the sheet and fade into the paper. */
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 9%,
+    #000 91%,
+    transparent
+  );
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 9%,
+    #000 91%,
+    transparent
+  );
+}
+.fleet-row {
+  overflow: hidden;
+  padding-block: 10px 26px;
+}
+.fleet-track {
+  display: flex;
+  gap: 18px;
+  width: max-content;
+}
+.fleet-plate {
+  flex: none;
+  width: clamp(220px, 21vw, 290px);
+  margin: 0;
+  padding: 8px 8px 0;
+  border: 1px solid var(--rule-soft);
+  border-radius: 6px;
+  background: var(--paper-card);
+  box-shadow: var(--sheet-shadow);
+  transition:
+    box-shadow var(--slow) var(--ease),
+    border-color var(--slow) var(--ease);
+}
+.fleet-plate .vehicle-plate {
+  border-radius: 3px;
+}
+.fleet-plate img {
+  filter: saturate(0.78) contrast(0.96);
+  transition:
+    filter var(--slow) var(--ease),
+    scale calc(var(--draw) * 1.3) var(--ease);
+}
+.fleet-plate:hover {
+  box-shadow: var(--sheet-shadow-lift);
+  border-color: var(--rule-mid);
+}
+.fleet-plate:hover img {
+  filter: none;
+  scale: 1.04;
+}
+.fleet-plate figcaption {
+  display: grid;
+  gap: 1px;
+  padding: 9px 4px 11px;
+  font-size: var(--t-13);
+  line-height: 1.3;
+}
+.fleet-plate figcaption strong {
+  font-weight: 640;
+  letter-spacing: -0.01em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fleet-plate figcaption span {
+  font-size: var(--t-12);
+  color: var(--sheet-ink-2);
+}
+.fleet-foot {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  max-width: 72ch;
+  margin: 0 auto;
+  padding-inline: 16px;
+  text-align: center;
+  font-size: var(--t-12);
+  line-height: 1.55;
+  color: var(--sheet-ink-2);
+}
+.fleet-foot a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--t-14);
+  font-weight: 640;
+  color: var(--sheet-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--rule-mid);
+  text-underline-offset: 4px;
+}
+.fleet-foot a svg {
+  width: 15px;
+  height: 15px;
+  transition: translate calc(var(--med) * 1.3) var(--ease);
+}
+.fleet-foot a:hover svg {
+  translate: 3px 0;
+}
+.fleet-foot span a {
+  display: inline;
+  font-size: inherit;
+  font-weight: 600;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fleet-track {
+    animation: fleet-drift calc(var(--n, 20) * 3.4s) linear infinite;
+    animation-play-state: paused;
+  }
+  .fleet-row[data-reverse] .fleet-track {
+    animation-direction: reverse;
+  }
+  .fleet[data-playing] .fleet-track {
+    animation-play-state: running;
+  }
+  .fleet .fleet-row:is(:hover, :focus-within) .fleet-track {
+    animation-play-state: paused;
+  }
+}
+@keyframes fleet-drift {
+  to {
+    translate: calc(-50% - 9px) 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fleet-wall {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .fleet-row {
+    overflow: visible;
+  }
+  .fleet-track {
+    flex-wrap: wrap;
+    justify-content: center;
+    width: auto;
+    padding-inline: 16px;
+  }
+  .fleet-plate[aria-hidden] {
+    display: none;
+  }
+}
+
+/* ---------------------------------------------------------------- stage explorer figure (site/Stages.tsx) */
+.stage-detail-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+  gap: clamp(18px, 3vw, 36px);
+  align-items: start;
+}
+.stage-detail-copy {
+  display: grid;
+  gap: var(--s-3);
+}
+.stage-detail-focus {
+  font-size: var(--t-14) !important;
+  color: var(--sheet-ink);
+}
+.stage-detail-focus span {
+  margin-right: 8px;
+  color: var(--sheet-ink-2);
+}
+.stage-figure {
+  --duo-base: #f7f3ea;
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+[data-theme="dark"] .stage-figure {
+  --duo-base: #0f0e0b;
+}
+.stage-figure .plate-photo {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  border: 1px solid var(--rule);
+}
+.stage-figure figcaption {
+  font-size: var(--t-12);
+  color: var(--sheet-ink-2);
+}
+.stage-figure figcaption a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .stage-figure .plate-photo {
+    animation: plate-wipe calc(var(--draw) * 1.1) var(--plot) both;
+  }
+  .stage-figure .plate-photo img {
+    animation: plate-settle calc(var(--draw) * 1.6) var(--ease) both;
+  }
+}
+@keyframes plate-wipe {
+  from {
+    clip-path: inset(0 0 0 100%);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes plate-settle {
+  from {
+    scale: 1.08;
+  }
+}
+@media (max-width: 760px) {
+  .stage-detail-body {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------------------------------------------------------------- drafting table (site/DraftingTable.tsx) */
+.drafting-table {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+}
+@media print {
+  .drafting-table {
+    display: none;
+  }
+}
+.drafting-guides {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity var(--slow) var(--ease);
+}
+.drafting-guides[data-on="true"] {
+  opacity: 1;
+}
+.drafting-guide-x,
+.drafting-guide-y {
+  position: absolute;
+  background: color-mix(in srgb, var(--spark-line) 70%, transparent);
+}
+.drafting-guide-x {
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 1px;
+  translate: 0 var(--gy, -10px);
+}
+.drafting-guide-y {
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  translate: var(--gx, -10px) 0;
+}
+/* Over something clickable the crossing opens: the hairlines step back and a ring marks the target. */
+.drafting-target {
+  position: absolute;
+  left: -14px;
+  top: -14px;
+  width: 28px;
+  height: 28px;
+  border: 1.5px solid var(--spark);
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px
+    color-mix(in srgb, var(--paper, #f3efe5) 70%, transparent);
+  translate: -100px -100px;
+  scale: 0.3;
+  opacity: 0;
+  transition:
+    scale var(--slow) var(--ease),
+    opacity var(--med) var(--ease);
+}
+.drafting-guides[data-target="true"] .drafting-target {
+  scale: 1;
+  opacity: 1;
+}
+.drafting-guides[data-target="true"] :is(.drafting-guide-x, .drafting-guide-y) {
+  opacity: 0.35;
+}
+.drafting-ref {
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: var(--spark);
+  color: var(--spark-on);
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  translate: var(--gx) var(--gy);
+  transition:
+    background-color var(--fast) var(--ease),
+    color var(--fast) var(--ease);
+}
+/* A hint or a name reads as a label, not a coordinate: ink on paper, the reference stays marigold. */
+.drafting-ref:is([data-kind="hint"], [data-kind="name"]) {
+  background: var(--sheet-ink, #1c1b18);
+  color: var(--paper, #f3efe5);
+  font-family: var(--sans, inherit);
+  font-size: 11px;
+  font-weight: 500;
+  padding: 2px 7px;
+  left: 16px;
+  top: 16px;
+}
+
+/* Snap: four corner brackets lock onto the card under the pointer. */
+.drafting-snap {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--sw, 0);
+  height: var(--sh, 0);
+  translate: var(--sx, -100px) var(--sy, -100px);
+  opacity: 0;
+  transition:
+    opacity var(--med) var(--ease),
+    translate var(--slow) var(--ease),
+    width var(--slow) var(--ease),
+    height var(--slow) var(--ease);
+}
+.drafting-snap[data-on="true"] {
+  opacity: 1;
+}
+.drafting-snap i {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border: 0 solid var(--spark);
+  transition: inset var(--slow) var(--ease);
+}
+.drafting-snap i:nth-child(1) {
+  left: -6px;
+  top: -6px;
+  border-left-width: 2px;
+  border-top-width: 2px;
+}
+.drafting-snap i:nth-child(2) {
+  right: -6px;
+  top: -6px;
+  border-right-width: 2px;
+  border-top-width: 2px;
+}
+.drafting-snap i:nth-child(3) {
+  left: -6px;
+  bottom: -6px;
+  border-left-width: 2px;
+  border-bottom-width: 2px;
+}
+.drafting-snap i:nth-child(4) {
+  right: -6px;
+  bottom: -6px;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+}
+.drafting-snap[data-on="false"] i:nth-child(1) {
+  left: 6px;
+  top: 6px;
+}
+.drafting-snap[data-on="false"] i:nth-child(2) {
+  right: 6px;
+  top: 6px;
+}
+.drafting-snap[data-on="false"] i:nth-child(3) {
+  left: 6px;
+  bottom: 6px;
+}
+.drafting-snap[data-on="false"] i:nth-child(4) {
+  right: 6px;
+  bottom: 6px;
+}
+@media (pointer: coarse), (max-width: 760px) {
+  .drafting-snap {
+    display: none;
+  }
+}
+@media (pointer: coarse), (max-width: 760px) {
+  .drafting-guides {
+    display: none;
+  }
+}
+/* The scale: a ruler down the right edge, a tick every major grid line, marigold marks the reader. */
+.drafting-scale {
+  position: absolute;
+  top: 96px;
+  bottom: 24px;
+  right: 10px;
+  width: 9px;
+  background:
+    repeating-linear-gradient(
+        to bottom,
+        var(--rule-mid) 0 1px,
+        transparent 1px 24px
+      )
+      right / 5px 100% no-repeat,
+    repeating-linear-gradient(
+        to bottom,
+        var(--rule-mid) 0 1px,
+        transparent 1px 120px
+      )
+      right / 9px 100% no-repeat;
+  border-right: 1px solid var(--rule-soft);
+}
+.drafting-scale-marker {
+  position: absolute;
+  right: -1px;
+  top: 0;
+  width: 13px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--spark);
+  translate: 0 calc(var(--p, 0) * (100svh - 123px));
+  transition: translate var(--fast) linear;
+}
+@media (max-width: 900px) {
+  .drafting-scale {
+    display: none;
+  }
+}
+
+/* A click leaves a compass prick that fades: the sheet remembers where you touched it, briefly. */
+.drafting-prick {
+  position: absolute;
+  left: -9px;
+  top: -9px;
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
+  animation: prick calc(var(--draw) * 1.3) var(--ease) forwards;
+}
+.drafting-prick::before,
+.drafting-prick::after {
+  content: "";
+  position: absolute;
+  background: var(--spark);
+}
+.drafting-prick::before {
+  left: 8px;
+  top: 0;
+  width: 2px;
+  height: 18px;
+}
+.drafting-prick::after {
+  top: 8px;
+  left: 0;
+  height: 2px;
+  width: 18px;
+}
+@keyframes prick {
+  from {
+    scale: 0.4;
+    rotate: 0deg;
+    opacity: 1;
+  }
+  to {
+    scale: 1.6;
+    rotate: 45deg;
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .drafting-prick {
+    display: none;
+  }
+}

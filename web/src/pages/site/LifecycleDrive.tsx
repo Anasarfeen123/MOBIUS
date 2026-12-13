@@ -15,7 +15,7 @@ const hue = (s: Stage) => `var(--stage-${s})`;
 const pad = (n: number) => String(n).padStart(2, "0");
 
 /** One photograph per stage, with its credit. */
-const PLATE: Record<Stage, { src: string; place: string; author: string; licence: string; page: string; focus: string }> = {
+export const PLATE: Record<Stage, { src: string; place: string; author: string; licence: string; page: string; focus: string }> = {
   materials: { src: "/drive/materials.webp", place: "Opencast iron ore mine, India", author: "Pratheep.mn", licence: "CC BY-SA 4.0", page: "https://commons.wikimedia.org/wiki/File:Opencast_iron_ore_mine.jpg", focus: "Body steel, aluminium, glass, copper" },
   components: { src: "/drive/components.webp", place: "Lithium-ion traction battery pack, opened", author: "RudolfSimon", licence: "CC BY-SA 3.0", page: "https://commons.wikimedia.org/wiki/File:Lithium-Ion_Battery_for_BMW_i3_-_Battery_Pack.JPG", focus: "Battery pack, electronics, tyres" },
   assembly: { src: "/drive/assembly.webp", place: "Tata Motors plant, Pune", author: "Rameshng", licence: "CC BY-SA 3.0", page: "https://commons.wikimedia.org/wiki/File:Tata_motors_Pune_plant_1315.jpg", focus: "Body, paint and final assembly" },

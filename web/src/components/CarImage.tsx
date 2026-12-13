@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ImgHTMLAttributes } from "react";
 import { Icon } from "./Icon";
+import { VehicleSketch } from "./VehicleSketch";
 import { useData } from "../context/DataContext";
 import { carImageProvider, carImageSources, type CarImageProvider, type CarQuery } from "../lib/carImages";
 
@@ -17,8 +18,16 @@ export function CarImage({
   alt,
   className,
   onProvider,
+  subcategory,
   ...img
-}: { query: CarQuery; alt: string; className?: string; onProvider?: (p: CarImageProvider | null) => void } & Omit<ImgHTMLAttributes<HTMLImageElement>, "src" | "alt">) {
+}: {
+  query: CarQuery;
+  alt: string;
+  className?: string;
+  onProvider?: (p: CarImageProvider | null) => void;
+  /** With no photo at all, draw this body type instead of the generic glyph. */
+  subcategory?: string;
+} & Omit<ImgHTMLAttributes<HTMLImageElement>, "src" | "alt">) {
   const { internalAuthorized, mode } = useData();
   const localOnly = internalAuthorized || mode === "cached";
   const sources = useMemo(() => carImageSources(query, localOnly ? {} : undefined), [localOnly, query.make, query.model, query.year, query.powertrain, query.view, query.tile]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -37,6 +46,12 @@ export function CarImage({
     return () => clearTimeout(t);
   }, [src, loaded, i, sources.length]);
 
+  if (src === null && subcategory)
+    return (
+      <span className={`vehicle-photo-fallback vehicle-photo-sketch vehicle-plate ${className ?? ""}`} aria-hidden="true">
+        <VehicleSketch subcategory={subcategory} />
+      </span>
+    );
   if (src === null)
     return (
       <span className={`vehicle-photo-fallback ${className ?? ""}`} aria-hidden="true">

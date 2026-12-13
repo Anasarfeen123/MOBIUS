@@ -9,7 +9,7 @@
   Nothing here is fetched until an <img> asks for it, and every failure falls through to the next source
   (a carimage.dev image that is still being prepared answers 409 and falls through until it is ready).
 */
-import { VEHICLE_PHOTOS } from "../data/vehiclePhotos";
+import { photoForVehicle, VEHICLE_PHOTOS } from "../data/vehiclePhotos";
 
 export type CarView = "front34" | "side" | "rear34" | "front";
 
@@ -70,9 +70,10 @@ export function carImageSources(q: CarQuery, env: Partial<Record<string, string 
     out.push(`https://carimagesapi.com/image?${p}`);
   }
   // A catalogued model shares one body across its combustion variants, so diesel uses the petrol photo.
+  // Any other named model uses its checked model-family photo, when there is one.
   const local = known.devYear
     ? VEHICLE_PHOTOS[q.powertrain] ?? (q.powertrain.startsWith("ICE") ? VEHICLE_PHOTOS.ICE_PETROL : undefined)
-    : undefined;
+    : photoForVehicle({ make: q.make, model: q.model, powertrain: q.powertrain });
   if (local) out.push(q.tile ? local.tile : local.src);
   return out;
 }

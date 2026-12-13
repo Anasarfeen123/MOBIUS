@@ -370,3 +370,63 @@
   .catalog-tools label:last-child { grid-column: 1 / -1; }
   .catalog-tools select { width: 100%; }
 }
+
+/* Row pictures: a photo of the model family, or a drawing of the body type for representative entries. */
+.catalog-table tbody th[role="rowheader"]::after {
+  content: "";
+  display: table;
+  clear: both;
+}
+.catalog-thumb {
+  float: left;
+  margin: 2px 14px 4px 0;
+  width: 112px;
+  border: 1px solid var(--editorial-rule);
+  border-radius: 3px;
+}
+.catalog-thumb img {
+  filter: saturate(0.82);
+  transition: filter calc(var(--med) * 1.5) var(--ease), scale calc(var(--slow) * 1.4) var(--ease);
+}
+.catalog-table tbody tr:hover .catalog-thumb img,
+.catalog-table tbody tr[data-selected] .catalog-thumb img {
+  filter: none;
+  scale: 1.05;
+}
+.catalog-thumb .vehicle-sketch {
+  width: 88%;
+  color: var(--editorial-muted);
+}
+.catalog-thumb .vehicle-sketch-body,
+.catalog-thumb .vehicle-sketch-detail,
+.catalog-thumb .vehicle-sketch-wheel {
+  animation: none;
+}
+.catalog-record-picture {
+  display: grid;
+  gap: 6px;
+  max-width: 520px;
+  margin: 0;
+}
+.catalog-record-picture .vehicle-plate {
+  border: 1px solid var(--editorial-rule);
+  border-radius: 4px;
+}
+.catalog-record-picture figcaption {
+  font-size: 12px;
+  color: var(--editorial-muted);
+}
+.catalog-record-picture figcaption a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .catalog-record-picture .vehicle-plate {
+    animation: plate-wipe var(--draw) cubic-bezier(0.65, 0, 0.35, 1) both;
+  }
+}
+@media (max-width: 700px) {
+  .catalog-thumb {
+    width: 84px;
+  }
+}
