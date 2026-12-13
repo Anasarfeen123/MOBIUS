@@ -65,7 +65,7 @@ async function fixtures() {
   return { variants: historical, results, comparison, sensitivity };
 }
 
-async function mockApi(page: Page, options: { fail?: boolean; empty?: boolean; engine?: boolean; logoutFails?: boolean; large?: boolean; identityHistory?: boolean; lineage?: boolean; signInReadiness?: Promise<void>; session?: { revoked: boolean } } = {}) {
+async function mockApi(page: Page, options: { fail?: boolean; empty?: boolean; engine?: boolean; logoutFails?: boolean; large?: boolean; identityHistory?: boolean; lineage?: boolean; signInReadiness?: Promise<void>; session?: { revoked: boolean }; snapshot?: "missing" | "denied" | "mismatch" } = {}) {
   const f = await fixtures();
   let authorized = false;
   let polls = 0;
@@ -232,7 +232,9 @@ async function mockApi(page: Page, options: { fail?: boolean; empty?: boolean; e
       if (id === "misrouted-research") return json({ ...f.results[0], run_id: id, disclosure_scope: "internal_educational", limitations: [SECRET] });
       if (!result) return forbidden();
       if (result.disclosure_scope === "internal_educational" && !internal) return forbidden();
-      if (isResult === "/snapshot") return json({ run_id: id, snapshot_hash: result.snapshot_hash, snapshot: {
+      if (isResult === "/snapshot" && options.snapshot === "missing") return json({ error: { code: "NOT_AVAILABLE", message: SECRET } }, 404);
+      if (isResult === "/snapshot" && options.snapshot === "denied") return forbidden();
+      if (isResult === "/snapshot") return json({ run_id: id, snapshot_hash: options.snapshot === "mismatch" ? "f".repeat(64) : result.snapshot_hash, snapshot: {
         disclosure_scope: result.disclosure_scope, dataset_version: result.dataset_version, variant_id: result.variant_id,
         specifications: { illustrative_fixture_mass: 1400 }, specification_units: { illustrative_fixture_mass: "kg" },
         applicable_parameter_codes: ["illustrative_fixture_param"], parameters: { illustrative_fixture_param: 1 },
@@ -522,6 +524,28 @@ test("network outage falls back to public historical snapshots without synthetic
   await expect(ribbon.getByRole("row", { name: /EoL credits/ })).toBeVisible();
   await page.getByRole("link", { name: "Assessment report" }).click();
   await expect(page.getByRole("button", { name: "Print or save PDF" })).toBeEnabled();
+});
+
+for (const [kind, problem] of [["missing", "its snapshot was not found"], ["denied", "access to its snapshot was refused"], ["mismatch", "its stored snapshot does not match this result"]] as const) {
+  test(`report print stays off when a run's snapshot is ${kind}`, async ({ page }) => {
+    const f = await mockApi(page, { snapshot: kind });
+    await page.goto("/app/reports?data=live");
+    await page.getByLabel("Historical run IDs").fill(f.results.map((r) => r.run_id).join(", "));
+    await page.getByRole("button", { name: "Load snapshot" }).click();
+    await expect(page.getByText("Print is off: provenance not verified")).toBeVisible();
+    await expect(page.getByText(problem).first()).toBeVisible();
+    await expect(page.getByRole("button", { name: "Print or save PDF" })).toBeDisabled();
+    await expect(page.locator(".assessment-print")).toHaveCount(0);
+  });
+}
+
+test("report print is on when every snapshot matches", async ({ page }) => {
+  const f = await mockApi(page);
+  await page.goto("/app/reports?data=live");
+  await page.getByLabel("Historical run IDs").fill(f.results.map((r) => r.run_id).join(", "));
+  await page.getByRole("button", { name: "Load snapshot" }).click();
+  await expect(page.getByRole("button", { name: "Print or save PDF" })).toBeEnabled();
+  await expect(page.getByText("Print is off: provenance not verified")).toHaveCount(0);
 });
 
 test("public CSV excludes withheld values and spreadsheet formulas", async ({ page }) => {

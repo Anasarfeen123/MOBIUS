@@ -215,16 +215,29 @@ export function Reports() {
   const allowed = b && !bundle.loading && !bundle.error && exportable;
   const snapshotKey = allowed ? b.results.map((run) => `${run.run_id}:${run.snapshot_hash}`).join(",") : "";
   const snapshotLoad = useAsync(async () => {
-    const items = allowed && source.publicSnapshot ? await Promise.all(b.results.map(async (run) => {
-      const item = await source.publicSnapshot!(run.run_id).catch(() => null);
-      return item?.run_id === run.run_id && item.snapshot_hash === run.snapshot_hash &&
-        item.snapshot?.variant_id === run.variant_id && item.snapshot.dataset_version === run.dataset_version &&
-        item.snapshot.disclosure_scope === "public" ? item : null;
+    const checks = allowed && source.publicSnapshot ? await Promise.all(b.results.map(async (run) => {
+      try {
+        const item = await source.publicSnapshot!(run.run_id);
+        const matches = item?.run_id === run.run_id && item.snapshot_hash === run.snapshot_hash &&
+          item.snapshot?.variant_id === run.variant_id && item.snapshot.dataset_version === run.dataset_version &&
+          item.snapshot.disclosure_scope === "public";
+        return matches ? { run_id: run.run_id, item } : { run_id: run.run_id, problem: "its stored snapshot does not match this result" };
+      } catch (error) {
+        const status = error instanceof ApiError ? error.status : 0;
+        return { run_id: run.run_id, problem: status === 404 ? "its snapshot was not found"
+          : status === 401 || status === 403 ? "access to its snapshot was refused" : "its snapshot could not be read" };
+      }
     })) : [];
-    return { key: snapshotKey, source, items: items.filter((item): item is PublicSnapshot => item != null) };
+    const items = checks.flatMap((check) => "item" in check && check.item ? [check.item] : []);
+    const failures = checks.flatMap((check) => "problem" in check ? [{ run_id: check.run_id, problem: check.problem }] : []);
+    return { key: snapshotKey, source, items, failures };
   }, [source, snapshotKey]);
   const snapshotReady = !source.publicSnapshot || (snapshotLoad.data?.key === snapshotKey && snapshotLoad.data.source === source);
-  const printable = allowed && !b.tornadoPending && snapshotReady;
+  // Every result needs a matching public snapshot before a scientific report can leave the site.
+  const provenanceFailures = snapshotReady && source.publicSnapshot ? snapshotLoad.data?.failures ?? [] : [];
+  const provenanceVerified = !source.publicSnapshot ||
+    (snapshotReady && provenanceFailures.length === 0 && (snapshotLoad.data?.items.length ?? 0) === (b?.results.length ?? -1));
+  const printable = allowed && !b.tornadoPending && snapshotReady && provenanceVerified;
   const snapshots = snapshotReady ? snapshotLoad.data?.items ?? [] : [];
   return <Page title="Reports" crumbs={[{ to: "/", label: "MOBIUS" }, { label: "Reports" }]}>
     <Panel title="Lifecycle assessment report" sub="Print or save a PDF from a completed run.">
@@ -267,6 +280,9 @@ export function Reports() {
         : <>
           {stale && !requested && <Banner tone="warning" title="Earlier scenario">This report uses the saved run snapshot. Recent scenario edits apply when you run again.</Banner>}
           {allowed && !snapshotReady && <p role="status">Loading public snapshot evidence…</p>}
+          {allowed && provenanceFailures.length > 0 && <Banner tone="warning" title="Print is off: provenance not verified">
+            <ul>{provenanceFailures.map((failure) => <li key={failure.run_id}>Run {failure.run_id}: {failure.problem}.</li>)}</ul>
+          </Banner>}
           {b.tornadoPending && <p role="status">Calculating sensitivity for the report…</p>}
           <div className="glass report-screen"><AssessmentReport bundle={b} snapshots={snapshots} /></div>
           {printable && createPortal(<div className="assessment-print"><AssessmentReport bundle={b} snapshots={snapshots} /></div>, document.body)}
