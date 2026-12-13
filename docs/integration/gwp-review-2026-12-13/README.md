@@ -9,6 +9,6 @@ Read-only exports from the local copy of hosted Supabase, dataset `nexon-researc
 
 The AR4 count is 49, not 51: the 51 came from the older local snapshot `nexon-research-scenario-20261208-v2`.
 
-Under the Track 1 decision of 13 Dec 2026 (see `docs/methodology.md` section 3):
+Under the Track 1 decision of 13 Dec 2026 (see `docs/methodology.md` section 3.1):
 - the 49 AR4 records stay out of the headline total and are reported as a separate, disclosed AR4-basis end-of-life sensitivity;
-- physical CO2 rows need no GWP tag, so the 126 untagged rows need no tagging manifest. Fossil CO2 counts at factor 1.0; biogenic CO2 is not counted.
+- physical CO2 rows need no GWP tag; all 126 untagged rows here are physical CO2, so Track 1 can confirm no tagging is needed. Fossil CO2 counts at factor 1.0; biogenic CO2 is not counted.

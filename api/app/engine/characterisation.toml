@@ -122,9 +122,11 @@ accepts_co2e_gwp_sets = ["IPCC-AR6-GWP100-ERRATA-2025"]
 note = """IPCC AR6 WG1 Ch.7 Table 7.15 (7 October 2025 errata) physical-gas GWP100 factors \
 (CH4 fossil 28.1, CH4 non-fossil 25.3, N2O 267) and Table 7.SM.7 generic CH4 (26.2). Does NOT \
 accept unadjusted EF 3.1 / 2021 pre-characterised aggregate CO2e EPDs without physical gas inventories.
-Selected basis: IPCC-AR6-GWP100-ERRATA-2025, selected 11 Dec 2026 (team); Track 1 signed off on 12 Dec \
-2026 for values the team characterises itself, Track 2 agrees on the same edition. Research use; \
-production gates still closed: status stays "proposed" and approved_by/approved_on stay empty."""
+Joint Track 1/Track 2 sign-off (13 Dec 2026; selected 11 Dec): the method for physical gases MOBIUS \
+characterises and for approved gas-resolved recalculations (the 35 PR #108 records, plus methanol and \
+VCM under the stated conditions). Pre-characterised CO2e keeps its reported basis; AR5 not adopted. \
+Research use; production gates still closed: status stays "proposed", approved_by/approved_on stay \
+empty. Open: CR-02 (grid CH4/N2O default 2021 -> errata 2025). See docs/methodology.md 3.1."""
 
 [methods."IPCC-AR6-GWP100-ERRATA-2025".factors.co2_fossil_air]
 factor = 1.0
