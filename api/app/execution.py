@@ -2275,6 +2275,8 @@ class ExecutionService:
         hybrid_method_equivalence_path: str | None = None,
         hybrid_desktop_parity_verified: bool = False,
         engine_retries: int = 1,
+        pool_size: int | None = None,
+        max_overflow: int | None = None,
     ) -> "ExecutionService":
         if engine_kind not in {"openlca", "numpy", "hybrid"}:
             raise ValueError("unsupported engine setting")
@@ -2355,8 +2357,13 @@ class ExecutionService:
             )
         else:
             adapter = ProductionAdapter(kind="openlca-ipc")
+        pool: dict[str, int] = {}
+        if pool_size is not None:
+            pool["pool_size"] = pool_size
+        if max_overflow is not None:
+            pool["max_overflow"] = max_overflow
         return cls(
-            create_engine(database_url, pool_pre_ping=True),
+            create_engine(database_url, pool_pre_ping=True, **pool),
             adapter,
             timeout_s,
             allow_internal_educational_use=allow_internal_educational_use,
