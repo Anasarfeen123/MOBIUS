@@ -42,10 +42,16 @@ def _fetch_required_specs_map(db: Connection) -> dict[tuple[str, str], list[str]
 
 def _boundary_violation_processes(db: Connection, dv_id: UUID) -> set[str]:
     rows = db.execute(
-        text("SELECT item FROM mobius.boundary_violations(:dv_id)"),
+        text("SELECT process_code, provider_code FROM mobius.boundary_violations(:dv_id)"),
         {"dv_id": dv_id},
     ).fetchall()
-    return {str(r[0]) for r in rows if r[0] is not None}
+    out: set[str] = set()
+    for r in rows:
+        if r[0] is not None:
+            out.add(str(r[0]))
+        if r[1] is not None:
+            out.add(str(r[1]))
+    return out
 
 
 def _variant_closure_codes(db: Connection, dv_id: UUID, model_ref: str | None) -> set[str]:

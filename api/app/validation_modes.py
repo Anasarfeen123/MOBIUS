@@ -275,20 +275,22 @@ class SpecificationResolutionService:
         )
 
     @classmethod
-    def resolve_candidates(
+    def resolve_candidates_with_rows(
         cls,
         candidates: Sequence[Mapping[str, Any]],
         *,
         mode: ValidationMode = "HACKATHON",
         redact_restricted: bool = False,
-    ) -> tuple[dict[str, SeparatedSpecQualification], list[ValidationFinding]]:
-        """Deterministically resolve candidate specs per code and flag conflicts."""
+    ) -> tuple[
+        dict[str, tuple[Mapping[str, Any], SeparatedSpecQualification]], list[ValidationFinding]
+    ]:
+        """Deterministically resolve candidate specs per code, returning winning raw rows."""
         grouped: dict[str, list[tuple[Mapping[str, Any], SeparatedSpecQualification]]] = {}
         for row in candidates:
             q = cls.qualify_spec(row)
             grouped.setdefault(q.code, []).append((row, q))
 
-        selected: dict[str, SeparatedSpecQualification] = {}
+        selected: dict[str, tuple[Mapping[str, Any], SeparatedSpecQualification]] = {}
         findings: list[ValidationFinding] = []
         tier_rank = {
             "verified_exact_declaration": 0,
@@ -313,7 +315,7 @@ class SpecificationResolutionService:
                 ),
             )
             chosen_raw, chosen_q = ordered[0]
-            selected[code] = chosen_q
+            selected[code] = (chosen_raw, chosen_q)
 
             distinct_vals = {round(q.value, 6) for _, q in items if q.value is not None}
             if len(distinct_vals) > 1:
@@ -351,6 +353,20 @@ class SpecificationResolutionService:
                     )
                 )
         return selected, findings
+
+    @classmethod
+    def resolve_candidates(
+        cls,
+        candidates: Sequence[Mapping[str, Any]],
+        *,
+        mode: ValidationMode = "HACKATHON",
+        redact_restricted: bool = False,
+    ) -> tuple[dict[str, SeparatedSpecQualification], list[ValidationFinding]]:
+        """Deterministically resolve candidate specs per code and flag conflicts."""
+        with_rows, findings = cls.resolve_candidates_with_rows(
+            candidates, mode=mode, redact_restricted=redact_restricted
+        )
+        return {code: pair[1] for code, pair in with_rows.items()}, findings
 
 
 def _find_with_alias(

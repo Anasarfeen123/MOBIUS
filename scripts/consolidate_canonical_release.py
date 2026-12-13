@@ -11,10 +11,12 @@ canonical_release across all six vehicle categories without touching historical 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import sys
 import uuid
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -99,25 +101,83 @@ def _det_uuid(scope: str, kind: str, key: str) -> str:
     return str(uuid.uuid5(uuid.NAMESPACE_URL, f"mobius:canonical:{scope}:{kind}:{key}"))
 
 
-def discover_eligible_source_datasets(db: Connection) -> list[dict[str, Any]]:
+def discover_eligible_source_datasets(
+    db: Connection,
+    *,
+    exclude_labels: Sequence[str] | None = None,
+) -> list[dict[str, Any]]:
     """Discover non-synthetic, non-reference-only datasets ordered deterministically."""
+    excl = [str(lbl) for lbl in (exclude_labels or []) if lbl]
     rows = (
         db.execute(
             text("""
-                SELECT id, label, status, created_at
-                FROM mobius.dataset_version
-                WHERE NOT is_synthetic
-                  AND NOT research_reference_only
-                  AND EXISTS (
-                      SELECT 1 FROM mobius.vehicle_variant v WHERE v.dataset_version_id = id
+                SELECT dv.id, dv.label, dv.status, dv.created_at
+                FROM mobius.dataset_version dv
+                WHERE NOT dv.is_synthetic
+                  AND NOT dv.research_reference_only
+                  AND NOT EXISTS (
+                      SELECT 1 FROM mobius.canonical_release cr
+                      WHERE cr.dataset_version_id = dv.id
                   )
-                ORDER BY (status = 'published') DESC, created_at DESC, label ASC
-            """)
+                  AND (:no_excl OR NOT (dv.label = ANY(CAST(:excl AS text[]))))
+                  AND EXISTS (
+                      SELECT 1 FROM mobius.vehicle_variant v WHERE v.dataset_version_id = dv.id
+                  )
+                ORDER BY (dv.status = 'published') DESC, dv.created_at DESC, dv.label ASC
+            """),
+            {"no_excl": len(excl) == 0, "excl": excl},
         )
         .mappings()
         .all()
     )
     return [dict(r) for r in rows]
+
+
+def _process_scientific_fingerprint(
+    proc: Mapping[str, Any],
+    exchanges: Sequence[Mapping[str, Any]],
+    unit_symbols: Mapping[Any, str],
+) -> str:
+    """Compute a deterministic scientific fingerprint for a process and its exchanges."""
+    norm_ex = sorted(
+        [
+            (
+                str(ex["direction"]),
+                str(ex["flow_code"]),
+                bool(ex["is_reference"]),
+                bool(ex["is_elementary"]),
+                round(float(ex["amount"]), 12),
+                unit_symbols.get(ex["unit_id"], str(ex["unit_id"])),
+                str(ex["required_boundary_tag"] or ""),
+                str(ex["credit_kind"] or ""),
+            )
+            for ex in exchanges
+        ]
+    )
+    payload = {
+        "stage": proc["stage"],
+        "boundary": proc["boundary"],
+        "gas_basis": proc["gas_basis"],
+        "gwp_set": proc["gwp_set"],
+        "embeds_electricity": bool(proc["embeds_electricity"]),
+        "geography": proc["geography"],
+        "reference_year": proc["reference_year"],
+        "reference_period": proc["reference_period"],
+        "source_type": proc["source_type"],
+        "verification": proc["verification"],
+        "origin": proc["origin"],
+        "origin_geography": proc["origin_geography"],
+        "origin_year": proc["origin_year"],
+        "transformation": proc["transformation"],
+        "estimation_basis": proc["estimation_basis"],
+        "estimation_method": proc["estimation_method"],
+        "allocation": proc["allocation"],
+        "import_basis": proc["import_basis"],
+        "exchanges": norm_ex,
+    }
+    return hashlib.sha256(
+        json.dumps(payload, sort_keys=True, default=str).encode("utf-8")
+    ).hexdigest()
 
 
 def consolidate_multi_dataset_release(
@@ -153,7 +213,7 @@ def consolidate_multi_dataset_release(
                 )
             sources.append(dict(row))
     else:
-        sources = discover_eligible_source_datasets(db)
+        sources = discover_eligible_source_datasets(db, exclude_labels=[target_dataset_label])
 
     if not sources:
         raise ValueError("No eligible source datasets discovered for consolidation.")
@@ -247,28 +307,25 @@ def consolidate_multi_dataset_release(
                 sp_copy["dataset_version"] = g["dataset_label"]
                 combined_specs.append(sp_copy)
 
-        resolved_map, spec_conflicts = SpecificationResolutionService.resolve_candidates(
+        resolved_rows, spec_conflicts = SpecificationResolutionService.resolve_candidates_with_rows(
             combined_specs, mode="HACKATHON"
         )
         for cf in spec_conflicts:
             conflicts.append(
                 {
                     "type": cf.rule_code,
+                    "entity_type": "specification",
                     "identity": ident.as_str(),
                     "field": cf.field,
                     "message": cf.message,
+                    "is_material": False,
                 }
             )
 
-        # Keep the raw winning row matching each resolved spec
-        chosen_rows: list[dict[str, Any]] = []
-        for code, qual in sorted(resolved_map.items()):
-            match = next(
-                (sp for sp in combined_specs if sp["code"] == code and sp["value"] == qual.value),
-                None,
-            )
-            if match is not None:
-                chosen_rows.append(match)
+        # Preserve the exact winning raw source row for each resolved spec
+        chosen_rows: list[dict[str, Any]] = [
+            dict(chosen_raw) for _, (chosen_raw, _) in sorted(resolved_rows.items())
+        ]
         reconciled_specs_by_ident[ident.as_str()] = chosen_rows
 
         selected_variants.append({**winner, "new_variant_id": new_vid, "identity": ident.as_str()})
@@ -280,6 +337,120 @@ def consolidate_multi_dataset_release(
                 "source_datasets": [g["dataset_label"] for g in ordered_group],
             }
         )
+
+    # Pre-scan units, parameters, and processes for scientific conflicts (works in dry-run & apply)
+    seen_units_meta: dict[str, tuple[str, float, str]] = {}
+    seen_params_meta: dict[str, tuple[str, float, float | None, float | None, str]] = {}
+    seen_proc_fp: dict[str, tuple[str, str]] = {}
+    unit_sym_by_id: dict[Any, str] = {}
+    for src in sources:
+        for urow in (
+            db.execute(
+                text("""
+                    SELECT u.id, u.symbol, u.factor_to_reference, uf.code AS family_code
+                    FROM mobius.unit u
+                    JOIN mobius.unit_family uf ON uf.id = u.family_id
+                    WHERE u.dataset_version_id = :dv
+                """),
+                {"dv": src["id"]},
+            )
+            .mappings()
+            .all()
+        ):
+            unit_sym_by_id[urow["id"]] = str(urow["symbol"])
+            prev_u = seen_units_meta.get(urow["symbol"])
+            if prev_u is None:
+                seen_units_meta[urow["symbol"]] = (
+                    str(urow["family_code"]),
+                    float(urow["factor_to_reference"]),
+                    str(src["label"]),
+                )
+            elif (
+                prev_u[0] != str(urow["family_code"])
+                or abs(prev_u[1] - float(urow["factor_to_reference"])) > 1e-12
+            ):
+                conflicts.append(
+                    {
+                        "type": "UNIT_CONFLICT",
+                        "entity_type": "unit",
+                        "identity": str(urow["symbol"]),
+                        "field": "factor_to_reference",
+                        "message": (
+                            f"Unit {urow['symbol']} differs between {prev_u[2]} "
+                            f"({prev_u[0]}, {prev_u[1]}) and {src['label']} "
+                            f"({urow['family_code']}, {urow['factor_to_reference']})."
+                        ),
+                        "is_material": True,
+                    }
+                )
+        for prow in (
+            db.execute(
+                text("SELECT * FROM mobius.parameter WHERE dataset_version_id = :dv"),
+                {"dv": src["id"]},
+            )
+            .mappings()
+            .all()
+        ):
+            prev_p = seen_params_meta.get(prow["code"])
+            cur_tup = (
+                str(prow["unit_symbol"]),
+                float(prow["base_value"]),
+                float(prow["low_value"]) if prow["low_value"] is not None else None,
+                float(prow["high_value"]) if prow["high_value"] is not None else None,
+                str(src["label"]),
+            )
+            if prev_p is None:
+                seen_params_meta[prow["code"]] = cur_tup
+            elif prev_p[:4] != cur_tup[:4]:
+                conflicts.append(
+                    {
+                        "type": "PARAMETER_CONFLICT",
+                        "entity_type": "parameter",
+                        "identity": str(prow["code"]),
+                        "field": "base_value",
+                        "message": (
+                            f"Parameter {prow['code']} differs between {prev_p[4]} "
+                            f"({prev_p[1]} {prev_p[0]}) and {src['label']} "
+                            f"({cur_tup[1]} {cur_tup[0]})."
+                        ),
+                        "is_material": True,
+                    }
+                )
+        src_procs = (
+            db.execute(
+                text("SELECT * FROM mobius.process WHERE dataset_version_id = :dv ORDER BY code"),
+                {"dv": src["id"]},
+            )
+            .mappings()
+            .all()
+        )
+        for p in src_procs:
+            exs = (
+                db.execute(
+                    text("SELECT * FROM mobius.exchange WHERE process_id = :pid ORDER BY id"),
+                    {"pid": p["id"]},
+                )
+                .mappings()
+                .all()
+            )
+            fp = _process_scientific_fingerprint(p, exs, unit_sym_by_id)
+            prev_fp = seen_proc_fp.get(p["code"])
+            if prev_fp is None:
+                seen_proc_fp[p["code"]] = (fp, str(src["label"]))
+            elif prev_fp[0] != fp:
+                conflicts.append(
+                    {
+                        "type": "PROCESS_CONFLICT",
+                        "entity_type": "process",
+                        "identity": f"{p['code']}:{src['label']}",
+                        "field": "scientific_fingerprint",
+                        "message": (
+                            f"Process {p['code']} in {src['label']} differs scientifically from "
+                            f"{prev_fp[1]}; preserved under distinct deterministic code."
+                        ),
+                        "is_material": True,
+                    }
+                )
 
     summary: dict[str, Any] = {
         "dry_run": dry_run,
@@ -386,9 +557,12 @@ def consolidate_multi_dataset_release(
                 },
             )
 
-    # 3. Copy processes (deduped by code, highest-priority source first)
+    # 3. Copy processes (reconciled by scientific fingerprint; distinct processes preserved)
     proc_map: dict[uuid.UUID, str] = {}
+    proc_code_fp_to_id: dict[tuple[str, str], str] = {}
     proc_code_to_id: dict[str, str] = {}
+    proc_src_code_to_target: dict[tuple[str, str], str] = {}
+    proc_lineage_rows: list[tuple[str, Any, Any, str, str]] = []
     ex_to_copy: list[tuple[dict[str, Any], str]] = []
 
     for src in sources:
@@ -401,13 +575,40 @@ def consolidate_multi_dataset_release(
             .all()
         )
         for p in procs:
-            code = p["code"]
-            if code in proc_code_to_id:
-                proc_map[p["id"]] = proc_code_to_id[code]
+            code = str(p["code"])
+            exs = (
+                db.execute(
+                    text("SELECT * FROM mobius.exchange WHERE process_id = :pid ORDER BY id"),
+                    {"pid": p["id"]},
+                )
+                .mappings()
+                .all()
+            )
+            fp = _process_scientific_fingerprint(p, exs, unit_sym_by_id)
+            if (code, fp) in proc_code_fp_to_id:
+                existing_pid = proc_code_fp_to_id[(code, fp)]
+                proc_map[p["id"]] = existing_pid
+                proc_src_code_to_target[(str(src["id"]), code)] = code
+                proc_lineage_rows.append(
+                    (existing_pid, p["id"], src["id"], code, "REUSED_IDENTICAL_PROCESS")
+                )
                 continue
-            new_pid = _det_uuid(target_dataset_label, "process", code)
+            target_code = (
+                code
+                if code not in proc_code_to_id
+                else f"{code}__src_{str(src['id'])[:8]}_{str(p['id'])[:6]}"
+            )
+            reason = (
+                "PRIMARY_PROCESS"
+                if target_code == code
+                else "PRESERVED_DISTINCT_SCIENTIFIC_PROCESS"
+            )
+            new_pid = _det_uuid(target_dataset_label, "process", target_code)
             proc_map[p["id"]] = new_pid
-            proc_code_to_id[code] = new_pid
+            proc_code_fp_to_id[(code, fp)] = new_pid
+            proc_code_to_id.setdefault(code, new_pid)
+            proc_src_code_to_target[(str(src["id"]), code)] = target_code
+            proc_lineage_rows.append((new_pid, p["id"], src["id"], target_code, reason))
             db.execute(
                 text("""
                     INSERT INTO mobius.process (
@@ -428,7 +629,7 @@ def consolidate_multi_dataset_release(
                 {
                     "id": new_pid,
                     "dv": target_dv_id,
-                    "code": code,
+                    "code": target_code,
                     "name": p["name"],
                     "stage": p["stage"],
                     "boundary": p["boundary"],
@@ -450,14 +651,6 @@ def consolidate_multi_dataset_release(
                     "reference_period": p["reference_period"],
                     "import_basis": p["import_basis"],
                 },
-            )
-            exs = (
-                db.execute(
-                    text("SELECT * FROM mobius.exchange WHERE process_id = :pid ORDER BY id"),
-                    {"pid": p["id"]},
-                )
-                .mappings()
-                .all()
             )
             for ex in exs:
                 ex_to_copy.append((dict(ex), new_pid))
@@ -678,12 +871,19 @@ def consolidate_multi_dataset_release(
             .first()
         )
         if ps is not None:
+            resolved_mref = (
+                proc_src_code_to_target.get(
+                    (str(sv["dataset_version_id"]), str(ps["model_ref"])), ps["model_ref"]
+                )
+                if ps["model_ref"]
+                else None
+            )
             computed_hash = ps["model_content_sha256"]
-            if str(ps["engine"]) in {"numpy-fallback", "hybrid"} and ps["model_ref"]:
-                ps_obj = load_product_system(db, uuid.UUID(target_dv_id), ps["model_ref"])
+            if str(ps["engine"]) in {"numpy-fallback", "hybrid"} and resolved_mref:
+                ps_obj = load_product_system(db, uuid.UUID(target_dv_id), resolved_mref)
                 computed_hash = model_content_hash(ps_obj)
             summary["pinned_hashes"][new_vid] = {
-                "model_ref": ps["model_ref"],
+                "model_ref": resolved_mref,
                 "computed": computed_hash,
             }
             db.execute(
@@ -700,7 +900,7 @@ def consolidate_multi_dataset_release(
                     "vid": new_vid,
                     "eng": ps["engine"],
                     "engv": ps["engine_version"],
-                    "mref": ps["model_ref"],
+                    "mref": resolved_mref,
                     "bnd": ps["boundary"],
                     "chr": ps["characterisation"],
                     "syn": ps["synthetic"],
@@ -708,7 +908,7 @@ def consolidate_multi_dataset_release(
                 },
             )
 
-    # 7. Register candidate canonical_release + all 6 category mappings
+    # 7. Register candidate canonical_release + all 6 category mappings (clearing stale approval)
     db.execute(
         text("""
             INSERT INTO mobius.canonical_release (
@@ -719,7 +919,10 @@ def consolidate_multi_dataset_release(
             )
             ON CONFLICT (release_key) DO UPDATE
                SET label = EXCLUDED.label,
-                   dataset_version_id = EXCLUDED.dataset_version_id
+                   dataset_version_id = EXCLUDED.dataset_version_id,
+                   approved_at = NULL,
+                   approved_by = NULL,
+                   approved_content_sha256 = NULL
         """),
         {"id": release_id, "key": release_key, "label": release_label, "dv_id": target_dv_id},
     )
@@ -740,6 +943,83 @@ def consolidate_multi_dataset_release(
                 "seg": seg,
                 "dv_id": target_dv_id,
                 "notes": f"Category {seg} mapped to consolidated candidate {target_dataset_label}",
+            },
+        )
+
+    # 8. Persist source-to-target lineage and conflict ledger in the database
+    for target_pid, src_pid, src_dv_id, tgt_code, reason in proc_lineage_rows:
+        db.execute(
+            text("""
+                INSERT INTO mobius.canonical_lineage (
+                    id, release_id, entity_type, target_id, source_id, source_dataset_id,
+                    identity_key, resolution_reason
+                ) VALUES (
+                    CAST(:id AS uuid), CAST(:rid AS uuid), 'process', CAST(:tid AS uuid),
+                    CAST(:sid AS uuid), CAST(:sdv AS uuid), :ikey, :reason
+                )
+                ON CONFLICT (release_id, entity_type, target_id, source_id) DO NOTHING
+            """),
+            {
+                "id": _det_uuid(release_key, "lin-proc", f"{target_pid}:{src_pid}"),
+                "rid": release_id,
+                "tid": target_pid,
+                "sid": src_pid,
+                "sdv": src_dv_id,
+                "ikey": tgt_code,
+                "reason": reason,
+            },
+        )
+
+    for ident_key, grp in sorted(variants_by_key.items(), key=lambda item: item[0].as_str()):
+        tgt_vid = _det_uuid(release_key, "variant", ident_key.as_str())
+        for g in grp:
+            db.execute(
+                text("""
+                    INSERT INTO mobius.canonical_lineage (
+                        id, release_id, entity_type, target_id, source_id, source_dataset_id,
+                        identity_key, resolution_reason
+                    ) VALUES (
+                        CAST(:id AS uuid), CAST(:rid AS uuid), 'variant', CAST(:tid AS uuid),
+                        CAST(:sid AS uuid), CAST(:sdv AS uuid), :ikey, :reason
+                    )
+                    ON CONFLICT (release_id, entity_type, target_id, source_id) DO NOTHING
+                """),
+                {
+                    "id": _det_uuid(release_key, "lin-var", f"{tgt_vid}:{g['id']}"),
+                    "rid": release_id,
+                    "tid": tgt_vid,
+                    "sid": g["id"],
+                    "sdv": g["dataset_version_id"],
+                    "ikey": ident_key.as_str(),
+                    "reason": "RECONCILED_VARIANT_IDENTITY",
+                },
+            )
+
+    for cf in conflicts:
+        cf_key = (
+            f"{cf.get('type')}:{cf.get('entity_type')}:{cf.get('identity')}:{cf.get('field') or ''}"
+        )
+        db.execute(
+            text("""
+                INSERT INTO mobius.canonical_consolidation_conflict (
+                    id, release_id, conflict_type, entity_type, identity_key,
+                    field_name, message, is_material, is_resolved
+                ) VALUES (
+                    CAST(:id AS uuid), CAST(:rid AS uuid), :ctype, :etype, :ikey,
+                    :fname, :msg, :mat, false
+                )
+                ON CONFLICT (release_id, conflict_type, entity_type, identity_key, field_name)
+                DO UPDATE SET message = EXCLUDED.message, is_material = EXCLUDED.is_material
+            """),
+            {
+                "id": _det_uuid(release_key, "conflict", cf_key),
+                "rid": release_id,
+                "ctype": str(cf.get("type") or "UNKNOWN"),
+                "etype": str(cf.get("entity_type") or "unknown"),
+                "ikey": str(cf.get("identity") or ""),
+                "fname": str(cf.get("field") or ""),
+                "msg": str(cf.get("message") or ""),
+                "mat": bool(cf.get("is_material", False)),
             },
         )
 
