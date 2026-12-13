@@ -365,6 +365,7 @@ export interface Scenario {
   full_chain: boolean;
   fuel_boundary_mode?: FuelBoundaryMode;
   ar6_edition?: Ar6Edition;
+  validation_mode?: ValidationMode | null;
   occupancy: number;
   battery_replacement: 0 | 1;
   cell_country: "IN" | "CN";
@@ -519,6 +520,8 @@ export interface RunResult {
   scenario_classification?: ScenarioClassification;
   limitations?: string[];
   limitation_codes?: string[];
+  validation_mode?: ValidationMode | null;
+  validation_warnings?: ValidationFinding[];
   inventory_completeness?: InventoryCompleteness | null;
   scientific_suitability?: ScientificSuitability | null;
   hybrid_detail?: HybridDetail | null;
@@ -576,6 +579,8 @@ export interface Comparison {
   scenario_classification?: ScenarioClassification;
   limitations?: string[];
   limitation_codes?: string[];
+  validation_mode?: ValidationMode | null;
+  validation_warnings?: ValidationFinding[];
   inventory_completeness?: InventoryCompleteness | null;
   scientific_suitability?: ScientificSuitability | null;
   breakeven_definitive?: boolean;
@@ -602,6 +607,8 @@ export interface Tornado {
   scenario_classification?: ScenarioClassification;
   limitations?: string[];
   limitation_codes?: string[];
+  validation_mode?: ValidationMode | null;
+  validation_warnings?: ValidationFinding[];
   inventory_completeness?: InventoryCompleteness | null;
   scientific_suitability?: ScientificSuitability | null;
   excluded?: { code: string; reason: string }[];

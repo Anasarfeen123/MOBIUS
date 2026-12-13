@@ -841,9 +841,21 @@ export function ResultsCanvas({ onRun, onRerun, canRun, canRerun, running, hasVe
               {tab === "overview" && <>
                 <Overview b={b} stale={stale} go={setTab} />
                 <Panel title="Calculation evidence">
-                  {b.results.map((run) => <details key={run.run_id} open={run.engine === "hybrid" || undefined}>
-                    <summary>{b.names[run.variant_id]}</summary>
+                  {b.results.map((run) => <details key={run.run_id} open={run.engine === "hybrid" || Boolean(run.validation_warnings?.length) || undefined}>
+                    <summary>
+                      {b.names[run.variant_id]}
+                      {run.validation_mode && <span className="badge" style={{ marginLeft: 8 }}>{run.validation_mode}</span>}
+                    </summary>
                     <RunLimitations run={run} />
+                    {run.validation_warnings && run.validation_warnings.length > 0 && (
+                      <ul className="be-reasons" aria-label="Validation warnings">
+                        {run.validation_warnings.map((w, wi) => (
+                          <li key={`${w.rule_code}-${w.field ?? wi}`}>
+                            <strong>{w.severity}</strong> ({w.rule_code}): {w.message}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                     <HybridEvidence run={run} />
                   </details>)}
                 </Panel>
