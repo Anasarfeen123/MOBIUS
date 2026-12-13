@@ -10,7 +10,7 @@ from typing import Annotated, Any, Literal
 from uuid import NAMESPACE_URL, UUID, uuid5
 
 from fastapi import APIRouter, Depends, Query, Request, Response
-from pydantic import BaseModel, FiniteFloat
+from pydantic import BaseModel, Field, FiniteFloat
 from sqlalchemy import Connection, text
 from sqlalchemy.engine import RowMapping
 from sqlalchemy.exc import SQLAlchemyError
@@ -21,6 +21,7 @@ from app.execution import (
     INTERNAL_SESSION_COOKIE,
     ExecutionService,
     active_characterisation_sets,
+    classify_effective_spec_disposition,
     enforce_internal_auth_state,
     evaluate_pinned_variants,
     fetch_variant_specifications,
@@ -218,10 +219,15 @@ def internal_session_logout(response: Response) -> dict[str, Any]:
 
 
 class DatasetInventoryStatus(BaseModel):
-    status: Literal["PARTIAL", "RESEARCH_PROXY", "COMPLETE"]
+    status: Literal["PARTIAL", "RESEARCH_PROXY", "COMPLETE", "NOT_APPLICABLE", "BLOCKED"]
     cutoff_flows: int
     breakeven_suitable: bool
     comparison_suitable: bool
+    executable_vehicle_count: int = 0
+    vehicle_count: int = 0
+    catalogue_available: bool = False
+    product_systems_available: bool = False
+    reasons: list[str] = Field(default_factory=list)
 
 
 class DatasetVersionSummary(BaseModel):
@@ -299,7 +305,9 @@ def dataset_versions(
         out = []
         for row in rows:
             item = dict(row)
-            has_pins = int(item.get("pinned_count") or 0) > 0
+            variant_n = int(item.get("variant_count") or 0)
+            pinned_n = int(item.get("pinned_count") or 0)
+            has_pins = pinned_n > 0
             item["production_eligible"] = (
                 item["status"] == "published"
                 and not item["research_reference_only"]
@@ -315,19 +323,66 @@ def dataset_versions(
                 and item["id"] in valid_int_ids
             )
             cutoff_n = int(item.get("cutoff_count") or 0)
-            item["inventory_completeness"] = {
-                "status": (
-                    "PARTIAL"
-                    if cutoff_n > 0
-                    else (
-                        "RESEARCH_PROXY"
-                        if (item["status"] != "published" or item["is_synthetic"])
-                        else "COMPLETE"
+            reasons: list[str] = []
+            if item["is_synthetic"]:
+                if variant_n == 0 and pinned_n == 0:
+                    inv_status: Literal[
+                        "PARTIAL", "RESEARCH_PROXY", "COMPLETE", "NOT_APPLICABLE", "BLOCKED"
+                    ] = "NOT_APPLICABLE"
+                    reasons.append("Synthetic dataset has no vehicles or pinned product systems")
+                elif cutoff_n > 0:
+                    inv_status = "PARTIAL"
+                    reasons.append(f"Dataset contains {cutoff_n} unresolved cut-off flows")
+                else:
+                    inv_status = "RESEARCH_PROXY"
+                    reasons.append("Synthetic fixture dataset")
+                be_ok = False
+                cmp_ok = False
+            elif variant_n == 0 and pinned_n == 0:
+                inv_status = "NOT_APPLICABLE"
+                be_ok = False
+                cmp_ok = False
+                reasons.append("Dataset has no vehicles or pinned product systems")
+            elif not has_pins:
+                inv_status = "NOT_APPLICABLE"
+                be_ok = False
+                cmp_ok = False
+                reasons.append("Dataset has vehicles in catalogue without pinned product systems")
+            elif cutoff_n > 0:
+                inv_status = "PARTIAL"
+                be_ok = False
+                cmp_ok = False
+                reasons.append(f"Dataset contains {cutoff_n} unresolved cut-off flows")
+            elif (
+                item["status"] != "published"
+                or item["research_reference_only"]
+                or not item["production_eligible"]
+            ):
+                inv_status = "RESEARCH_PROXY"
+                be_ok = False
+                cmp_ok = False
+                if item["research_reference_only"]:
+                    reasons.append("Dataset is marked research-reference-only")
+                elif item["status"] != "published":
+                    reasons.append(f"Dataset status is {item['status']} (not published)")
+                else:
+                    reasons.append(
+                        "Pinned product systems failed production scientific eligibility"
                     )
-                ),
+            else:
+                inv_status = "COMPLETE"
+                be_ok = True
+                cmp_ok = True
+            item["inventory_completeness"] = {
+                "status": inv_status,
                 "cutoff_flows": cutoff_n,
-                "breakeven_suitable": cutoff_n == 0,
-                "comparison_suitable": cutoff_n == 0,
+                "breakeven_suitable": be_ok,
+                "comparison_suitable": cmp_ok,
+                "executable_vehicle_count": pinned_n,
+                "vehicle_count": variant_n,
+                "catalogue_available": variant_n > 0,
+                "product_systems_available": has_pins,
+                "reasons": reasons,
             }
             out.append(item)
         return out
@@ -1712,6 +1767,12 @@ def coverage_for(
                 and spec["may_transform_values"] is True
             )
         )
+        eff_disposition, ver_passed, disp_reason = classify_effective_spec_disposition(
+            spec,
+            visible=visible,
+            is_synthetic=bool(variant["is_synthetic"]),
+            internal_draft_ok=internal_draft_ok,
+        )
         specifications.append(
             {
                 "code": spec["code"],
@@ -1719,6 +1780,9 @@ def coverage_for(
                 "unit": spec["unit_symbol"] if visible else None,
                 "evidence_class": spec["evidence_class"] if visible else None,
                 "evidence_grade": spec["evidence_grade"] if visible else None,
+                "effective_disposition": eff_disposition,
+                "verification_passed": ver_passed,
+                "disposition_reason": disp_reason,
                 "source_id": spec["source_id"] if visible else None,
                 "locator": spec["locator"] if visible else None,
                 "withheld": not visible,
@@ -2149,6 +2213,9 @@ class VehicleSpecification(BaseModel):
     unit: str | None
     evidence_class: str | None
     evidence_grade: str | None
+    effective_disposition: str = "rejected_unsuitable"
+    verification_passed: bool = False
+    disposition_reason: str | None = None
     source_id: UUID | None
     locator: str | None
     withheld: bool

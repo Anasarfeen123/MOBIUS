@@ -448,7 +448,7 @@ def fetch_variant_specifications(
             text("""
                 SELECT v.code, v.value, v.unit_symbol, v.quality, v.source_id, v.locator,
                        v.assumption_note, v.evidence_class, v.source_observation_status,
-                       v.derivation_status, v.evidence_grade,
+                       v.derivation_status, v.evidence_grade, v.legacy_classification_exempt,
                        mobius.is_exact_verified_vehicle_spec(
                            v.quality, v.evidence_class, v.source_observation_status,
                            v.derivation_status, v.evidence_grade, v.legacy_classification_exempt
@@ -470,6 +470,81 @@ def fetch_variant_specifications(
         )
         .mappings()
         .all()
+    )
+
+
+def classify_effective_spec_disposition(
+    spec: Mapping[str, Any] | Any,
+    *,
+    visible: bool,
+    is_synthetic: bool,
+    internal_draft_ok: bool,
+) -> tuple[str, bool, str | None]:
+    """Return (effective_disposition, verification_passed, disposition_reason) for a spec."""
+    if not visible:
+        return (
+            "restricted_evidence",
+            False,
+            "Source licence restricts redistribution, storage, or transformation",
+        )
+    if is_synthetic:
+        return ("synthetic_fixture", True, None)
+    if spec["source_id"] is None or not spec["locator"]:
+        return (
+            "missing_mandatory_evidence",
+            False,
+            "Missing verified source link or locator",
+        )
+    is_exact = bool(spec["is_exact_oem_verified"])
+    is_internal = bool(spec["is_internal_permitted"])
+    is_legacy_exempt = (
+        bool(spec.get("legacy_classification_exempt"))
+        if isinstance(spec, Mapping)
+        else bool(getattr(spec, "legacy_classification_exempt", False))
+    )
+    if is_legacy_exempt:
+        if is_exact:
+            return ("legacy_exemption", True, "Legacy classification exemption")
+        return (
+            "rejected_unsuitable",
+            False,
+            "Legacy specification failed scientific verification gate",
+        )
+    if is_exact:
+        return ("verified_exact_declaration", True, None)
+    if internal_draft_ok and is_internal:
+        grade = str(spec["evidence_grade"] or "")
+        ev_class = str(spec["evidence_class"] or "")
+        if grade in ("model_family_range", "historical_literature_proxy") or ev_class in (
+            "proxy",
+            "research_proxy",
+        ):
+            return (
+                "research_proxy",
+                True,
+                "Permitted for authorized internal research only (research proxy)",
+            )
+        return (
+            "verified_estimate",
+            True,
+            "Permitted for authorized internal research only (verified estimate)",
+        )
+    grade = str(spec["evidence_grade"] or "")
+    ev_class = str(spec["evidence_class"] or "")
+    if ev_class in ("oem_declared", "exact") or grade in (
+        "exact_oem_declaration",
+        "oem_brochure_exact",
+        "homologation_exact",
+    ):
+        return (
+            "unverified_declaration",
+            False,
+            "Raw exact declaration failed authoritative verification gate",
+        )
+    return (
+        "rejected_unsuitable",
+        False,
+        "Specification failed authoritative scientific verification gate",
     )
 
 

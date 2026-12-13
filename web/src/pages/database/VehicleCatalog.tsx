@@ -1,6 +1,6 @@
 import { useDeferredValue, useEffect, useId, useMemo, useRef, useState, type MouseEvent } from "react";
 import { Link } from "react-router-dom";
-import type { Variant } from "../../api/types";
+import type { Coverage, Variant } from "../../api/types";
 import { ErrorState } from "../../components/ui";
 import { useCatalog } from "../../context/CatalogContext";
 import { useData } from "../../context/DataContext";
@@ -57,6 +57,25 @@ function ReferenceVehicles({ vehicles, onOpen }: { vehicles: Variant[]; onOpen: 
   );
 }
 
+const DISPOSITION_LABEL: Record<string, string> = {
+  verified_exact_declaration: "Verified exact declaration",
+  verified_estimate: "Verified estimate",
+  research_proxy: "Research proxy",
+  unverified_declaration: "Unverified declaration (failed verification gate)",
+  missing_mandatory_evidence: "Missing mandatory evidence",
+  restricted_evidence: "Restricted evidence",
+  legacy_exemption: "Legacy exemption",
+  rejected_unsuitable: "Rejected / scientifically unsuitable",
+  synthetic_fixture: "Synthetic fixture",
+};
+
+function specDispositionLabel(spec: NonNullable<Coverage["specifications"]>[number]): string | null {
+  if (spec.effective_disposition) {
+    return DISPOSITION_LABEL[spec.effective_disposition] ?? spec.effective_disposition.replaceAll("_", " ");
+  }
+  return spec.evidence_grade ? spec.evidence_grade.replaceAll("_", " ") : null;
+}
+
 function BaselineCoverage({ vehicle }: { vehicle: Variant }) {
   const { source } = useData();
   const check = useAsync(async () => {
@@ -84,7 +103,9 @@ function BaselineCoverage({ vehicle }: { vehicle: Variant }) {
         <dl>{check.data.specifications.map((spec) => <div key={spec.code}>
           <dt>{spec.code.replaceAll("_", " ")}</dt>
           <dd>{spec.withheld ? "Withheld by source policy" : spec.value === null ? "Unavailable" : `${spec.value} ${spec.unit ?? ""}`}
-            {spec.evidence_grade && ` · ${spec.evidence_grade.replaceAll("_", " ")}`}
+            {specDispositionLabel(spec) && ` · ${specDispositionLabel(spec)}`}
+            {spec.effective_disposition && spec.evidence_grade && spec.verification_passed && ` (raw grade: ${spec.evidence_grade.replaceAll("_", " ")})`}
+            {spec.disposition_reason && ` · ${spec.disposition_reason}`}
             {spec.locator && ` · ${spec.locator}`}</dd>
         </div>)}</dl>
       </details>}
