@@ -30,6 +30,7 @@ ESSENTIAL_CALC_SPECS_BY_POWERTRAIN: dict[str, tuple[str, ...]] = {
 ESSENTIAL_SPEC_ALIASES: dict[str, tuple[str, ...]] = {
     "arai_fuel_efficiency_kmpl": (
         "arai_fuel_efficiency_kmpl",
+        "arai_fuel_efficiency_km_per_kg",
         "fuel_efficiency_kmpl",
         "cng_fuel_economy_km_per_kg",
         "h2_fuel_economy_km_per_kg",

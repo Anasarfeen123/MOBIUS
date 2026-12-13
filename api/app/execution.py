@@ -22,6 +22,7 @@ from app.aggregate_research import MODEL_PREFIX, resolve_aggregate_snapshot
 from app.calc.fuel_boundary import resolve_fuel_boundary_contract
 from app.calc.quality import FIELDS as QUALITY_FIELDS
 from app.calc.quality import quality_shares
+from app.canonical_release import is_canonical_release_enabled
 from app.config import get_settings
 from app.engine.base import STAGES
 from app.engine_adapter import (
@@ -33,7 +34,13 @@ from app.engine_adapter import (
     SyntheticMatrixAdapter,
 )
 from app.errors import MobiusError
-from app.parameter_resolution import canonical_parameter, validate_powertrain_parameter_units
+from app.parameter_resolution import (
+    canonical_parameter,
+    cohort_for_variant,
+    resolve_scoped_parameters,
+    should_use_scoped_resolution,
+    validate_powertrain_parameter_units,
+)
 from app.production_model import (
     BOUND_PARAMETERS,
     FULL_CHAIN_BOUND_PARAMETERS,
@@ -949,6 +956,76 @@ def resolve_snapshot(
             mode_specs = fetch_variant_specifications(
                 db, variant_id=variant_id, dataset_status=str(row["status"])
             )
+            if eff_mode == "HACKATHON" and allow_internal_educational_use:
+                present_codes = {str(s["code"]) for s in mode_specs}
+                pt_code = str(row["powertrain_code"])
+                eco_spec_code = (
+                    "energy_consumption_wh_per_km"
+                    if pt_code == "BEV"
+                    else (
+                        "arai_fuel_efficiency_km_per_kg"
+                        if pt_code in {"CNG", "FCEV"}
+                        else "arai_fuel_efficiency_kmpl"
+                    )
+                )
+                cohort_key = cohort_for_variant(str(row["subcategory_code"]), pt_code)
+                if eco_spec_code not in present_codes and cohort_key is not None:
+                    cohort_param_code = (
+                        f"research-ceew-2025-{cohort_key}-"
+                        f"{pt_code.lower().replace('_', '-')}-economy"
+                    )
+                    cp = (
+                        db.execute(
+                            text("""
+                                SELECT p.base_value, p.unit_symbol, p.source_id, p.locator,
+                                       s.citation_key, l.may_store_values, l.may_transform_values,
+                                       l.may_redistribute_values
+                                FROM mobius.parameter p
+                                JOIN mobius.source s ON s.id = p.source_id
+                                JOIN mobius.licence l ON l.id = s.licence_id
+                                WHERE p.dataset_version_id = :dv AND p.code = :code
+                                  AND p.verification = 'verified'
+                                  AND l.may_store_values AND l.may_transform_values
+                                  AND NULLIF(TRIM(p.locator), '') IS NOT NULL
+                            """),
+                            {"dv": row["dataset_version_id"], "code": cohort_param_code},
+                        )
+                        .mappings()
+                        .first()
+                    )
+                    if cp is not None and float(cp["base_value"]) > 0:
+                        val = (
+                            1000.0 / float(cp["base_value"])
+                            if pt_code == "BEV"
+                            else float(cp["base_value"])
+                        )
+                        unit_sym = "Wh/km" if pt_code == "BEV" else str(cp["unit_symbol"])
+                        mode_specs.append(
+                            {
+                                "code": eco_spec_code,
+                                "value": val,
+                                "unit_symbol": unit_sym,
+                                "source_id": cp["source_id"],
+                                "locator": cp["locator"],
+                                "citation_key": cp["citation_key"],
+                                "may_store_values": cp["may_store_values"],
+                                "may_transform_values": cp["may_transform_values"],
+                                "may_redistribute_values": cp["may_redistribute_values"],
+                                "evidence_class": "estimated",
+                                "evidence_grade": "historical_literature_proxy",
+                                "source_observation_status": "source_observation_verified",
+                                "derivation_status": "derivation_verified",
+                                "legacy_classification_exempt": False,
+                                "is_exact_oem_verified": False,
+                                "is_internal_permitted": True,
+                                "has_source_document": True,
+                                "quality": {
+                                    "verification": "verified",
+                                    "estimation_basis": "estimated",
+                                    "spec_grade": "historical_literature_proxy",
+                                },
+                            }
+                        )
             req_specs = db.execute(
                 text(
                     "SELECT required_specifications FROM mobius.category_profile_production "
@@ -989,6 +1066,12 @@ def resolve_snapshot(
                 text("SELECT count(*) FROM mobius.boundary_violations(:dv)"),
                 {"dv": row["dataset_version_id"]},
             ).scalar_one()
+            raw_req_specs = list(req_specs or ())
+            if row["powertrain_code"] in {"CNG", "FCEV"}:
+                raw_req_specs = [
+                    "arai_fuel_efficiency_km_per_kg" if c == "arai_fuel_efficiency_kmpl" else c
+                    for c in raw_req_specs
+                ]
             mode_ok, mode_findings = validate_variant_for_mode(
                 dataset_version=str(row["label"]),
                 variant_id=str(variant_id),
@@ -1013,7 +1096,7 @@ def resolve_snapshot(
                 unresolved_composition=has_unresolved_composition(db, variant_id),
                 mass_balance_ok=mass_ok,
                 boundary_ok=int(bv_count or 0) == 0,
-                mandatory_codes=list(req_specs or ()),
+                mandatory_codes=raw_req_specs,
                 mode=eff_mode,
                 is_synthetic=False,
                 redact_restricted=not allow_internal_educational_use,
@@ -1186,21 +1269,55 @@ def resolve_snapshot(
         .mappings()
         .all()
     )
-    try:
-        canonical_rows = [canonical_parameter(dict(item)) for item in param_rows]
-    except ValueError as exc:
-        raise MobiusError("SOURCE_REQUIRED", str(exc), 409) from exc
-    if len({item["code"] for item in canonical_rows}) != len(canonical_rows):
-        raise MobiusError("SOURCE_REQUIRED", "Ambiguous parameter aliases", 409)
-    indexed = {item["code"]: item for item in canonical_rows}
-    if legacy_hydrogen_profile:
-        hydrogen = indexed.get("h2_wtt_kg_co2e_per_kg")
-        if hydrogen is None or hydrogen.get("locator") in {None, "", "research_99_coverage"}:
-            raise MobiusError(
-                "SOURCE_REQUIRED",
-                "Hydrogen WTT pathway evidence is missing for a fresh FCEV calculation",
-                409,
+    use_scoped = should_use_scoped_resolution(
+        param_rows,
+        canonical_enabled=is_canonical_release_enabled(),
+        synthetic=synthetic,
+    )
+    if use_scoped:
+        pre_specs = fetch_variant_specifications(
+            db, variant_id=variant_id, dataset_status=str(row["status"])
+        )
+        try:
+            indexed, scoped_warnings, _ = resolve_scoped_parameters(
+                raw_parameters=param_rows,
+                variant_specs=pre_specs,
+                powertrain_code=str(row["powertrain_code"]),
+                subcategory_code=str(row["subcategory_code"]),
+                validation_mode=scenario.validation_mode or "HACKATHON",
+                allow_internal_educational_use=bool(allow_internal_educational_use),
+                user_assumptions=scenario.user_assumptions,
             )
+        except ValueError as exc:
+            raise MobiusError("SOURCE_REQUIRED", str(exc), 409) from exc
+        validation_warnings.extend(scoped_warnings)
+        if row["powertrain_code"] == "FCEV":
+            hydrogen = indexed.get("h2_wtt_kg_co2e_per_kg")
+            if (
+                hydrogen is None or hydrogen.get("locator") in {None, "", "research_99_coverage"}
+            ) and "h2_wtt_kg_co2e_per_kg" not in scenario.user_assumptions:
+                raise MobiusError(
+                    "SOURCE_REQUIRED",
+                    "Hydrogen WTT pathway evidence is missing for a fresh FCEV calculation; "
+                    "India green hydrogen threshold is not a full WTT factor",
+                    409,
+                )
+    else:
+        try:
+            canonical_rows = [canonical_parameter(dict(item)) for item in param_rows]
+        except ValueError as exc:
+            raise MobiusError("SOURCE_REQUIRED", str(exc), 409) from exc
+        if len({item["code"] for item in canonical_rows}) != len(canonical_rows):
+            raise MobiusError("SOURCE_REQUIRED", "Ambiguous parameter aliases", 409)
+        indexed = {item["code"]: item for item in canonical_rows}
+        if legacy_hydrogen_profile:
+            hydrogen = indexed.get("h2_wtt_kg_co2e_per_kg")
+            if hydrogen is None or hydrogen.get("locator") in {None, "", "research_99_coverage"}:
+                raise MobiusError(
+                    "SOURCE_REQUIRED",
+                    "Hydrogen WTT pathway evidence is missing for a fresh FCEV calculation",
+                    409,
+                )
     try:
         validate_powertrain_parameter_units(row["powertrain_code"], indexed)
     except ValueError as exc:
@@ -1602,6 +1719,11 @@ def resolve_snapshot(
             "source_id": str(item["source_id"]) if item["source_id"] else None,
             "locator": item["locator"],
             "original_code": item["original_code"],
+            "effective_code": code,
+            "original_unit_symbol": item.get("original_unit_symbol", item["unit_symbol"]),
+            "conversion_expression": item.get("conversion_expression"),
+            "resolution_tier": item.get("resolution_tier"),
+            "applicability": item.get("applicability"),
             "reference_period": item["reference_period"],
             "verification": item["verification"],
             "publication_status": item["publication_status"],

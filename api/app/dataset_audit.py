@@ -7,6 +7,7 @@ blockers without overlapping/double-counted rule inflation.
 
 from __future__ import annotations
 
+import re
 from typing import Any
 from uuid import UUID
 
@@ -14,7 +15,10 @@ from sqlalchemy import Connection, text
 
 from app.canonical_release import CANONICAL_CATEGORIES, resolve_canonical_release
 from app.errors import MobiusError
+from app.parameter_resolution import resolve_scoped_parameters
 from app.validation_modes import ValidationMode, validate_variant_for_mode
+
+_HEX64_RE = re.compile(r"^[0-9a-f]{64}$")
 
 
 def _fetch_required_specs_map(db: Connection) -> dict[tuple[str, str], list[str]]:
@@ -121,6 +125,7 @@ def audit_dataset_version_operational(
                        ps.engine_version AS ps_engine_version,
                        ps.synthetic AS ps_synthetic,
                        ps.model_ref AS model_ref,
+                       ps.model_content_sha256 AS ps_hash,
                        EXISTS (
                            SELECT 1 FROM mobius.vehicle_composition vc
                            LEFT JOIN mobius.process p ON p.id = vc.material_process_id
@@ -191,17 +196,52 @@ def audit_dataset_version_operational(
         row_dict["is_synthetic"] = bool(dv_meta["is_synthetic"])
         specs_by_variant.setdefault(sr["variant_id"], []).append(row_dict)
 
+    param_rows = (
+        db.execute(
+            text("""
+                SELECT p.code, p.description, p.unit_symbol, p.base_value,
+                       p.low_value, p.high_value, p.source_id, p.locator,
+                       p.reference_period, p.verification, p.publication_status,
+                       p.source_type, p.origin, p.transformation, p.estimation_basis,
+                       s.citation_key, s.title, s.publisher, s.edition,
+                       l.code AS licence_code, l.may_store_values,
+                       l.may_transform_values, l.may_redistribute_values
+                FROM mobius.parameter p
+                LEFT JOIN mobius.source s ON s.id = p.source_id
+                LEFT JOIN mobius.licence l ON l.id = s.licence_id
+                WHERE p.dataset_version_id = :dv_id
+            """),
+            {"dv_id": dataset_version_id},
+        )
+        .mappings()
+        .all()
+    )
+
     all_findings: list[dict[str, Any]] = []
     ready_count = 0
     ready_with_warnings_count = 0
     blocked_count = 0
+    structural_complete_count = 0
+    valid_hash_count = 0
+    research_evidence_count = 0
+    applicable_inputs_count = 0
+    calculation_ready_count = 0
+    root_causes: dict[str, int] = {}
     affected_vehicles: set[str] = set()
     affected_specs: set[tuple[str, str]] = set()
     affected_sources: set[str] = set()
 
+    def _bump_rc(code: str) -> None:
+        root_causes[code] = root_causes.get(code, 0) + 1
+
     for v in variants:
         v_specs = specs_by_variant.get(v["id"], [])
         has_ps = bool(v["has_product_system"])
+        valid_hash = bool(v["ps_hash"] and _HEX64_RE.match(str(v["ps_hash"])))
+        if valid_hash:
+            valid_hash_count += 1
+        elif has_ps:
+            _bump_rc("MISSING_HASH")
         if engine_kind is not None and engine_version is not None:
             compat_ps = (
                 has_ps
@@ -218,7 +258,72 @@ def audit_dataset_version_operational(
         else:
             variant_boundary_ok = not bool(bv_items)
 
-        mandatory_codes = req_map.get((str(v["subcategory_code"]), str(v["powertrain_code"])), ())
+        structural_ok = (
+            has_ps
+            and not bool(v["unresolved_composition"])
+            and bool(v["mass_balance_ok"])
+            and variant_boundary_ok
+        )
+        if structural_ok:
+            structural_complete_count += 1
+        else:
+            if not variant_boundary_ok:
+                _bump_rc("BOUNDARY_VIOLATION")
+            if not bool(v["mass_balance_ok"]):
+                _bump_rc("MASS_BALANCE_ERROR")
+            if bool(v["unresolved_composition"]):
+                _bump_rc("UNRESOLVED_COMPOSITION")
+
+        scoped_indexed, scoped_warn, scoped_prov = resolve_scoped_parameters(
+            raw_parameters=param_rows,
+            variant_specs=v_specs,
+            powertrain_code=str(v["powertrain_code"]),
+            subcategory_code=str(v["subcategory_code"]),
+            validation_mode=mode,
+            allow_internal_educational_use=allowed_internal,
+            user_assumptions={},
+        )
+        eco_key = "eta_batt" if v["powertrain_code"] == "BEV" else "fe_test"
+        eco_prov = scoped_prov.get(eco_key)
+        has_eco_evidence = eco_prov is not None
+        if has_eco_evidence:
+            research_evidence_count += 1
+            if eco_prov and eco_prov.get("resolution_tier") == "conditional_segment_average":
+                _bump_rc("COHORT_PROXY_ONLY")
+        else:
+            _bump_rc("MISSING_ECONOMY_EVIDENCE")
+
+        if v["powertrain_code"] == "FCEV":
+            h2_wtt = scoped_indexed.get("h2_wtt_kg_co2e_per_kg")
+            h2_ok = h2_wtt is not None and h2_wtt.get("locator") not in {
+                None,
+                "",
+                "research_99_coverage",
+            }
+            if not h2_ok:
+                _bump_rc("HYDROGEN_WTT_MISSING")
+            inputs_ok = has_eco_evidence and h2_ok
+        elif v["powertrain_code"] == "BEV":
+            inputs_ok = has_eco_evidence and all(
+                k in scoped_indexed for k in ("grid_ef", "eta_chg", "lambda_td")
+            )
+        elif v["powertrain_code"] == "CNG":
+            inputs_ok = has_eco_evidence and all(k in scoped_indexed for k in ("ncv", "ef_fuel"))
+        else:
+            inputs_ok = has_eco_evidence and all(
+                k in scoped_indexed for k in ("density", "ncv", "ef_fuel")
+            )
+        if inputs_ok:
+            applicable_inputs_count += 1
+
+        mandatory_codes = list(
+            req_map.get((str(v["subcategory_code"]), str(v["powertrain_code"])), ())
+        )
+        if v["powertrain_code"] in {"CNG", "FCEV"}:
+            mandatory_codes = [
+                "arai_fuel_efficiency_km_per_kg" if c == "arai_fuel_efficiency_kmpl" else c
+                for c in mandatory_codes
+            ]
 
         eligible, findings = validate_variant_for_mode(
             dataset_version=dataset_label,
@@ -235,7 +340,7 @@ def audit_dataset_version_operational(
             is_synthetic=bool(dv_meta["is_synthetic"]),
             redact_restricted=redact_restricted,
         )
-        has_warnings = any(f.severity == "WARNING" for f in findings)
+        has_warnings = any(f.severity == "WARNING" for f in findings) or bool(scoped_warn)
         if not eligible:
             blocked_count += 1
             affected_vehicles.add(str(v["id"]))
@@ -243,6 +348,9 @@ def audit_dataset_version_operational(
             ready_with_warnings_count += 1
         else:
             ready_count += 1
+
+        if structural_ok and valid_hash and inputs_ok and eligible:
+            calculation_ready_count += 1
 
         for f in findings:
             all_findings.append(f.as_dict())
@@ -289,6 +397,16 @@ def audit_dataset_version_operational(
         "ready_clean": ready_count,
         "ready_with_assumptions": ready_with_warnings_count,
         "blocked": blocked_count,
+        "readiness_dimensions": {
+            "catalogue_coverage": len(variants),
+            "structural_complete": structural_complete_count,
+            "hash_verified": valid_hash_count,
+            "research_evidence_available": research_evidence_count,
+            "applicable_inputs_resolved": applicable_inputs_count,
+            "calculation_ready": calculation_ready_count,
+            "strict_publication_ready": len(variants) if not strict_publication_blockers else 0,
+        },
+        "root_cause_counts": root_causes,
         "unique_affected_vehicles": len(affected_vehicles),
         "unique_affected_specs": len(affected_specs),
         "unique_affected_sources": len(affected_sources),

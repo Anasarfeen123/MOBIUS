@@ -1,6 +1,8 @@
-"""Track 1 parameter names and units mapped to calculation inputs."""
+"""Track 1 parameter names, units, and scoped vehicle/fuel resolution."""
 
-from collections.abc import Mapping
+from __future__ import annotations
+
+from collections.abc import Collection, Mapping, Sequence
 from math import floor, isfinite, log10
 from typing import Any
 
@@ -10,6 +12,8 @@ ALIASES = {
     "petrol_density": "density",
     "petrol_ncv": "ncv",
     "petrol_co2_ef": "ef_fuel",
+    "h2_fe": "fe_test",
+    "h2_ef": "h2_wtt_kg_co2e_per_kg",
 }
 
 EXPECTED_UNITS = {
@@ -31,6 +35,14 @@ _EXPECTED_FUEL_ECONOMY_UNITS = {
     "CNG": "km/kg",
     "FCEV": "km/kg",
     "PHEV": "km/L",
+}
+
+_PETROL_FAMILY_POWERTRAINS = frozenset({"ICE_PETROL", "HEV", "FFV", "PHEV"})
+
+_UNIT_CONVERSIONS: dict[tuple[str, str], tuple[float, str]] = {
+    ("density", "kg/m3"): (0.001, "value * 0.001 (kg/m3 -> kg/L)"),
+    ("ef_fuel", "kg CO2/TJ"): (0.001, "value * 0.001 (kg CO2/TJ -> kg CO2/GJ)"),
+    ("grid_ef", "tCO2/MWh"): (1.0, "value * 1.0 (tCO2/MWh -> kg CO2/kWh)"),
 }
 
 
@@ -60,29 +72,411 @@ def validate_powertrain_parameter_units(
             )
 
 
-def canonical_parameter(row: Mapping[str, Any]) -> dict[str, Any]:
+def canonical_parameter(
+    row: Mapping[str, Any], *, target_code: str | None = None
+) -> dict[str, Any]:
     """Normalize only documented, dimensionally equivalent source units."""
     item = dict(row)
     original = str(item["code"])
-    code = ALIASES.get(original, original)
+    code = target_code or ALIASES.get(original, original)
     unit = str(item["unit_symbol"])
-    conversions = {
-        ("density", "kg/m3"): 0.001,
-        ("ef_fuel", "kg CO2/TJ"): 0.001,
-        ("grid_ef", "tCO2/MWh"): 1.0,
-    }
+    item["original_unit_symbol"] = unit
+    item["conversion_expression"] = None
     expected = EXPECTED_UNITS.get(code)
     if expected is not None and unit != expected:
-        factor = conversions.get((code, unit))
-        if factor is None:
+        conv = _UNIT_CONVERSIONS.get((code, unit))
+        if conv is None:
             raise ValueError(f"unsupported unit {unit} for {original}")
+        factor, expr = conv
         for key in ("base_value", "low_value", "high_value"):
             if item.get(key) is not None:
                 item[key] = float(item[key]) * factor
         item["unit_symbol"] = expected
+        item["conversion_expression"] = expr
     item["code"] = code
     item["original_code"] = original
     return item
+
+
+def cohort_for_variant(subcategory_code: str, powertrain_code: str) -> str | None:
+    """Map subcategory + powertrain to the CEEW-2025 conditional cohort key."""
+    if subcategory_code.startswith("2W_"):
+        return "2w"
+    if subcategory_code == "3W_GOODS":
+        return "3w-g"
+    if subcategory_code == "3W_PASSENGER":
+        return "3w-p"
+    if subcategory_code in {"CAR_SUV", "CAR_COMPACT_SUV"}:
+        return "suv"
+    if subcategory_code.startswith("CAR_") and powertrain_code != "FCEV":
+        return "4w"
+    if subcategory_code.startswith("BUS_"):
+        return "bus"
+    if subcategory_code.startswith("LGV_"):
+        return "lgv"
+    if subcategory_code.startswith("MHGV_"):
+        return "hgv"
+    return None
+
+
+def _is_permitted_param(row: Mapping[str, Any], *, allow_internal: bool) -> bool:
+    if row.get("source_id") is None:
+        return False
+    if row.get("may_store_values") is not True or row.get("may_transform_values") is not True:
+        return False
+    if not allow_internal and row.get("may_redistribute_values") is not True:
+        return False
+    val = row.get("base_value")
+    return val is not None and isfinite(float(val)) and float(val) > 0
+
+
+def _spec_eligible(
+    spec: Mapping[str, Any],
+    *,
+    expected_unit: str,
+    validation_mode: str,
+    allow_internal: bool,
+) -> bool:
+    if spec.get("source_id") is None or not str(spec.get("locator") or "").strip():
+        return False
+    if spec.get("may_store_values") is not True or spec.get("may_transform_values") is not True:
+        return False
+    if str(spec.get("unit_symbol") or "").strip().casefold() != expected_unit.casefold():
+        return False
+    val = spec.get("value")
+    if val is None or not isfinite(float(val)) or float(val) <= 0:
+        return False
+    if validation_mode == "PUBLICATION":
+        return (
+            bool(spec.get("is_exact_oem_verified")) and spec.get("may_redistribute_values") is True
+        )
+    if not allow_internal and spec.get("may_redistribute_values") is not True:
+        return False
+    return bool(spec.get("is_exact_oem_verified") or spec.get("is_internal_permitted"))
+
+
+def should_use_scoped_resolution(
+    raw_parameters: Sequence[Any],
+    *,
+    canonical_enabled: bool,
+    synthetic: bool,
+) -> bool:
+    """Use scoped resolution in canonical mode or when mixed fuel/cohort parameters exist."""
+    if synthetic:
+        return False
+    if canonical_enabled:
+        return True
+    codes = {str(r["code"]) for r in raw_parameters}
+    mixed_markers = {
+        "diesel_density",
+        "diesel_ncv_india_ghgpi",
+        "cng_ncv_india_ghgpi",
+        "research-canonical-diesel-combustion-co2",
+        "research-canonical-cng-combustion-co2",
+    }
+    if codes & mixed_markers or any(c.startswith("research-ceew-2025-") for c in codes):
+        return True
+    return "fe_test" not in codes and ("petrol_density" in codes and "density" in codes)
+
+
+def resolve_scoped_parameters(
+    *,
+    raw_parameters: Sequence[Any],
+    variant_specs: Sequence[Any],
+    powertrain_code: str,
+    subcategory_code: str,
+    validation_mode: str,
+    allow_internal_educational_use: bool,
+    user_assumptions: Collection[str] | Mapping[str, Any],
+) -> tuple[dict[str, dict[str, Any]], list[dict[str, Any]], dict[str, dict[str, Any]]]:
+    """Resolve vehicle-specific and fuel-specific parameters deterministically."""
+    by_code: dict[str, dict[str, Any]] = {str(r["code"]): dict(r) for r in raw_parameters}
+    spec_by_code: dict[str, dict[str, Any]] = {str(s["code"]): dict(s) for s in variant_specs}
+    indexed: dict[str, dict[str, Any]] = {}
+    warnings: list[dict[str, Any]] = []
+    provenance: dict[str, dict[str, Any]] = {}
+
+    def _bind(
+        effective_code: str,
+        raw_row: Mapping[str, Any],
+        *,
+        tier: str,
+        applicability: str,
+        extra_note: str | None = None,
+    ) -> None:
+        norm = canonical_parameter(raw_row, target_code=effective_code)
+        norm["resolution_tier"] = tier
+        norm["applicability"] = applicability
+        indexed[effective_code] = norm
+        provenance[effective_code] = {
+            "original_code": norm["original_code"],
+            "effective_code": effective_code,
+            "source_id": str(norm["source_id"]) if norm.get("source_id") else None,
+            "unit_symbol": norm["unit_symbol"],
+            "original_unit_symbol": norm["original_unit_symbol"],
+            "conversion_expression": norm["conversion_expression"],
+            "resolution_tier": tier,
+            "applicability": applicability,
+            **({"note": extra_note} if extra_note else {}),
+        }
+
+    # 1. Shared grid, charging, T&D, and general parameters (skipping fuel/cohort-specific codes)
+    fuel_and_cohort_prefixes = (
+        "petrol_",
+        "diesel_",
+        "cng_",
+        "research-ceew-2025-",
+        "research-canonical-",
+    )
+    skip_direct = {"density", "ncv", "ef_fuel", "eta_batt", "fe_test", "h2_fe", "h2_ef"}
+    for code, row in sorted(by_code.items()):
+        if code in skip_direct or code.startswith(fuel_and_cohort_prefixes):
+            continue
+        target = ALIASES.get(code, code)
+        if target in indexed:
+            continue
+        try:
+            _bind(target, row, tier="dataset_parameter", applicability="shared")
+        except ValueError:
+            continue
+
+    # 2. Fuel-specific density, NCV, and combustion EF (never mix petrol/diesel/CNG)
+    if powertrain_code in _PETROL_FAMILY_POWERTRAINS:
+        for eff, candidates in (
+            ("density", ("petrol_density", "density")),
+            ("ncv", ("petrol_ncv", "ncv")),
+            ("ef_fuel", ("petrol_co2_ef", "ef_fuel")),
+        ):
+            for c in candidates:
+                if c in by_code:
+                    _bind(
+                        eff,
+                        by_code[c],
+                        tier="fuel_specific_parameter",
+                        applicability=powertrain_code,
+                    )
+                    break
+    elif powertrain_code == "ICE_DIESEL":
+        for eff, src_code in (
+            ("density", "diesel_density"),
+            ("ncv", "diesel_ncv_india_ghgpi"),
+            ("ef_fuel", "research-canonical-diesel-combustion-co2"),
+        ):
+            if src_code in by_code:
+                _bind(
+                    eff,
+                    by_code[src_code],
+                    tier="fuel_specific_parameter",
+                    applicability="ICE_DIESEL",
+                )
+    elif powertrain_code == "CNG":
+        for eff, src_code in (
+            ("ncv", "cng_ncv_india_ghgpi"),
+            ("ef_fuel", "research-canonical-cng-combustion-co2"),
+        ):
+            if src_code in by_code:
+                _bind(eff, by_code[src_code], tier="fuel_specific_parameter", applicability="CNG")
+
+    # 3. Hydrogen WTT alias & missing-evidence guard
+    if powertrain_code == "FCEV":
+        for src_code in ("h2_wtt_kg_co2e_per_kg", "h2_ef"):
+            if src_code in by_code:
+                _bind(
+                    "h2_wtt_kg_co2e_per_kg",
+                    by_code[src_code],
+                    tier="fuel_specific_parameter",
+                    applicability="FCEV",
+                )
+                break
+
+    # 4. Vehicle-specific economy vs conditional segment-average cohort resolution
+    cohort = cohort_for_variant(subcategory_code, powertrain_code)
+    cohort_code = (
+        f"research-ceew-2025-{cohort}-{powertrain_code.lower().replace('_', '-')}-economy"
+        if cohort is not None
+        else None
+    )
+
+    if powertrain_code == "BEV":
+        wh_spec = spec_by_code.get("energy_consumption_wh_per_km")
+        if wh_spec and _spec_eligible(
+            wh_spec,
+            expected_unit="Wh/km",
+            validation_mode=validation_mode,
+            allow_internal=allow_internal_educational_use,
+        ):
+            wh_val = float(wh_spec["value"])
+            synth_row = {
+                **wh_spec,
+                "code": "energy_consumption_wh_per_km",
+                "description": "Battery-side energy economy converted from Wh/km",
+                "unit_symbol": "km/kWh",
+                "base_value": 1000.0 / wh_val,
+                "low_value": None,
+                "high_value": None,
+                "reference_period": None,
+                "verification": "verified",
+                "publication_status": "draft",
+                "source_type": "manufacturer",
+                "origin": "india",
+                "transformation": "unit_conversion",
+                "estimation_basis": "declared",
+            }
+            _bind(
+                "eta_batt",
+                synth_row,
+                tier="vehicle_specification",
+                applicability=f"{subcategory_code}:BEV",
+                extra_note=(
+                    "1000.0 / energy_consumption_wh_per_km (Wh/km -> km/kWh); "
+                    "charging/T&D losses applied once"
+                ),
+            )
+            provenance["eta_batt"]["original_unit_symbol"] = "Wh/km"
+            provenance["eta_batt"]["conversion_expression"] = (
+                "1000.0 / energy_consumption_wh_per_km (Wh/km -> km/kWh)"
+            )
+        elif (
+            validation_mode == "HACKATHON"
+            and allow_internal_educational_use
+            and cohort_code
+            and cohort_code in by_code
+            and _is_permitted_param(
+                by_code[cohort_code], allow_internal=allow_internal_educational_use
+            )
+            and str(by_code[cohort_code].get("unit_symbol")) == "km/kWh"
+            and str(by_code[cohort_code].get("locator") or "").strip()
+        ):
+            _bind(
+                "eta_batt",
+                by_code[cohort_code],
+                tier="conditional_segment_average",
+                applicability=f"{subcategory_code}:BEV",
+                extra_note=(
+                    "Segment-average km/kWh proxy; eta_chg and lambda_td applied once downstream"
+                ),
+            )
+            warnings.append(
+                {
+                    "rule_code": "BEV_BOUNDARY_AND_COHORT_DISCLOSURE",
+                    "severity": "WARNING",
+                    "field": "eta_batt",
+                    "message": (
+                        f"Using conditional segment-average BEV economy {cohort_code} "
+                        f"({indexed['eta_batt']['base_value']} km/kWh); charging-loss boundary "
+                        "requires review and eta_chg/lambda_td are applied once."
+                    ),
+                }
+            )
+        elif (
+            "eta_batt" in by_code
+            and "energy_consumption_wh_per_km" not in user_assumptions
+            and (validation_mode == "HACKATHON" or cohort_code is None)
+        ):
+            # Legacy dataset-level eta_batt fallback when no cohort/spec exists
+            _bind("eta_batt", by_code["eta_batt"], tier="dataset_parameter", applicability="BEV")
+    else:
+        expected_fe_unit = _EXPECTED_FUEL_ECONOMY_UNITS.get(powertrain_code)
+        req_spec_code = (
+            "arai_fuel_efficiency_km_per_kg"
+            if powertrain_code in {"CNG", "FCEV"}
+            else "arai_fuel_efficiency_kmpl"
+        )
+        fe_spec = spec_by_code.get(req_spec_code)
+        if (
+            fe_spec
+            and expected_fe_unit
+            and _spec_eligible(
+                fe_spec,
+                expected_unit=expected_fe_unit,
+                validation_mode=validation_mode,
+                allow_internal=allow_internal_educational_use,
+            )
+        ):
+            spec_param = {
+                **fe_spec,
+                "code": req_spec_code,
+                "description": f"Vehicle-specific fuel economy ({req_spec_code})",
+                "unit_symbol": expected_fe_unit,
+                "base_value": float(fe_spec["value"]),
+                "low_value": None,
+                "high_value": None,
+                "reference_period": None,
+                "verification": "verified",
+                "publication_status": "draft",
+                "source_type": "manufacturer",
+                "origin": "india",
+                "transformation": "none",
+                "estimation_basis": (
+                    fe_spec["quality"].get("estimation_basis")
+                    if isinstance(fe_spec.get("quality"), dict)
+                    else "declared"
+                ),
+            }
+            _bind(
+                "fe_test",
+                spec_param,
+                tier="vehicle_specification",
+                applicability=f"{subcategory_code}:{powertrain_code}",
+            )
+            if not fe_spec.get("is_exact_oem_verified"):
+                warnings.append(
+                    {
+                        "rule_code": "ESTIMATED_VEHICLE_SPEC_ECONOMY",
+                        "severity": "WARNING",
+                        "field": "fe_test",
+                        "message": (
+                            f"Using non-OEM research vehicle specification {req_spec_code} "
+                            f"({spec_param['base_value']} {expected_fe_unit}); "
+                            "not certified for publication."
+                        ),
+                    }
+                )
+        elif (
+            validation_mode == "HACKATHON"
+            and allow_internal_educational_use
+            and cohort_code
+            and cohort_code in by_code
+            and expected_fe_unit
+            and _is_permitted_param(
+                by_code[cohort_code], allow_internal=allow_internal_educational_use
+            )
+            and str(by_code[cohort_code].get("unit_symbol")) == expected_fe_unit
+            and str(by_code[cohort_code].get("locator") or "").strip()
+        ):
+            _bind(
+                "fe_test",
+                by_code[cohort_code],
+                tier="conditional_segment_average",
+                applicability=f"{subcategory_code}:{powertrain_code}",
+                extra_note=(
+                    "Conditional CEEW-2025 segment-average proxy; "
+                    "not a certified vehicle specification"
+                ),
+            )
+            warnings.append(
+                {
+                    "rule_code": "CONDITIONAL_SEGMENT_AVERAGE_PROXY",
+                    "severity": "WARNING",
+                    "field": "fe_test",
+                    "message": (
+                        f"Using conditional segment-average proxy {cohort_code} "
+                        f"({indexed['fe_test']['base_value']} {expected_fe_unit}); "
+                        "not a certified vehicle specification."
+                    ),
+                }
+            )
+        elif "fe_test" in by_code:
+            _bind(
+                "fe_test",
+                by_code["fe_test"],
+                tier="dataset_parameter",
+                applicability=powertrain_code,
+            )
+        elif "h2_fe" in by_code and powertrain_code == "FCEV":
+            _bind("fe_test", by_code["h2_fe"], tier="dataset_parameter", applicability="FCEV")
+
+    return indexed, warnings, provenance
 
 
 def slider_step(low: float | None, high: float | None) -> float:
