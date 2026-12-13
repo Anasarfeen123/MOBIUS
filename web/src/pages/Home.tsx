@@ -9,6 +9,7 @@ import { evGridUse, gaps, grid, PAIR, ribbon, useTitle } from "./site/data";
 import { Audiences, LabelDeck, Methods, RunSteps } from "./site/sections";
 import { LifecycleDrive, PairReveal } from "./site/LifecycleDrive";
 import { HeroSheet } from "./site/HeroSheet";
+import { FleetWall } from "./site/FleetWall";
 
 function BentoCard({
   to,
@@ -156,6 +157,7 @@ export function Home() {
       <HeroSheet />
       <LifecycleDrive />
       <PairReveal pair={PAIR} />
+      <FleetWall />
       <Bento />
       <RunSteps />
       <LabelDeck />

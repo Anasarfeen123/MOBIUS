@@ -132,6 +132,7 @@ const ICONS: Record<string, readonly Shape[]> = {
     "M21 10.5v3",
     "M11.5 9.5 9.5 12h3l-2 2.5",
   ],
+  target: [{ tag: "circle", cx: 12, cy: 12, r: 6 }, "M12 2.5V8M12 16v5.5M2.5 12H8M16 12h5.5"],
   hash: ["M9.5 4 7.5 20M16.5 4l-2 16M4 9h16M3 15h16"],
 
   // ui

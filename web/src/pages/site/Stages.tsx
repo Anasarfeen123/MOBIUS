@@ -5,6 +5,7 @@ import { pct, tonnes } from "../../lib/format";
 import { STAGE_LABEL } from "../../lib/labels";
 import { ev, maxTotal, petrol, ribbon, STAGE_TEXT, useTitle } from "./data";
 import { NextPage, PageHero } from "./SiteLayout";
+import { PLATE } from "./LifecycleDrive";
 
 export function Stages() {
   useTitle("Stages · MOBIUS");
@@ -71,8 +72,27 @@ export function Stages() {
                 ))}
               </div>
             </div>
-            <p>{STAGE_TEXT[stage]}</p>
-            <span className="small ink-3">Stage shares from the illustrative model; not MOBIUS results.</span>
+            <div className="stage-detail-body">
+              <div className="stage-detail-copy">
+                <p>{STAGE_TEXT[stage]}</p>
+                <p className="stage-detail-focus">
+                  <span>On the car</span> {PLATE[stage].focus}
+                </p>
+                <span className="small ink-3">Stage shares from the illustrative model; not MOBIUS results.</span>
+              </div>
+              {/* Keyed by stage, so each pick plots its own photograph in. */}
+              <figure key={stage} className="stage-figure" style={{ ["--c" as string]: `var(--stage-${stage})` }}>
+                <div className="plate-photo">
+                  <img src={PLATE[stage].src} alt={PLATE[stage].place} loading="lazy" decoding="async" />
+                </div>
+                <figcaption>
+                  {PLATE[stage].place} ·{" "}
+                  <a href={PLATE[stage].page} target="_blank" rel="noreferrer">
+                    {PLATE[stage].author}, {PLATE[stage].licence}
+                  </a>
+                </figcaption>
+              </figure>
+            </div>
           </div>
         </div>
       </section>

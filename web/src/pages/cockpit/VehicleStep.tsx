@@ -8,7 +8,8 @@ import { useAssessment } from "../../context/AssessmentContext";
 import { useCatalog } from "../../context/CatalogContext";
 import { useData } from "../../context/DataContext";
 import { EXAMPLES } from "../../data/examples";
-import { VEHICLE_PHOTOS } from "../../data/vehiclePhotos";
+import { photoForVehicle, type VehiclePhoto } from "../../data/vehiclePhotos";
+import { VehicleSketch } from "../../components/VehicleSketch";
 import { CarImage } from "../../components/CarImage";
 import { PROVIDER_CREDIT, type CarImageProvider } from "../../lib/carImages";
 import { LINEAGE_LABEL, datasetLineage, orderByLineage } from "../../lib/datasetLineage";
@@ -46,6 +47,7 @@ function VehicleThumb({ v, alt, onProvider }: { v: Variant; alt: string; onProvi
     <CarImage
       className="vehicle-photo"
       query={{ make: v.make, model: v.model, year: v.model_year, powertrain: v.powertrain_code, tile: true }}
+      subcategory={v.subcategory_code}
       alt={alt}
       width={1200}
       height={675}
@@ -91,7 +93,16 @@ export function VehicleStep() {
   const available = pairs.filter((p) => !unavailable.includes(p));
   const cardCount = available.reduce((n, p) => n + data.variants.filter((v) => v.subcategory_code === p.subcategory_code && v.powertrain_code === p.powertrain_code).length, 0);
   // Credit whichever source actually rendered each picture: the bundled photo's own licence, or the provider.
-  const shownPhotos = available.filter((p) => (providers[p.powertrain_code] ?? "local") === "local").map((p) => VEHICLE_PHOTOS[p.powertrain_code]).filter(Boolean);
+  const cardVariants = data.variants.filter((v) => available.some((p) => v.subcategory_code === p.subcategory_code && v.powertrain_code === p.powertrain_code));
+  const shownPhotos = [
+    ...new Map(
+      cardVariants
+        .filter((v) => providers[v.id] === "local")
+        .map((v) => photoForVehicle(v))
+        .filter((ph): ph is VehiclePhoto => Boolean(ph))
+        .map((ph) => [ph.src, ph] as const),
+    ).values(),
+  ];
   const shownProviders = [...new Set(Object.values(providers).filter((p): p is Exclude<CarImageProvider, "local"> => !!p && p !== "local"))];
   const selectedDataset = activeVersion;
   const illustrativeDemo = selectedDataset?.is_synthetic ?? syntheticCalculations;
@@ -319,13 +330,14 @@ export function VehicleStep() {
                 key={s.code}
                 type="button"
                 role="radio"
-                className="pill-option"
+                className="pill-option pill-option-body"
                 aria-checked={state.subcategory === s.code}
                 tabIndex={state.subcategory ? (state.subcategory === s.code ? 0 : -1) : i === 0 ? 0 : -1}
                 onClick={() => setSubcategory(s.code)}
                 onKeyDown={rove}
               >
-                {s.name}
+                <VehicleSketch subcategory={s.code} className="pill-sketch" />
+                <span>{s.name}</span>
               </button>
             ))}
           </div>
@@ -366,7 +378,7 @@ export function VehicleStep() {
                       onClick={() => toggleVariant(v.id)}
                     >
                       <span className="vcard-photo">
-                        <VehicleThumb v={v} alt={`${v.make} ${displayName(v)} reference photo`} onProvider={(pv) => setProviders((m) => (m[v.powertrain_code] === pv ? m : { ...m, [v.powertrain_code]: pv }))} />
+                        <VehicleThumb v={v} alt={`${v.make} ${displayName(v)} reference photo`} onProvider={(pv) => setProviders((m) => (m[v.id] === pv ? m : { ...m, [v.id]: pv }))} />
                         <span className="vcard-type">{POWERTRAIN_SHORT[v.powertrain_code]}</span>
                         <span className="tick vcard-check" aria-hidden="true">
                           {on && <Icon name="check" />}

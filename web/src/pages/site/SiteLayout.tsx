@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { Icon } from "../../components/Icon";
 import { Wordmark } from "../../components/ui";
 import { applyTheme, readTheme, type Theme } from "../../lib/theme";
+import { CursorToggle, DraftingCursor } from "../../components/DraftingCursor";
 
 const REPO = "https://github.com/Anasarfeen123/MOBIUS";
 
@@ -65,6 +66,7 @@ function PillNav() {
           <NavLink to="/app/database">Database</NavLink>
         </nav>
         <div className="pill-actions">
+          <CursorToggle />
           <ThemeButton />
           <button
             type="button"
@@ -151,6 +153,7 @@ export function SiteLayout() {
         </div>
       </main>
       <SiteFooter />
+      <DraftingCursor variant="site" />
     </div>
   );
 }
