@@ -21,7 +21,8 @@ Compare Indian vehicles cradle to grave, see every assumption, and open every in
 <a href="#architecture">Architecture</a> ·
 <a href="#documentation">Docs</a> ·
 <a href="#status">Status</a> ·
-<a href="#team">Team</a>
+<a href="#team">Team</a> ·
+<a href="#ai-disclosure">AI disclosure</a>
 </p>
 
 <p align="center"><img src="docs/readme/home.webp" alt="The MOBIUS homepage: a drawing of the Tata Nexon with numbered callouts, the seven lifecycle stages and three example inputs with their sources" width="100%"></p>
@@ -208,6 +209,10 @@ Five equal tracks with a review ring (Track 1 → 2 → 3 → 4 → 5 → 1); de
 | 4 · Analytics & Simulation UI | Anas Arfeen | [Anasarfeen123](https://github.com/Anasarfeen123) |
 | 5 · Source Inspector, AI & DevOps | Siddharth Jain | [Sj-dev90](https://github.com/Sj-dev90) |
 
+## AI disclosure
+
+The team used Claude and OpenAI Codex to assist with development, testing, source research and documentation. The extraction tool can use Google Gemini to propose values, units, system boundaries and page references from preserved source documents. A Track 1 curator checks each proposed value against its primary source before the record can be marked **VERIFIED**. The lifecycle engine computes CO₂e using rule-based calculations. [Full disclosures](docs/disclosures.md) · [Extraction benchmark](tools/extraction/benchmark/results/README.md)
+
 ## Contributing
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a PR. Data records need a licence record and a curator's primary-source review before they can be marked VERIFIED.
@@ -216,6 +221,8 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a PR. Data records need a
 
 Code is licensed under the [Apache License 2.0](LICENSE). **Data is not covered by that licence:** each source carries its own licence record in the database, and preserved source documents are never committed. See [docs/data-strategy.md](docs/data-strategy.md#licensing-and-redistribution).
 
-Vehicle and stage photographs are from Wikimedia Commons under Creative Commons or public-domain terms, cropped and colour-graded, and credited where they appear. Photographers and licences: [vehicles](web/public/vehicles/ATTRIBUTION.md) · [stages](web/public/drive/ATTRIBUTION.md).
+Browse the Tata Nexon, Nexon.ev and Indian two-wheelers in the vehicle catalogues. [CarWale Nexon](https://www.carwale.com/tata-cars/nexon/) · [CarWale Nexon EV](https://www.carwale.com/tata-cars/nexon-ev/) · [BikeWale](https://www.bikewale.com/)
+
+Bundled photos carry individual credits and licences. [Vehicle photo credits](web/public/vehicles/ATTRIBUTION.md) · [Lifecycle stage photo credits](web/public/drive/ATTRIBUTION.md)
 
 Built on [openLCA](https://www.openlca.org/), [olca-ipc](https://github.com/GreenDelta/olca-ipc.py), [olca-schema](https://github.com/GreenDelta/olca-schema), PostgreSQL, FastAPI, React and Docker.

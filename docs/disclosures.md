@@ -1,8 +1,8 @@
 # Disclosures (competition rules 4–6)
 
-**AI tools.** AI assistance was used to research, audit sources and draft documentation, and to scaffold this repository. The team re-verifies all figures. The calculation engine is rule-based with no machine learning.
+**AI tools.** The team used Claude and OpenAI Codex to assist with development, testing, source research, source audits and documentation. The calculation engine is rule-based.
 
-**AI-assisted extraction.** A language model is used only as an extraction assistant (`tools/extraction/`). It proposes a value, unit and page locator from a preserved source. Every proposed value is reviewed by two team members before acceptance. Extraction accuracy: **not yet evaluated** (benchmark due in Phase 2).
+**AI-assisted extraction.** The extraction tool can use Google Gemini to propose a value, unit, system boundary and page locator from a preserved source. A Track 1 curator checks each proposed value against the primary source before the record can be marked **VERIFIED**. The 12 December 2026 benchmark covered nine items across two public Gazette PDFs. Scanned pages and false acceptance remain unmeasured. [Benchmark results](../tools/extraction/benchmark/results/README.md)
 
 **AI-extracted data.** Open India Emission Factors is described by its author as AI-extracted. Every value used is checked against its primary source.
 
