@@ -149,6 +149,15 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON
     mobius.category_profile,
     mobius.category_profile_production
 TO mobius_curator;
+-- The owner-reviewed relationship registry remains sealed across role refreshes.
+DO $$
+BEGIN
+    IF to_regclass('mobius_private.archived_composition_relationship') IS NOT NULL THEN
+        REVOKE ALL ON mobius_private.archived_composition_relationship
+            FROM mobius_private_reader, mobius_curator;
+    END IF;
+END $$;
+
 GRANT INSERT ON mobius.audit_log TO mobius_curator;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA mobius TO mobius_curator;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA mobius TO mobius_curator;
