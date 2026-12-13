@@ -91,9 +91,7 @@ def compare(monkeypatch):
         ev = ({"id": str(uuid4()), "variant_id": uuid4()}, payload(10_000, 0.120, suitability))
         ice = ({"id": str(uuid4()), "variant_id": uuid4()}, payload(5_000, 0.156, suitability))
         pairs["current"] = (ev, ice)
-        return client.post(
-            "/api/v1/comparisons", json={"run_ids": [ev[0]["id"], ice[0]["id"]]}
-        )
+        return client.post("/api/v1/comparisons", json={"run_ids": [ev[0]["id"], ice[0]["id"]]})
 
     yield run
     app.dependency_overrides.clear()
