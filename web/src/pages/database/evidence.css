@@ -1,0 +1,99 @@
+/* Evidence view of process observations (Database → Processes & observations).
+   Counts are page-scoped; the tone marks what a reader should look at, never a verdict. */
+
+.evidence-summary {
+  margin-bottom: var(--s-4);
+  border: 1px solid var(--edge);
+  border-radius: var(--r-md);
+  background: var(--panel-solid);
+}
+.evidence-summary-scope {
+  margin: 0;
+  padding: var(--s-2) var(--s-4);
+  border-bottom: 1px solid var(--edge);
+  font-family: var(--mono);
+  font-size: var(--t-11);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.evidence-summary dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  margin: 0;
+}
+.evidence-summary dl > div {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  align-items: end;
+  gap: 2px;
+  padding: var(--s-3) var(--s-4);
+  border-left: 1px solid var(--edge);
+}
+.evidence-summary dl > div:first-child {
+  border-left: 0;
+}
+.evidence-summary dt {
+  font-size: var(--t-12);
+  color: var(--ink-3);
+}
+.evidence-summary dd {
+  margin: 0;
+  font-size: var(--t-22);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+/* A small mark before the number: colour plus the label carry the meaning, never colour alone. */
+.evidence-summary dd::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 8px 0.2em 0;
+  border-radius: 2px;
+  vertical-align: middle;
+  background: var(--edge);
+}
+.evidence-summary [data-tone="ok"] dd::before { background: var(--b-verified); }
+.evidence-summary [data-tone="gap"] dd::before { background: var(--b-req); }
+.evidence-summary [data-tone="warn"] dd::before { background: var(--b-est); }
+.evidence-summary [data-tone="muted"] dd::before { background: var(--b-neutral); }
+.evidence-summary [data-tone="none"] dd { color: var(--ink-3); }
+
+.evidence-filter {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-2);
+  margin-bottom: var(--s-3);
+  font-size: var(--t-13);
+  color: var(--ink-2);
+}
+.evidence-filter input {
+  margin-top: 3px;
+}
+
+.evidence-table td .badge-row {
+  flex-wrap: wrap;
+}
+.evidence-cited {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+}
+
+@media (max-width: 640px) {
+  .evidence-summary dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .evidence-summary dl > div {
+    border-left: 0;
+    border-top: 1px solid var(--edge);
+  }
+  .evidence-summary dl > div:nth-child(-n + 2) {
+    border-top: 0;
+  }
+  .evidence-summary dl > div:nth-child(even) {
+    border-left: 1px solid var(--edge);
+  }
+}

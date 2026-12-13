@@ -50,6 +50,8 @@ def create_app(execution: ExecutionService | None = None) -> FastAPI:
         hybrid_method_equivalence_path=settings.hybrid_method_equivalence_path,
         hybrid_desktop_parity_verified=settings.hybrid_desktop_parity_verified,
         engine_retries=settings.engine_retries,
+        pool_size=settings.database_pool_size,
+        max_overflow=settings.database_max_overflow,
     )
     if execution is None:
         app.state.execution.max_attempts = settings.engine_retries + 1

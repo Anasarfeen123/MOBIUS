@@ -4,7 +4,7 @@ import { Link, useLocation } from "react-router-dom";
 import { STAGES, type PublicSnapshot, type SourceRef } from "../api/types";
 import { Page } from "../components/AppShell";
 import { Icon } from "../components/Icon";
-import { Banner, Empty, ErrorState, Panel, useNotMobiusWord } from "../components/ui";
+import { Banner, ErrorState, Panel, useNotMobiusWord } from "../components/ui";
 import { outcomeText } from "../components/charts/Breakeven";
 import { useAssessment } from "../context/AssessmentContext";
 import { useData, useSource } from "../context/DataContext";
@@ -247,7 +247,7 @@ export function Reports() {
           </select>
         </label>}
       </form>}
-      {!ids.length && <Empty icon="reports" title="No report yet">Run a scenario or open a saved public snapshot to create a report.</Empty>}
+      {!ids.length && <ReportAnatomy />}
     </Panel>
     {ids.length > 0 && !b && !bundle.error && <p role="status">Loading assessment snapshot…</p>}
     {ids.length > 0 && bundle.error && <ErrorState error={lookupError(bundle.error, Boolean(requested))} onRetry={bundle.reload} />}
@@ -263,4 +263,39 @@ export function Reports() {
         </>}
     </> : null}
   </Page>;
+}
+
+/**
+ * Before there is a run: what a report will contain, as a blank sheet with the report's real section
+ * order. No figures are shown, because there are none yet.
+ */
+const REPORT_PARTS: { title: string; what: string }[] = [
+  { title: "Header", what: "Vehicles compared, snapshot datasets and the run IDs that reproduce it. Synthetic or illustrative data is named here." },
+  { title: "Lifecycle comparison", what: "Totals and all seven stages per vehicle, with credits reported separately." },
+  { title: "Breakeven analysis", what: "Where the lifecycle totals cross, when the evidence supports a definitive answer." },
+  { title: "Sensitivity analysis", what: "The parameters that move the EV − petrol difference most, low and high." },
+  { title: "Run record, per vehicle", what: "Specifications, scenario, provenance and limitations, the inputs used with their quality and citations (licence-restricted values withheld), and the snapshot SHA-256." },
+];
+
+export function ReportAnatomy() {
+  return (
+    <div className="report-anatomy">
+      <div className="report-anatomy-copy">
+        <h3>No report yet</h3>
+        <p>Run a scenario or open a saved public snapshot to create a report. Each report is built from stored runs, so anyone with the run IDs gets the same pages.</p>
+      </div>
+      <ol className="report-anatomy-sheet" aria-label="Sections of a report">
+        {REPORT_PARTS.map((part, i) => (
+          <li key={part.title} style={{ ["--i" as string]: i }}>
+            <span className="report-anatomy-n" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
+            <span>
+              <strong>{part.title}</strong>
+              <span className="report-anatomy-what">{part.what}</span>
+            </span>
+            <span className="report-anatomy-lines" aria-hidden="true"><i /><i /><i /></span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
 }

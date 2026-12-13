@@ -1,0 +1,53 @@
+/* Use phase, year by year (Key figures). Thin bars on one shared scale; the numbers sit in text. */
+.use-years {
+  margin-top: var(--s-4);
+  padding-top: var(--s-4);
+  border-top: 1px solid var(--edge);
+}
+.use-years h4 {
+  margin: 0 0 2px;
+  font-size: var(--t-14);
+}
+.use-years-rows {
+  display: grid;
+  gap: var(--s-3);
+  margin: var(--s-3) 0;
+  padding: 0;
+  list-style: none;
+}
+.use-years-rows li {
+  display: grid;
+  grid-template-columns: minmax(120px, 1fr) minmax(120px, 2fr) minmax(150px, 1.4fr);
+  align-items: center;
+  gap: var(--s-3);
+  font-size: var(--t-13);
+}
+.use-years-bars {
+  width: 100%;
+  height: 24px;
+  display: block;
+}
+.use-years-base {
+  stroke: var(--ink-3);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.use-years-summary {
+  color: var(--ink-2);
+}
+.use-years-table summary {
+  cursor: pointer;
+  font-size: var(--t-13);
+  color: var(--ink-2);
+}
+.use-years-table .table-wrap {
+  max-height: 260px;
+  overflow: auto;
+  margin-top: var(--s-2);
+}
+@media (max-width: 640px) {
+  .use-years-rows li {
+    grid-template-columns: 1fr;
+    gap: var(--s-1);
+  }
+}

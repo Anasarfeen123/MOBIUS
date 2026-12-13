@@ -39,3 +39,28 @@
   .assessment-print tr, .assessment-print dl > div { break-inside: avoid; }
   .assessment-print dt, .assessment-print a { color: #253750; }
 }
+
+/* ---- before a report exists: the report's real section order on a blank sheet */
+.report-anatomy { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: var(--s-8); align-items: start; margin-top: var(--s-6); padding-top: var(--s-6); border-top: 1px solid var(--edge); }
+.report-anatomy-copy h3 { margin: 0 0 var(--s-2); font-size: var(--t-20, 1.25rem); }
+.report-anatomy-copy p { margin: 0; color: var(--ink-2); max-width: 34ch; }
+.report-anatomy-sheet { list-style: none; margin: 0; padding: var(--s-4) var(--s-5); border: 1px solid var(--edge); border-radius: var(--r-md); background: var(--panel-solid); box-shadow: 0 18px 40px -28px color-mix(in srgb, var(--ink) 45%, transparent); display: grid; gap: 2px; }
+.report-anatomy-sheet li { display: grid; grid-template-columns: 2.2rem minmax(0, 1fr) 5rem; gap: var(--s-3); align-items: start; padding: var(--s-3) 0; border-bottom: 1px dashed var(--edge); }
+.report-anatomy-sheet li:last-child { border-bottom: 0; }
+.report-anatomy-n { font-family: var(--mono); font-size: var(--t-12, .75rem); color: var(--ink-3); padding-top: 2px; }
+.report-anatomy-sheet strong { display: block; font-size: var(--t-14, .875rem); }
+.report-anatomy-what { display: block; margin-top: 2px; font-size: var(--t-13, .8125rem); color: var(--ink-2); line-height: 1.45; }
+.report-anatomy-lines { display: grid; gap: 5px; padding-top: 6px; }
+.report-anatomy-lines i { display: block; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 9%, transparent); }
+.report-anatomy-lines i:nth-child(2) { width: 80%; }
+.report-anatomy-lines i:nth-child(3) { width: 55%; }
+@media (prefers-reduced-motion: no-preference) {
+  .report-anatomy-sheet li { animation: anatomy-in 640ms var(--ease) both; animation-delay: calc(var(--i) * 90ms + 120ms); }
+}
+@keyframes anatomy-in { from { opacity: 0; translate: 0 8px; } }
+@media (max-width: 760px) {
+  .report-anatomy { grid-template-columns: 1fr; gap: var(--s-4); }
+  .report-anatomy-sheet li { grid-template-columns: 2rem minmax(0, 1fr); }
+  .report-anatomy-lines { display: none; }
+}
+@media print { .report-anatomy { display: none; } }
