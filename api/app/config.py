@@ -1,6 +1,7 @@
 """Runtime settings, read from MOBIUS_* environment variables."""
 
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -31,6 +32,8 @@ class Settings(BaseSettings):
     allow_internal_educational_use: bool = False
     allow_research_characterisation: bool = False
     internal_access_token: str | None = None
+    owner_catalogue_directory: Path | None = None
+    owner_catalogue_token: str | None = None
 
 
 @lru_cache

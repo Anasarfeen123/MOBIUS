@@ -520,6 +520,17 @@ function BreakevenTab({ b }: { b: RunBundle }) {
 }
 
 function Sensitivity({ b }: { b: RunBundle }) {
+  if (b.sensitivityDeferred)
+    return (
+      <Panel>
+        <Empty icon="bars" title="Sensitivity is not calculated automatically for this pair">
+          The comparison is not scientifically suitable, so one-at-a-time ranges would only be exploratory.
+          {b.requestSensitivity && <>
+            {" "}<button type="button" className="btn btn-glass btn-sm" onClick={b.requestSensitivity}>Calculate exploratory sensitivity</button>
+          </>}
+        </Empty>
+      </Panel>
+    );
   if (b.comparison && b.tornadoPending)
     return (
       <div className="chart-grid">
@@ -528,11 +539,23 @@ function Sensitivity({ b }: { b: RunBundle }) {
         </div>
       </div>
     );
+  if (b.comparison && !b.tornado && b.tornadoEligible === false)
+    return (
+      <Panel>
+        <Empty icon="bars" title="Sensitivity unavailable for this pair">
+          Scientific limitations prevent automated sensitivity analysis for this comparison. Review the calculation evidence for details.
+        </Empty>
+      </Panel>
+    );
   if (b.comparison && !b.tornado)
     return (
       <Panel>
-        <Empty icon="bars" title="Sensitivity could not be calculated">
-          The engine did not return the one-at-a-time ranges for this pair. The result above is unaffected; re-run to try again.
+        <Empty
+          icon="bars"
+          title="Sensitivity could not be calculated"
+          action={b.retryTornado ? <button type="button" className="btn btn-glass" onClick={b.retryTornado}>Retry sensitivity</button> : undefined}
+        >
+          The engine did not return the one-at-a-time ranges for this pair. The result above is unaffected; retry or re-run to try again.
         </Empty>
       </Panel>
     );

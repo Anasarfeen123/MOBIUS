@@ -12,7 +12,7 @@ from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy import Connection, text
 
 from app.aggregate_research import validate_model
-from app.calc.breakeven import breakeven, numerical_breakeven
+from app.calc.breakeven import Outcome, breakeven, numerical_breakeven
 from app.calc.sensitivity import ParameterRange, tornado
 from app.engine_adapter import CalculationError
 from app.errors import MobiusError
@@ -27,6 +27,7 @@ from app.execution import (
     get_execution,
     merge_inventory_completeness,
     merge_scientific_suitability,
+    require_consistent_composition,
     require_run_disclosure,
     result_method_metadata,
     run_failure,
@@ -40,7 +41,7 @@ from app.production_model import (
 from app.provenance.snapshot import snapshot_hash
 from app.routers.catalog import _run_status
 from app.run_store import enqueue
-from app.schemas import Comparison, PairOfRuns, RunResult, Tornado
+from app.schemas import Comparison, PairOfRuns, Run, RunResult, Tornado
 
 router = APIRouter(tags=["analysis"])
 Execution = Annotated[ExecutionService, Depends(get_execution)]
@@ -410,7 +411,7 @@ def result(
         return payload
 
 
-@router.post("/runs/{run_id}/rerun", status_code=202)
+@router.post("/runs/{run_id}/rerun", status_code=202, response_model=Run)
 def rerun(run_id: UUID, request: Request, execution: Execution) -> dict[str, Any]:
     allowed_internal, auth_denied = enforce_internal_auth_state(request, execution)
     with execution.engine.begin() as db:
@@ -424,6 +425,7 @@ def rerun(run_id: UUID, request: Request, execution: Execution) -> dict[str, Any
             run_disclosure_scope=run["snapshot"].get("disclosure_scope"),
             allow_synthetic=execution.adapter.synthetic,
         )
+        require_consistent_composition(db, run["variant_id"])
         snapshot = run["snapshot"]
         if snapshot_hash(snapshot) != run["snapshot_hash"]:
             raise MobiusError("SNAPSHOT_CORRUPT", "Stored snapshot hash does not match", 409)
@@ -700,9 +702,21 @@ def comparison(
             or allowed_internal
         ),
     )
+    # A comparison changes with the runs' suitability, so it is never cached anywhere.
+    response.headers["Cache-Control"] = "no-store, private"
+    response.headers["Pragma"] = "no-cache"
     ev_curve, ice_curve = _curve(ev_run, ev_result), _curve(ice_run, ice_result)
+    comp_suitability = merge_scientific_suitability(
+        ev_result.get("scientific_suitability"),
+        ice_result.get("scientific_suitability"),
+        comparable=True,
+    )
+    breakeven_available = bool(comp_suitability.get("breakeven_suitable", False))
     scenario = ev_result["scenario"]
-    if scenario["grid_scenario"] == "constant" and not scenario["battery_replacement"]:
+    if not breakeven_available:
+        # Arithmetic still compares; a crossover distance would be a claim the evidence can't carry.
+        be = None
+    elif scenario["grid_scenario"] == "constant" and not scenario["battery_replacement"]:
         be = breakeven(
             ev_result["fixed_kg_co2e"],
             ev_result["per_km_kg_co2e"],
@@ -729,22 +743,46 @@ def comparison(
             [*ev_result.get("limitation_codes", []), *ice_result.get("limitation_codes", [])]
         )
     )
+    comp_completeness = merge_inventory_completeness(
+        ev_result.get("inventory_completeness"),
+        ice_result.get("inventory_completeness"),
+    )
     comp_suitability = merge_scientific_suitability(
         ev_result.get("scientific_suitability"),
         ice_result.get("scientific_suitability"),
         comparable=True,
     )
+    if research_scenario and comp_suitability.get("breakeven_suitable", True):
+        comp_suitability["breakeven_suitable"] = False
+    if comp_completeness and not comp_completeness.get("breakeven_suitable", True):
+        comp_suitability["breakeven_suitable"] = False
+    breakeven_definitive = bool(comp_suitability.get("breakeven_suitable", True))
+    unavailable_reason = (
+        None
+        if breakeven_definitive
+        else "; ".join(comp_suitability.get("reasons") or [])
+        or "Break-even is not scientifically suitable for this pair."
+    )
+    if breakeven_definitive and be is not None:
+        breakeven_payload = {
+            "outcome": be.outcome,
+            "d_star_km": be.d_star_km,
+            "within_lifetime": be.within_lifetime,
+            "crossovers_km": be.crossovers_km,
+        }
+    else:
+        breakeven_payload = {
+            "outcome": Outcome.UNAVAILABLE,
+            "d_star_km": None,
+            "within_lifetime": None,
+            "crossovers_km": (),
+        }
     return {
         "run_ids": [ev_run["id"], ice_run["id"]],
         "comparable": True,
         "reasons": [],
         "difference_kg_co2e": ev_result["total_kg_co2e"] - ice_result["total_kg_co2e"],
-        "breakeven": {
-            "outcome": be.outcome,
-            "d_star_km": be.d_star_km,
-            "within_lifetime": be.within_lifetime,
-            "crossovers_km": be.crossovers_km,
-        },
+        "breakeven": breakeven_payload,
         "cumulative": [
             {"variant_id": str(ev_run["variant_id"]), "points": ev_curve},
             {"variant_id": str(ice_run["variant_id"]), "points": ice_curve},
@@ -754,12 +792,11 @@ def comparison(
         "scenario_classification": classification,
         "limitations": limitations,
         "limitation_codes": limitation_codes,
-        "inventory_completeness": merge_inventory_completeness(
-            ev_result.get("inventory_completeness"),
-            ice_result.get("inventory_completeness"),
-        ),
+        "inventory_completeness": comp_completeness,
         "scientific_suitability": comp_suitability,
-        "breakeven_definitive": bool(comp_suitability.get("breakeven_suitable", True)),
+        "breakeven_definitive": breakeven_definitive,
+        "breakeven_available": breakeven_definitive,
+        "breakeven_unavailable_reason": unavailable_reason,
     }
 
 
@@ -785,6 +822,8 @@ def sensitivity(
             allow_internal_educational_use=allowed_internal,
             internal_auth_denied=auth_denied,
         )
+        require_consistent_composition(db, ev[0]["variant_id"])
+        require_consistent_composition(db, ice[0]["variant_id"])
     _apply_restricted_cache_headers(
         response,
         restricted=(

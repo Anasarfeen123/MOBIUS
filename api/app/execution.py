@@ -448,7 +448,7 @@ def fetch_variant_specifications(
             text("""
                 SELECT v.code, v.value, v.unit_symbol, v.quality, v.source_id, v.locator,
                        v.assumption_note, v.evidence_class, v.source_observation_status,
-                       v.derivation_status, v.evidence_grade,
+                       v.derivation_status, v.evidence_grade, v.legacy_classification_exempt,
                        mobius.is_exact_verified_vehicle_spec(
                            v.quality, v.evidence_class, v.source_observation_status,
                            v.derivation_status, v.evidence_grade, v.legacy_classification_exempt
@@ -470,6 +470,81 @@ def fetch_variant_specifications(
         )
         .mappings()
         .all()
+    )
+
+
+def classify_effective_spec_disposition(
+    spec: Mapping[str, Any] | Any,
+    *,
+    visible: bool,
+    is_synthetic: bool,
+    internal_draft_ok: bool,
+) -> tuple[str, bool, str | None]:
+    """Return (effective_disposition, verification_passed, disposition_reason) for a spec."""
+    if not visible:
+        return (
+            "restricted_evidence",
+            False,
+            "Source licence restricts redistribution, storage, or transformation",
+        )
+    if is_synthetic:
+        return ("synthetic_fixture", True, None)
+    if spec["source_id"] is None or not spec["locator"]:
+        return (
+            "missing_mandatory_evidence",
+            False,
+            "Missing verified source link or locator",
+        )
+    is_exact = bool(spec["is_exact_oem_verified"])
+    is_internal = bool(spec["is_internal_permitted"])
+    is_legacy_exempt = (
+        bool(spec.get("legacy_classification_exempt"))
+        if isinstance(spec, Mapping)
+        else bool(getattr(spec, "legacy_classification_exempt", False))
+    )
+    if is_legacy_exempt:
+        if is_exact:
+            return ("legacy_exemption", True, "Legacy classification exemption")
+        return (
+            "rejected_unsuitable",
+            False,
+            "Legacy specification failed scientific verification gate",
+        )
+    if is_exact:
+        return ("verified_exact_declaration", True, None)
+    if internal_draft_ok and is_internal:
+        grade = str(spec["evidence_grade"] or "")
+        ev_class = str(spec["evidence_class"] or "")
+        if grade in ("model_family_range", "historical_literature_proxy") or ev_class in (
+            "proxy",
+            "research_proxy",
+        ):
+            return (
+                "research_proxy",
+                True,
+                "Permitted for authorized internal research only (research proxy)",
+            )
+        return (
+            "verified_estimate",
+            True,
+            "Permitted for authorized internal research only (verified estimate)",
+        )
+    grade = str(spec["evidence_grade"] or "")
+    ev_class = str(spec["evidence_class"] or "")
+    if ev_class in ("oem_declared", "exact") or grade in (
+        "exact_oem_declaration",
+        "oem_brochure_exact",
+        "homologation_exact",
+    ):
+        return (
+            "unverified_declaration",
+            False,
+            "Raw exact declaration failed authoritative verification gate",
+        )
+    return (
+        "rejected_unsuitable",
+        False,
+        "Specification failed authoritative scientific verification gate",
     )
 
 
@@ -496,10 +571,40 @@ def check_variant_all_specs(
     return None
 
 
+ARCHIVED_COMPOSITION_REASON = (
+    "Archived composition has a material link outside this dataset version"
+)
+
+
+def has_unresolved_composition(db: Connection, variant_id: UUID) -> bool:
+    """An inaccessible provider also prevents validation of a versioned composition."""
+    return bool(
+        db.execute(
+            text("""
+            SELECT EXISTS (
+                SELECT FROM mobius.vehicle_composition c
+                JOIN mobius.vehicle_variant v ON v.id = c.variant_id
+                LEFT JOIN mobius.process p ON p.id = c.material_process_id
+                WHERE c.variant_id = :id
+                  AND p.dataset_version_id IS DISTINCT FROM v.dataset_version_id
+            )
+        """),
+            {"id": variant_id},
+        ).scalar_one()
+    )
+
+
+def require_consistent_composition(db: Connection, variant_id: UUID) -> None:
+    if has_unresolved_composition(db, variant_id):
+        raise MobiusError("SOURCE_REQUIRED", ARCHIVED_COMPOSITION_REASON, 409)
+
+
 def variant_readiness_blocker(db: Connection, *, row: Any, allow_internal: bool) -> str | None:
     """Verify non-synthetic variant sources, specs, mass balance, and boundaries."""
     dataset_status = str(row["dataset_status"])
     internal_mode = allow_internal and dataset_status == "draft"
+    if has_unresolved_composition(db, row["variant_id"]):
+        return ARCHIVED_COMPOSITION_REASON
     if (
         row["vehicle_source_id"] is None
         or row["vehicle_store"] is not True
@@ -820,6 +925,7 @@ def resolve_snapshot(
         and row["status"] not in {"published", "draft"}
     ):
         raise MobiusError("SOURCE_REQUIRED", "Dataset is not eligible for this engine", 409)
+    require_consistent_composition(db, variant_id)
     if str(row["model_ref"] or "").startswith(MODEL_PREFIX):
         return resolve_aggregate_snapshot(
             db,
@@ -960,6 +1066,14 @@ def resolve_snapshot(
     ).scalar_one_or_none()
     if required is None:
         raise MobiusError("SOURCE_REQUIRED", "Category parameter profile is missing", 409)
+    # Older city-bus and sedan profiles name hydrogen inputs differently from the engine.
+    legacy_hydrogen_profile = (
+        not synthetic
+        and row["powertrain_code"] == "FCEV"
+        and set(required) == {"h2_ef", "h2_fe", "k_rw"}
+    )
+    if legacy_hydrogen_profile:
+        required = ["fe_test", "k_rw", "h2_wtt_kg_co2e_per_kg"]
     # Lifetime is shared by the pair and its sourced range drives sensitivity.
     applicable_parameters = set(required) | {"lifetime_km"}
     param_rows = (
@@ -989,6 +1103,14 @@ def resolve_snapshot(
     if len({item["code"] for item in canonical_rows}) != len(canonical_rows):
         raise MobiusError("SOURCE_REQUIRED", "Ambiguous parameter aliases", 409)
     indexed = {item["code"]: item for item in canonical_rows}
+    if legacy_hydrogen_profile:
+        hydrogen = indexed.get("h2_wtt_kg_co2e_per_kg")
+        if hydrogen is None or hydrogen.get("locator") in {None, "", "research_99_coverage"}:
+            raise MobiusError(
+                "SOURCE_REQUIRED",
+                "Hydrogen WTT pathway evidence is missing for a fresh FCEV calculation",
+                409,
+            )
     try:
         validate_powertrain_parameter_units(row["powertrain_code"], indexed)
     except ValueError as exc:

@@ -1,7 +1,7 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link, useLocation } from "react-router-dom";
-import { STAGES, type PublicSnapshot, type SourceRef } from "../api/types";
+import { STAGES, type PublicSnapshot, type RunResult, type SourceRef } from "../api/types";
 import { Page } from "../components/AppShell";
 import { Icon } from "../components/Icon";
 import { Banner, ErrorState, Panel, useNotMobiusWord } from "../components/ui";
@@ -9,7 +9,7 @@ import { outcomeText } from "../components/charts/Breakeven";
 import { useAssessment } from "../context/AssessmentContext";
 import { useData, useSource } from "../context/DataContext";
 import { ApiError } from "../data/source";
-import { canExportResults, publicSourceUrl, restrictedAnalysis } from "../lib/disclosure";
+import { canExportResults, publicResult, publicSourceUrl, restrictedAnalysis } from "../lib/disclosure";
 import { km, num, pct } from "../lib/format";
 import { AR6_EDITION_LABEL, FU_LABEL, FUEL_BOUNDARY_LABEL, GRID_LABEL, STAGE_LABEL } from "../lib/labels";
 import { FIELD_LABEL, VALUE_LABEL } from "../lib/quality";
@@ -96,9 +96,12 @@ function AssessmentReport({ bundle: b, snapshots }: { bundle: RunBundle; snapsho
     </section>
     {results.map((run) => {
       const snapshot = snapshots.find((item) => item.run_id === run.run_id)?.snapshot;
-      const v = snapshot?.variant ?? b.variants.find((variant) => variant.id === run.variant_id && variant.dataset_version === run.dataset_version);
+      const syntheticOnly = illustrative && run.engine === "illustrative-model" && run.disclosure_scope == null;
+      const catalog = snapshot || syntheticOnly
+        ? b.variants.find((variant) => variant.id === run.variant_id && variant.dataset_version === run.dataset_version)
+        : undefined;
+      const v = snapshot?.variant ?? (syntheticOnly ? catalog : undefined);
       const s = run.scenario;
-      const catalog = b.variants.find((variant) => variant.id === run.variant_id && variant.dataset_version === run.dataset_version);
       const hashes = new Map(snapshot?.source_documents?.map((doc) => [doc.source_id, doc.sha256]));
       const specRows = Object.entries(snapshot?.specifications ?? {}).map(([code, value]) => {
         const source = snapshot?.spec_sources?.[code];
@@ -154,7 +157,10 @@ function AssessmentReport({ bundle: b, snapshots }: { bundle: RunBundle; snapsho
           "Dataset version": run.dataset_version,
           "Calculation engine": run.engine,
           "Scenario classification": run.scenario_classification,
-          "Characterization method": run.hybrid_detail?.characterisation_method || run.versions?.method,
+          "Characterization method": run.characterisation?.method_id ?? run.hybrid_detail?.characterisation_method ?? run.versions?.method,
+          "Method edition": run.characterisation?.edition === "errata_2025" ? "2025 errata" : run.characterisation?.edition ?? undefined,
+          "Method version": run.characterisation?.version ?? undefined,
+          "Method approval": run.characterisation?.approval_status === "unknown" ? "Unavailable" : run.characterisation?.approval_status,
           "Fuel-cycle boundary": run.fuel_boundary?.mode ? FUEL_BOUNDARY_LABEL[run.fuel_boundary.mode] : undefined,
           "Grid gas factors": run.fuel_boundary?.ar6_edition ? AR6_EDITION_LABEL[run.fuel_boundary.ar6_edition] : undefined,
           ...(run.fuel_boundary ? { "Mixed GWP bases": run.fuel_boundary.mixed_gwp_disclosed ? "Disclosed" : "Not reported" } : {}),
@@ -187,6 +193,202 @@ export function lookupError(error: Error, typed: boolean): Error {
   return error;
 }
 
+export type SnapshotEvidenceStatus =
+  | "idle"
+  | "loading"
+  | "ready"
+  | "synthetic_only"
+  | "missing_api"
+  | "missing"
+  | "forbidden"
+  | "hash_mismatch"
+  | "identity_mismatch"
+  | "disclosure_restricted"
+  | "invalid_response"
+  | "network_error";
+
+export interface SnapshotEvidenceResult {
+  status: SnapshotEvidenceStatus;
+  snapshots: PublicSnapshot[];
+  message: string | null;
+  retryable: boolean;
+}
+
+export function isSyntheticOnlyReport(results: RunResult[], mode: string | null): boolean {
+  return (
+    mode === "illustrative" &&
+    results.length > 0 &&
+    results.every(
+      (run) =>
+        run.illustrative === true &&
+        run.engine === "illustrative-model" &&
+        run.disclosure_scope == null &&
+        !run.research_scenario,
+    )
+  );
+}
+
+function classifySingleSnapshot(
+  run: RunResult,
+  item: PublicSnapshot | null | undefined,
+): { ok: true; snapshot: PublicSnapshot } | { ok: false; status: SnapshotEvidenceStatus; message: string; retryable: boolean } {
+  if (!item || typeof item !== "object" || !item.snapshot || typeof item.snapshot !== "object") {
+    return {
+      ok: false,
+      status: "invalid_response",
+      message: `Public snapshot response for run ${run.run_id} was empty or malformed.`,
+      retryable: true,
+    };
+  }
+  if (item.run_id !== run.run_id) {
+    return {
+      ok: false,
+      status: "identity_mismatch",
+      message: `Snapshot run ID (${item.run_id ?? "missing"}) does not match requested run ${run.run_id}.`,
+      retryable: false,
+    };
+  }
+  if (!item.snapshot_hash || item.snapshot_hash !== run.snapshot_hash) {
+    return {
+      ok: false,
+      status: "hash_mismatch",
+      message: `Snapshot SHA-256 mismatch for run ${run.run_id}: its stored snapshot does not match this result. Printing is blocked to preserve historical evidence integrity.`,
+      retryable: false,
+    };
+  }
+  if (item.snapshot.variant_id !== run.variant_id) {
+    return {
+      ok: false,
+      status: "identity_mismatch",
+      message: `Snapshot vehicle identity (${item.snapshot.variant_id ?? "missing"}) does not match run ${run.run_id}.`,
+      retryable: false,
+    };
+  }
+  if (item.snapshot.dataset_version !== run.dataset_version) {
+    return {
+      ok: false,
+      status: "identity_mismatch",
+      message: `Snapshot dataset version (${item.snapshot.dataset_version ?? "missing"}) does not match run ${run.run_id}.`,
+      retryable: false,
+    };
+  }
+  if (item.snapshot.disclosure_scope !== "public") {
+    return {
+      ok: false,
+      status: "disclosure_restricted",
+      message: `Snapshot disclosure scope for run ${run.run_id} is not public (${item.snapshot.disclosure_scope ?? "unknown"}).`,
+      retryable: false,
+    };
+  }
+  return { ok: true, snapshot: item };
+}
+
+function classifySnapshotError(run: RunResult, err: unknown): { status: SnapshotEvidenceStatus; message: string; retryable: boolean } {
+  if (err instanceof ApiError) {
+    if (err.status === 404) {
+      return {
+        status: "missing",
+        message: `Public snapshot evidence for run ${run.run_id} was not found (HTTP 404): its snapshot was not found.`,
+        retryable: true,
+      };
+    }
+    if (err.status === 403 || err.code === "INTERNAL_ACCESS_DENIED" || err.code === "DISCLOSURE_RESTRICTED") {
+      return {
+        status: "forbidden",
+        message: `Access to snapshot evidence for run ${run.run_id} is forbidden (HTTP 403): access to its snapshot was refused.`,
+        retryable: false,
+      };
+    }
+    return {
+      status: "network_error",
+      message: `Failed to load snapshot evidence for run ${run.run_id} (HTTP ${err.status}).`,
+      retryable: true,
+    };
+  }
+  return {
+    status: "network_error",
+    message: `Network or server error while loading snapshot evidence for run ${run.run_id}.`,
+    retryable: true,
+  };
+}
+
+export async function verifyReportSnapshots(
+  results: RunResult[],
+  mode: string | null,
+  publicSnapshot?: (runId: string) => Promise<PublicSnapshot>,
+): Promise<SnapshotEvidenceResult> {
+  if (results.length === 0) {
+    return { status: "idle", snapshots: [], message: null, retryable: false };
+  }
+  if (isSyntheticOnlyReport(results, mode)) {
+    return { status: "synthetic_only", snapshots: [], message: null, retryable: false };
+  }
+  if (mode === "cached") {
+    if (results.every((run) => publicResult(run) && !run.illustrative)) {
+      return { status: "ready", snapshots: [], message: null, retryable: false };
+    }
+    return {
+      status: "disclosure_restricted",
+      snapshots: [],
+      message: "Cached historical evidence is restricted or incomplete.",
+      retryable: false,
+    };
+  }
+  if (!publicSnapshot) {
+    return {
+      status: "missing_api",
+      snapshots: [],
+      message: "This data source does not provide verifiable public snapshot evidence for printing.",
+      retryable: false,
+    };
+  }
+
+  const settled = await Promise.all(
+    results.map(async (run) => {
+      try {
+        const item = await publicSnapshot(run.run_id);
+        return { run, ok: true as const, item };
+      } catch (err) {
+        return { run, ok: false as const, err };
+      }
+    }),
+  );
+
+  const validSnapshots: PublicSnapshot[] = [];
+  const seenRunIds = new Set<string>();
+  for (const entry of settled) {
+    if (!entry.ok) {
+      const classified = classifySnapshotError(entry.run, entry.err);
+      return { status: classified.status, snapshots: [], message: classified.message, retryable: classified.retryable };
+    }
+    const checked = classifySingleSnapshot(entry.run, entry.item);
+    if (!checked.ok) {
+      return { status: checked.status, snapshots: [], message: checked.message, retryable: checked.retryable };
+    }
+    if (seenRunIds.has(checked.snapshot.run_id)) {
+      return {
+        status: "identity_mismatch",
+        snapshots: [],
+        message: `Duplicate snapshot returned for run ${checked.snapshot.run_id}.`,
+        retryable: false,
+      };
+    }
+    seenRunIds.add(checked.snapshot.run_id);
+    validSnapshots.push(checked.snapshot);
+  }
+
+  if (validSnapshots.length !== results.length) {
+    return {
+      status: "missing",
+      snapshots: [],
+      message: "Public snapshot evidence is incomplete for the selected runs.",
+      retryable: true,
+    };
+  }
+
+  return { status: "ready", snapshots: validSnapshots, message: null, retryable: false };
+}
+
 export function Reports() {
   const { state, stale } = useAssessment();
   const { internalAuthorized, mode } = useData();
@@ -209,26 +411,38 @@ export function Reports() {
   const addRun = (id: string) => setEntry((prev) => [...new Set([...prev.split(/[\s,]+/).filter(Boolean), id])].join(", "));
   const exportable = b && canExportResults(b.results, mode, internalAuthorized) &&
     ![b.comparison, b.tornado].some((item) => item && restrictedAnalysis(item));
-  const allowed = b && !bundle.loading && !bundle.error && exportable;
-  const snapshotKey = allowed ? b.results.map((run) => `${run.run_id}:${run.snapshot_hash}`).join(",") : "";
+  const allowed = Boolean(b && !bundle.loading && !bundle.error && exportable);
+  const snapshotKey = allowed && b ? `${mode ?? ""}:${b.results.map((run) => `${run.run_id}:${run.snapshot_hash}`).join(",")}` : "";
+  const [snapshotRetryNonce, setSnapshotRetryNonce] = useState(0);
+  const retrySnapshots = useCallback(() => setSnapshotRetryNonce((n) => n + 1), []);
   const snapshotLoad = useAsync(async () => {
-    const items = allowed && source.publicSnapshot ? await Promise.all(b.results.map(async (run) => {
-      const item = await source.publicSnapshot!(run.run_id).catch(() => null);
-      return item?.run_id === run.run_id && item.snapshot_hash === run.snapshot_hash &&
-        item.snapshot?.variant_id === run.variant_id && item.snapshot.dataset_version === run.dataset_version &&
-        item.snapshot.disclosure_scope === "public" ? item : null;
-    })) : [];
-    return { key: snapshotKey, source, items: items.filter((item): item is PublicSnapshot => item != null) };
-  }, [source, snapshotKey]);
-  const snapshotReady = !source.publicSnapshot || (snapshotLoad.data?.key === snapshotKey && snapshotLoad.data.source === source);
-  const printable = allowed && !b.tornadoPending && snapshotReady;
-  const snapshots = snapshotReady ? snapshotLoad.data?.items ?? [] : [];
+    if (!allowed || !b) {
+      return { key: "", source, result: { status: "idle", snapshots: [], message: null, retryable: false } as SnapshotEvidenceResult };
+    }
+    const result = await verifyReportSnapshots(b.results, mode, source.publicSnapshot);
+    return { key: snapshotKey, source, result };
+  }, [source, mode, snapshotKey, snapshotRetryNonce]);
+  const snapshotCurrent = Boolean(
+    allowed && snapshotKey && snapshotLoad.data?.key === snapshotKey && snapshotLoad.data.source === source,
+  );
+  const snapshotResult: SnapshotEvidenceResult = !allowed
+    ? { status: "idle", snapshots: [], message: null, retryable: false }
+    : !snapshotCurrent
+      ? { status: "loading", snapshots: [], message: null, retryable: false }
+      : snapshotLoad.data!.result;
+  const snapshotReady = snapshotResult.status === "ready" || snapshotResult.status === "synthetic_only";
+  const printable = Boolean(allowed && !b?.tornadoPending && snapshotReady);
+  const snapshots = snapshotResult.status === "ready" ? snapshotResult.snapshots : [];
+  const handlePrint = () => {
+    if (!printable) return;
+    window.print();
+  };
   return <Page title="Reports" crumbs={[{ to: "/", label: "MOBIUS" }, { label: "Reports" }]}>
     <Panel title="Lifecycle assessment report" sub="Print or save a PDF from a completed run.">
       <div className="row">
         <Link className={`btn ${ids.length ? "btn-glass" : "btn-primary"}`} to="/app?step=results">Open simulation results</Link>
         {requested && b && !bundle.loading && !bundle.error && <Link className="btn btn-glass" to="/app/snapshot" state={{ snapshotRunIds: ids }}>View snapshot charts</Link>}
-        {allowed && <button className="btn btn-primary" type="button" disabled={!printable} onClick={() => window.print()}><Icon name="download" /> Print or save PDF</button>}
+        {allowed && <button className="btn btn-primary" type="button" disabled={!printable} onClick={handlePrint}><Icon name="download" /> Print or save PDF</button>}
       </div>
       {mode !== "illustrative" && <form className="report-lookup" onSubmit={(event) => {
         event.preventDefault();
@@ -246,9 +460,9 @@ export function Reports() {
           <button className={`btn ${entry.trim() ? "btn-primary" : "btn-glass"}`} type="submit" disabled={!entry.trim()}>Load snapshot</button></div>
         {entryError && <p id="report-run-ids-error" className="field-error" role="alert">{entryError}</p>}
         {requested && state.runIds.length > 0 && <button type="button" className="link-btn" onClick={() => setRequested(null)}>Return to current runs</button>}
-        {!!history.data?.length && <label>Public cached run
-          <select value="" onChange={(event) => setEntry((prev) => [prev, event.target.value].filter(Boolean).join(", "))}>
-            <option value="">Choose a cached snapshot</option>
+        {!!history.data?.length && <label>{mode === "live" ? "Public run on this server" : "Public cached run"}
+          <select value="" onChange={(event) => addRun(event.target.value)}>
+            <option value="">{mode === "live" ? "Choose a stored run" : "Choose a cached snapshot"}</option>
             {history.data.map((run) => <option key={run.id} value={run.id}>{run.dataset_version} · {run.id}</option>)}
           </select>
         </label>}
@@ -263,7 +477,18 @@ export function Reports() {
         ? <Banner tone="warning" title="Report export is restricted">A report requires publicly redistributable results and evidence. Internal research and runs with unknown or restricted disclosure permissions cannot be printed or exported.</Banner>
         : <>
           {stale && !requested && <Banner tone="warning" title="Earlier scenario">This report uses the saved run snapshot. Recent scenario edits apply when you run again.</Banner>}
-          {allowed && !snapshotReady && <p role="status">Loading public snapshot evidence…</p>}
+          {allowed && snapshotResult.status === "loading" && <p role="status">Loading public snapshot evidence…</p>}
+          {allowed && !snapshotReady && snapshotResult.status !== "loading" && snapshotResult.message && (
+            <Banner tone="warning" title="Print is off: provenance not verified">
+              {snapshotResult.message}
+              {snapshotResult.retryable && (
+                <>
+                  {" "}
+                  <button type="button" className="link-btn" onClick={retrySnapshots}>Retry</button>
+                </>
+              )}
+            </Banner>
+          )}
           {b.tornadoPending && <p role="status">Calculating sensitivity for the report…</p>}
           <div className="glass report-screen"><AssessmentReport bundle={b} snapshots={snapshots} /></div>
           {printable && createPortal(<div className="assessment-print"><AssessmentReport bundle={b} snapshots={snapshots} /></div>, document.body)}

@@ -1,6 +1,6 @@
 import { useDeferredValue, useEffect, useId, useMemo, useRef, useState, type MouseEvent } from "react";
 import { Link } from "react-router-dom";
-import type { Variant } from "../../api/types";
+import type { Coverage, Variant } from "../../api/types";
 import { ErrorState } from "../../components/ui";
 import { useCatalog } from "../../context/CatalogContext";
 import { useData } from "../../context/DataContext";
@@ -8,6 +8,8 @@ import { VEHICLE_PHOTOS, type VehiclePhoto } from "../../data/vehiclePhotos";
 import { FU_LABEL, POWERTRAIN_SHORT } from "../../lib/labels";
 import { displayName } from "../../lib/names";
 import { useAsync } from "../../lib/useAsync";
+import { LiveSource } from "../../data/source";
+import { OwnerCatalogue } from "./OwnerCatalogue";
 import { CompositionPanel } from "./Composition";
 import "./vehicle-catalog.css";
 
@@ -16,6 +18,15 @@ const vehicleName = (v: Variant) => [v.make, displayName(v)].filter(Boolean).joi
 const powertrainName = (code: string) => POWERTRAIN_SHORT[code] ?? code;
 const specificationStatus = (v: Variant) =>
   v.has_specifications ? "On record" : v.has_specifications === false ? "Incomplete" : "Unknown";
+
+/** The evidence gate's verdict; a source grade alone never makes a value verified. */
+const DISPOSITION: Record<string, string> = {
+  verified: "Verified",
+  internal_research_permitted: "Internal research only",
+  unverified: "Not verified",
+  unsourced: "No source",
+  licence_restricted: "Licence restricts use",
+};
 
 type RecordView = "profile" | "coverage" | "composition";
 type Selection = { vehicle: Variant; view: RecordView };
@@ -55,20 +66,62 @@ function ReferenceVehicles({ vehicles, onOpen }: { vehicles: Variant[]; onOpen: 
   );
 }
 
-function BaselineCoverage({ vehicle }: { vehicle: Variant }) {
+const DISPOSITION_LABEL: Record<string, string> = {
+  verified_exact_declaration: "Verified exact declaration",
+  verified_estimate: "Verified estimate",
+  research_proxy: "Research proxy",
+  unverified_declaration: "Unverified declaration (failed verification gate)",
+  missing_mandatory_evidence: "Missing mandatory evidence",
+  restricted_evidence: "Restricted evidence",
+  legacy_exemption: "Legacy exemption",
+  rejected_unsuitable: "Rejected / scientifically unsuitable",
+  synthetic_fixture: "Synthetic fixture",
+};
+
+function specDispositionLabel(spec: NonNullable<Coverage["specifications"]>[number]): string | null {
+  if (spec.effective_disposition) {
+    return DISPOSITION_LABEL[spec.effective_disposition] ?? spec.effective_disposition.replaceAll("_", " ");
+  }
+  if (spec.evidence_disposition) {
+    return DISPOSITION[spec.evidence_disposition] ?? spec.evidence_disposition;
+  }
+  return spec.evidence_grade ? spec.evidence_grade.replaceAll("_", " ") : null;
+}
+
+function BaselineCoverage({ vehicle, datasetVersion }: { vehicle: Variant; datasetVersion: string }) {
   const { source } = useData();
-  const check = useAsync(async () => source?.coverage(vehicle.id), [source, vehicle.id]);
+  const check = useAsync(async () => {
+    if (!source || vehicle.dataset_version !== datasetVersion) return null;
+    const coverage = await source.coverage(vehicle.id, undefined, datasetVersion);
+    if (coverage.dataset_version && coverage.dataset_version !== datasetVersion) {
+      throw new Error("Vehicle details belong to another dataset.");
+    }
+    return coverage;
+  }, [source, vehicle.id, vehicle.dataset_version, datasetVersion]);
   return (
     <section className="catalog-record-evidence" aria-live="polite">
       <h4>{displayName(vehicle)} · baseline coverage</h4>
       {check.error ? <ErrorState error={check.error} onRetry={check.reload} />
         : !check.data ? <p role="status">Checking coverage…</p>
-        : check.data.complete === true ? <p><strong>Complete</strong> for the checked baseline · required inputs reported complete. Scenario changes may introduce gaps.</p>
-        : check.data.gaps.length ? <>
+        : check.data?.complete === true ? <p><strong>Complete</strong> for the checked baseline · required inputs reported complete. Scenario changes may introduce gaps.</p>
+        : check.data?.gaps.length ? <>
           <p><strong>Incomplete</strong> for the checked baseline · {check.data.gaps.length} {check.data.gaps.length === 1 ? "gap" : "gaps"} listed</p>
           <ul>{check.data.gaps.map((gap) => <li key={gap.code}>{gap.label} · {gap.reason}</li>)}</ul>
         </>
-        : <p><strong>Incomplete</strong> for the checked baseline · the check reported no specific gaps.</p>}
+        : check.data && <p><strong>Incomplete</strong> for the checked baseline · the check reported no specific gaps.</p>}
+      {check.data?.product_system && <p>Product system: {check.data.product_system.engine}
+        {" · "}{check.data.product_system.characterisation}</p>}
+      {!!check.data?.specifications?.length && <details>
+        <summary>Recorded vehicle specifications</summary>
+        <dl>{check.data.specifications.map((spec) => <div key={spec.code}>
+          <dt>{spec.code.replaceAll("_", " ")}</dt>
+          <dd>{spec.withheld ? "Withheld by source policy" : spec.value === null ? "Unavailable" : `${spec.value} ${spec.unit ?? ""}`}
+            {specDispositionLabel(spec) && ` · ${specDispositionLabel(spec)}`}
+            {spec.effective_disposition && spec.evidence_grade && spec.verification_passed && ` (raw grade: ${spec.evidence_grade.replaceAll("_", " ")})`}
+            {spec.disposition_reason && ` · ${spec.disposition_reason}`}
+            {spec.locator && ` · ${spec.locator}`}</dd>
+        </div>)}</dl>
+      </details>}
     </section>
   );
 }
@@ -158,7 +211,9 @@ export function VehicleCatalog() {
   }
 
   return (
+    <>
     <section className="editorial-surface vehicle-register" aria-labelledby={titleId}>
+      {mode === "live" && internalAuthorized && source instanceof LiveSource && <OwnerCatalogue source={source} />}
       <header className="catalog-masthead">
         <div>
           <h2 className="catalog-title" id={titleId}>{modeLabel} vehicle <em>catalog</em></h2>
@@ -267,9 +322,11 @@ export function VehicleCatalog() {
           {composition && <button type="button" className="catalog-control" aria-pressed={selection.view === "composition"}
             onClick={() => setSelection({ vehicle: picked, view: "composition" })}>Composition and mass balance</button>}
         </div>
-        {selection.view === "coverage" && canCheck(picked) && <BaselineCoverage key={picked.id} vehicle={picked} />}
+        {selection.view === "coverage" && canCheck(picked) && <BaselineCoverage
+          key={`${picked.id}:${picked.dataset_version}`} vehicle={picked} datasetVersion={picked.dataset_version} />}
         {selection.view === "composition" && composition && <CompositionPanel key={picked.id} variant={picked} />}
       </section>}
     </section>
+    </>
   );
 }

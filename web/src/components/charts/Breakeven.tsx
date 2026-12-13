@@ -17,6 +17,7 @@ export const OUTCOME_TEXT: Record<Comparison["breakeven"]["outcome"], string> = 
   no_crossover: "No crossover in the reported curves",
   multiple_crossovers: "Multiple crossovers; neither vehicle remains lower throughout",
   endpoint_equality: "The cumulative totals are equal at the last observed distance",
+  unavailable: "Break-even not reported: the evidence does not support a crossover distance",
 };
 
 /** Cumulative emissions vs distance for both vehicles; crossover marked when it exists. */
@@ -50,7 +51,7 @@ export function Breakeven({
   const xTicks = niceTicks(0, xMax, W < 480 ? 3 : 6);
   const x = linear(0, xTicks.at(-1)!, m.l, W - m.r);
   const y = linear(yTicks[0], yTicks.at(-1)!, H - m.b, m.t);
-  const d = data.breakeven.d_star_km;
+  const d = data.breakeven_definitive === false || data.breakeven.outcome === "unavailable" ? null : data.breakeven.d_star_km;
   const crossY =
     d !== null && d > 0
       ? (() => {
@@ -74,8 +75,12 @@ export function Breakeven({
   })();
   const seriesAt = data.cumulative.map((series) => new Map(series.points));
   const distances = [...new Set(all.map(([distance]) => distance))].sort((a, b) => a - b);
-  const crossoverLabel = data.breakeven.crossovers_km?.length
-    ? ` · ${data.breakeven.crossovers_km.map((distance) => km(distance)).join(", ")}` : "";
+  const crossoverLabel =
+    data.breakeven_definitive !== false &&
+    data.breakeven.outcome !== "unavailable" &&
+    data.breakeven.crossovers_km?.length
+      ? ` · ${data.breakeven.crossovers_km.map((distance) => km(distance)).join(", ")}`
+      : "";
 
   const table = (
     <div className="table-wrap">

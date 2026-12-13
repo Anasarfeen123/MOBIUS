@@ -92,7 +92,8 @@ test("live research scenario enforces auth, logout, immutable rerun ids and seve
   expect(loginRes.headers()["cache-control"] ?? "").toContain("no-store");
   expect((await loginRes.json()).authorized).toBe(true);
 
-  await expect(tokenInput).toBeHidden();
+  // The authorized health probe evaluates the complete restored research registry.
+  await expect(tokenInput).toBeHidden({ timeout: 30_000 });
   const docCookie = await page.evaluate(() => document.cookie);
   expect(docCookie).not.toContain("mobius_internal_session");
   expect(docCookie).not.toContain(internalToken);

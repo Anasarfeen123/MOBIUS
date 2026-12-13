@@ -205,14 +205,19 @@ export function SourceComparison({ correction }: { correction: CorrectionSummary
 function CorrectionItem({ item }: { item: CorrectionSummary }) {
   const { source } = useData();
   const [open, setOpen] = useState(false);
-  const comparable = Boolean(source?.correctionSourceDifferences && item.old_dataset_version && item.new_dataset_version);
+  const comparable = Boolean(source?.correctionSourceDifferences &&
+    (item.source_comparison === "paired" ||
+      (item.source_comparison === undefined && item.old_dataset_version &&
+        item.new_dataset_version && item.old_dataset_version !== item.new_dataset_version)));
   return <li>
     <code>{item.code}</code> · found {item.found_on} · {item.old_dataset_version ?? "no earlier version"} → {item.new_dataset_version ?? "not yet corrected in a version"} ·{" "}
     {item.has_resolution ? "resolution recorded" : "no resolution recorded"}
     {comparable && <>{" "}<button type="button" className="link-btn" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
       {open ? "Hide source values" : "Compare source values"}<span className="sr-only"> for {item.code}</span>
     </button></>}
-    {open && <SourceComparison correction={item} />}
+    {item.source_comparison === "not_applicable" && <p className="small">Paired source comparison does not apply to this correction.</p>}
+    {item.source_comparison === "unavailable" && <p className="small">Paired source comparison is unavailable for this session.</p>}
+    {open && comparable && <SourceComparison correction={item} />}
   </li>;
 }
 

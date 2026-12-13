@@ -278,6 +278,83 @@ class CharacterisationMetadata(BaseModel):
     status: Literal["pinned", "illustrative", "unavailable"]
 
 
+class HistoricalRun(BaseModel):
+    id: UUID
+    variant_id: UUID
+    dataset_version: str
+    engine: Literal["openlca-ipc", "numpy-fallback", "hybrid"]
+    status: Literal["succeeded"]
+    created_at: datetime
+    finished_at: datetime | None
+    snapshot_hash: str
+
+
+class HistoricalRunPage(BaseModel):
+    items: list[HistoricalRun]
+    next_cursor: str | None
+
+
+class GraphSource(BaseModel):
+    id: UUID
+    citation_key: str
+    title: str
+    publisher: str | None = None
+    edition: str | None = None
+    locator: str
+    licence_code: str
+    role: Literal["primary", "supporting"]
+
+
+class GraphFlow(BaseModel):
+    flow: str
+    amount: float = Field(allow_inf_nan=False)
+    unit: str
+
+
+class GraphInput(GraphFlow):
+    provider: str | None
+    cutoff: bool
+    required_boundary_tag: str | None = None
+
+
+class GraphElementaryFlow(GraphFlow):
+    direction: Literal["input", "output"]
+    credit_kind: str | None = None
+
+
+class GraphProcess(BaseModel):
+    code: str
+    name: str
+    stage: StageCode | None
+    boundary: str
+    gas_basis: str
+    gwp_set: str | None
+    quality: dict[str, str | None]
+    reference: GraphFlow
+    inputs: list[GraphInput]
+    elementary: list[GraphElementaryFlow]
+    exchange_sources: list[GraphSource]
+
+
+class HistoricalRunGraph(BaseModel):
+    schema_version: Literal["1"] = "1"
+    run_id: UUID
+    variant_id: UUID
+    dataset_version: str
+    snapshot_hash: str
+    model_content_sha256: str
+    graph_content_sha256: str
+    root_process: str
+    boundary: str
+    functional_unit: Literal["vehicle_km", "passenger_km", "tonne_km"]
+    historical_archive: bool
+    characterisation: CharacterisationMetadata
+    inventory_completeness: InventoryCompleteness
+    use_boundary: Literal["foreground_scenario", "graph", "unavailable"]
+    scenario_assumption_codes: list[str]
+    processes: list[GraphProcess]
+
+
 class RunResult(BaseModel):
     run_id: UUID
     variant_id: UUID
@@ -329,7 +406,9 @@ class RunResult(BaseModel):
 
 
 class BreakevenResult(BaseModel):
-    outcome: Outcome
+    # "unavailable": the pair is arithmetically comparable but break-even is not scientifically
+    # suitable, so no crossover distance is reported.
+    outcome: Outcome | Literal["unavailable"]
     d_star_km: float | None = Field(default=None, allow_inf_nan=False)
     within_lifetime: bool | None
     crossovers_km: list[float] = Field(default_factory=list)
@@ -371,6 +450,27 @@ class Comparison(BaseModel):
     inventory_completeness: InventoryCompleteness | None = None
     scientific_suitability: ScientificSuitability | None = None
     breakeven_definitive: bool = True
+    breakeven_available: bool = True
+    breakeven_unavailable_reason: str | None = None
+
+    @model_validator(mode="after")
+    def suppress_ineligible_breakeven(self) -> "Comparison":
+        suitability_allows = (
+            self.scientific_suitability.breakeven_suitable
+            if self.scientific_suitability is not None
+            else True
+        )
+        if (not self.breakeven_definitive or not suitability_allows) and (
+            self.breakeven.d_star_km is not None
+            or self.breakeven.within_lifetime is not None
+            or self.breakeven.crossovers_km
+            or self.breakeven.outcome != Outcome.UNAVAILABLE
+        ):
+            raise ValueError(
+                "Ineligible comparison cannot expose definitive breakeven "
+                "outcomes or crossover distances"
+            )
+        return self
 
 
 class TornadoBarResult(BaseModel):

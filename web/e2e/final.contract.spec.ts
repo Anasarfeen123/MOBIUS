@@ -65,7 +65,7 @@ async function fixtures() {
   return { variants: historical, results, comparison, sensitivity };
 }
 
-async function mockApi(page: Page, options: { fail?: boolean; empty?: boolean; engine?: boolean; logoutFails?: boolean; large?: boolean; identityHistory?: boolean; lineage?: boolean; signInReadiness?: Promise<void>; session?: { revoked: boolean } } = {}) {
+async function mockApi(page: Page, options: { fail?: boolean; empty?: boolean; engine?: boolean; logoutFails?: boolean; large?: boolean; identityHistory?: boolean; lineage?: boolean; signInReadiness?: Promise<void>; session?: { revoked: boolean }; snapshot?: "missing" | "denied" | "mismatch"; unsuitable?: boolean } = {}) {
   const f = await fixtures();
   let authorized = false;
   let polls = 0;
@@ -232,7 +232,9 @@ async function mockApi(page: Page, options: { fail?: boolean; empty?: boolean; e
       if (id === "misrouted-research") return json({ ...f.results[0], run_id: id, disclosure_scope: "internal_educational", limitations: [SECRET] });
       if (!result) return forbidden();
       if (result.disclosure_scope === "internal_educational" && !internal) return forbidden();
-      if (isResult === "/snapshot") return json({ run_id: id, snapshot_hash: result.snapshot_hash, snapshot: {
+      if (isResult === "/snapshot" && options.snapshot === "missing") return json({ error: { code: "NOT_AVAILABLE", message: SECRET } }, 404);
+      if (isResult === "/snapshot" && options.snapshot === "denied") return forbidden();
+      if (isResult === "/snapshot") return json({ run_id: id, snapshot_hash: options.snapshot === "mismatch" ? "f".repeat(64) : result.snapshot_hash, snapshot: {
         disclosure_scope: result.disclosure_scope, dataset_version: result.dataset_version, variant_id: result.variant_id,
         specifications: { illustrative_fixture_mass: 1400 }, specification_units: { illustrative_fixture_mass: "kg" },
         applicable_parameter_codes: ["illustrative_fixture_param"], parameters: { illustrative_fixture_param: 1 },
@@ -242,7 +244,11 @@ async function mockApi(page: Page, options: { fail?: boolean; empty?: boolean; e
       return json({ id, status: options.fail ? "failed" : polls < 3 ? "running" : "succeeded",
         error: options.fail ? { code: "RUN_FAILED", message: SECRET } : null });
     }
-    if (path === "/comparisons") return json({ ...f.comparison, run_ids: req.postDataJSON().run_ids });
+    if (path === "/comparisons") return json({ ...f.comparison, run_ids: req.postDataJSON().run_ids,
+      ...(options.unsuitable ? { scientific_suitability: { mathematical_comparable: true, comparison_suitable: false,
+        breakeven_suitable: false, publication_eligible: false, status: "LIMITED_PARTIAL", reasons: ["Fixture: partial inventory"] },
+        breakeven: { outcome: "unavailable", d_star_km: null, within_lifetime: null, crossovers_km: [] },
+        breakeven_definitive: false, breakeven_available: false } : {}) });
     if (path === "/sensitivity/tornado") return json(f.sensitivity);
     return json({ error: { code: "NOT_AVAILABLE", message: SECRET } }, 404);
   });
@@ -517,11 +523,76 @@ test("network outage falls back to public historical snapshots without synthetic
   await page.getByRole("link", { name: "View snapshot charts" }).click();
   await expect(page.getByRole("region", { name: "Run result" })).toBeVisible();
   await page.getByRole("tab", { name: "Lifecycle" }).click();
-  const ribbon = page.getByRole("region", { name: "Lifecycle ribbon" });
+  const ribbon = page
+    .getByRole("tabpanel", { name: "Lifecycle", exact: true })
+    .locator('[data-panel="lifecycle"]')
+    .getByRole("region", { name: "Lifecycle ribbon" });
   await ribbon.getByRole("button", { name: "Table" }).click();
   await expect(ribbon.getByRole("row", { name: /EoL credits/ })).toBeVisible();
   await page.getByRole("link", { name: "Assessment report" }).click();
   await expect(page.getByRole("button", { name: "Print or save PDF" })).toBeEnabled();
+});
+
+for (const [kind, problem] of [["missing", "its snapshot was not found"], ["denied", "access to its snapshot was refused"], ["mismatch", "its stored snapshot does not match this result"]] as const) {
+  test(`report print stays off when a run's snapshot is ${kind}`, async ({ page }) => {
+    const f = await mockApi(page, { snapshot: kind });
+    await page.goto("/app/reports?data=live");
+    await page.getByLabel("Historical run IDs").fill(f.results.map((r) => r.run_id).join(", "));
+    await page.getByRole("button", { name: "Load snapshot" }).click();
+    await expect(page.getByText("Print is off: provenance not verified")).toBeVisible();
+    await expect(page.getByText(problem).first()).toBeVisible();
+    await expect(page.getByRole("button", { name: "Print or save PDF" })).toBeDisabled();
+    await expect(page.locator(".assessment-print")).toHaveCount(0);
+  });
+}
+
+test("report print is on when every snapshot matches", async ({ page }) => {
+  const f = await mockApi(page);
+  await page.goto("/app/reports?data=live");
+  await page.getByLabel("Historical run IDs").fill(f.results.map((r) => r.run_id).join(", "));
+  await page.getByRole("button", { name: "Load snapshot" }).click();
+  await expect(page.getByRole("button", { name: "Print or save PDF" })).toBeEnabled();
+  await expect(page.getByText("Print is off: provenance not verified")).toHaveCount(0);
+});
+
+for (const viewport of [{ name: "desktop", width: 1280, height: 900 }, { name: "mobile", width: 390, height: 844 }]) {
+  test(`historical report then charts asks for sensitivity once and never reruns (${viewport.name})`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    const f = await mockApi(page);
+    const calls: string[] = [];
+    page.on("request", (req) => {
+      const path = new URL(req.url()).pathname;
+      if (req.method() === "POST" && /\/api\/v1\/(sensitivity\/tornado|runs$|runs\/[^/]+\/rerun$)/.test(path)) calls.push(path);
+    });
+    await page.goto("/app/reports?data=live");
+    await page.getByLabel("Historical run IDs").fill(f.results.map((r) => r.run_id).join(", "));
+    await page.getByRole("button", { name: "Load snapshot" }).click();
+    await expect(page.getByRole("button", { name: "Print or save PDF" })).toBeEnabled();
+    await page.getByRole("link", { name: "View snapshot charts" }).click();
+    await expect(page.getByRole("region", { name: "Run result" })).toBeVisible();
+    await page.getByRole("tab", { name: "Sensitivity" }).click();
+    await expect(page.getByRole("tabpanel", { name: "Sensitivity" }).locator("svg").first()).toBeVisible();
+    await page.waitForTimeout(500);
+    expect(calls.filter((path) => path.endsWith("/sensitivity/tornado"))).toHaveLength(1);
+    expect(calls.filter((path) => !path.endsWith("/sensitivity/tornado"))).toEqual([]);
+  });
+}
+
+test("an unsuitable pair requests sensitivity only when asked", async ({ page }) => {
+  const f = await mockApi(page, { unsuitable: true });
+  let tornado = 0;
+  page.on("request", (req) => { if (req.method() === "POST" && req.url().includes("/sensitivity/tornado")) tornado++; });
+  await page.goto("/app/reports?data=live");
+  await page.getByLabel("Historical run IDs").fill(f.results.map((r) => r.run_id).join(", "));
+  await page.getByRole("button", { name: "Load snapshot" }).click();
+  await page.getByRole("link", { name: "View snapshot charts" }).click();
+  await page.getByRole("tab", { name: "Sensitivity" }).click();
+  await expect(page.getByText("Sensitivity is not calculated automatically for this pair")).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(tornado).toBe(0);
+  await page.getByRole("button", { name: "Calculate exploratory sensitivity" }).click();
+  await expect(page.getByText("Exploratory sensitivity")).toBeVisible();
+  expect(tornado).toBe(1);
 });
 
 test("public CSV excludes withheld values and spreadsheet formulas", async ({ page }) => {
@@ -581,6 +652,89 @@ test("dataset switching scopes results and does not send research cookies to dem
   await expect(page.getByRole("region", { name: "Run result" })).toHaveCount(0);
 });
 
+test("reference and retired vehicles stay visible without entering calculation selection", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/app?data=live");
+  await page.getByLabel("Internal research access").fill("mock-token");
+  await page.getByRole("button", { name: "Unlock research data" }).click();
+  const versions = page.getByRole("combobox", { name: /Dataset version/ });
+  await versions.selectOption(REFERENCE);
+  await page.getByRole("radio", { name: /Passenger cars/ }).click();
+  await page.getByRole("radio", { name: /Compact SUV/ }).click();
+  await expect(page.getByRole("checkbox", { name: /Nexon petrol/ })).toBeDisabled();
+  await expect(page.getByRole("checkbox", { name: /Nexon\.ev/ })).toBeDisabled();
+  await versions.selectOption(HISTORY);
+  await expect(page.getByRole("checkbox", { name: /Nexon petrol/ })).toBeDisabled();
+  await expect(page.getByRole("checkbox", { name: /Nexon\.ev/ })).toBeDisabled();
+  await versions.selectOption(CURRENT);
+  await expect(page.getByRole("checkbox", { name: /Nexon petrol/ })).toBeEnabled();
+});
+
+test("owner catalogue requires an authorized session and defaults to current records", async ({ page }) => {
+  await mockApi(page);
+  await page.route("**/api/v1/internal/owner-catalogue", async (route) => {
+    const headers = await route.request().allHeaders();
+    if (!headers.cookie?.includes("mock-session") || headers["x-mobius-owner-token"] !== "mock-owner-token") {
+      return route.fulfill({ status: 404 });
+    }
+    const vehicle = {
+      id: "owner-reference", make: "TVS", model: "Jupiter 110", variant: "Drum alloy",
+      model_year: 2026, category: "2W_SCOOTER", powertrain: "ICE_PETROL",
+      status: "specification_only", dataset_version: PRIVATE, kerb_weight_kg: 105,
+      kerb_weight_evidence: { grade: "exact_oem_declared", locator: "PDF p. 84" },
+      functional_unit: "vehicle_km", evidence_grades: ["exact_oem_declared"],
+      uncertainty: "Unquantified", source_key: "manual", source_locator: "PDF p. 84",
+      specification_count: 1, model_boundary: null, cutoff_reasons: [], engine: null,
+    };
+    return route.fulfill({ json: {
+      vehicles: [vehicle], archive: [{ ...vehicle, id: "owner-archive", model: "Archived model", status: "historical" }],
+      model_versions: [{ ...vehicle, id: "owner-model", model: "PR108 model", status: "unresolved_graph_relationships",
+        archived_relationship_count: 11, calculation_readiness: "Archived material relationships block fresh runs.",
+        model_form: "aggregate_study", study_exclusions: ["Study excludes infrastructure."],
+        cutoff_scope: { vehicle_reachable: null, dataset_background: 1, other_vehicle_reachable: null, dataset_total: 1 } },
+      { ...vehicle, id: "owner-physical-model", model: "Physical fixture", status: "currently_calculable_research",
+        model_form: "detailed_physical_inventory", cutoff_reasons: ["Unavailable vehicle fluid inventory."],
+        cutoff_scope: { vehicle_reachable: 1, dataset_background: 2, other_vehicle_reachable: 3, dataset_total: 6 } }],
+      coverage_summary: { structural_pairs: 99, version_consistent_pairs: 89,
+        currently_calculable_research_pairs: 85, publicly_calculable_pairs: 0 },
+      pairs: [{ subcategory: "2W_SCOOTER", powertrain: "ICE_PETROL", functional_unit: "vehicle_km", identity_status: "reference_only" }],
+      corrections: [{ type: "metadata_precision_projection", table: "source", row_id: "source-manual",
+        projection: { publication_year: "2026" } }],
+    } });
+  });
+  await page.goto("/app/database?data=live&view=vehicles");
+  await expect(page.getByText("Owner-reviewed vehicle catalogue")).toHaveCount(0);
+  await page.goto("/app?data=live");
+  await page.getByLabel("Internal research access").fill("mock-token");
+  await page.getByRole("button", { name: "Unlock research data" }).click();
+  await expect(page.getByLabel("Internal research access")).toHaveCount(0);
+  await page.goto("/app/database?data=live&view=vehicles");
+  await expect(page.getByText("Owner-reviewed vehicle catalogue")).toHaveCount(0);
+  await page.getByLabel("Owner catalogue access").fill("mock-token");
+  await page.getByRole("button", { name: "Unlock owner catalogue" }).click();
+  await expect(page.getByRole("alert")).toContainText("Owner catalogue access is unavailable");
+  await page.getByLabel("Owner catalogue access").fill("mock-owner-token");
+  await page.getByRole("button", { name: "Unlock owner catalogue" }).click();
+  await expect(page.getByText("Owner-reviewed vehicle catalogue")).toBeVisible();
+  await page.getByText(/TVS · Jupiter 110 · Drum alloy/).click();
+  await expect(page.getByText(/105 kg · exact oem declared/)).toBeVisible();
+  await expect(page.getByText(/Archived model/)).toHaveCount(0);
+  await expect(page.getByText(/89 with same-version inventory/)).toBeVisible();
+  await page.getByLabel("Owner catalogue view").selectOption("models");
+  await page.getByText(/PR108 model/).click();
+  await expect(page.getByText("Archived material relationships block fresh runs.")).toBeVisible();
+  await expect(page.getByText("Study excludes infrastructure.")).toBeVisible();
+  await expect(page.getByText("Not applicable to this model type")).toBeVisible();
+  await page.getByText(/Physical fixture/).click();
+  await expect(page.getByText("Unavailable vehicle fluid inventory.")).toBeVisible();
+  await expect(page.getByText("Dataset background cutoffs outside all vehicle graphs").last()).toBeVisible();
+  await expect(page.getByText("Cutoffs reachable only from other vehicle models")).toBeVisible();
+  await page.getByLabel("Owner catalogue view").selectOption("archive");
+  await expect(page.getByText(/Archived model/)).toBeVisible();
+  await page.getByLabel("Owner catalogue view").selectOption("corrections");
+  await expect(page.getByText("metadata precision projection")).toBeVisible();
+});
+
 test("LIVE with no readable dataset version says so instead of showing an empty database", async ({ page }) => {
   await mockApi(page, { empty: true });
   const unversioned: string[] = [];
@@ -610,7 +764,7 @@ test("database explorer states the selected version's status, vehicles, inventor
   const readiness = page.getByLabel(/^Dataset version .* readiness$/);
   await expect(readiness).toContainText("published");
   await expect(readiness).toContainText("2 · 2 with a pinned product system");
-  await expect(readiness).toContainText("Partial: unresolved inputs cut off · 3 cut-off flows");
+  await expect(readiness).toContainText("Partial: unresolved inputs cut off · 3 dataset-wide cut-off flows");
   await expect(readiness).toContainText("Production runs");
   await page.getByRole("combobox", { name: /Catalog dataset version/ }).selectOption(HISTORY);
   await expect(readiness).toContainText("retired");

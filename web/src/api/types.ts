@@ -62,6 +62,11 @@ export interface DatasetVersion {
     cutoff_flows: number;
     breakeven_suitable: boolean;
     comparison_suitable: boolean;
+    executable_vehicle_count?: number;
+    vehicle_count?: number;
+    catalogue_available?: boolean;
+    product_systems_available?: boolean;
+    reasons?: string[];
   } | null;
 }
 
@@ -124,6 +129,7 @@ export interface CorrectionSummary {
   old_dataset_version: string | null;
   new_dataset_version: string | null;
   has_resolution: boolean;
+  source_comparison?: "paired" | "not_applicable" | "unavailable";
 }
 
 export interface CorrectionPage {
@@ -209,6 +215,8 @@ export interface SourceRef {
   title: string;
   publisher?: string;
   edition?: string | null;
+  published_on?: string | null;
+  may_redistribute_documents?: boolean;
   locator: string;
   licence_code?: string;
   may_redistribute_values?: boolean;
@@ -238,6 +246,7 @@ export interface Variant {
   dataset_status?: DatasetVersion["status"];
   has_specifications?: boolean;
   has_product_system?: boolean;
+  has_compatible_product_system?: boolean;
   coverage_reasons?: string[];
 }
 
@@ -313,8 +322,32 @@ export interface CoverageGap {
 
 export interface Coverage {
   variant_id: string;
+  dataset_version?: string;
   complete: boolean;
   gaps: CoverageGap[];
+  specifications?: {
+    code: string;
+    value: number | null;
+    unit: string | null;
+    evidence_class: string | null;
+    /** Raw grade recorded at the source; the gate's verdict is evidence_disposition / effective_disposition. */
+    evidence_grade: string | null;
+    evidence_disposition?: "verified" | "internal_research_permitted" | "unverified" | "unsourced" | "licence_restricted";
+    effective_disposition?: string;
+    verification_passed?: boolean;
+    disposition_reason?: string | null;
+    source_id: string | null;
+    locator: string | null;
+    withheld: boolean;
+  }[];
+  product_system?: {
+    engine: "openlca-ipc" | "numpy-fallback" | "hybrid";
+    engine_version: string;
+    synthetic: boolean;
+    boundary: string;
+    characterisation: string;
+    model_content_sha256: string | null;
+  } | null;
 }
 
 // ---------------------------------------------------------------- scenario & runs
@@ -404,6 +437,8 @@ export type InventoryCompletenessStatus =
   | "COMPLETE"
   | "PARTIAL"
   | "RESEARCH_PROXY"
+  | "NOT_APPLICABLE"
+  | "NOT_ASSESSED"
   | "BLOCKED";
 
 export interface InventoryCompleteness {
@@ -487,6 +522,13 @@ export interface RunResult {
   inventory_completeness?: InventoryCompleteness | null;
   scientific_suitability?: ScientificSuitability | null;
   hybrid_detail?: HybridDetail | null;
+  characterisation?: {
+    method_id: string | null;
+    edition: Ar6Edition | null;
+    version: string | null;
+    approval_status: "approved" | "proposed" | "research" | "illustrative" | "unknown";
+    status: "pinned" | "illustrative" | "unavailable";
+  } | null;
   functional_unit: FunctionalUnit;
   lifetime_km: number;
   total_kg_co2e: number;
@@ -517,7 +559,9 @@ export type BreakevenOutcome =
   | "ev_never_lower"
   | "no_crossover"
   | "multiple_crossovers"
-  | "endpoint_equality";
+  | "endpoint_equality"
+  /** API: arithmetic compares, but break-even is not scientifically suitable; no distance reported. */
+  | "unavailable";
 
 export interface Comparison {
   run_ids: [string, string];
@@ -535,6 +579,8 @@ export interface Comparison {
   inventory_completeness?: InventoryCompleteness | null;
   scientific_suitability?: ScientificSuitability | null;
   breakeven_definitive?: boolean;
+  breakeven_available?: boolean;
+  breakeven_unavailable_reason?: string | null;
 }
 
 export interface TornadoBar {

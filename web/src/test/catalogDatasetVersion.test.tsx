@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CatalogProvider, useCatalog } from "../context/CatalogContext";
+import { CatalogProvider, pickDefaultDatasetVersion, useCatalog } from "../context/CatalogContext";
+import type { DatasetVersion } from "../api/types";
 import { DataProvider } from "../context/DataContext";
 import type { DataSource } from "../data/source";
 import { LiveSource } from "../data/source";
@@ -12,6 +13,18 @@ function Probe() {
 
 describe("dataset-aware catalogue loading", () => {
   afterEach(() => vi.unstubAllGlobals());
+
+  it("prefers current vehicle data to synthetic fixtures and retired versions", () => {
+    const base = { created_at: "", published_at: null, status: "draft" } as const;
+    const versions: DatasetVersion[] = [
+      { ...base, id: "1", label: "fixture", is_synthetic: true, variant_count: 2, research_eligible: true },
+      { ...base, id: "2", label: "archived", status: "retired", production_eligible: true },
+      { ...base, id: "3", label: "vehicle-reference", variant_count: 1 },
+    ];
+
+    expect(pickDefaultDatasetVersion(versions)).toBe("vehicle-reference");
+    expect(pickDefaultDatasetVersion(versions.slice(0, 1))).toBe("fixture");
+  });
 
   it("sends the selected dataset version with live vehicle requests", async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {

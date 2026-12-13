@@ -36,3 +36,67 @@ def test_tier_a_pair_is_the_nexon_comparison() -> None:
     tier_a = {(p["subcategory_code"], p["powertrain_code"]) for p in pairs if p["tier"] == "A"}
     assert tier_a == {("CAR_COMPACT_SUV", "ICE_PETROL"), ("CAR_COMPACT_SUV", "BEV")}
     service.engine.dispose()
+
+
+def test_owner_catalogue_requires_distinct_owner_credential(
+    monkeypatch: pytest.MonkeyPatch, tmp_path
+) -> None:
+    from app.config import Settings
+    from app.routers import owner_catalogue
+
+    service = ExecutionService.production(
+        "postgresql+psycopg://localhost/mobius_test",
+        allow_internal_educational_use=True,
+        internal_access_token="test-research",
+    )
+    settings = Settings(owner_catalogue_directory=tmp_path, owner_catalogue_token="test-owner")
+    monkeypatch.setattr(owner_catalogue, "get_settings", lambda: settings)
+    monkeypatch.setattr(
+        owner_catalogue,
+        "_pinned_json",
+        lambda *_: {
+            "default_vehicles": [],
+            "historical_and_synthetic_index": [],
+            "category_powertrain_identities": [],
+            "vehicle_record_statuses": [],
+            "summary": {
+                "structural_pairs": 0,
+                "version_consistent_pairs": 0,
+                "currently_calculable_research_pairs": 0,
+                "publicly_calculable_pairs": 0,
+            },
+            "competition_rehearsal_pair": {
+                "dataset_version": "fixture",
+                "engine": "fixture",
+                "functional_unit": "fixture",
+                "results": [],
+            },
+            "presentation_corrections": [],
+        },
+    )
+    test_client = TestClient(create_app(service))
+    path = "/api/v1/internal/owner-catalogue"
+    research = {"X-Mobius-Internal-Token": "test-research"}
+    owner = {"X-Mobius-Owner-Token": "test-owner"}
+    assert test_client.get(path).status_code == 404
+    assert test_client.get(path, headers=research).status_code == 404
+    assert test_client.get(path, headers=owner).status_code == 404
+    assert (
+        test_client.get(
+            path, headers=research | {"X-Mobius-Owner-Token": "test-research"}
+        ).status_code
+        == 404
+    )
+
+    response = test_client.get(path, headers=research | owner)
+    assert response.status_code == 200
+    assert "no-store" in response.headers["cache-control"]
+
+    settings.owner_catalogue_token = "test-research"
+    assert (
+        test_client.get(
+            path, headers=research | {"X-Mobius-Owner-Token": "test-research"}
+        ).status_code
+        == 404
+    )
+    service.engine.dispose()

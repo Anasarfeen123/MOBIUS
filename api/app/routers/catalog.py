@@ -10,19 +10,23 @@ from typing import Annotated, Any, Literal
 from uuid import NAMESPACE_URL, UUID, uuid5
 
 from fastapi import APIRouter, Depends, Query, Request, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, FiniteFloat
 from sqlalchemy import Connection, text
 from sqlalchemy.engine import RowMapping
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.errors import MobiusError
 from app.execution import (
+    ARCHIVED_COMPOSITION_REASON,
     INTERNAL_SESSION_COOKIE,
     ExecutionService,
     active_characterisation_sets,
+    classify_effective_spec_disposition,
     enforce_internal_auth_state,
     evaluate_pinned_variants,
+    fetch_variant_specifications,
     get_execution,
+    has_unresolved_composition,
     internal_access_authorized,
     internal_session_cookie_value,
     require_run_disclosure,
@@ -32,7 +36,7 @@ from app.execution import (
 from app.parameter_resolution import canonical_parameter, slider_step
 from app.provenance.snapshot import snapshot_hash
 from app.run_store import enqueue
-from app.schemas import CatalogObservationPage, RunCreate, Scenario
+from app.schemas import CatalogObservationPage, Run, RunCreate, Scenario
 
 router = APIRouter(tags=["catalogue"])
 
@@ -215,10 +219,61 @@ def internal_session_logout(response: Response) -> dict[str, Any]:
 
 
 class DatasetInventoryStatus(BaseModel):
-    status: Literal["PARTIAL", "RESEARCH_PROXY", "COMPLETE"]
+    # NOT_ASSESSED: no vehicle or no pinned product system, so there is no inventory to judge.
+    status: Literal["PARTIAL", "RESEARCH_PROXY", "COMPLETE", "NOT_ASSESSED"]
     cutoff_flows: int
     breakeven_suitable: bool
     comparison_suitable: bool
+    executable_vehicle_count: int = 0
+    vehicle_count: int = 0
+    catalogue_available: bool = False
+    product_systems_available: bool = False
+    reasons: list[str] = Field(default_factory=list)
+
+
+def dataset_inventory_status(
+    *,
+    variant_count: int,
+    pinned_count: int,
+    cutoff_count: int,
+    status: str,
+    is_synthetic: bool,
+) -> dict[str, Any]:
+    """Lifecycle inventory completeness only: not catalogue presence, evidence or eligibility.
+
+    A version with no vehicles or no pinned product system has no inventory to call complete.
+    """
+    reasons: list[str] = []
+    if variant_count <= 0 or pinned_count <= 0:
+        label = "NOT_ASSESSED"
+        if variant_count <= 0 and pinned_count <= 0:
+            reasons.append("Dataset has no vehicles or pinned product systems")
+        else:
+            reasons.append("Dataset has vehicles in catalogue without pinned product systems")
+    elif cutoff_count > 0:
+        label = "PARTIAL"
+        reasons.append(f"Dataset contains {cutoff_count} unresolved cut-off flows")
+    elif status != "published" or is_synthetic:
+        label = "RESEARCH_PROXY"
+        reasons.append(
+            "Synthetic fixture dataset"
+            if is_synthetic
+            else f"Dataset status is {status} (not published)"
+        )
+    else:
+        label = "COMPLETE"
+    suitable = label in {"COMPLETE", "RESEARCH_PROXY"} and cutoff_count == 0
+    return {
+        "status": label,
+        "cutoff_flows": cutoff_count,
+        "breakeven_suitable": suitable,
+        "comparison_suitable": suitable,
+        "executable_vehicle_count": pinned_count,
+        "vehicle_count": variant_count,
+        "catalogue_available": variant_count > 0,
+        "product_systems_available": pinned_count > 0,
+        "reasons": reasons,
+    }
 
 
 class DatasetVersionSummary(BaseModel):
@@ -296,7 +351,8 @@ def dataset_versions(
         out = []
         for row in rows:
             item = dict(row)
-            has_pins = int(item.get("pinned_count") or 0) > 0
+            pinned_n = int(item.get("pinned_count") or 0)
+            has_pins = pinned_n > 0
             item["production_eligible"] = (
                 item["status"] == "published"
                 and not item["research_reference_only"]
@@ -311,21 +367,13 @@ def dataset_versions(
                 and has_pins
                 and item["id"] in valid_int_ids
             )
-            cutoff_n = int(item.get("cutoff_count") or 0)
-            item["inventory_completeness"] = {
-                "status": (
-                    "PARTIAL"
-                    if cutoff_n > 0
-                    else (
-                        "RESEARCH_PROXY"
-                        if (item["status"] != "published" or item["is_synthetic"])
-                        else "COMPLETE"
-                    )
-                ),
-                "cutoff_flows": cutoff_n,
-                "breakeven_suitable": cutoff_n == 0,
-                "comparison_suitable": cutoff_n == 0,
-            }
+            item["inventory_completeness"] = dataset_inventory_status(
+                variant_count=int(item.get("variant_count") or 0),
+                pinned_count=int(item.get("pinned_count") or 0),
+                cutoff_count=int(item.get("cutoff_count") or 0),
+                status=str(item["status"]),
+                is_synthetic=bool(item["is_synthetic"]),
+            )
             out.append(item)
         return out
 
@@ -464,6 +512,12 @@ def variants(
                                 AND v.engine_version = :engine_version
                                 AND v.model_is_synthetic = :synthetic, false)
                            AS has_compatible_product_system,
+                       EXISTS (
+                           SELECT FROM mobius.vehicle_composition c
+                           LEFT JOIN mobius.process p ON p.id = c.material_process_id
+                           WHERE c.variant_id = v.id
+                             AND p.dataset_version_id IS DISTINCT FROM v.dataset_version_id
+                       ) AS unresolved_composition,
                        v.composition_row_count AS comp_count,
                        coalesce(v.composition_kg, 0.0) AS comp_mass
                 FROM mobius.v_vehicle_catalogue v
@@ -504,7 +558,10 @@ def variants(
             item = dict(row)
             has_specs = bool(item["has_specifications"])
             has_ps = bool(item["has_product_system"])
-            has_compat_ps = bool(item.pop("has_compatible_product_system"))
+            unresolved_composition = bool(item.pop("unresolved_composition"))
+            has_compat_ps = bool(item["has_compatible_product_system"])
+            if unresolved_composition:
+                item["has_compatible_product_system"] = False
             comp_cnt = int(item.pop("comp_count"))
             comp_mass = float(item.pop("comp_mass"))
             item.pop("dataset_version_id", None)
@@ -515,6 +572,8 @@ def variants(
                 reasons.append("No linked product system (catalog metadata only)")
             elif not has_compat_ps:
                 reasons.append("Product system engine mode/version mismatch")
+            if unresolved_composition:
+                reasons.append(ARCHIVED_COMPOSITION_REASON)
             if has_ps and comp_cnt == 0:
                 reasons.append("Material composition missing")
             elif (
@@ -1320,7 +1379,9 @@ def source_detail(
             "title": row["title"],
             "publisher": row["publisher"],
             "edition": row["edition"],
+            "published_on": row["published_on"],
             "url": row["url"],
+            "may_redistribute_documents": bool(row["may_redistribute_documents"]),
             "document_available": bool(doc_sha),
             "document_sha256": doc_sha,
             "licence_code": row["licence_code"],
@@ -1342,7 +1403,8 @@ def coverage_for(
         db.execute(
             text("""
             SELECT v.id, v.subcategory_code, v.powertrain_code, v.kerb_weight_kg,
-                   v.dataset_version_id, d.status, d.is_synthetic, d.research_reference_only
+                   v.dataset_version_id, d.label AS dataset_version,
+                   d.status, d.is_synthetic, d.research_reference_only
             FROM mobius.vehicle_variant v
             JOIN mobius.dataset_version d ON d.id = v.dataset_version_id
             WHERE v.id = :id
@@ -1361,6 +1423,16 @@ def coverage_for(
         and variant["status"] == "draft"
     )
     gaps = []
+    if has_unresolved_composition(db, variant_id):
+        gaps.append(
+            {
+                "code": "composition_relationship",
+                "label": "Archived material link",
+                "stage": "materials",
+                "reason": ARCHIVED_COMPOSITION_REASON,
+                "assumable": False,
+            }
+        )
     if variant["research_reference_only"]:
         gaps.append(
             {
@@ -1579,7 +1651,8 @@ def coverage_for(
         )
     model = (
         db.execute(
-            text("""SELECT engine, engine_version, synthetic FROM mobius.vehicle_product_system
+            text("""SELECT engine, engine_version, synthetic, boundary, characterisation,
+                           model_content_sha256 FROM mobius.vehicle_product_system
                 WHERE variant_id = :id"""),
             {"id": variant_id},
         )
@@ -1604,11 +1677,10 @@ def coverage_for(
                 "assumable": False,
             }
         )
-    specs = db.execute(
-        text("SELECT count(*) FROM mobius.vehicle_specification WHERE variant_id = :id"),
-        {"id": variant_id},
-    ).scalar_one()
-    if specs == 0:
+    specs = fetch_variant_specifications(
+        db, variant_id=variant_id, dataset_status=str(variant["status"])
+    )
+    if not specs:
         gaps.append(
             {
                 "code": "vehicle_specifications",
@@ -1675,7 +1747,50 @@ def coverage_for(
                     "assumable": False,
                 }
             )
-    return {"variant_id": variant_id, "complete": not gaps, "gaps": gaps}
+    specifications = []
+    for spec in sorted(specs, key=lambda item: item["code"]):
+        visible = bool(
+            (variant["is_synthetic"] and execution is not None and execution.adapter.synthetic)
+            or (
+                spec["may_redistribute_values"] is True
+                and spec["may_store_values"] is True
+                and spec["may_transform_values"] is True
+            )
+        )
+        eff_disposition, ver_passed, disp_reason = classify_effective_spec_disposition(
+            spec,
+            visible=visible,
+            is_synthetic=bool(variant["is_synthetic"]),
+            internal_draft_ok=internal_draft_ok,
+        )
+        specifications.append(
+            {
+                "code": spec["code"],
+                "value": spec["value"] if visible else None,
+                "unit": spec["unit_symbol"] if visible else None,
+                "evidence_class": spec["evidence_class"] if visible else None,
+                "evidence_grade": spec["evidence_grade"] if visible else None,
+                "effective_disposition": eff_disposition,
+                "verification_passed": ver_passed,
+                "disposition_reason": disp_reason,
+                "evidence_disposition": specification_disposition(
+                    spec,
+                    internal_draft_ok=internal_draft_ok,
+                    synthetic=bool(variant["is_synthetic"]),
+                ),
+                "source_id": spec["source_id"] if visible else None,
+                "locator": spec["locator"] if visible else None,
+                "withheld": not visible,
+            }
+        )
+    return {
+        "variant_id": variant_id,
+        "dataset_version": variant["dataset_version"],
+        "complete": not gaps,
+        "gaps": gaps,
+        "specifications": specifications,
+        "product_system": dict(model) if model is not None else None,
+    }
 
 
 class CompositionLine(BaseModel):
@@ -1840,6 +1955,7 @@ class CorrectionSummary(BaseModel):
     old_dataset_version: str | None
     new_dataset_version: str | None
     has_resolution: bool
+    source_comparison: Literal["paired", "not_applicable", "unavailable"]
 
 
 class CorrectionPage(BaseModel):
@@ -1878,7 +1994,14 @@ def corrections(
                 text("""
                 SELECT c.id, c.code, c.found_on, old.label AS old_dataset_version,
                        successor.label AS new_dataset_version,
-                       c.resolution IS NOT NULL AS has_resolution
+                       c.resolution IS NOT NULL AS has_resolution,
+                       CASE
+                           WHEN c.old_dataset_version_id IS NULL OR c.new_dataset_version_id IS NULL
+                             OR c.old_dataset_version_id = c.new_dataset_version_id
+                             THEN 'not_applicable'
+                           WHEN old.id IS NULL OR successor.id IS NULL THEN 'unavailable'
+                           ELSE 'paired'
+                       END AS source_comparison
                 FROM mobius.correction c
                 LEFT JOIN mobius.dataset_version old ON old.id = c.old_dataset_version_id
                 LEFT JOIN mobius.dataset_version successor
@@ -1956,12 +2079,15 @@ def correction_source_differences(
             db.execute(
                 text("""
                 SELECT old.id AS old_id, successor.id AS new_id,
-                       old.label AS old_dataset_version, successor.label AS new_dataset_version
+                       old.label AS old_dataset_version, successor.label AS new_dataset_version,
+                       (c.old_dataset_version_id IS NULL OR c.new_dataset_version_id IS NULL
+                        OR c.old_dataset_version_id = c.new_dataset_version_id) AS not_applicable
                 FROM mobius.correction c
-                JOIN mobius.dataset_version old ON old.id = c.old_dataset_version_id
-                JOIN mobius.dataset_version successor ON successor.id = c.new_dataset_version_id
-                WHERE c.id = :id AND NOT old.is_synthetic AND NOT successor.is_synthetic
-                  AND old.id <> successor.id
+                LEFT JOIN mobius.dataset_version old ON old.id = c.old_dataset_version_id
+                LEFT JOIN mobius.dataset_version successor
+                    ON successor.id = c.new_dataset_version_id
+                WHERE c.id = :id AND old.is_synthetic IS NOT TRUE
+                  AND successor.is_synthetic IS NOT TRUE
             """),
                 {"id": correction_id},
             )
@@ -1970,6 +2096,14 @@ def correction_source_differences(
         )
         if pair is None:
             raise MobiusError("NOT_AVAILABLE", "Correction version pair does not exist", 404)
+        if pair["not_applicable"]:
+            raise MobiusError(
+                "SOURCE_COMPARISON_NOT_APPLICABLE",
+                "Correction has no distinct before and after dataset versions",
+                404,
+            )
+        if pair["old_id"] is None or pair["new_id"] is None:
+            raise MobiusError("NOT_AVAILABLE", "Correction version pair is unavailable", 404)
         offset = _decode_cursor(cursor)
         items = (
             db.execute(
@@ -2058,13 +2192,80 @@ def correction_source_differences(
     }
 
 
-@router.get("/variants/{variant_id}/coverage")
+class CoverageGap(BaseModel):
+    code: str
+    label: str
+    stage: str
+    reason: str
+    assumable: bool
+    unit: str | None = None
+    hint: str | None = None
+
+
+EvidenceDisposition = Literal[
+    "verified", "internal_research_permitted", "unverified", "unsourced", "licence_restricted"
+]
+
+
+def specification_disposition(
+    spec: Any, *, internal_draft_ok: bool, synthetic: bool
+) -> EvidenceDisposition:
+    """The effective verdict of the evidence gate, which the raw source grade can't override."""
+    if synthetic:
+        return "unverified"
+    if spec["source_id"] is None or not spec["locator"]:
+        return "unsourced"
+    if spec["may_store_values"] is not True or spec["may_transform_values"] is not True:
+        return "licence_restricted"
+    if bool(spec["is_exact_oem_verified"]):
+        return "verified"
+    if internal_draft_ok and bool(spec["is_internal_permitted"]):
+        return "internal_research_permitted"
+    return "unverified"
+
+
+class VehicleSpecification(BaseModel):
+    code: str
+    value: FiniteFloat | None
+    unit: str | None
+    evidence_class: str | None
+    # Raw grade as recorded at the source. Read evidence_disposition for the gate's verdict.
+    evidence_grade: str | None
+    evidence_disposition: EvidenceDisposition
+    effective_disposition: str = "rejected_unsuitable"
+    verification_passed: bool = False
+    disposition_reason: str | None = None
+    source_id: UUID | None
+    locator: str | None
+    withheld: bool
+
+
+class ProductSystemBinding(BaseModel):
+    engine: Literal["openlca-ipc", "numpy-fallback", "hybrid"]
+    engine_version: str
+    synthetic: bool
+    boundary: str
+    characterisation: str
+    model_content_sha256: str | None
+
+
+class VariantCoverage(BaseModel):
+    variant_id: UUID
+    dataset_version: str
+    complete: bool
+    gaps: list[CoverageGap]
+    specifications: list[VehicleSpecification]
+    product_system: ProductSystemBinding | None
+
+
+@router.get("/variants/{variant_id}/coverage", response_model=VariantCoverage)
 def coverage(
     variant_id: UUID,
     request: Request,
     response: Response,
     execution: Annotated[ExecutionService, Depends(get_execution)],
     scenario: str | None = None,
+    dataset_version: str | None = None,
 ) -> dict[str, Any]:
     allowed_internal, auth_denied = enforce_internal_auth_state(request, execution)
     if getattr(execution, "allow_internal_educational_use", False):
@@ -2097,6 +2298,8 @@ def coverage(
         report = coverage_for(
             db, variant_id, execution, allow_internal_educational_use=allowed_internal
         )
+        if dataset_version is not None and dataset_version != report["dataset_version"]:
+            raise MobiusError("VERSION_MISMATCH", "Variant belongs to a different dataset", 409)
         if scenario is not None:
             try:
                 parsed = Scenario.model_validate_json(scenario)
@@ -2135,7 +2338,7 @@ def coverage(
         return report
 
 
-@router.post("/runs", status_code=202)
+@router.post("/runs", status_code=202, response_model=Run)
 def create_run(
     body: RunCreate,
     request: Request,
@@ -2163,7 +2366,7 @@ def create_run(
         )
 
 
-@router.get("/runs/{run_id}")
+@router.get("/runs/{run_id}", response_model=Run)
 def run_status(
     run_id: UUID,
     request: Request,
@@ -2233,43 +2436,55 @@ def run_snapshot(
 ) -> dict[str, Any]:
     allowed_internal, auth_denied = enforce_internal_auth_state(request, execution)
     with execution.db() as db:
-        row = (
-            db.execute(
-                text(
-                    "SELECT snapshot, snapshot_hash, dataset_version_id, variant_id "
-                    "FROM mobius.calc_run WHERE id = :id"
-                ),
-                {"id": run_id},
-            )
-            .mappings()
-            .first()
-        )
-        if row is None:
-            raise MobiusError("NOT_AVAILABLE", "Run does not exist", 404)
-        require_run_disclosure(
+        row = verified_run_snapshot(
             db,
-            row["dataset_version_id"],
-            row["variant_id"],
+            run_id,
             allow_internal_educational_use=allowed_internal,
             internal_auth_denied=auth_denied,
             allow_synthetic=execution.adapter.synthetic,
-            run_disclosure_scope=(
-                row["snapshot"].get("disclosure_scope")
-                if isinstance(row["snapshot"], dict)
-                else None
-            ),
         )
-        snapshot = row["snapshot"]
-        try:
-            valid_hash = (
-                isinstance(snapshot, dict) and snapshot_hash(snapshot) == row["snapshot_hash"]
-            )
-        except ValueError:
-            valid_hash = False
-        if not valid_hash:
-            raise MobiusError("SNAPSHOT_CORRUPT", "Stored snapshot hash does not match", 409)
-        return {
-            "run_id": run_id,
-            "snapshot_hash": row["snapshot_hash"],
-            "snapshot": snapshot,
-        }
+    return {"run_id": run_id, "snapshot_hash": row["snapshot_hash"], "snapshot": row["snapshot"]}
+
+
+def verified_run_snapshot(
+    db: Connection,
+    run_id: UUID,
+    *,
+    allow_internal_educational_use: bool,
+    internal_auth_denied: bool,
+    allow_synthetic: bool,
+) -> RowMapping:
+    row = (
+        db.execute(
+            text("""
+                SELECT r.snapshot, r.snapshot_hash, r.dataset_version_id, r.variant_id, r.status,
+                       d.label AS dataset_version
+                FROM mobius.calc_run r JOIN mobius.dataset_version d ON d.id = r.dataset_version_id
+                WHERE r.id = :id
+            """),
+            {"id": run_id},
+        )
+        .mappings()
+        .first()
+    )
+    if row is None:
+        raise MobiusError("NOT_AVAILABLE", "Run does not exist", 404)
+    snapshot = row["snapshot"]
+    require_run_disclosure(
+        db,
+        row["dataset_version_id"],
+        row["variant_id"],
+        allow_internal_educational_use=allow_internal_educational_use,
+        internal_auth_denied=internal_auth_denied,
+        allow_synthetic=allow_synthetic,
+        run_disclosure_scope=snapshot.get("disclosure_scope")
+        if isinstance(snapshot, dict)
+        else None,
+    )
+    try:
+        valid_hash = isinstance(snapshot, dict) and snapshot_hash(snapshot) == row["snapshot_hash"]
+    except ValueError:
+        valid_hash = False
+    if not valid_hash:
+        raise MobiusError("SNAPSHOT_CORRUPT", "Stored snapshot hash does not match", 409)
+    return row

@@ -151,7 +151,9 @@ const INVENTORY_LABEL: Record<string, string> = {
   COMPLETE: "Complete",
   PARTIAL: "Partial: unresolved inputs cut off",
   RESEARCH_PROXY: "Research proxy: foreign, generic or unpublished inputs",
+  NOT_APPLICABLE: "No pinned product systems",
   BLOCKED: "Blocked",
+  NOT_ASSESSED: "Not assessed: no vehicles or pinned product systems",
 };
 
 /** What the API says about the selected version: status, vehicles, inventory and what it can calculate. */
@@ -161,7 +163,7 @@ function Sub({ sep, children }: { sep: string; children: ReactNode }) {
 }
 
 type Tone = "good" | "warn" | "bad" | "neutral";
-const INVENTORY_TONE: Record<string, Tone> = { COMPLETE: "good", PARTIAL: "warn", RESEARCH_PROXY: "warn", BLOCKED: "bad" };
+const INVENTORY_TONE: Record<string, Tone> = { COMPLETE: "good", PARTIAL: "warn", RESEARCH_PROXY: "warn", NOT_APPLICABLE: "neutral", NOT_ASSESSED: "neutral", BLOCKED: "bad" };
 
 /**
  * What the API says about the selected version: status, vehicles, inventory and what it can calculate.
@@ -179,7 +181,7 @@ function VersionReadiness({ version: v }: { version: DatasetVersion }) {
   return <dl className="version-readiness" aria-label={`Dataset version ${v.label} readiness`}>
     {cell("Status", <>{v.is_synthetic ? "Synthetic demo · " : ""}{v.status}<Sub sep=" · ">{v.published_at ? `published ${v.published_at.slice(0, 10)}` : `created ${v.created_at.slice(0, 10)}`}</Sub></>, statusTone)}
     {cell("Vehicles", <>{v.variant_count ?? "Unavailable"}{v.pinned_count != null && <Sub sep=" · ">{v.pinned_count} with a pinned product system</Sub>}</>)}
-    {cell("Inventory", inventory ? <>{INVENTORY_LABEL[inventory.status] ?? inventory.status}{inventory.cutoff_flows ? <Sub sep=" · ">{inventory.cutoff_flows} cut-off flows</Sub> : null}</> : "Unavailable",
+    {cell("Inventory", inventory ? <>{INVENTORY_LABEL[inventory.status] ?? inventory.status}{inventory.cutoff_flows ? <Sub sep=" · ">{inventory.cutoff_flows} dataset-wide cut-off flows</Sub> : null}</> : "Unavailable",
       inventory ? INVENTORY_TONE[inventory.status] ?? "neutral" : "neutral")}
     {cell("Calculation", calculation, calculationTone)}
     {/* Dataset access only: publication eligibility of a result comes from that run's scientific_suitability. */}
