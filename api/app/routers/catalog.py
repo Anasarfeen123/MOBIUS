@@ -1896,6 +1896,7 @@ class CorrectionSummary(BaseModel):
     old_dataset_version: str | None
     new_dataset_version: str | None
     has_resolution: bool
+    source_comparison: Literal["paired", "not_applicable", "unavailable"]
 
 
 class CorrectionPage(BaseModel):
@@ -1934,7 +1935,14 @@ def corrections(
                 text("""
                 SELECT c.id, c.code, c.found_on, old.label AS old_dataset_version,
                        successor.label AS new_dataset_version,
-                       c.resolution IS NOT NULL AS has_resolution
+                       c.resolution IS NOT NULL AS has_resolution,
+                       CASE
+                           WHEN c.old_dataset_version_id IS NULL OR c.new_dataset_version_id IS NULL
+                             OR c.old_dataset_version_id = c.new_dataset_version_id
+                             THEN 'not_applicable'
+                           WHEN old.id IS NULL OR successor.id IS NULL THEN 'unavailable'
+                           ELSE 'paired'
+                       END AS source_comparison
                 FROM mobius.correction c
                 LEFT JOIN mobius.dataset_version old ON old.id = c.old_dataset_version_id
                 LEFT JOIN mobius.dataset_version successor
@@ -2012,12 +2020,15 @@ def correction_source_differences(
             db.execute(
                 text("""
                 SELECT old.id AS old_id, successor.id AS new_id,
-                       old.label AS old_dataset_version, successor.label AS new_dataset_version
+                       old.label AS old_dataset_version, successor.label AS new_dataset_version,
+                       (c.old_dataset_version_id IS NULL OR c.new_dataset_version_id IS NULL
+                        OR c.old_dataset_version_id = c.new_dataset_version_id) AS not_applicable
                 FROM mobius.correction c
-                JOIN mobius.dataset_version old ON old.id = c.old_dataset_version_id
-                JOIN mobius.dataset_version successor ON successor.id = c.new_dataset_version_id
-                WHERE c.id = :id AND NOT old.is_synthetic AND NOT successor.is_synthetic
-                  AND old.id <> successor.id
+                LEFT JOIN mobius.dataset_version old ON old.id = c.old_dataset_version_id
+                LEFT JOIN mobius.dataset_version successor
+                    ON successor.id = c.new_dataset_version_id
+                WHERE c.id = :id AND old.is_synthetic IS NOT TRUE
+                  AND successor.is_synthetic IS NOT TRUE
             """),
                 {"id": correction_id},
             )
@@ -2026,6 +2037,14 @@ def correction_source_differences(
         )
         if pair is None:
             raise MobiusError("NOT_AVAILABLE", "Correction version pair does not exist", 404)
+        if pair["not_applicable"]:
+            raise MobiusError(
+                "SOURCE_COMPARISON_NOT_APPLICABLE",
+                "Correction has no distinct before and after dataset versions",
+                404,
+            )
+        if pair["old_id"] is None or pair["new_id"] is None:
+            raise MobiusError("NOT_AVAILABLE", "Correction version pair is unavailable", 404)
         offset = _decode_cursor(cursor)
         items = (
             db.execute(
