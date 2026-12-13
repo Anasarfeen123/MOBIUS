@@ -35,6 +35,9 @@ BEGIN
         GRANT USAGE ON SCHEMA mobius_private TO mobius_private_reader;
         GRANT SELECT ON ALL TABLES IN SCHEMA mobius_private TO mobius_private_reader;
         GRANT SELECT ON ALL SEQUENCES IN SCHEMA mobius_private TO mobius_private_reader;
+        IF to_regclass('mobius_private.archived_composition_relationship') IS NOT NULL THEN
+            REVOKE ALL ON mobius_private.archived_composition_relationship FROM mobius_private_reader;
+        END IF;
     END IF;
 END $$;
 
