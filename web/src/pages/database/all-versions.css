@@ -1,0 +1,15 @@
+.allv { display: grid; gap: 12px; }
+.allv-head { display: grid; gap: 4px; }
+.allv-head h3 { margin: 0; }
+.allv-summary { margin: 0; }
+.allv-note, .allv-status { margin: 0; max-width: 72ch; color: var(--ink-2); font-size: 0.875rem; }
+.allv-failed { margin: 0; color: var(--warn, #a86a12); font-size: 0.875rem; }
+.allv-toolbar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+.allv-toolbar .input-search { flex: 1 1 260px; max-width: 420px; }
+.allv-toolbar label { display: inline-flex; gap: 6px; align-items: center; font-size: 0.875rem; }
+.allv-count { margin-left: auto; color: var(--ink-3); font-size: 0.875rem; }
+.allv-table th[scope="row"] .small,
+.allv-table td .small { display: block; color: var(--ink-3); }
+.allv-version { display: block; font-family: var(--font-mono, ui-monospace, monospace); font-size: 0.8125rem; overflow-wrap: anywhere; }
+.allv-table .dataset-kind { margin-top: 4px; }
+.allv-more { justify-self: start; }
