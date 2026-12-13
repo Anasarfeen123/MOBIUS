@@ -1,0 +1,114 @@
+# Vehicle photo sources
+
+Where each picture in `models/` came from, so a wrong match can be traced and fixed. Each was checked by eye
+to show the named model family; it is not the exact trim, year or powertrain on record. Built by
+`web/scripts/vehicle-photos/build.py` from `manifest.json`.
+
+- `models/ather-450plus.webp`: Ather 450 Plus · https://www.bikewale.com/ather-bikes/450/
+- `models/ather-450s.webp`: Ather 450S · https://www.bikewale.com/ather-bikes/450s/
+- `models/ather-450x.webp`: Ather 450X · https://www.bikewale.com/ather-bikes/450x/
+- `models/ather-rizta.webp`: Ather Rizta · https://www.bikewale.com/ather-bikes/rizta/
+- `models/byd-atto3.webp`: BYD Atto 3 · https://www.carwale.com/byd-cars/atto-3/
+- `models/byd-seal.webp`: BYD Seal · https://www.carwale.com/byd-cars/seal/
+- `models/byd-emax7.webp`: BYD eMAX 7 · https://www.carwale.com/byd-cars/emax-7/
+- `models/bajaj-chetak.webp`: Bajaj Chetak · https://www.bikewale.com/bajaj-bikes/chetak/
+- `models/bajaj-freedom125.webp`: Bajaj Freedom 125 · https://www.bikewale.com/bajaj-bikes/cng-freedom-125/
+- `models/bajaj-gogo.webp`: Bajaj GoGo · https://www.91trucks.com/auto-rickshaws/bajaj/gogo
+- `models/bajaj-maxima.webp`: Bajaj Maxima C · https://trucks.cardekho.com/en/trucks/bajaj/maxima-c
+- `models/bajaj-pulsarn160.webp`: Bajaj Pulsar N160 · https://www.bikewale.com/bajaj-bikes/pulsar-n160/
+- `models/bajaj-re.webp`: Bajaj RE · https://www.91trucks.com/auto-rickshaws/bajaj/compact-re
+- `models/citroen-basalt.webp`: Citroën Basalt · https://www.carwale.com/citroen-cars/basalt-x/
+- `models/citroen-c3.webp`: Citroën C3 · https://www.carwale.com/citroen-cars/c3-facelift/
+- `models/citroen-ec3.webp`: Citroën ë-C3 · https://www.carwale.com/citroen-cars/ec3-x/
+- `models/heroe-flash.webp`: Hero Electric Flash · https://www.bikedekho.com/hero-electric/flash
+- `models/heroe-nyx.webp`: Hero Electric Nyx · https://www.bikedekho.com/hero-electric/nyx
+- `models/heroe-optima.webp`: Hero Electric Optima · https://www.bikedekho.com/hero-electric/optima
+- `models/heroe-photon.webp`: Hero Electric Photon · https://www.bikedekho.com/hero-electric/photon
+- `models/hero-splendor.webp`: Hero Splendor+ · https://www.bikewale.com/hero-bikes/splendor-plus-xtec/
+- `models/hero-supersplendor.webp`: Hero Super Splendor XTEC · https://www.bikewale.com/hero-bikes/super-splendor-xtec-20/
+- `models/hero-vida.webp`: Hero Vida V2 · https://www.bikewale.com/vida-bikes/v2/
+- `models/hero-xtreme125r.webp`: Hero Xtreme 125R · https://www.bikewale.com/hero-bikes/xtreme-125r/
+- `models/honda-activa.webp`: Honda Activa 6G · https://www.bikewale.com/honda-bikes/activa-6g/
+- `models/honda-activae.webp`: Honda Activa e: · https://www.bikewale.com/honda-bikes/activa-e/
+- `models/honda-amaze.webp`: Honda Amaze · https://www.carwale.com/honda-cars/amaze/
+- `models/honda-city.webp`: Honda City · https://www.carwale.com/honda-cars/city/
+- `models/honda-cityhev.webp`: Honda City e:HEV · https://www.carwale.com/honda-cars/city-hybrid-ehev/
+- `models/honda-elevate.webp`: Honda Elevate · https://www.carwale.com/honda-cars/elevate/
+- `models/honda-qc1.webp`: Honda QC1 · https://www.bikewale.com/honda-bikes/qc1/
+- `models/honda-shine.webp`: Honda Shine 125 · https://www.bikewale.com/honda-bikes/shine-125/
+- `models/hyundai-aura.webp`: Hyundai Aura · https://www.carwale.com/hyundai-cars/aura/
+- `models/hyundai-creta.webp`: Hyundai Creta · https://www.carwale.com/hyundai-cars/creta/
+- `models/hyundai-cretaev.webp`: Hyundai Creta Electric · https://www.carwale.com/hyundai-cars/creta-electric/
+- `models/hyundai-ioniq5.webp`: Hyundai Ioniq 5 · https://www.carwale.com/hyundai-cars/ioniq-5/
+- `models/hyundai-i20.webp`: Hyundai i20 · https://www.carwale.com/hyundai-cars/i20/
+- `models/kia-carens.webp`: Kia Carens · https://www.carwale.com/kia-cars/carens/
+- `models/kia-ev6.webp`: Kia EV6 · https://www.carwale.com/kia-cars/ev6/
+- `models/kia-seltos.webp`: Kia Seltos · https://www.carwale.com/kia-cars/seltos/
+- `models/kia-sonet.webp`: Kia Sonet · https://www.carwale.com/kia-cars/sonet/
+- `models/mg-comet.webp`: MG Comet EV · https://www.carwale.com/mg-cars/comet-ev/
+- `models/mg-hector.webp`: MG Hector · https://www.carwale.com/mg-cars/hector/
+- `models/mg-windsor.webp`: MG Windsor EV · https://www.carwale.com/mg-cars/windsor-ev/
+- `models/mg-zsev.webp`: MG ZS EV · https://www.carwale.com/mg-cars/zs-ev/
+- `models/mahindra-be6.webp`: Mahindra BE 6 · https://www.cardekho.com/mahindra/be-6
+- `models/mahindra-bolero-pikup.webp`: Mahindra Bolero Pik-Up · https://www.91trucks.com/trucks/mahindra/bolero-pickup
+- `models/mahindra-scorpion.webp`: Mahindra Scorpio-N · https://www.carwale.com/mahindra-cars/scorpio-n/
+- `models/mahindra-thar.webp`: Mahindra Thar · https://www.carwale.com/mahindra-cars/thar-og/
+- `models/mahindra-treo.webp`: Mahindra Treo · https://trucks.cardekho.com/en/trucks/mahindra/treo
+- `models/mahindra-verito.webp`: Mahindra Verito · https://www.cardekho.com/mahindra/verito
+- `models/mahindra-xev9e.webp`: Mahindra XEV 9e · https://www.carwale.com/mahindra-cars/xev-9e/
+- `models/mahindra-xuv3xo.webp`: Mahindra XUV 3XO · https://www.carwale.com/mahindra-cars/xuv-3xo/
+- `models/mahindra-xuv400.webp`: Mahindra XUV400 · https://www.carwale.com/mahindra-cars/xuv400/
+- `models/mahindra-zor.webp`: Mahindra Zor Grand · https://www.91trucks.com/auto-rickshaws/mahindra/zor-grand
+- `models/maruti-baleno.webp`: Maruti Suzuki Baleno · https://www.carwale.com/maruti-suzuki-cars/baleno/
+- `models/maruti-brezza.webp`: Maruti Suzuki Brezza · https://www.carwale.com/maruti-suzuki-cars/brezza/
+- `models/maruti-ertiga.webp`: Maruti Suzuki Ertiga · https://www.carwale.com/maruti-suzuki-cars/ertiga/
+- `models/maruti-grandvitara.webp`: Maruti Suzuki Grand Vitara · https://www.carwale.com/maruti-suzuki-cars/grand-vitara/
+- `models/maruti-swift.webp`: Maruti Suzuki Swift · https://www.carwale.com/maruti-suzuki-cars/swift/
+- `models/maruti-evitara.webp`: Maruti Suzuki e Vitara · https://www.carwale.com/maruti-suzuki-cars/e-vitara/
+- `models/montra-rhino.webp`: Montra Rhino 2838 EV · https://trucks.cardekho.com/en/trucks/montra-electric/rhino-2838-ev
+- `models/nissan-magnite.webp`: Nissan Magnite · https://www.carwale.com/nissan-cars/magnite/
+- `models/okinawa-lite.webp`: Okinawa Lite · https://www.bikedekho.com/okinawa/lite
+- `models/okinawa-praisepro.webp`: Okinawa PraisePro · https://www.bikedekho.com/okinawa/praisepro
+- `models/okinawa-ridge.webp`: Okinawa Ridge+ · https://www.bikedekho.com/okinawa/ridge
+- `models/okinawa-ipraise.webp`: Okinawa iPraise+ · https://www.bikedekho.com/okinawa-scooters
+- `models/ola-roadsterx.webp`: Ola Roadster X · https://www.bikewale.com/ola-bikes/roadster-x/
+- `models/ola-s1.webp`: Ola S1 Pro · https://www.bikewale.com/ola-bikes/s1-pro-gen-2/
+- `models/olectra-coach.webp`: Olectra CX 2 · https://olectra.com/
+- `models/olectra-bus.webp`: Olectra X2 · https://olectra.com/
+- `models/renault-kiger.webp`: Renault Kiger · https://www.carwale.com/renault-cars/kiger/
+- `models/renault-kwid.webp`: Renault Kwid · https://www.carwale.com/renault-cars/kwid/
+- `models/renault-triber.webp`: Renault Triber · https://www.carwale.com/renault-cars/triber/
+- `models/revolt-rv400.webp`: Revolt RV400 · https://www.bikewale.com/revolt-bikes/rv400/
+- `models/suzuki-gixxer.webp`: Suzuki Gixxer SF 250 · https://www.bikewale.com/suzuki-bikes/gixxer-sf-250/
+- `models/tvs-apache.webp`: TVS Apache RTR 160 · https://www.bikedekho.com/tvs/apache-rtr-160
+- `models/tvs-jupiter.webp`: TVS Jupiter 110 · https://www.bikewale.com/tvs-bikes/jupiter/
+- `models/tvs-king.webp`: TVS King · https://trucks.cardekho.com/en/trucks/tvs/king-duramax
+- `models/tvs-raider.webp`: TVS Raider 125 · https://www.bikewale.com/tvs-bikes/raider-125/
+- `models/tvs-iqube.webp`: TVS iQube · https://www.bikewale.com/tvs-bikes/iqube/
+- `models/tata-acev.webp`: Tata Ace EV · https://www.91trucks.com/trucks/tata/ace-ev
+- `models/tata-ace.webp`: Tata Ace Gold · https://www.91trucks.com/trucks/tata/ace-gold-petrol
+- `models/tata-curvv.webp`: Tata Curvv.ev · https://www.carwale.com/tata-cars/curvv-ev/
+- `models/tata-harrierev.webp`: Tata Harrier.ev · https://www.carwale.com/tata-cars/harrier-ev/
+- `models/tata-intercity.webp`: Tata Intercity EV 2.0 · https://www.91trucks.com/buses/tata/intercity-ev-20
+- `models/tata-intra.webp`: Tata Intra V30 · https://www.91trucks.com/trucks/tata/intra-v30
+- `models/nexon-ice.webp`: Tata Nexon · https://www.carwale.com/tata-cars/nexon/
+- `models/nexon-ev.webp`: Tata Nexon.ev · https://www.carwale.com/tata-cars/nexon-ev/
+- `models/tata-prima.webp`: Tata Prima 5530.S · https://www.91trucks.com/trucks/tata/prima-5532s
+- `models/tata-punchev.webp`: Tata Punch.ev · https://www.carwale.com/tata-cars/punch-ev/
+- `models/tata-sierra.webp`: Tata Sierra.ev · https://www.carwale.com/tata-cars/sierra-ev/
+- `models/tata-signa.webp`: Tata Signa 2823.T · https://trucks.cardekho.com/en/trucks/tata/signa-2823-t
+- `models/tata-starbus.webp`: Tata Starbus EV · https://www.91trucks.com/buses/tata/intercity-ev-20
+- `models/tata-t14.webp`: Tata T.14 Ultra · https://trucks.cardekho.com/en/trucks/tata/t-14-ultra
+- `models/tata-tiagoev.webp`: Tata Tiago.ev · https://www.carwale.com/tata-cars/tiago-ev/
+- `models/tata-tigor.webp`: Tata Tigor · https://www.cardekho.com/tata/tigor
+- `models/tata-tigorev.webp`: Tata Tigor.ev · https://www.carwale.com/tata-cars/tigor-ev/
+- `models/toyota-fortuner.webp`: Toyota Fortuner Legender · https://www.carwale.com/toyota-cars/fortuner-legender/
+- `models/toyota-glanza.webp`: Toyota Glanza · https://www.carwale.com/toyota-cars/glanza/
+- `models/toyota-hycross.webp`: Toyota Innova Hycross · https://www.carwale.com/toyota-cars/innova-hycross/
+- `models/toyota-mirai.webp`: Toyota Mirai · https://www.cardekho.com/toyota/mirai
+- `models/toyota-hyryder.webp`: Toyota Urban Cruiser Hyryder · https://www.carwale.com/toyota-cars/hyryder/
+- `models/vw-taigun.webp`: Volkswagen Taigun · https://www.carwale.com/volkswagen-cars/taigun/
+- `models/vw-virtus.webp`: Volkswagen Virtus · https://www.carwale.com/volkswagen-cars/virtus/
+- `models/skoda-kushaq.webp`: Škoda Kushaq · https://www.carwale.com/skoda-cars/kushaq/
+- `models/skoda-kylaq.webp`: Škoda Kylaq · https://www.carwale.com/skoda-cars/kylaq/
+- `models/skoda-slavia.webp`: Škoda Slavia · https://www.carwale.com/skoda-cars/slavia/

@@ -87,7 +87,7 @@ export function VehicleTile({ which, caption = true }: { which: "ICE_PETROL" | "
   const car = PAIR.find((p) => p.key === which)!;
   return (
     <figure className="photo-tile">
-      <img src={car.photo.tile} alt={`${car.name}, representative photograph`} width={1200} height={675} loading="lazy" decoding="async" />
+      <img src={car.photo.tile} data-cutout={car.photo.cutout || undefined} alt={`${car.name}, representative photograph`} width={1200} height={675} loading="lazy" decoding="async" />
       {caption && (
         <figcaption>
           <span className="swatch" style={{ ["--c" as string]: car.series }} />
@@ -96,23 +96,5 @@ export function VehicleTile({ which, caption = true }: { which: "ICE_PETROL" | "
         </figcaption>
       )}
     </figure>
-  );
-}
-
-export function PhotoCredit() {
-  return (
-    <p className="photo-credit">
-      Photos:{" "}
-      {PAIR.map((c, i) => (
-        <span key={c.key}>
-          {i > 0 && "; "}
-          <a href={c.photo.source} target="_blank" rel="noreferrer">
-            {c.photo.reference}
-          </a>
-          , {c.photo.licence}
-        </span>
-      ))}
-      . Cropped and colour-graded to match.
-    </p>
   );
 }

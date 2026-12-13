@@ -207,7 +207,7 @@ export function LifecycleDrive() {
 
 /* ---------------------------------------------------------------- the pair */
 
-export function PairReveal({ pair }: { pair: readonly { key: string; name: string; spec: string; photo: { tile: string; reference: string; source: string; licence: string }; series: string }[] }) {
+export function PairReveal({ pair }: { pair: readonly { key: string; name: string; spec: string; photo: { tile: string; cutout?: boolean }; series: string }[] }) {
   const ref = useRef<HTMLElement>(null);
   const reduce = useReducedMotion();
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "center center"] });
@@ -232,13 +232,10 @@ export function PairReveal({ pair }: { pair: readonly { key: string; name: strin
       <div className="pair-stage">
         {pair.map((c, i) => (
           <motion.figure key={c.key} className="pair-card" style={{ x: xs[i], clipPath: clips[i], ["--c" as string]: c.series }}>
-            <motion.img src={c.photo.tile} alt={`${c.name}, reference photo`} width={1200} height={675} style={{ scale: zoom }} />
+            <motion.img src={c.photo.tile} data-cutout={c.photo.cutout || undefined} alt={`${c.name}, reference photo`} width={1200} height={675} style={{ scale: zoom }} />
             <figcaption>
               <strong>{c.name}</strong>
               <span>{c.spec}</span>
-              <a href={c.photo.source} target="_blank" rel="noreferrer">
-                {c.photo.reference} · {c.photo.licence}
-              </a>
             </figcaption>
           </motion.figure>
         ))}
