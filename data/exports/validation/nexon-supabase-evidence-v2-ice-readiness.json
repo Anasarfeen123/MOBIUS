@@ -1,9 +1,8 @@
 {
-  "blockers": [
-    "Verified openLCA mappings are missing for structural product flows: desnz-2025-average-plastics-primary, desnz-2025-maintenance-lubricants-l, desnz-2025-mineral-oil-primary, desnz-2025-tyres-primary, freight-diesel-combustion-giz-2026, global-castings-iron-epd-2024, open-derived-40-60-meg-water-coolant, road-freight-diesel-fuel-based-2026"
-  ],
+  "blockers": [],
   "calculation_executed": false,
   "characterisation": {
+    "approval_status": "research_recommendation",
     "method": "IPCC-AR6-GWP100-ERRATA-2025",
     "method_version": "AR6 WG1 (2021), Chapter 7, Table 7.15, 7 October 2025 errata",
     "numpy_ar6_factor": {
@@ -11,8 +10,7 @@
       "value": 1.0
     },
     "numpy_ar6_factor_available": true,
-    "physical_flow_identity_verified": true,
-    "approval_status": "research_recommendation"
+    "physical_flow_identity_verified": true
   },
   "database": {
     "name": "postgres",
@@ -40,22 +38,13 @@
     "provider_link_count": 28
   },
   "mapping_validation": {
-    "configured_verified_mapping_count": 257,
-    "mapping_file_sha256": "c2cd1f15b00955c3f05083fcbb371bb440cc80e808157c228355bc88bfc0e311",
+    "configured_verified_mapping_count": 313,
+    "mapping_file_sha256": "3f0a2c161b099627ad5354e58f5c157f86a27c27507c3ed3ae41bf93768446f1",
     "unresolved_flow_codes": {
       "elementary_flows": [
         "ghg_co2e_air"
       ],
-      "structural_product_flows": [
-        "desnz-2025-average-plastics-primary",
-        "desnz-2025-maintenance-lubricants-l",
-        "desnz-2025-mineral-oil-primary",
-        "desnz-2025-tyres-primary",
-        "freight-diesel-combustion-giz-2026",
-        "global-castings-iron-epd-2024",
-        "open-derived-40-60-meg-water-coolant",
-        "road-freight-diesel-fuel-based-2026"
-      ]
+      "structural_product_flows": []
     }
   },
   "openlca_live_method": {
@@ -65,9 +54,7 @@
     "method_name": "IPCC AR6 GWP100 (2025 errata)",
     "requested_category_id": "708760f4-2907-5d00-8056-aa0d2c194979",
     "requested_method_id": "4552904e-25b7-588d-9a99-51f18621193a",
-    "status": "pinned_candidate_verified",
-    "database_name": "FLCAC_COMMONS_MERGED - Copy",
-    "approval_status": "research_recommendation"
+    "status": "pinned_candidate_verified"
   },
   "openlca_request": {
     "impact_category_id": "708760f4-2907-5d00-8056-aa0d2c194979",
@@ -77,8 +64,8 @@
   "powertrain": "ICE_PETROL",
   "provenance": {
     "database_read_only": true,
-    "manifest_sha256": "b928e6f030a8a4b5d59efcda020699edd5b70744365127997148dbe6896079e1",
-    "mapping_configuration_sha256": "c2cd1f15b00955c3f05083fcbb371bb440cc80e808157c228355bc88bfc0e311",
+    "manifest_sha256": "a74d2b1746709182945f4ec1481cd87617455cf9033ec672dde6103c3b60c5fe",
+    "mapping_configuration_sha256": "3f0a2c161b099627ad5354e58f5c157f86a27c27507c3ed3ae41bf93768446f1",
     "source_dataset_version": "nexon-research-scenario-20261211-evidence-v2",
     "source_inventory_sha256": "8f78ad7c323ed5a045c22e68353ab25f846898f1f7af0b07c7ec1c975ac1a9ee"
   },
@@ -92,7 +79,7 @@
     "reference_exchange_id": "65948e24-20a0-5dc4-88b5-ec61a62d41b6"
   },
   "schema_version": 1,
-  "status": "blocked",
+  "status": "ready_for_engine_preflight",
   "warnings": [
     "Neither provider closure contains a use stage; no cradle-to-grave result is available."
   ]
