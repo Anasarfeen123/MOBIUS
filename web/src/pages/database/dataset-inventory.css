@@ -17,3 +17,24 @@
 .dataset-kind[data-kind="reference"] { color: var(--ink-3); }
 .dataset-kind[data-kind="synthetic"] { color: var(--ink-2); border-style: dashed; }
 .dataset-inventory-table th[scope="row"] { white-space: nowrap; }
+
+/* Where a Nexon version sits relative to the demo pair. Superseded rows stay listed, only quieter. */
+.dataset-inventory-table th .dataset-lineage {
+  display: block;
+  width: fit-content;
+  margin: 3px 0 2px;
+  padding: 1px 7px;
+  border: 1px solid var(--edge);
+  border-radius: var(--r-pill);
+  font-size: var(--t-11);
+  font-weight: 600;
+  vertical-align: 1px;
+  color: var(--ink-2);
+}
+.dataset-lineage[data-role="demo"] {
+  border-color: var(--selected-edge);
+  color: var(--ink);
+}
+.dataset-inventory-table tr[data-lineage="superseded"]:not([data-current]) > * {
+  color: var(--ink-3);
+}

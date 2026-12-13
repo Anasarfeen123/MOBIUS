@@ -1,3 +1,4 @@
+import { LINEAGE_LABEL, datasetLineage, orderByLineage } from "../../lib/datasetLineage";
 import type { DatasetVersion } from "../../api/types";
 import "./dataset-inventory.css";
 
@@ -53,6 +54,7 @@ interface Props {
 
 /** Every dataset version this session can read: status, coverage and use side by side. */
 export function DatasetInventory({ versions, selected, onSelect, internalAuthorized, internalConfigured }: Props) {
+  const lineage = datasetLineage(versions);
   const counts = new Map<DatasetKind, number>();
   for (const v of versions) counts.set(datasetKind(v), (counts.get(datasetKind(v)) ?? 0) + 1);
   const summary = (Object.keys(KIND_LABEL) as DatasetKind[])
@@ -81,14 +83,16 @@ export function DatasetInventory({ versions, selected, onSelect, internalAuthori
             </tr>
           </thead>
           <tbody>
-            {versions.map((v) => {
+            {orderByLineage(versions, lineage).map((v) => {
               const kind = datasetKind(v);
+              const role = lineage.get(v.label);
               const current = v.label === selected;
               const inv = v.inventory_completeness;
               return (
-                <tr key={v.id} aria-current={current ? "true" : undefined} data-current={current || undefined}>
+                <tr key={v.id} aria-current={current ? "true" : undefined} data-current={current || undefined} data-lineage={role}>
                   <th scope="row">
                     {v.label}
+                    {role && <span className="dataset-lineage" data-role={role}>{LINEAGE_LABEL[role]}</span>}
                     <span className="small ink-3">
                       {v.published_at ? `published ${v.published_at.slice(0, 10)}` : `created ${v.created_at.slice(0, 10)}`}
                       {v.parent_label ? ` · from ${v.parent_label}` : ""}

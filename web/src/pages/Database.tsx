@@ -1,3 +1,4 @@
+import { LINEAGE_LABEL, datasetLineage, orderByLineage } from "../lib/datasetLineage";
 import { useMemo, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import type { DatasetVersion, ParameterDef } from "../api/types";
@@ -205,6 +206,7 @@ export function Database() {
   const datasetVersion = cat.data?.datasetVersion ?? "Unavailable";
   const paramsFailed = cat.data?.missing.includes("parameters") ?? false;
   const selected = cat.versions.find((version) => version.label === cat.selectedVersion);
+  const lineage = datasetLineage(cat.versions);
   // LIVE with no version this session may read: nothing was loaded, so zero counts would misstate the database.
   const noDataset = mode === "live" && !cat.loading && !cat.error && !cat.versionsError && cat.versions.length === 0;
   const used = params.get("used") ?? "all";
@@ -294,8 +296,8 @@ export function Database() {
       {mode === "live" && !cat.versionsError && cat.versions.length > 0 && <Panel className="version-panel" title="Dataset inventory"
         sub="Every version this session can read. Coverage and use are shown here; evidence quality is in the tabs below, for the selected version."
         actions={<label className="version-picker"><span>Catalog dataset version</span> <select className="input" value={cat.selectedVersion ?? ""} onChange={(event) => { close(); cat.selectVersion(event.target.value); }}>
-          {cat.versions.map((version) => <option key={version.id} value={version.label}>
-            {version.label} · {version.is_synthetic ? "Demo" : version.research_reference_only ? "Reference only" : version.status}
+          {orderByLineage(cat.versions, lineage).map((version) => <option key={version.id} value={version.label}>
+            {version.label} · {lineage.get(version.label) ? `${LINEAGE_LABEL[lineage.get(version.label)!]} · ` : ""}{version.is_synthetic ? "Demo" : version.research_reference_only ? "Reference only" : version.status}
           </option>)}
         </select></label>}>
         <DatasetInventory versions={cat.versions} selected={cat.selectedVersion} internalAuthorized={internalAuthorized}
