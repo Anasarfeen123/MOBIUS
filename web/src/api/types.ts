@@ -547,7 +547,9 @@ export type BreakevenOutcome =
   | "ev_never_lower"
   | "no_crossover"
   | "multiple_crossovers"
-  | "endpoint_equality";
+  | "endpoint_equality"
+  /** API: arithmetic compares, but break-even is not scientifically suitable; no distance reported. */
+  | "unavailable";
 
 export interface Comparison {
   run_ids: [string, string];
@@ -565,6 +567,8 @@ export interface Comparison {
   inventory_completeness?: InventoryCompleteness | null;
   scientific_suitability?: ScientificSuitability | null;
   breakeven_definitive?: boolean;
+  breakeven_available?: boolean;
+  breakeven_unavailable_reason?: string | null;
 }
 
 export interface TornadoBar {
