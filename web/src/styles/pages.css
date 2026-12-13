@@ -41,8 +41,8 @@
 .database-toolbar { justify-content:flex-end; max-width:100%; }
 .database-search { width:260px; }
 .database-quality-select,.database-mobile-list { display:none; }
-.database-mobile-list { gap:10px; }
-.db-record { display:grid; gap:8px; width:100%; padding:14px; border:1px solid var(--edge); border-radius:var(--r-md); background:var(--panel-raised); color:var(--ink); text-align:left; cursor:pointer; transition:border-color .16s ease, transform .16s ease, box-shadow .16s ease; }
+.database-mobile-list { gap:10px; grid-template-columns:minmax(0,1fr); }
+.db-record { display:grid; gap:8px; width:100%; min-width:0; overflow-wrap:anywhere; padding:14px; border:1px solid var(--edge); border-radius:var(--r-md); background:var(--panel-raised); color:var(--ink); text-align:left; cursor:pointer; transition:border-color .16s ease, transform .16s ease, box-shadow .16s ease; }
 .db-record:hover { border-color:var(--edge-strong); transform:translateY(-1px); box-shadow:var(--shadow); }
 .db-record:focus-visible { outline:3px solid color-mix(in srgb,var(--accent) 45%,transparent); outline-offset:2px; }
 .db-record-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }

@@ -97,8 +97,9 @@ function readDataset(): DatasetChoice {
 }
 
 function summarizeHealth(h: Health) {
-  const blockers = h.production_blockers ?? [];
-  const researchBlockers = h.internal_blockers ?? [];
+  // The API can repeat a reason (one per engine check); show each reason once.
+  const blockers = [...new Set(h.production_blockers ?? [])];
+  const researchBlockers = [...new Set(h.internal_blockers ?? [])];
   const productionCalculations =
     (h.production_executable ?? (h.status === "ok" && h.engine_reachable && h.method_approved === true)) &&
     blockers.length === 0;
