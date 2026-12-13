@@ -17,7 +17,7 @@ Indian vehicle lifecycle studies use different grid factors, efficiency assumpti
 
 ## What MOBIUS does
 
-- Models climate impact across seven cradle-to-grave stages using the ISO 14040/14044 phase structure and a GWP100 indicator.
+- Models climate impact across seven cradle-to-grave stages using the ISO 14040/14044 phase structure and a GWP100 indicator. The selected basis is `IPCC-AR6-GWP100-ERRATA-2025` (Track 1 and Track 2 sign-off, 13 Dec 2026; research use, see [methodology §3.1](docs/methodology.md)).
 - Stores provenance, licence permissions, boundaries, dataset versions and immutable run snapshots in PostgreSQL.
 - Supports a hybrid workflow with NumPy calculations and openLCA IPC where the pinned plan routes inputs to it. The dashboard identifies the engine, method and evidence limits for each run.
 - Exposes the effect of grid assumptions, fuel boundaries and material proxies. Retirement credits are reported separately.
@@ -84,6 +84,8 @@ make validate    # run the V1–V18 acceptance suite and print its status
 
 See the [Nexon dataset handoff](docs/integration/nexon-research-local.md) for the authorized backup and build inputs.
 
+To browse the research datasets locally without changing them, run the API and site against a read-only database connection: [docs/integration/supabase-local.md](docs/integration/supabase-local.md).
+
 ## Documentation
 
 | Doc | What it covers |
@@ -101,13 +103,21 @@ See the [Nexon dataset handoff](docs/integration/nexon-research-local.md) for th
 | [Architecture decisions](docs/adr/) | ADRs |
 | [Corrections register](docs/corrections-register.md) | Known source errors and their resolution |
 | [Disclosures](docs/disclosures.md) | AI use, AI-extracted data, software, synthetic data |
+| [Demo runbook](docs/runbook-demo.md) | Offline finale start, data modes, failure table |
+| [Hosted Nexon status](docs/integration/hosted-nexon-integration-2026-12-13.md) | Hosted research data, blockers, method decisions |
+| [GWP review, 13 Dec](docs/integration/gwp-review-2026-12-13/) | AR4 and untagged CO2 records, Track 1 decisions |
 
 ## Status
 
-Round 1 submitted. Build window: **30 November – 16 December 2026**. Grand Finale: 16–18 December 2026.
-The team has calculated and preserved internal Nexon petrol and Nexon.ev research scenarios. The E0 operational benchmark is reproducible from its pinned inputs. E0 and E20 full-chain cases and cast-aluminium recycled-share changes are research sensitivities where supported by the selected draft. Mixed GWP bases, incomplete inventory and unresolved composition cut-offs limit interpretation. [Research accounting notes](docs/NEXON_RESEARCH_SCENARIO_NOTES.md)
+Round 1 submitted. Build window: **30 November – 16 December 2026**. Feature freeze 13 Dec, code freeze **15 Dec 12:00 IST**, Grand Finale 16–18 December 2026.
 
-Published production comparison remains gated on method approval, exact variant evidence, modelling completeness and redistribution rights. Public demonstrations use labelled illustrative data or an approved public snapshot. [Judge walkthrough](docs/tracks/track-4/JUDGE_DEMO.md)
+State on 13 Dec 2026:
+
+- **Method.** CO2e basis `IPCC-AR6-GWP100-ERRATA-2025`, selected 11 Dec and signed off by Track 1 and Track 2 on 13 Dec ([#138](https://github.com/Anasarfeen123/MOBIUS/pull/138)). It is for research use: no method in `api/app/engine/characterisation.toml` is approved for production, so production runs stay refused (`GET /health` lists the blockers).
+- **Results.** The team has calculated and stored internal Nexon petrol and Nexon.ev research scenarios. They are **mixed-basis research results**, not harmonised AR6 results: some source records carry other GWP bases, the inventory has unresolved cut-offs, and many inputs are proxies. The site labels them, withholds a definitive ranking and break-even, and refuses to print or export them. [Research accounting notes](docs/NEXON_RESEARCH_SCENARIO_NOTES.md)
+- **Corrections.** Track 1's CR-15/16/17 were reviewed against the hosted data and declined for this release, with Track 1's agreement; they go into the next model version ([GWP review](docs/integration/gwp-review-2026-12-13/)).
+
+Published production comparison remains gated on method approval, exact variant evidence, modelling completeness and redistribution rights. Public demonstrations use labelled illustrative data or an approved public snapshot. [Judge walkthrough](docs/tracks/track-4/JUDGE_DEMO.md) · [Demo runbook](docs/runbook-demo.md)
 
 ## Contributing
 

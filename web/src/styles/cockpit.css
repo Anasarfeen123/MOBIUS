@@ -789,16 +789,35 @@
 .vehicle-card:hover .vehicle-photo {
   transform: scale(1.025);
 }
+/* No photo exists (study-representative vehicles): a quiet, deliberate frame, not a broken image. */
 .vehicle-photo-fallback {
   width: 100%;
   height: 100%;
   display: grid;
-  place-items: center;
+  place-content: center;
+  justify-items: center;
+  gap: 6px;
   color: var(--ink-3);
+  background:
+    radial-gradient(circle at 50% 46%, color-mix(in srgb, var(--panel-raised) 90%, transparent) 0 34%, transparent 62%),
+    repeating-linear-gradient(135deg, transparent 0 11px, color-mix(in srgb, var(--ink) 4%, transparent) 11px 12px),
+    var(--inset-bg);
 }
 .vehicle-photo-fallback svg {
-  width: 56px;
-  height: 56px;
+  width: 64px;
+  height: 64px;
+  stroke-width: 1.4;
+  opacity: 0.7;
+}
+.vehicle-photo-fallback small {
+  font-size: var(--t-11);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.vehicle-photo-wrap:has(.vehicle-photo-fallback)::after {
+  display: none;
 }
 .vehicle-photo-type {
   position: absolute;
@@ -1814,8 +1833,13 @@
 }
 .vcard-photo .vehicle-photo-fallback {
   display: grid;
-  place-items: center;
+  place-content: center;
+  justify-items: center;
   height: 100%;
+}
+/* The darkening keeps chips readable on photos; a no-photo frame doesn't need it. */
+.vcard-photo:has(.vehicle-photo-fallback)::after {
+  background: none;
 }
 .vcard-type,
 .vcard-slot {

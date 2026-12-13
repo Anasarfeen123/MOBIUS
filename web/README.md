@@ -1,6 +1,6 @@
 # mobius-web
 
-React + TypeScript simulation dashboard. Dark by default (a light/dark switch sits at the foot of the sidebar); neutral surfaces with one hue per meaning: amber fuel and petrol, teal electricity and EV, violet battery, blue lifetime, green sourced. Owners: **Track 4** (design system, app shell, Assess flow, Results, Compare, charts, LIVE | CACHED) and **Track 5** (Source Inspector contents, Curator Review).
+React + TypeScript simulation dashboard. Light by default (a light/dark switch sits at the foot of the sidebar; collapsed, every sidebar control becomes a 48 px icon with a tooltip); neutral surfaces with one hue per meaning: amber fuel and petrol, teal electricity and EV, violet battery, blue lifetime, green sourced. Owners: **Track 4** (design system, app shell, Assess flow, Results, Compare, charts, LIVE | CACHED) and **Track 5** (Source Inspector contents, Curator Review).
 
 **How to change things: [GUIDE.md](GUIDE.md).** Visual system: [DESIGN.md](../DESIGN.md). Design intent: [`docs/design/`](../docs/design/) (start with [13_Decisions.md](../docs/design/13_Decisions.md)).
 
@@ -38,6 +38,11 @@ Vehicle pictures come from three sources, tried in order (`src/lib/carImages.ts`
 3. The bundled CC-licensed photographs in `public/vehicles/`, so the app works offline and with no keys.
 
 Catalogue years per provider live in `CATALOG` in `src/lib/carImages.ts` (carimage.dev requires a year: Nexon 2025–2026, Nexon EV 2026). The credit line under the cards names whichever source actually rendered.
+
+- **Make names.** Datasets name the company ("Tata Motors"); the catalogue and providers use the brand ("Tata"). `providerMake` strips company suffixes before matching.
+- **One body, several powertrains.** A catalogued model's combustion variants share its petrol photo (the Nexon diesel uses the Nexon petrol photo); the EV keeps its own.
+- **No photo.** Vehicles outside the catalogue, such as the study-representative vehicles, get a labelled "No photo" frame, never a picture of a different car.
+- **Research sessions** use the bundled photos only: with research access unlocked, or in CACHED mode, no image request leaves the machine.
 
 The public story pages keep the bundled, colour-graded tiles so the Nexon pair always reads as one set with stated credits.
 
