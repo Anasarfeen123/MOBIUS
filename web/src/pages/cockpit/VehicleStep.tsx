@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import type { DatasetVersion, Variant } from "../../api/types";
 import { Icon, type IconName } from "../../components/Icon";
 import { InfoTip } from "../../components/Tip";
+import { SignInButton } from "../../components/SignIn";
 import { Banner, useNotMobiusWord } from "../../components/ui";
 import { useAssessment } from "../../context/AssessmentContext";
 import { useCatalog } from "../../context/CatalogContext";
@@ -62,10 +63,7 @@ export function VehicleStep() {
   const notMobiusWord = useNotMobiusWord();
   const { state, setSegment, setSubcategory, toggleVariant, loadExample, reset, updateScenario } = useAssessment();
   const [, setParams] = useSearchParams();
-  const { data, versions, selectedVersion, selectVersion, versionsError, authorizeInternal } = useCatalog();
-  const [token, setToken] = useState("");
-  const [authBusy, setAuthBusy] = useState(false);
-  const [authError, setAuthError] = useState<string | null>(null);
+  const { data, versions, selectedVersion, selectVersion, versionsError, signingIn } = useCatalog();
   const [providers, setProviders] = useState<Record<string, CarImageProvider | null>>({});
   useEffect(() => {
     if (!selectedVersion) return;
@@ -108,31 +106,18 @@ export function VehicleStep() {
   const illustrativeDemo = selectedDataset?.is_synthetic ?? syntheticCalculations;
   // Labelled test data on the live API is "synthetic", in mock mode "illustrative": the results page uses the same word.
   const demoWord = notMobiusWord === "Synthetic" ? "synthetic test data" : "illustrative demo";
-  const submitToken = async (event: FormEvent) => {
-    event.preventDefault();
-    if (!token.trim()) return;
-    setAuthBusy(true);
-    setAuthError(null);
-    const accepted = await authorizeInternal(token);
-    if (accepted) setToken("");
-    else setAuthError("That token was not accepted, or internal research mode is disabled on this server.");
-    setAuthBusy(false);
-  };
 
   return (
     <div className="vstep">
       {internalConfigured && !internalAuthorized && (
-        <form className="internal-access" onSubmit={submitToken}>
-          <label htmlFor="internal-access-token">Internal research access</label>
-          <p>Enter the access token provided by the MOBIUS team. The server issues an HttpOnly session cookie; the token is cleared after sign-in and never saved in the site bundle or browser storage.</p>
-          <div><input id="internal-access-token" type="password" autoComplete="off" value={token} onChange={(event) => setToken(event.target.value)} />
-            <button type="submit" className="btn btn-primary btn-sm" disabled={authBusy || !token.trim()}>{authBusy ? "Checking…" : "Unlock research data"}</button></div>
-          {authError && <span role="alert">{authError}</span>}
+        <div className="internal-access is-prompt">
+          <p><strong>Research datasets are hidden.</strong> MOBIUS team members can sign in to see the draft Nexon pair and the wider catalogue.</p>
+          <SignInButton />
           {versionsError && <span role="alert">{versionsError}</span>}
-        </form>
+        </div>
       )}
       {/* Sign-in remounts the catalogue and assessment to isolate research state. */}
-      <fieldset className="vstep-selection" disabled={authBusy} aria-label="Vehicle and dataset selection">
+      <fieldset className="vstep-selection" disabled={signingIn} aria-label="Vehicle and dataset selection">
       <div className="vstep">
       {mode === "live" && versions.length > 0 && (
         <section className="vstep-block" aria-labelledby="dv-label">

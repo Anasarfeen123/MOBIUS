@@ -374,8 +374,9 @@ test("dataset-scoped catalog follows cursors, preserves vehicle identity and pro
 test("research controls submit the E20 boundary, grid edition and 80% secondary cast aluminium", async ({ page }) => {
   await mockApi(page);
   await page.goto("/app?data=live");
-  await page.getByLabel("Internal research access").fill("mock-token");
-  await page.getByRole("button", { name: "Unlock research data" }).click();
+  await page.getByRole("button", { name: "Open sign-in" }).first().click();
+  await page.getByLabel("Access code").fill("mock-token");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await page.getByRole("combobox", { name: /Dataset version/ }).selectOption(PRIVATE);
   await configureRun(page);
   await page.getByRole("button", { name: /Step 2: Scenario/ }).click();
@@ -403,8 +404,9 @@ test("research is gated, CSV and print are blocked, logout clears research even 
   await mockApi(page, { logoutFails: true });
   await page.goto("/app?data=live");
   await expect(page.getByRole("combobox", { name: /Dataset version/ }).locator(`option[value="${PRIVATE}"]`)).toHaveCount(0);
-  await page.getByLabel("Internal research access").fill("mock-token");
-  await page.getByRole("button", { name: "Unlock research data" }).click();
+  await page.getByRole("button", { name: "Open sign-in" }).first().click();
+  await page.getByLabel("Access code").fill("mock-token");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
   const dataset = page.getByRole("combobox", { name: /Dataset version/ });
   await dataset.selectOption(REFERENCE);
   await expect(page.getByText(/Reference-only dataset/).first()).toBeVisible();
@@ -427,8 +429,8 @@ test("research is gated, CSV and print are blocked, logout clears research even 
   for (const item of [SECRET, PRIVATE, "mock-token", "created-"]) expect(storage).not.toContain(item);
   await page.getByRole("link", { name: "Open simulation results" }).click();
   await page.getByRole("button", { name: /Step 1: Vehicles/ }).click();
-  await page.getByRole("button", { name: "Lock research access" }).click();
-  await expect(page.getByLabel("Internal research access")).toBeVisible();
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByRole("button", { name: "Open sign-in" }).first()).toBeVisible();
   await expect(page.locator("body")).not.toContainText(SECRET);
   await page.reload();
   await expect(page.getByRole("combobox", { name: /Dataset version/ }).locator(`option[value="${PRIVATE}"]`)).toHaveCount(0);
@@ -636,8 +638,9 @@ test("large catalog caps rendered rows and keeps search and sorting usable", asy
 test("dataset switching scopes results and does not send research cookies to demo", async ({ page }) => {
   await mockApi(page);
   await page.goto("/app?data=live");
-  await page.getByLabel("Internal research access").fill("mock-token");
-  await page.getByRole("button", { name: "Unlock research data" }).click();
+  await page.getByRole("button", { name: "Open sign-in" }).first().click();
+  await page.getByLabel("Access code").fill("mock-token");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await page.getByRole("combobox", { name: /Dataset version/ }).selectOption(PRIVATE);
   await expect(page.getByTitle("Dataset version these runs use")).toContainText(PRIVATE);
   await configureRun(page);
@@ -655,8 +658,9 @@ test("dataset switching scopes results and does not send research cookies to dem
 test("reference and retired vehicles stay visible without entering calculation selection", async ({ page }) => {
   await mockApi(page);
   await page.goto("/app?data=live");
-  await page.getByLabel("Internal research access").fill("mock-token");
-  await page.getByRole("button", { name: "Unlock research data" }).click();
+  await page.getByRole("button", { name: "Open sign-in" }).first().click();
+  await page.getByLabel("Access code").fill("mock-token");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
   const versions = page.getByRole("combobox", { name: /Dataset version/ });
   await versions.selectOption(REFERENCE);
   await page.getByRole("radio", { name: /Passenger cars/ }).click();
@@ -705,9 +709,10 @@ test("owner catalogue requires an authorized session and defaults to current rec
   await page.goto("/app/database?data=live&view=vehicles");
   await expect(page.getByText("Owner-reviewed vehicle catalogue")).toHaveCount(0);
   await page.goto("/app?data=live");
-  await page.getByLabel("Internal research access").fill("mock-token");
-  await page.getByRole("button", { name: "Unlock research data" }).click();
-  await expect(page.getByLabel("Internal research access")).toHaveCount(0);
+  await page.getByRole("button", { name: "Open sign-in" }).first().click();
+  await page.getByLabel("Access code").fill("mock-token");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Open sign-in" })).toHaveCount(0);
   await page.goto("/app/database?data=live&view=vehicles");
   await expect(page.getByText("Owner-reviewed vehicle catalogue")).toHaveCount(0);
   await page.getByLabel("Owner catalogue access").fill("mock-token");
@@ -782,8 +787,9 @@ test("database explorer shows lineage, corrections and composition from the arch
   await expect(page.getByLabel(/readiness$/)).toContainText("Public catalogue accessAllowed (not a publication approval for results)");
 
   await page.goto("/app?data=live");
-  await page.getByLabel("Internal research access").fill("mock-token");
-  await page.getByRole("button", { name: "Unlock research data" }).click();
+  await page.getByRole("button", { name: "Open sign-in" }).first().click();
+  await page.getByLabel("Access code").fill("mock-token");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await page.getByRole("link", { name: "Database", exact: true }).click();
   await page.getByRole("combobox", { name: /Catalog dataset version/ }).selectOption(PRIVATE);
   await expect(page.getByLabel(/readiness$/)).toContainText("Not allowed: authorized sessions only");
@@ -830,8 +836,9 @@ test("database explorer shows lineage, corrections and composition from the arch
 test("an API without the architecture reads says so instead of showing empty lineage or composition", async ({ page }) => {
   await mockApi(page);
   await page.goto("/app?data=live");
-  await page.getByLabel("Internal research access").fill("mock-token");
-  await page.getByRole("button", { name: "Unlock research data" }).click();
+  await page.getByRole("button", { name: "Open sign-in" }).first().click();
+  await page.getByLabel("Access code").fill("mock-token");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await page.getByRole("link", { name: "Database", exact: true }).click();
   const lineage = page.getByLabel(/^Dataset version .* lineage$/);
   await expect(lineage).toContainText("Parent version not provided by this API.");
@@ -889,8 +896,9 @@ test("switching dataset version clears values set against the previous version a
   const signInReadiness = new Promise<void>((resolve) => { finishSignIn = resolve; });
   await mockApi(page, { signInReadiness });
   await page.goto("/app?data=live");
-  await page.getByLabel("Internal research access").fill("mock-token");
-  await page.getByRole("button", { name: "Unlock research data" }).click();
+  await page.getByRole("button", { name: "Open sign-in" }).first().click();
+  await page.getByLabel("Access code").fill("mock-token");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
   const dataset = page.getByRole("combobox", { name: /Dataset version/ });
   try {
     // Keep the public scope mounted while the server confirms the research session.
@@ -934,15 +942,16 @@ test("a research session the API stops accepting is noticed and the page drops r
   const session = { revoked: false };
   await mockApi(page, { lineage: true, session });
   await page.goto("/app?data=live");
-  await page.getByLabel("Internal research access").fill("mock-token");
-  await page.getByRole("button", { name: "Unlock research data" }).click();
+  await page.getByRole("button", { name: "Open sign-in" }).first().click();
+  await page.getByLabel("Access code").fill("mock-token");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await page.goto("/app/database?data=live");
   await page.getByRole("combobox", { name: /Catalog dataset version/ }).selectOption(PRIVATE);
   await expect(page.getByLabel(/^Dataset version .* lineage$/)).toContainText("FIX-001");
   session.revoked = true;
   // The next research read is refused; the page rechecks /health and stops presenting the session as signed in.
   await page.getByRole("combobox", { name: /Catalog dataset version/ }).selectOption(CURRENT);
-  await expect(page.getByText("Your research session has ended. Sign in again under Internal research access in Simulation")).toBeVisible();
+  await expect(page.getByText("Your research session has ended. Sign in again from the sidebar")).toBeVisible();
   await expect(page.getByRole("combobox", { name: /Catalog dataset version/ }).locator(`option[value="${PRIVATE}"]`)).toHaveCount(0);
   await expect(page.getByText(SECRET)).toHaveCount(0);
 });
@@ -980,8 +989,9 @@ test("a correction compares stored source values across its versions without rev
   await prepareShots(page);
   await mockApi(page, { lineage: true });
   await page.goto("/app?data=live");
-  await page.getByLabel("Internal research access").fill("mock-token");
-  await page.getByRole("button", { name: "Unlock research data" }).click();
+  await page.getByRole("button", { name: "Open sign-in" }).first().click();
+  await page.getByLabel("Access code").fill("mock-token");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await page.getByRole("link", { name: "Database", exact: true }).click();
   await page.getByRole("combobox", { name: /Catalog dataset version/ }).selectOption(PRIVATE);
   const lineage = page.getByLabel(/^Dataset version .* lineage$/);

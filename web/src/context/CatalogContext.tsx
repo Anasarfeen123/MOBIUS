@@ -30,6 +30,8 @@ export interface CatalogContextValue extends AsyncState<Catalog> {
   internalConfigured: boolean;
   internalAuthorized: boolean;
   authorizeInternal(token: string): Promise<boolean>;
+  /** True while the server is confirming a sign-in; selection stays disabled meanwhile. */
+  signingIn: boolean;
   logoutInternal(): Promise<void>;
 }
 
@@ -38,7 +40,7 @@ const VERSION_KEY = "mobius.catalog-version";
 
 function errorText(error: unknown): string {
   if (error instanceof ApiError && error.status === 403) {
-    return "Internal research access is not authorized. Sign in through the MOBIUS deployment to view draft catalogues.";
+    return "Research access is not authorized. Sign in from the sidebar to view draft catalogues.";
   }
   return error instanceof Error ? error.message : "The catalogue could not be loaded.";
 }
@@ -172,19 +174,25 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
     };
   }, [source, mode, selectedVersion, versions, versionsState.loading, versionsState.error]);
 
+  const [signingIn, setSigningIn] = useState(false);
   const authorizeInternal = async (token: string) => {
     if (!source) return false;
-    if (source.internalLogin) {
-      try {
-        const res = await source.internalLogin(token);
-        if (!res.authorized) return false;
-      } catch {
-        return false;
+    setSigningIn(true);
+    try {
+      if (source.internalLogin) {
+        try {
+          const res = await source.internalLogin(token);
+          if (!res.authorized) return false;
+        } catch {
+          return false;
+        }
       }
+      const authorized = await refreshReadiness();
+      if (authorized) versionsState.reload();
+      return authorized;
+    } finally {
+      setSigningIn(false);
     }
-    const authorized = await refreshReadiness();
-    if (authorized) versionsState.reload();
-    return authorized;
   };
 
   const logoutInternal = async () => {
@@ -206,6 +214,7 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
         internalConfigured,
         internalAuthorized,
         authorizeInternal,
+        signingIn,
         logoutInternal,
       }}
     >
