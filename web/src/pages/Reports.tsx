@@ -227,10 +227,10 @@ export function Reports() {
     <Panel title="Lifecycle assessment report" sub="Print or save a PDF from a completed run.">
       <div className="row">
         <Link className={`btn ${ids.length ? "btn-glass" : "btn-primary"}`} to="/app?step=results">Open simulation results</Link>
-        {allowed && requested && <Link className="btn btn-glass" to="/app/snapshot" state={{ snapshotRunIds: ids }}>View snapshot charts</Link>}
+        {requested && b && !bundle.loading && !bundle.error && <Link className="btn btn-glass" to="/app/snapshot" state={{ snapshotRunIds: ids }}>View snapshot charts</Link>}
         {allowed && <button className="btn btn-primary" type="button" disabled={!printable} onClick={() => window.print()}><Icon name="download" /> Print or save PDF</button>}
       </div>
-      {mode !== "illustrative" && !internalAuthorized && <form className="report-lookup" onSubmit={(event) => {
+      {mode !== "illustrative" && <form className="report-lookup" onSubmit={(event) => {
         event.preventDefault();
         const entered = [...new Set(entry.trim().split(/[\s,]+/).filter(Boolean))];
         if (entered.length > 2) {
