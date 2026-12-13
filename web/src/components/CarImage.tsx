@@ -41,6 +41,7 @@ export function CarImage({
     return (
       <span className={`vehicle-photo-fallback ${className ?? ""}`} aria-hidden="true">
         <Icon name="CAR" />
+        <small>No photo</small>
       </span>
     );
   return (

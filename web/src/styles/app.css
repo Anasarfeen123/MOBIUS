@@ -2180,6 +2180,7 @@ tr.clickable:focus-visible .db-open svg {
     z-index: 40;
   }
   .shell.is-nav-collapsed .nav-link[data-tip]::after,
+  .shell.is-nav-collapsed .nav .nav-lock::after,
   .shell.is-nav-collapsed .nav .theme-switch button::after {
     content: attr(data-tip);
     position: absolute;
@@ -2201,6 +2202,7 @@ tr.clickable:focus-visible .db-open svg {
     transition: opacity 140ms var(--ease), transform 140ms var(--ease);
   }
   .shell.is-nav-collapsed .nav-link[data-tip]:is(:hover, :focus-visible)::after,
+  .shell.is-nav-collapsed .nav .nav-lock:is(:hover, :focus-visible)::after,
   .shell.is-nav-collapsed .nav .theme-switch button:is(:hover, :focus-visible)::after {
     opacity: 1;
     transform: translate(0, -50%);
@@ -2209,6 +2211,7 @@ tr.clickable:focus-visible .db-open svg {
 @media (prefers-reduced-motion: reduce) {
   .shell .scenario-card-status svg,
   .shell.is-nav-collapsed .nav-link[data-tip]::after,
+  .shell.is-nav-collapsed .nav .nav-lock::after,
   .shell.is-nav-collapsed .nav .theme-switch button::after {
     transition: none;
   }

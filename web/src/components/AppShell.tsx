@@ -207,8 +207,15 @@ export function AppShell() {
   };
 
   const controls = <>
-    {catalog.internalAuthorized && <button type="button" className="btn btn-glass btn-sm" onClick={() => void catalog.logoutInternal()}>
-      Lock research access
+    {catalog.internalAuthorized && <button
+      type="button"
+      className="btn btn-glass btn-sm nav-lock"
+      onClick={() => void catalog.logoutInternal()}
+      aria-label="Lock research access"
+      data-tip="Lock research access"
+    >
+      <Icon name="lock" />
+      <span>Lock research access</span>
     </button>}
     <DatasetSwitch />
     <ThemeToggle theme={theme} setTheme={setTheme} />

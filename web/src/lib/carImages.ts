@@ -37,6 +37,14 @@ const CATALOG: Record<string, { devYear?: number; skipCarImagesApi?: boolean }> 
 /** carimage.dev names the three-quarter views differently. */
 const DEV_VIEW: Record<CarView, string> = { front34: "front-3-4", side: "side", rear34: "rear-3-4", front: "front" };
 
+/** "Tata Motors" → "Tata": datasets name the company, providers and the catalogue the brand. */
+export function providerMake(make: string): string {
+  return make
+    .replace(/\b(motors?|motor company|india|limited|ltd\.?|pvt\.?|private|automotive)\b/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 /** "Nexon.ev" → "Nexon EV": providers match on the common model name. */
 export function providerModel(model: string): string {
   return model.replace(/\.ev$/i, " EV").replace(/\s+/g, " ").trim();
@@ -46,21 +54,25 @@ export function carImageSources(q: CarQuery, env: Partial<Record<string, string 
   const out: string[] = [];
   const view = q.view ?? "front34";
   const model = providerModel(q.model);
-  const known = CATALOG[`${q.make} ${model}`.toLowerCase()] ?? {};
+  const make = providerMake(q.make) || q.make;
+  const known = CATALOG[`${make} ${model}`.toLowerCase()] ?? {};
   const proxy = env.VITE_CARIMAGE_DEV_PROXY;
   if (typeof proxy === "string" && proxy) {
-    const p = new URLSearchParams({ make: q.make.toLowerCase(), model: model.toLowerCase(), view: DEV_VIEW[view], width: "1280" });
+    const p = new URLSearchParams({ make: make.toLowerCase(), model: model.toLowerCase(), view: DEV_VIEW[view], width: "1280" });
     const year = known.devYear ?? q.year;
     if (year) p.set("year", String(year));
     out.push(`${proxy}?${p}`);
   }
   const key = env.VITE_CARIMAGES_API_KEY;
   if (typeof key === "string" && key && !known.skipCarImagesApi) {
-    const p = new URLSearchParams({ make: q.make, model, view, key });
+    const p = new URLSearchParams({ make, model, view, key });
     if (q.year) p.set("year", String(q.year));
     out.push(`https://carimagesapi.com/image?${p}`);
   }
-  const local = known.devYear ? VEHICLE_PHOTOS[q.powertrain] : undefined;
+  // A catalogued model shares one body across its combustion variants, so diesel uses the petrol photo.
+  const local = known.devYear
+    ? VEHICLE_PHOTOS[q.powertrain] ?? (q.powertrain.startsWith("ICE") ? VEHICLE_PHOTOS.ICE_PETROL : undefined)
+    : undefined;
   if (local) out.push(q.tile ? local.tile : local.src);
   return out;
 }
