@@ -53,3 +53,22 @@ def test_rejects_bad_parameters() -> None:
         use_phase_ev([1.0], [0.7], 7.0, eta_chg=1.2, lambda_td=0.1)
     with pytest.raises(ValueError):
         use_phase_ev([1.0, 2.0], [0.7], 7.0, 0.9, 0.1)
+
+
+def test_battery_and_wall_boundaries_apply_charging_loss_once() -> None:
+    # Controlled research input. The wall factor in this example is delivered electricity.
+    distance, grid_factor, charging = 150_000.0, 0.82, 0.88
+    battery_efficiency = 350.0 / 45.0
+    wall_efficiency = battery_efficiency * charging
+    use = use_phase_ev([distance], [grid_factor], battery_efficiency, charging, 0.0)
+    assert use == pytest.approx(distance * 45 / 350 / charging * grid_factor, rel=1e-12)
+    assert use_phase_ev([distance], [grid_factor], wall_efficiency, 1.0, 0.0) == pytest.approx(
+        use, rel=1e-12
+    )
+    assert use_phase_ev([2 * distance], [grid_factor], battery_efficiency, charging, 0.0) == (
+        pytest.approx(2 * use)
+    )
+    assert use_phase_ev([distance], [grid_factor / 2], battery_efficiency, charging, 0.0) == (
+        pytest.approx(use / 2)
+    )
+    assert use_phase_ev([distance], [grid_factor], battery_efficiency, 0.8, 0.0) > use

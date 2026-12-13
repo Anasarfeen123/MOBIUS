@@ -77,6 +77,17 @@ function BaselineCoverage({ vehicle }: { vehicle: Variant }) {
           <ul>{check.data.gaps.map((gap) => <li key={gap.code}>{gap.label} · {gap.reason}</li>)}</ul>
         </>
         : <p><strong>Incomplete</strong> for the checked baseline · the check reported no specific gaps.</p>}
+      {check.data?.product_system && <p>Product system · {check.data.product_system.engine}
+        {" · "}{check.data.product_system.characterisation}</p>}
+      {!!check.data?.specifications?.length && <details>
+        <summary>Recorded vehicle specifications</summary>
+        <dl>{check.data.specifications.map((spec) => <div key={spec.code}>
+          <dt>{spec.code.replaceAll("_", " ")}</dt>
+          <dd>{spec.withheld ? "Withheld by source policy" : spec.value === null ? "Unavailable" : `${spec.value} ${spec.unit ?? ""}`}
+            {spec.evidence_grade && ` · ${spec.evidence_grade.replaceAll("_", " ")}`}
+            {spec.locator && ` · ${spec.locator}`}</dd>
+        </div>)}</dl>
+      </details>}
     </section>
   );
 }
@@ -170,18 +181,7 @@ export function VehicleCatalog() {
         <div>
           <h2 className="catalog-title" id={titleId}>{modeLabel} vehicle <em>catalog</em></h2>
           {datasetLabel && <p className="catalog-edition">Dataset <code>{datasetLabel}</code></p>}
-          {check.data?.product_system && <p>Product system · {check.data.product_system.engine}
-        {" · "}{check.data.product_system.characterisation}</p>}
-      {!!check.data?.specifications?.length && <details>
-        <summary>Recorded vehicle specifications</summary>
-        <dl>{check.data.specifications.map((spec) => <div key={spec.code}>
-          <dt>{spec.code.replaceAll("_", " ")}</dt>
-          <dd>{spec.withheld ? "Withheld by source policy" : spec.value === null ? "Unavailable" : `${spec.value} ${spec.unit ?? ""}`}
-            {spec.evidence_grade && ` · ${spec.evidence_grade.replaceAll("_", " ")}`}
-            {spec.locator && ` · ${spec.locator}`}</dd>
-        </div>)}</dl>
-      </details>}
-    </div>
+        </div>
         <Link to="/app?step=vehicles" className="catalog-studio">Choose vehicles in Simulation <span aria-hidden="true">↗</span></Link>
       </header>
       <div className="catalog-tools" role="search" aria-label="Filter vehicles">

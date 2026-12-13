@@ -124,6 +124,7 @@ export interface CorrectionSummary {
   old_dataset_version: string | null;
   new_dataset_version: string | null;
   has_resolution: boolean;
+  source_comparison?: "paired" | "not_applicable" | "unavailable";
 }
 
 export interface CorrectionPage {

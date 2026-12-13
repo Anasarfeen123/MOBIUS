@@ -69,6 +69,16 @@ def test_reference_flows_source_comparison_and_request_boundaries() -> None:
                 """,
                 (correction, str(correction), old, new),
             )
+            same_version = uuid4()
+            conn.execute(
+                """
+                INSERT INTO mobius.correction (
+                    id, code, found_on, old_dataset_version_id, new_dataset_version_id,
+                    item, problem, evidence
+                ) VALUES (%s, %s, current_date, %s, %s, 'fixture', 'metadata', 'fixture')
+                """,
+                (same_version, str(same_version), new, new),
+            )
             for version, source, value in ((old, first, 1), (new, second, 5467)):
                 conn.execute(
                     """
@@ -127,6 +137,18 @@ def test_reference_flows_source_comparison_and_request_boundaries() -> None:
         with TestClient(create_app(service)) as client:
             assert client.get(path).status_code == 403
             assert client.post(path, headers=auth).status_code == 405
+            listing = client.get(
+                f"{root}/corrections", params={"dataset_version": version_label[0]}, headers=auth
+            ).json()["items"]
+            applicability = {row["id"]: row["source_comparison"] for row in listing}
+            assert applicability[str(correction)] == "paired"
+            assert applicability[str(same_version)] == "not_applicable"
+            missing_pair = client.get(
+                f"{root}/corrections/{same_version}/source-differences", headers=auth
+            )
+            assert missing_pair.status_code == 404
+            assert missing_pair.json()["error"]["code"] == "SOURCE_COMPARISON_NOT_APPLICABLE"
+
             changes = client.get(path, headers=auth)
             assert changes.status_code == 200, changes.text
             assert "no-store" in changes.headers["cache-control"]
