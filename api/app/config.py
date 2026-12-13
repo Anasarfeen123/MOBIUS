@@ -11,6 +11,10 @@ class Settings(BaseSettings):
 
     env: Literal["dev", "test", "demo", "prod"] = "dev"
     database_url: str = "postgresql+psycopg://mobius:mobius@localhost:5432/mobius"
+    # Hosted poolers cap connections per login (Supabase: often 5). Set these to stay under
+    # the cap so extra requests wait for a free connection instead of failing.
+    database_pool_size: int | None = None
+    database_max_overflow: int | None = None
     engine: Literal["openlca", "numpy", "hybrid"] = "openlca"
     openlca_url: str = "http://localhost:8080"
     openlca_database: str | None = None
