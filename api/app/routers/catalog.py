@@ -218,10 +218,40 @@ def internal_session_logout(response: Response) -> dict[str, Any]:
 
 
 class DatasetInventoryStatus(BaseModel):
-    status: Literal["PARTIAL", "RESEARCH_PROXY", "COMPLETE"]
+    # NOT_ASSESSED: no vehicle or no pinned product system, so there is no inventory to judge.
+    status: Literal["PARTIAL", "RESEARCH_PROXY", "COMPLETE", "NOT_ASSESSED"]
     cutoff_flows: int
     breakeven_suitable: bool
     comparison_suitable: bool
+
+
+def dataset_inventory_status(
+    *,
+    variant_count: int,
+    pinned_count: int,
+    cutoff_count: int,
+    status: str,
+    is_synthetic: bool,
+) -> dict[str, Any]:
+    """Lifecycle inventory completeness only: not catalogue presence, evidence or eligibility.
+
+    A version with no vehicles or no pinned product system has no inventory to call complete.
+    """
+    if variant_count <= 0 or pinned_count <= 0:
+        label = "NOT_ASSESSED"
+    elif cutoff_count > 0:
+        label = "PARTIAL"
+    elif status != "published" or is_synthetic:
+        label = "RESEARCH_PROXY"
+    else:
+        label = "COMPLETE"
+    suitable = label in {"COMPLETE", "RESEARCH_PROXY"} and cutoff_count == 0
+    return {
+        "status": label,
+        "cutoff_flows": cutoff_count,
+        "breakeven_suitable": suitable,
+        "comparison_suitable": suitable,
+    }
 
 
 class DatasetVersionSummary(BaseModel):
@@ -314,21 +344,13 @@ def dataset_versions(
                 and has_pins
                 and item["id"] in valid_int_ids
             )
-            cutoff_n = int(item.get("cutoff_count") or 0)
-            item["inventory_completeness"] = {
-                "status": (
-                    "PARTIAL"
-                    if cutoff_n > 0
-                    else (
-                        "RESEARCH_PROXY"
-                        if (item["status"] != "published" or item["is_synthetic"])
-                        else "COMPLETE"
-                    )
-                ),
-                "cutoff_flows": cutoff_n,
-                "breakeven_suitable": cutoff_n == 0,
-                "comparison_suitable": cutoff_n == 0,
-            }
+            item["inventory_completeness"] = dataset_inventory_status(
+                variant_count=int(item.get("variant_count") or 0),
+                pinned_count=int(item.get("pinned_count") or 0),
+                cutoff_count=int(item.get("cutoff_count") or 0),
+                status=str(item["status"]),
+                is_synthetic=bool(item["is_synthetic"]),
+            )
             out.append(item)
         return out
 
@@ -1719,6 +1741,11 @@ def coverage_for(
                 "unit": spec["unit_symbol"] if visible else None,
                 "evidence_class": spec["evidence_class"] if visible else None,
                 "evidence_grade": spec["evidence_grade"] if visible else None,
+                "evidence_disposition": specification_disposition(
+                    spec,
+                    internal_draft_ok=internal_draft_ok,
+                    synthetic=bool(variant["is_synthetic"]),
+                ),
                 "source_id": spec["source_id"] if visible else None,
                 "locator": spec["locator"] if visible else None,
                 "withheld": not visible,
@@ -2143,12 +2170,36 @@ class CoverageGap(BaseModel):
     hint: str | None = None
 
 
+EvidenceDisposition = Literal[
+    "verified", "internal_research_permitted", "unverified", "unsourced", "licence_restricted"
+]
+
+
+def specification_disposition(
+    spec: Any, *, internal_draft_ok: bool, synthetic: bool
+) -> EvidenceDisposition:
+    """The effective verdict of the evidence gate, which the raw source grade can't override."""
+    if synthetic:
+        return "unverified"
+    if spec["source_id"] is None or not spec["locator"]:
+        return "unsourced"
+    if spec["may_store_values"] is not True or spec["may_transform_values"] is not True:
+        return "licence_restricted"
+    if bool(spec["is_exact_oem_verified"]):
+        return "verified"
+    if internal_draft_ok and bool(spec["is_internal_permitted"]):
+        return "internal_research_permitted"
+    return "unverified"
+
+
 class VehicleSpecification(BaseModel):
     code: str
     value: FiniteFloat | None
     unit: str | None
     evidence_class: str | None
+    # Raw grade as recorded at the source. Read evidence_disposition for the gate's verdict.
     evidence_grade: str | None
+    evidence_disposition: EvidenceDisposition
     source_id: UUID | None
     locator: str | None
     withheld: bool

@@ -325,7 +325,9 @@ export interface Coverage {
     value: number | null;
     unit: string | null;
     evidence_class: string | null;
+    /** Raw grade recorded at the source; the gate's verdict is evidence_disposition. */
     evidence_grade: string | null;
+    evidence_disposition?: "verified" | "internal_research_permitted" | "unverified" | "unsourced" | "licence_restricted";
     source_id: string | null;
     locator: string | null;
     withheld: boolean;
@@ -427,7 +429,9 @@ export type InventoryCompletenessStatus =
   | "COMPLETE"
   | "PARTIAL"
   | "RESEARCH_PROXY"
-  | "BLOCKED";
+  | "BLOCKED"
+  /** GET /dataset-versions: no vehicle or no pinned product system, so nothing to assess. */
+  | "NOT_ASSESSED";
 
 export interface InventoryCompleteness {
   status: InventoryCompletenessStatus;

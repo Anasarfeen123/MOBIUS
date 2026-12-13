@@ -38,6 +38,6 @@ export function scientificRestriction(results: RunResult[], comparison: Comparis
   ) || (purpose === "breakeven" && (
     comparison?.breakeven_definitive === false ||
     comparison?.breakeven_available === false ||
-    comparison?.breakeven.outcome === "unavailable"
+    comparison?.breakeven?.outcome === "unavailable"
   ));
 }
