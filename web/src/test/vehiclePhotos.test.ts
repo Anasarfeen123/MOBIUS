@@ -65,3 +65,11 @@ describe("body-type drawings", () => {
     expect(sketchFor("UNKNOWN")).toBe("hatchback");
   });
 });
+
+describe("cut-out framing", () => {
+  it("marks every bundled cut-out so frames show it whole", async () => {
+    const { CUTOUT_SRCS, VEHICLE_PHOTOS } = await import("../data/vehiclePhotos");
+    expect(CUTOUT_SRCS.has(VEHICLE_PHOTOS.BEV.src)).toBe(VEHICLE_PHOTOS.BEV.cutout);
+    expect([...CUTOUT_SRCS].every((s) => s.startsWith("/vehicles/models/"))).toBe(true);
+  });
+});
