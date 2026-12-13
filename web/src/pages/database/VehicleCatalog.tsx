@@ -19,6 +19,15 @@ const powertrainName = (code: string) => POWERTRAIN_SHORT[code] ?? code;
 const specificationStatus = (v: Variant) =>
   v.has_specifications ? "On record" : v.has_specifications === false ? "Incomplete" : "Unknown";
 
+/** The evidence gate's verdict; a source grade alone never makes a value verified. */
+const DISPOSITION: Record<string, string> = {
+  verified: "Verified",
+  internal_research_permitted: "Internal research only",
+  unverified: "Not verified",
+  unsourced: "No source",
+  licence_restricted: "Licence restricts use",
+};
+
 type RecordView = "profile" | "coverage" | "composition";
 type Selection = { vehicle: Variant; view: RecordView };
 type OpenRecord = (event: MouseEvent<HTMLButtonElement>, vehicle: Variant, view?: RecordView) => void;
@@ -84,7 +93,8 @@ function BaselineCoverage({ vehicle }: { vehicle: Variant }) {
         <dl>{check.data.specifications.map((spec) => <div key={spec.code}>
           <dt>{spec.code.replaceAll("_", " ")}</dt>
           <dd>{spec.withheld ? "Withheld by source policy" : spec.value === null ? "Unavailable" : `${spec.value} ${spec.unit ?? ""}`}
-            {spec.evidence_grade && ` · ${spec.evidence_grade.replaceAll("_", " ")}`}
+            {spec.evidence_disposition && ` · ${DISPOSITION[spec.evidence_disposition]}`}
+            {spec.evidence_grade && ` · source grade ${spec.evidence_grade.replaceAll("_", " ")}`}
             {spec.locator && ` · ${spec.locator}`}</dd>
         </div>)}</dl>
       </details>}

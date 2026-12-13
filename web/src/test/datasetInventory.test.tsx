@@ -34,13 +34,16 @@ describe("dataset inventory", () => {
     const onSelect = vi.fn();
     render(<DatasetInventory internalAuthorized={false} internalConfigured={false} selected="seed-v0.1" onSelect={onSelect} versions={[
       v({ label: "seed-v0.1", status: "published", published_at: "2026-12-05T00:00:00Z", variant_count: 0, pinned_count: 0, public_disclosure_allowed: true,
-        inventory_completeness: { status: "COMPLETE", cutoff_flows: 0, breakeven_suitable: true, comparison_suitable: true } }),
+        inventory_completeness: { status: "NOT_ASSESSED", cutoff_flows: 0, breakeven_suitable: false, comparison_suitable: false } }),
       v({ label: "nexon-draft", status: "draft", variant_count: 2, pinned_count: 1, research_eligible: true, public_disclosure_allowed: false, parent_label: "seed-v0.1" }),
     ]} />);
     expect(screen.getByText("2 versions visible")).toBeInTheDocument();
     expect(screen.getByText("1 published · 1 draft")).toBeInTheDocument();
     const rows = within(screen.getByRole("table")).getAllByRole("row");
     expect(rows[1]).toHaveAttribute("aria-current", "true");
+    // An empty published seed is not a complete inventory.
+    expect(within(rows[1]).getByText(/Not assessed/)).toBeInTheDocument();
+    expect(within(rows[1]).queryByText("Complete")).toBeNull();
     expect(within(rows[2]).getByText("Draft")).toBeInTheDocument();
     expect(within(rows[2]).getByText("Research runs only")).toBeInTheDocument();
     expect(within(rows[2]).getByText("Authorized only")).toBeInTheDocument();

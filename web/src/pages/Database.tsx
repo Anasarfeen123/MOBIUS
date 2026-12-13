@@ -151,6 +151,7 @@ const INVENTORY_LABEL: Record<string, string> = {
   PARTIAL: "Partial: unresolved inputs cut off",
   RESEARCH_PROXY: "Research proxy: foreign, generic or unpublished inputs",
   BLOCKED: "Blocked",
+  NOT_ASSESSED: "Not assessed: no vehicles or pinned product systems",
 };
 
 /** What the API says about the selected version: status, vehicles, inventory and what it can calculate. */
@@ -160,7 +161,7 @@ function Sub({ sep, children }: { sep: string; children: ReactNode }) {
 }
 
 type Tone = "good" | "warn" | "bad" | "neutral";
-const INVENTORY_TONE: Record<string, Tone> = { COMPLETE: "good", PARTIAL: "warn", RESEARCH_PROXY: "warn", BLOCKED: "bad" };
+const INVENTORY_TONE: Record<string, Tone> = { COMPLETE: "good", PARTIAL: "warn", RESEARCH_PROXY: "warn", BLOCKED: "bad", NOT_ASSESSED: "neutral" };
 
 /**
  * What the API says about the selected version: status, vehicles, inventory and what it can calculate.
