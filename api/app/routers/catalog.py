@@ -2350,43 +2350,55 @@ def run_snapshot(
 ) -> dict[str, Any]:
     allowed_internal, auth_denied = enforce_internal_auth_state(request, execution)
     with execution.db() as db:
-        row = (
-            db.execute(
-                text(
-                    "SELECT snapshot, snapshot_hash, dataset_version_id, variant_id "
-                    "FROM mobius.calc_run WHERE id = :id"
-                ),
-                {"id": run_id},
-            )
-            .mappings()
-            .first()
-        )
-        if row is None:
-            raise MobiusError("NOT_AVAILABLE", "Run does not exist", 404)
-        require_run_disclosure(
+        row = verified_run_snapshot(
             db,
-            row["dataset_version_id"],
-            row["variant_id"],
+            run_id,
             allow_internal_educational_use=allowed_internal,
             internal_auth_denied=auth_denied,
             allow_synthetic=execution.adapter.synthetic,
-            run_disclosure_scope=(
-                row["snapshot"].get("disclosure_scope")
-                if isinstance(row["snapshot"], dict)
-                else None
-            ),
         )
-        snapshot = row["snapshot"]
-        try:
-            valid_hash = (
-                isinstance(snapshot, dict) and snapshot_hash(snapshot) == row["snapshot_hash"]
-            )
-        except ValueError:
-            valid_hash = False
-        if not valid_hash:
-            raise MobiusError("SNAPSHOT_CORRUPT", "Stored snapshot hash does not match", 409)
-        return {
-            "run_id": run_id,
-            "snapshot_hash": row["snapshot_hash"],
-            "snapshot": snapshot,
-        }
+    return {"run_id": run_id, "snapshot_hash": row["snapshot_hash"], "snapshot": row["snapshot"]}
+
+
+def verified_run_snapshot(
+    db: Connection,
+    run_id: UUID,
+    *,
+    allow_internal_educational_use: bool,
+    internal_auth_denied: bool,
+    allow_synthetic: bool,
+) -> RowMapping:
+    row = (
+        db.execute(
+            text("""
+                SELECT r.snapshot, r.snapshot_hash, r.dataset_version_id, r.variant_id, r.status,
+                       d.label AS dataset_version
+                FROM mobius.calc_run r JOIN mobius.dataset_version d ON d.id = r.dataset_version_id
+                WHERE r.id = :id
+            """),
+            {"id": run_id},
+        )
+        .mappings()
+        .first()
+    )
+    if row is None:
+        raise MobiusError("NOT_AVAILABLE", "Run does not exist", 404)
+    snapshot = row["snapshot"]
+    require_run_disclosure(
+        db,
+        row["dataset_version_id"],
+        row["variant_id"],
+        allow_internal_educational_use=allow_internal_educational_use,
+        internal_auth_denied=internal_auth_denied,
+        allow_synthetic=allow_synthetic,
+        run_disclosure_scope=snapshot.get("disclosure_scope")
+        if isinstance(snapshot, dict)
+        else None,
+    )
+    try:
+        valid_hash = isinstance(snapshot, dict) and snapshot_hash(snapshot) == row["snapshot_hash"]
+    except ValueError:
+        valid_hash = False
+    if not valid_hash:
+        raise MobiusError("SNAPSHOT_CORRUPT", "Stored snapshot hash does not match", 409)
+    return row

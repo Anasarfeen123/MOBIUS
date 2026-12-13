@@ -119,6 +119,40 @@ def test_a_pinned_product_system_runs_end_to_end(seeded, monkeypatch: pytest.Mon
         ]
         assert support_permission["licence_code"].startswith("TEST-SUPPORT-")
         assert support_permission["redistribute"] is True
+        second = client.post(
+            "/api/v1/runs", json={"variant_id": str(ids["pinned"]), "scenario": scenario(label)}
+        )
+        assert second.status_code == 202
+        assert wait_run(client, second.json()["id"])["status"] == "succeeded"
+        page = client.get("/api/v1/runs", params={"dataset_version": label, "limit": 1}).json()
+        assert [item["id"] for item in page["items"]] == [second.json()["id"]]
+        older = client.get(
+            "/api/v1/runs",
+            params={"dataset_version": label, "limit": 1, "cursor": page["next_cursor"]},
+        ).json()
+        assert [item["id"] for item in older["items"]] == [run["id"]]
+        assert older["next_cursor"] is None
+        assert client.get("/api/v1/runs", params={"cursor": "invalid"}).status_code == 422
+        graph = client.get(f"/api/v1/runs/{run['id']}/graph")
+        assert graph.status_code == 200, graph.text
+        assert "no-store" in graph.headers["cache-control"]
+        export = graph.json()
+        assert export["snapshot_hash"] == snapshot["snapshot_hash"]
+        assert export["model_content_sha256"] == pinned["model_content_sha256"]
+        assert export["root_process"] == "vehicle"
+        assert export["use_boundary"] == "foreground_scenario"
+        assert export["functional_unit"] == "vehicle_km"
+        assert not export["historical_archive"]
+        assert len(export["graph_content_sha256"]) == 64
+        assert {p["code"] for p in export["processes"]} == {
+            p["code"] for p in pinned["product_system"]["processes"]
+        }
+        assert (
+            client.get(
+                f"/api/v1/runs/{run['id']}/graph", params={"dataset_version": "different"}
+            ).json()["error"]["code"]
+            == "VERSION_MISMATCH"
+        )
 
 
 def test_stored_result_survives_an_engine_change(seeded, monkeypatch: pytest.MonkeyPatch) -> None:

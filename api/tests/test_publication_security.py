@@ -288,7 +288,7 @@ def test_api_protects_internal_runs_even_after_publication(monkeypatch: pytest.M
     client = TestClient(create_app(service))
     try:
         root = f"/api/v1/runs/{run_id}"
-        for suffix in ("", "/results", "/snapshot"):
+        for suffix in ("", "/results", "/snapshot", "/graph"):
             response = client.get(root + suffix)
             assert response.status_code == 403
             assert "private sentinel" not in response.text

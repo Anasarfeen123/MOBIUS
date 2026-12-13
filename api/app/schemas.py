@@ -278,6 +278,83 @@ class CharacterisationMetadata(BaseModel):
     status: Literal["pinned", "illustrative", "unavailable"]
 
 
+class HistoricalRun(BaseModel):
+    id: UUID
+    variant_id: UUID
+    dataset_version: str
+    engine: Literal["openlca-ipc", "numpy-fallback", "hybrid"]
+    status: Literal["succeeded"]
+    created_at: datetime
+    finished_at: datetime | None
+    snapshot_hash: str
+
+
+class HistoricalRunPage(BaseModel):
+    items: list[HistoricalRun]
+    next_cursor: str | None
+
+
+class GraphSource(BaseModel):
+    id: UUID
+    citation_key: str
+    title: str
+    publisher: str | None = None
+    edition: str | None = None
+    locator: str
+    licence_code: str
+    role: Literal["primary", "supporting"]
+
+
+class GraphFlow(BaseModel):
+    flow: str
+    amount: float = Field(allow_inf_nan=False)
+    unit: str
+
+
+class GraphInput(GraphFlow):
+    provider: str | None
+    cutoff: bool
+    required_boundary_tag: str | None = None
+
+
+class GraphElementaryFlow(GraphFlow):
+    direction: Literal["input", "output"]
+    credit_kind: str | None = None
+
+
+class GraphProcess(BaseModel):
+    code: str
+    name: str
+    stage: StageCode | None
+    boundary: str
+    gas_basis: str
+    gwp_set: str | None
+    quality: dict[str, str | None]
+    reference: GraphFlow
+    inputs: list[GraphInput]
+    elementary: list[GraphElementaryFlow]
+    exchange_sources: list[GraphSource]
+
+
+class HistoricalRunGraph(BaseModel):
+    schema_version: Literal["1"] = "1"
+    run_id: UUID
+    variant_id: UUID
+    dataset_version: str
+    snapshot_hash: str
+    model_content_sha256: str
+    graph_content_sha256: str
+    root_process: str
+    boundary: str
+    functional_unit: Literal["vehicle_km", "passenger_km", "tonne_km"]
+    historical_archive: bool
+    characterisation: CharacterisationMetadata
+    inventory_completeness: InventoryCompleteness
+    use_boundary: Literal["foreground_scenario", "graph", "unavailable"]
+    scenario_assumption_codes: list[str]
+    processes: list[GraphProcess]
+
+
 class RunResult(BaseModel):
     run_id: UUID
     variant_id: UUID

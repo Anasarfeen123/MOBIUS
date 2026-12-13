@@ -510,6 +510,13 @@ export interface RunResult {
   inventory_completeness?: InventoryCompleteness | null;
   scientific_suitability?: ScientificSuitability | null;
   hybrid_detail?: HybridDetail | null;
+  characterisation?: {
+    method_id: string | null;
+    edition: Ar6Edition | null;
+    version: string | null;
+    approval_status: "approved" | "proposed" | "research" | "illustrative" | "unknown";
+    status: "pinned" | "illustrative" | "unavailable";
+  } | null;
   functional_unit: FunctionalUnit;
   lifetime_km: number;
   total_kg_co2e: number;

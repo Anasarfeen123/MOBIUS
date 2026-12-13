@@ -78,7 +78,7 @@ export interface DataSource {
   compare(runIds: [string, string]): Promise<Comparison>;
   tornado(runIds: [string, string]): Promise<Tornado>;
   sourceDetail?(id: string): Promise<SourceRef>;
-  historicalRuns?(): Promise<Run[]>;
+  historicalRuns?(): Promise<Pick<Run, "id" | "dataset_version">[]>;
   internalSessionStatus?(): Promise<InternalSessionStatus>;
   internalLogin?(token: string): Promise<{ authorized: boolean }>;
   internalLogout?(): Promise<{ authorized: boolean }>;
@@ -201,6 +201,11 @@ export class LiveSource implements DataSource {
   createRun = (body: RunCreate) => this.get<Run>("/api/v1/runs", { method: "POST", body: JSON.stringify(body) });
   rerun = (id: string) => this.get<Run>(`/api/v1/runs/${encodeURIComponent(id)}/rerun`, { method: "POST" });
   run = (id: string) => this.get<Run>(`/api/v1/runs/${encodeURIComponent(id)}`);
+  historicalRuns = async () => (
+    await http<{ items: Pick<Run, "id" | "dataset_version">[] }>(
+      "/api/v1/runs?limit=25", { credentials: "omit" }, this.base,
+    )
+  ).items;
   publicSnapshot = (id: string) => http<PublicSnapshot>(
     `/api/v1/runs/${encodeURIComponent(id)}/snapshot`, { credentials: "omit" }, this.base,
   );
