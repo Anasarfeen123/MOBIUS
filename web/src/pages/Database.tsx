@@ -13,6 +13,7 @@ import { ProcessCatalog } from "./database/ProcessCatalog";
 import { VehicleCatalog } from "./database/VehicleCatalog";
 import { VersionLineage } from "./database/Lineage";
 import { DatasetInventory } from "./database/DatasetInventory";
+import { AllVersionsVehicles } from "./database/AllVersionsVehicles";
 import { useCatalog } from "../context/CatalogContext";
 import { useInspector } from "../context/InspectorContext";
 import { downloadText, toCsv } from "../lib/csv";
@@ -194,7 +195,7 @@ export function Database() {
   const { mode, internalAuthorized } = useData();
   const { inspect, close } = useInspector();
   const [params, setParams] = useSearchParams();
-  const view = params.get("view") === "seed" ? "seed" : params.get("view") === "vehicles" ? "vehicles" : params.get("view") === "processes" ? "processes" : "inputs";
+  const view = params.get("view") === "seed" ? "seed" : params.get("view") === "vehicles" ? "vehicles" : params.get("view") === "all" && mode === "live" ? "all" : params.get("view") === "processes" ? "processes" : "inputs";
   const q = params.get("q") ?? "";
   const needle = q.trim().toLowerCase();
   const all = useMemo(() => cat.data?.parameters ?? [], [cat.data]);
@@ -308,6 +309,7 @@ export function Database() {
           items={[
             { value: "inputs", label: cat.data && !noDataset ? `Simulation inputs · ${all.length}` : "Simulation inputs" },
             { value: "vehicles", label: "Vehicles & coverage" },
+            ...(mode === "live" && cat.versions.length > 1 ? [{ value: "all", label: `All versions · ${cat.versions.length}` }] : []),
             { value: "processes", label: "Processes & observations" },
             { value: "seed", label: `Bundled seed records · ${seed.records.length} · not the live catalogue` },
           ]}
@@ -322,7 +324,9 @@ export function Database() {
             </> : "The API lists no dataset version this session may read. The bundled seed records stay browsable."}
           </Empty>
         </Panel>
-      ) : view === "processes" ? <ProcessCatalog /> : view === "vehicles" ? <VehicleCatalog key={cat.selectedVersion} /> : view === "seed" ? (
+      ) : view === "processes" ? <ProcessCatalog /> : view === "vehicles" ? <VehicleCatalog key={cat.selectedVersion} /> : view === "all" ? (
+        <Panel className="db-panel"><AllVersionsVehicles onOpen={(label) => { close(); cat.selectVersion(label); set({ view: "vehicles", q: null, used: null, quality: null, sort: null }); }} /></Panel>
+      ) : view === "seed" ? (
         <Panel
           title="Bundled seed records"
           sub={
