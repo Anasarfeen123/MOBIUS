@@ -80,13 +80,14 @@ test("live research scenario enforces auth, logout, immutable rerun ids and seve
   });
   await page.goto("/app?data=live");
 
-  const tokenInput = page.getByLabel("Internal research access");
+  await page.getByRole("button", { name: "Open sign-in" }).first().click();
+  const tokenInput = page.getByLabel("Access code");
   await expect(tokenInput).toBeVisible();
   await tokenInput.fill(internalToken);
   const loginRespPromise = page.waitForResponse(
     (res) => res.url().endsWith("/api/v1/internal/session") && res.request().method() === "POST",
   );
-  await page.getByRole("button", { name: "Unlock research data" }).click();
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
   const loginRes = await loginRespPromise;
   expect(loginRes.ok()).toBeTruthy();
   expect(loginRes.headers()["cache-control"] ?? "").toContain("no-store");
@@ -234,13 +235,13 @@ test("live research scenario enforces auth, logout, immutable rerun ids and seve
   const logoutRespPromise = page.waitForResponse(
     (res) => res.url().endsWith("/api/v1/internal/session") && res.request().method() === "DELETE",
   );
-  await page.getByRole("button", { name: "Lock research access" }).click();
+  await page.getByRole("button", { name: "Sign out" }).click();
   const logoutRes = await logoutRespPromise;
   expect(logoutRes.ok()).toBeTruthy();
   expect(logoutRes.headers()["cache-control"] ?? "").toContain("no-store");
   expect((await logoutRes.json()).authorized).toBe(false);
 
-  await expect(page.getByLabel("Internal research access")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Open sign-in" }).first()).toBeVisible();
   const postLogoutSess = await page.request.get("/api/v1/internal/session");
   expect((await postLogoutSess.json()).authorized).toBe(false);
 
