@@ -65,6 +65,24 @@ describe("production blockers", () => {
     expect(state.reason).toContain("Authorized research calculation is available");
   });
 
+  it("lists a repeated blocker reason once", async () => {
+    const repeated = "No enabled characterisation method matches RESEARCH-SCENARIO-MIXED-GWP100";
+    vi.stubGlobal(
+      "fetch",
+      health({
+        status: "degraded",
+        database: true,
+        engine: "numpy-fallback",
+        production_executable: false,
+        production_blockers: ["No characterisation method is approved", "No characterisation method is approved"],
+        internal_blockers: ["Internal research is disabled", repeated, repeated, repeated],
+      }),
+    );
+    const state = await resolveSource("auto");
+    expect(state.blockers).toEqual(["No characterisation method is approved"]);
+    expect(state.researchBlockers).toEqual(["Internal research is disabled", repeated]);
+  });
+
   it("picks production-eligible version first, then research-eligible non-retired version", () => {
     const chosen = pickDefaultDatasetVersion([
       { id: "v1", created_at: "2026-12-01T00:00:00Z", published_at: null, label: "old-retired", status: "retired", production_eligible: false, research_eligible: true, variant_count: 2 },

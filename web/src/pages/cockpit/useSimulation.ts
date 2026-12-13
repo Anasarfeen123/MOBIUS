@@ -228,7 +228,7 @@ export function useSimulation() {
     dismissClearedOnSwitch: () => setClearedOnSwitch(null),
     resolvedAssumptions,
     blockReason,
-    runBlockers,
+    runBlockers: [...new Set(runBlockers)],
     canRun,
     canRerun,
     runLabel,
