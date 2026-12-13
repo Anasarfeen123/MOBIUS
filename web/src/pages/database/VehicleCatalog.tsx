@@ -141,6 +141,8 @@ export function VehicleCatalog() {
     : v.has_product_system ? "Unavailable · execution not enabled" : "Coverage unavailable · linkage unknown";
   const offset = Math.min(page, Math.max(0, Math.ceil(rows.length / PAGE_SIZE) - 1)) * PAGE_SIZE;
   const filtered = Boolean(query.trim() || powertrain || filter !== "all");
+  const shownVersion = cat.versions.find((v) => v.label === cat.selectedVersion);
+  const emptyVersion = mode === "live" && shownVersion?.variant_count === 0 ? shownVersion.label : null;
   const references = [
     vehicles.find((v) => v.powertrain_code === "ICE_PETROL" && referencePhoto(v)),
     vehicles.find((v) => v.powertrain_code === "BEV" && referencePhoto(v)),
@@ -215,7 +217,10 @@ export function VehicleCatalog() {
         : cat.error ? <div className="catalog-state"><ErrorState error={cat.error} onRetry={cat.reload} /></div>
         : cat.data?.catalogueError ? <p className="catalog-state" role="status">{cat.data.catalogueError}</p>
         : !rows.length ? <div className="catalog-state">
-          <p role="status">No vehicles match this version and filter.</p>
+          <p role="status">{!filtered && emptyVersion ? `${emptyVersion} has no vehicles.` : "No vehicles match this version and filter."}</p>
+          {!filtered && emptyVersion && <p className="small ink-3">{internalAuthorized
+            ? "Pick another version in the dataset inventory above."
+            : "Vehicle inventories may be in draft or research versions, which this session can't see. The dataset inventory above explains what is listed."}</p>}
           {filtered && <button className="catalog-record-link" type="button" onClick={clearFilters}>Clear vehicle filters</button>}
         </div>
         : <>

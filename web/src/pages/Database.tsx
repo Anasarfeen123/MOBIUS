@@ -12,6 +12,7 @@ import { publicSourceUrl } from "../lib/disclosure";
 import { ProcessCatalog } from "./database/ProcessCatalog";
 import { VehicleCatalog } from "./database/VehicleCatalog";
 import { VersionLineage } from "./database/Lineage";
+import { DatasetInventory } from "./database/DatasetInventory";
 import { useCatalog } from "../context/CatalogContext";
 import { useInspector } from "../context/InspectorContext";
 import { downloadText, toCsv } from "../lib/csv";
@@ -287,13 +288,15 @@ export function Database() {
 
   return (
     <Page title="Lifecycle database" crumbs={[{ to: "/", label: "MOBIUS" }, { label: "Database" }]}>
-      {mode === "live" && !cat.versionsError && cat.versions.length > 0 && <Panel className="version-panel" title="Dataset version history"
-        sub={`${cat.versions.length} accessible versions. Vehicle counts and records below describe the selected version.`}
+      {mode === "live" && !cat.versionsError && cat.versions.length > 0 && <Panel className="version-panel" title="Dataset inventory"
+        sub="Every version this session can read. Coverage and use are shown here; evidence quality is in the tabs below, for the selected version."
         actions={<label className="version-picker"><span>Catalog dataset version</span> <select className="input" value={cat.selectedVersion ?? ""} onChange={(event) => { close(); cat.selectVersion(event.target.value); }}>
           {cat.versions.map((version) => <option key={version.id} value={version.label}>
             {version.label} · {version.is_synthetic ? "Demo" : version.research_reference_only ? "Reference only" : version.status}
           </option>)}
         </select></label>}>
+        <DatasetInventory versions={cat.versions} selected={cat.selectedVersion} internalAuthorized={internalAuthorized}
+          internalConfigured={cat.internalConfigured} onSelect={(label) => { close(); cat.selectVersion(label); }} />
         {selected && <VersionReadiness version={selected} />}
         {selected && <VersionLineage key={selected.id} version={selected} />}
       </Panel>}

@@ -64,3 +64,13 @@
   .report-anatomy-lines { display: none; }
 }
 @media print { .report-anatomy { display: none; } }
+
+.recent-runs { display: grid; gap: 6px; margin-top: 8px; }
+.recent-runs-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.recent-runs-head h3 { margin: 0; font-size: 0.95rem; }
+.recent-runs > p { margin: 0; }
+.recent-runs-table th[scope="row"] span, .recent-runs-table td > span { display: block; }
+.recent-runs-table { min-width: 560px; }
+.recent-runs-table td { white-space: nowrap; }
+.recent-runs-table th[scope="row"] { min-width: 140px; }
+@media print { .recent-runs { display: none; } }

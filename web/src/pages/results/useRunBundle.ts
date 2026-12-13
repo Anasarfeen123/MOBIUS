@@ -2,6 +2,7 @@ import { ApiError, LiveSource, type DataSource } from "../../data/source";
 import type { Comparison, RunResult, Tornado, Variant } from "../../api/types";
 import { publicResult, restrictedAnalysis } from "../../lib/disclosure";
 import { namesById } from "../../lib/names";
+import { recordRecentRuns } from "../../lib/recentRuns";
 import { useCatalog } from "../../context/CatalogContext";
 import { useData, useSource } from "../../context/DataContext";
 import { useAsync } from "../../lib/useAsync";
@@ -47,6 +48,7 @@ export function useRunBundle(runIds: string[]) {
     results.sort((a, b) => Number(variantOf(a)?.powertrain_code === "BEV") - Number(variantOf(b)?.powertrain_code === "BEV"));
     const variants = results.flatMap((r) => variantOf(r) ?? []);
     const names = { ...Object.fromEntries(results.map((r) => [r.variant_id, `Vehicle ${r.variant_id}`])), ...namesById(variants) };
+    if (source.mode !== "illustrative") recordRecentRuns(source.mode, results.filter((r) => !r.illustrative), names);
     const colors = Object.fromEntries(results.map((r, i) => [
       r.variant_id,
       (variantOf(r) ? variantOf(r)?.powertrain_code === "BEV" : i === 1) ? SERIES_COLOR.BEV : SERIES_COLOR.ICE,
