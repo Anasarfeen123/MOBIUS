@@ -379,7 +379,8 @@ def _reconcile_product_system_pin(
     """Insert a new pin, allow an identical existing pin, or fail closed on conflict."""
     cur.execute(
         """
-        SELECT model_content_sha256, model_ref, characterisation
+        SELECT engine, engine_version, model_ref, boundary, characterisation,
+               synthetic, model_content_sha256
         FROM mobius.vehicle_product_system
         WHERE variant_id = %s::uuid
         """,
@@ -387,20 +388,43 @@ def _reconcile_product_system_pin(
     )
     existing = cur.fetchone()
     if existing is not None:
-        existing_hash, existing_ref, existing_char = existing
+        (
+            existing_engine,
+            existing_engine_version,
+            existing_ref,
+            existing_boundary,
+            existing_char,
+            existing_synthetic,
+            existing_hash,
+        ) = existing
+        expected = (
+            "numpy-fallback",
+            "numpy-2.5.5",
+            model_ref,
+            "cradle_to_grave",
+            "RESEARCH-SCENARIO-MIXED-GWP100",
+            False,
+            model_hash,
+        )
+        actual = (
+            existing_engine,
+            existing_engine_version,
+            existing_ref,
+            existing_boundary,
+            existing_char,
+            bool(existing_synthetic),
+            existing_hash,
+        )
         if existing_hash != model_hash:
             raise RuntimeError(
                 f"Existing product-system pin conflict for {label} ({variant_id}): "
                 f"stored hash {existing_hash} != computed hash {model_hash}; "
                 "create a separately versioned successor instead of overwriting."
             )
-        if (
-            existing_ref != model_ref
-            or existing_char != "RESEARCH-SCENARIO-MIXED-GWP100"
-        ):
+        if actual != expected:
             raise RuntimeError(
                 f"Existing product-system metadata conflict for {label} ({variant_id}): "
-                f"({existing_ref}, {existing_char}) != ({model_ref}, RESEARCH-SCENARIO-MIXED-GWP100)"
+                f"{actual!r} != {expected!r}"
             )
         return
     cur.execute(

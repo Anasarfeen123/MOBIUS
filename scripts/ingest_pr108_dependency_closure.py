@@ -7,10 +7,11 @@ Preserves all historical calc_run, result, evidence_observation, and qualificati
 
 from __future__ import annotations
 
+import argparse
 import csv
-import hashlib
 import os
 import uuid
+from collections.abc import Sequence
 
 import psycopg
 
@@ -21,14 +22,75 @@ def det_uuid(key: str) -> str:
     return str(uuid.uuid5(NS, f"mobius-pr108-closure:{key}"))
 
 
-def main() -> None:
+def _resolve_dsn(pgpass_path: str | None) -> str:
+    dsn = os.environ.get("MOBIUS_OPERATIONAL_DATABASE_URL")
+    if dsn:
+        return dsn
+    if pgpass_path:
+        expanded = os.path.expanduser(pgpass_path)
+        h, p, d, u, pw = open(expanded, encoding="utf-8").read().strip().split(":", 4)
+        return f"postgresql://{u}:{pw}@{h}:{p}/{d}?sslmode=require"
+    raise RuntimeError(
+        "Supply MOBIUS_OPERATIONAL_DATABASE_URL or --pgpass-file / MOBIUS_PGPASS_FILE."
+    )
+
+
+def require_operational_write_auth(*, apply: bool, confirm_owner_authorized: bool) -> None:
+    if not apply:
+        return
+    if not confirm_owner_authorized or os.environ.get("MOBIUS_ALLOW_OPERATIONAL_WRITE") != "1":
+        raise RuntimeError(
+            "Operational writes require --apply, --confirm-owner-authorized, and "
+            "MOBIUS_ALLOW_OPERATIONAL_WRITE=1."
+        )
+
+
+def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--apply",
+        action="store_true",
+        help="Execute operational writes (default is read-only dry-run inspection).",
+    )
+    parser.add_argument(
+        "--confirm-owner-authorized",
+        action="store_true",
+        help="Confirm explicit database-owner authorization for operational writes.",
+    )
+    parser.add_argument(
+        "--pgpass-file",
+        default=os.environ.get("MOBIUS_PGPASS_FILE"),
+        help="Path to pgpass file (or set MOBIUS_OPERATIONAL_DATABASE_URL).",
+    )
+    return parser.parse_args(argv)
+
+
+def main(argv: Sequence[str] | None = None) -> None:
+    args = parse_args(argv)
+    require_operational_write_auth(
+        apply=args.apply,
+        confirm_owner_authorized=args.confirm_owner_authorized,
+    )
     comp_csv_path = os.environ.get(
         "PR108_COMP_CSV",
         "/home/udarsh/mobius-private/pr108-final-dependency-closure-20261212/18_CANDIDATE_COMPOSITION_CLOSURE.csv",
     )
-    pgpass = os.path.expanduser("~/mobius-private/credentials/supabase.pgpass")
-    h, p, d, u, pw = open(pgpass, encoding="utf-8").read().strip().split(":", 4)
-    conn = psycopg.connect(f"postgresql://{u}:{pw}@{h}:{p}/{d}?sslmode=require", autocommit=True)
+    dsn = _resolve_dsn(args.pgpass_file)
+    if not args.apply:
+        sep = "&" if "?" in dsn else "?"
+        ro_dsn = f"{dsn}{sep}options=-c%20default_transaction_read_only%3Don"
+        with psycopg.connect(ro_dsn) as conn:
+            counts = {
+                "variants": conn.execute("SELECT count(*) FROM mobius.vehicle_variant").fetchone()[0],
+                "specs": conn.execute("SELECT count(*) FROM mobius.vehicle_specification").fetchone()[0],
+                "comps": conn.execute("SELECT count(*) FROM mobius.vehicle_composition").fetchone()[0],
+                "ps": conn.execute("SELECT count(*) FROM mobius.vehicle_product_system").fetchone()[0],
+            }
+            comp_rows = list(csv.DictReader(open(comp_csv_path, encoding="utf-8")))
+            print("DRY-RUN (read-only) operational state:", counts, "csv_rows:", len(comp_rows))
+        return
+
+    conn = psycopg.connect(dsn, autocommit=True)
 
     before = {
         "variants": conn.execute("SELECT count(*) FROM mobius.vehicle_variant").fetchone()[0],

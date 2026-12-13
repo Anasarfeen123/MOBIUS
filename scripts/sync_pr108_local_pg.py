@@ -2,19 +2,78 @@
 
 from __future__ import annotations
 
-import hashlib
+import argparse
 import os
+from collections.abc import Sequence
 
 import psycopg
 
 
-def main() -> None:
-    pgpass = os.path.expanduser("~/mobius-private/credentials/supabase.pgpass")
-    h, p, d, u, pw = open(pgpass, encoding="utf-8").read().strip().split(":", 4)
-    rconn = psycopg.connect(
-        f"postgresql://{u}:{pw}@{h}:{p}/{d}?sslmode=require&options=-c%20default_transaction_read_only%3Don"
+def _resolve_remote_dsn(pgpass_path: str | None) -> str:
+    dsn = os.environ.get("MOBIUS_REMOTE_DATABASE_URL")
+    if dsn:
+        return dsn
+    if pgpass_path:
+        expanded = os.path.expanduser(pgpass_path)
+        h, p, d, u, pw = open(expanded, encoding="utf-8").read().strip().split(":", 4)
+        return (
+            f"postgresql://{u}:{pw}@{h}:{p}/{d}"
+            "?sslmode=require&options=-c%20default_transaction_read_only%3Don"
+        )
+    raise RuntimeError("Supply MOBIUS_REMOTE_DATABASE_URL or --pgpass-file / MOBIUS_PGPASS_FILE.")
+
+
+def _resolve_local_dsn(local_dsn: str | None) -> str:
+    resolved = local_dsn or os.environ.get("MOBIUS_LOCAL_DATABASE_URL")
+    if not resolved:
+        raise RuntimeError("Supply --local-dsn or MOBIUS_LOCAL_DATABASE_URL.")
+    return resolved
+
+
+def require_sync_write_auth(*, apply: bool, confirm_owner_authorized: bool) -> None:
+    if not apply:
+        return
+    if not confirm_owner_authorized or os.environ.get("MOBIUS_ALLOW_OPERATIONAL_WRITE") != "1":
+        raise RuntimeError(
+            "Local operational sync requires --apply, --confirm-owner-authorized, and "
+            "MOBIUS_ALLOW_OPERATIONAL_WRITE=1."
+        )
+
+
+def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--apply", action="store_true", help="Apply sync writes (default is dry-run).")
+    parser.add_argument(
+        "--confirm-owner-authorized",
+        action="store_true",
+        help="Confirm explicit database-owner authorization for local operational writes.",
     )
-    lconn = psycopg.connect("postgresql://mobius:mobius@127.0.0.1:55441/mobius", autocommit=True)
+    parser.add_argument("--local-dsn", default=None, help="Local PostgreSQL DSN.")
+    parser.add_argument(
+        "--pgpass-file",
+        default=os.environ.get("MOBIUS_PGPASS_FILE"),
+        help="Path to pgpass file for read-only remote source.",
+    )
+    return parser.parse_args(argv)
+
+
+def main(argv: Sequence[str] | None = None) -> None:
+    args = parse_args(argv)
+    require_sync_write_auth(
+        apply=args.apply,
+        confirm_owner_authorized=args.confirm_owner_authorized,
+    )
+    rconn = psycopg.connect(_resolve_remote_dsn(args.pgpass_file))
+    local_dsn = _resolve_local_dsn(args.local_dsn)
+    if not args.apply:
+        sep = "&" if "?" in local_dsn else "?"
+        with psycopg.connect(f"{local_dsn}{sep}options=-c%20default_transaction_read_only%3Don") as lconn:
+            local_v3 = lconn.execute(
+                "SELECT id::text FROM mobius.dataset_version WHERE label='nexon-research-scenario-20261211-uslci-v3'"
+            ).fetchone()
+            print("DRY-RUN (read-only) local_v3:", local_v3)
+        return
+    lconn = psycopg.connect(local_dsn, autocommit=True)
 
     # 1. Sync uslci-v3 variant, specs, comps, product_system + 18 candidate compositions
     v3_id = "c68728cd-da03-5e6a-b3f3-ea0e9f101690"
