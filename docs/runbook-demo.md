@@ -85,7 +85,7 @@ If the laptop itself fails, play the backup video.
 ## Data modes
 
 - **LIVE**: the website reads the local API and database. This is what the offline start gives. The header reads "Database live".
-- **CACHED**: pre-verified result snapshots from `data/cache/`. Unavailable for this demo: checked on `main` on 13 Dec, `data/cache/` holds only `README.md` and `.gitkeep`, no approved snapshots. Describe CACHED as unavailable.
+- **CACHED**: pre-verified result snapshots from `data/cache/`. Unavailable for this demo: Anas verified on `main` (`be83b09`, 12 Dec) that `data/cache/` holds only `README.md` and `.gitkeep`, so there are no approved snapshots. Describe CACHED as unavailable.
 - **ILLUSTRATIVE**: clearly labelled synthetic data. It must never be presented as real results.
 
 Check the mode banner on screen before saying anything about a number.
@@ -106,7 +106,7 @@ The health check lists two production blockers: no approved characterisation met
 
 - Real runs are blocked until the two production blockers are cleared.
 - The correction demo is fixture text, not live records.
-- AI-assisted extraction: the extractor is merged (#113, `tools/extraction/extract.py`). Its only scored run is a smoke benchmark of 9 items (6 table, 3 prose) reported in #113: Gemini 9/9 values and pages, the no-key rules baseline 2/9 values, scored by `score.py`. If quoted, say n = 9 with wide intervals, and that false acceptance and scanned pages were not evaluated. Never quote a number that `score.py` has not produced from a real extractor run.
+- AI-assisted extraction: the extractor (`tools/extraction/extract.py`, merged in #113) uses Google Gemini (`gemini-3.5-flash`). Only the two public Gazette PDFs (ELV Rules 2025, Battery Waste Management Rules 2022) were sent to it, with approval from Udarsh. Its only scored run is a smoke benchmark of 9 items (6 table, 3 prose) on 12 Dec 2026, scored by `score.py`: Gemini 9/9 values, units and pages (boundary 8/9), the no-key rules baseline 2/9 values. The unedited `score.py` output is in `tools/extraction/benchmark/results/`. **[CONFIRM after the results PR merges]** If quoted, say n = 9 with wide intervals, and that false acceptance and scanned pages were not evaluated and there is no OCR. Never quote a number that `score.py` has not produced from a real extractor run.
 - Any AI-proposed value is a draft, always unverified, until a curator has read it in the primary source.
 
 ## Before the day (checklist)
@@ -117,7 +117,7 @@ The health check lists two production blockers: no approved characterisation met
 - [ ] Repeat with Wi-Fi off, after `docker compose down` and `docker rmi mobius-api mobius-web postgres:16-alpine` (never `-v`). The images must load from `dist/`.
 - [ ] Open every page in the script once on the frozen build.
 - [ ] `dist/`, the dump and the video are on the USB stick and on a second copy.
-- [ ] V1-V18 report (`make validate`) from the frozen commit is printed. **[CONFIRM]** it still passes.
+- [ ] V1-V18 on the frozen commit: the CI V1-V18 job is green on that exact commit SHA (record the SHA and the Actions run link here). Anas verified it on `cf658cf`; it must be checked again on the frozen commit. **[CONFIRM after the freeze]**
 - [ ] No `.env`, connection string or key is in the repository, in `dist/` or on the stick.
 
 ## Re-freezing
