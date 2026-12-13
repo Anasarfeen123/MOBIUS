@@ -520,6 +520,17 @@ function BreakevenTab({ b }: { b: RunBundle }) {
 }
 
 function Sensitivity({ b }: { b: RunBundle }) {
+  if (b.sensitivityDeferred)
+    return (
+      <Panel>
+        <Empty icon="bars" title="Sensitivity is not calculated automatically for this pair">
+          The comparison is not scientifically suitable, so one-at-a-time ranges would only be exploratory.
+          {b.requestSensitivity && <>
+            {" "}<button type="button" className="btn btn-glass btn-sm" onClick={b.requestSensitivity}>Calculate exploratory sensitivity</button>
+          </>}
+        </Empty>
+      </Panel>
+    );
   if (b.comparison && b.tornadoPending)
     return (
       <div className="chart-grid">
