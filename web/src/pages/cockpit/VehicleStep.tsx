@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import type { DatasetVersion, Variant } from "../../api/types";
 import { Icon, type IconName } from "../../components/Icon";
@@ -11,6 +11,7 @@ import { EXAMPLES } from "../../data/examples";
 import { VEHICLE_PHOTOS } from "../../data/vehiclePhotos";
 import { CarImage } from "../../components/CarImage";
 import { PROVIDER_CREDIT, type CarImageProvider } from "../../lib/carImages";
+import { LINEAGE_LABEL, datasetLineage, orderByLineage } from "../../lib/datasetLineage";
 import { FU_LABEL, POWERTRAIN_SHORT } from "../../lib/labels";
 import { displayName } from "../../lib/names";
 
@@ -68,6 +69,7 @@ export function VehicleStep() {
     if (!selectedVersion) return;
     if (state.scenario.dataset_version !== selectedVersion) updateScenario({ dataset_version: selectedVersion });
   }, [selectedVersion, state.scenario.dataset_version, updateScenario]);
+  const lineage = useMemo(() => datasetLineage(versions), [versions]);
   const activeVersion = versions.find((v) => v.label === (selectedVersion ?? data?.datasetVersion));
   useEffect(() => {
     if (!data || state.variantIds.length === 0) return;
@@ -143,8 +145,10 @@ export function VehicleStep() {
                 selectVersion(e.target.value);
               }}
             >
-              {versions.map((dv) => {
-                const tag = (dv.is_synthetic ?? syntheticCalculations)
+              {orderByLineage(versions, lineage).map((dv) => {
+                const role = lineage.get(dv.label);
+                const tag = role ? `${LINEAGE_LABEL[role]} · ` : "";
+                const kind = (dv.is_synthetic ?? syntheticCalculations)
                   ? demoWord.charAt(0).toUpperCase() + demoWord.slice(1)
                   : dv.research_reference_only
                     ? "Reference ledger (browse only)"
@@ -158,7 +162,7 @@ export function VehicleStep() {
                           : "Draft (incomplete)";
                 return (
                   <option key={dv.id} value={dv.label}>
-                    {dv.label} — {tag}
+                    {dv.label} — {tag}{kind}
                   </option>
                 );
               })}

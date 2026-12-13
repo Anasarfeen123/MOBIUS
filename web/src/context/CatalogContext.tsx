@@ -1,3 +1,4 @@
+import { DEMO_DATASET_VERSION } from "../lib/datasetLineage";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { DatasetVersion, Pair, ParameterDef, Powertrain, Segment, Variant } from "../api/types";
 import { ApiError, LiveSource } from "../data/source";
@@ -56,6 +57,8 @@ export function pickDefaultDatasetVersion(versions: DatasetVersion[]): string | 
   const candidates = nonSynthetic.length ? nonSynthetic : active;
   return (
     candidates.find((v) => v.production_eligible && !v.research_reference_only)?.label ??
+    // No approved production version yet: open on the Nexon pair the team presents.
+    candidates.find((v) => v.label === DEMO_DATASET_VERSION)?.label ??
     candidates.find((v) => v.research_eligible && !v.research_reference_only)?.label ??
     candidates.find((v) => !v.research_reference_only && (v.variant_count ?? 0) > 0)?.label ??
     candidates.find((v) => !v.research_reference_only)?.label ??
