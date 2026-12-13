@@ -107,13 +107,13 @@ def test_dataset_versions_readiness_distinguishes_empty_catalogue_partial_proxy_
     finally:
         app.dependency_overrides.clear()
 
-    assert by_label["empty-seed"]["inventory_completeness"]["status"] == "NOT_APPLICABLE"
+    assert by_label["empty-seed"]["inventory_completeness"]["status"] == "NOT_ASSESSED"
     assert by_label["empty-seed"]["inventory_completeness"]["breakeven_suitable"] is False
     assert by_label["empty-seed"]["inventory_completeness"]["comparison_suitable"] is False
     assert by_label["empty-seed"]["inventory_completeness"]["catalogue_available"] is False
     assert by_label["empty-seed"]["inventory_completeness"]["product_systems_available"] is False
 
-    assert by_label["catalogue-only"]["inventory_completeness"]["status"] == "NOT_APPLICABLE"
+    assert by_label["catalogue-only"]["inventory_completeness"]["status"] == "NOT_ASSESSED"
     assert by_label["catalogue-only"]["inventory_completeness"]["catalogue_available"] is True
     assert (
         by_label["catalogue-only"]["inventory_completeness"]["product_systems_available"] is False
@@ -125,7 +125,7 @@ def test_dataset_versions_readiness_distinguishes_empty_catalogue_partial_proxy_
     assert by_label["partial-ds"]["inventory_completeness"]["breakeven_suitable"] is False
 
     assert by_label["draft-proxy"]["inventory_completeness"]["status"] == "RESEARCH_PROXY"
-    assert by_label["draft-proxy"]["inventory_completeness"]["breakeven_suitable"] is False
+    assert by_label["draft-proxy"]["inventory_completeness"]["breakeven_suitable"] is True
 
     assert by_label["valid-prod"]["inventory_completeness"]["status"] == "COMPLETE"
     assert by_label["valid-prod"]["inventory_completeness"]["breakeven_suitable"] is True

@@ -219,7 +219,8 @@ def internal_session_logout(response: Response) -> dict[str, Any]:
 
 
 class DatasetInventoryStatus(BaseModel):
-    status: Literal["PARTIAL", "RESEARCH_PROXY", "COMPLETE", "NOT_APPLICABLE", "BLOCKED"]
+    # NOT_ASSESSED: no vehicle or no pinned product system, so there is no inventory to judge.
+    status: Literal["PARTIAL", "RESEARCH_PROXY", "COMPLETE", "NOT_ASSESSED"]
     cutoff_flows: int
     breakeven_suitable: bool
     comparison_suitable: bool
@@ -228,6 +229,51 @@ class DatasetInventoryStatus(BaseModel):
     catalogue_available: bool = False
     product_systems_available: bool = False
     reasons: list[str] = Field(default_factory=list)
+
+
+def dataset_inventory_status(
+    *,
+    variant_count: int,
+    pinned_count: int,
+    cutoff_count: int,
+    status: str,
+    is_synthetic: bool,
+) -> dict[str, Any]:
+    """Lifecycle inventory completeness only: not catalogue presence, evidence or eligibility.
+
+    A version with no vehicles or no pinned product system has no inventory to call complete.
+    """
+    reasons: list[str] = []
+    if variant_count <= 0 or pinned_count <= 0:
+        label = "NOT_ASSESSED"
+        if variant_count <= 0 and pinned_count <= 0:
+            reasons.append("Dataset has no vehicles or pinned product systems")
+        else:
+            reasons.append("Dataset has vehicles in catalogue without pinned product systems")
+    elif cutoff_count > 0:
+        label = "PARTIAL"
+        reasons.append(f"Dataset contains {cutoff_count} unresolved cut-off flows")
+    elif status != "published" or is_synthetic:
+        label = "RESEARCH_PROXY"
+        reasons.append(
+            "Synthetic fixture dataset"
+            if is_synthetic
+            else f"Dataset status is {status} (not published)"
+        )
+    else:
+        label = "COMPLETE"
+    suitable = label in {"COMPLETE", "RESEARCH_PROXY"} and cutoff_count == 0
+    return {
+        "status": label,
+        "cutoff_flows": cutoff_count,
+        "breakeven_suitable": suitable,
+        "comparison_suitable": suitable,
+        "executable_vehicle_count": pinned_count,
+        "vehicle_count": variant_count,
+        "catalogue_available": variant_count > 0,
+        "product_systems_available": pinned_count > 0,
+        "reasons": reasons,
+    }
 
 
 class DatasetVersionSummary(BaseModel):
@@ -305,7 +351,6 @@ def dataset_versions(
         out = []
         for row in rows:
             item = dict(row)
-            variant_n = int(item.get("variant_count") or 0)
             pinned_n = int(item.get("pinned_count") or 0)
             has_pins = pinned_n > 0
             item["production_eligible"] = (
@@ -322,68 +367,13 @@ def dataset_versions(
                 and has_pins
                 and item["id"] in valid_int_ids
             )
-            cutoff_n = int(item.get("cutoff_count") or 0)
-            reasons: list[str] = []
-            if item["is_synthetic"]:
-                if variant_n == 0 and pinned_n == 0:
-                    inv_status: Literal[
-                        "PARTIAL", "RESEARCH_PROXY", "COMPLETE", "NOT_APPLICABLE", "BLOCKED"
-                    ] = "NOT_APPLICABLE"
-                    reasons.append("Synthetic dataset has no vehicles or pinned product systems")
-                elif cutoff_n > 0:
-                    inv_status = "PARTIAL"
-                    reasons.append(f"Dataset contains {cutoff_n} unresolved cut-off flows")
-                else:
-                    inv_status = "RESEARCH_PROXY"
-                    reasons.append("Synthetic fixture dataset")
-                be_ok = False
-                cmp_ok = False
-            elif variant_n == 0 and pinned_n == 0:
-                inv_status = "NOT_APPLICABLE"
-                be_ok = False
-                cmp_ok = False
-                reasons.append("Dataset has no vehicles or pinned product systems")
-            elif not has_pins:
-                inv_status = "NOT_APPLICABLE"
-                be_ok = False
-                cmp_ok = False
-                reasons.append("Dataset has vehicles in catalogue without pinned product systems")
-            elif cutoff_n > 0:
-                inv_status = "PARTIAL"
-                be_ok = False
-                cmp_ok = False
-                reasons.append(f"Dataset contains {cutoff_n} unresolved cut-off flows")
-            elif (
-                item["status"] != "published"
-                or item["research_reference_only"]
-                or not item["production_eligible"]
-            ):
-                inv_status = "RESEARCH_PROXY"
-                be_ok = False
-                cmp_ok = False
-                if item["research_reference_only"]:
-                    reasons.append("Dataset is marked research-reference-only")
-                elif item["status"] != "published":
-                    reasons.append(f"Dataset status is {item['status']} (not published)")
-                else:
-                    reasons.append(
-                        "Pinned product systems failed production scientific eligibility"
-                    )
-            else:
-                inv_status = "COMPLETE"
-                be_ok = True
-                cmp_ok = True
-            item["inventory_completeness"] = {
-                "status": inv_status,
-                "cutoff_flows": cutoff_n,
-                "breakeven_suitable": be_ok,
-                "comparison_suitable": cmp_ok,
-                "executable_vehicle_count": pinned_n,
-                "vehicle_count": variant_n,
-                "catalogue_available": variant_n > 0,
-                "product_systems_available": has_pins,
-                "reasons": reasons,
-            }
+            item["inventory_completeness"] = dataset_inventory_status(
+                variant_count=int(item.get("variant_count") or 0),
+                pinned_count=int(item.get("pinned_count") or 0),
+                cutoff_count=int(item.get("cutoff_count") or 0),
+                status=str(item["status"]),
+                is_synthetic=bool(item["is_synthetic"]),
+            )
             out.append(item)
         return out
 
@@ -1783,6 +1773,11 @@ def coverage_for(
                 "effective_disposition": eff_disposition,
                 "verification_passed": ver_passed,
                 "disposition_reason": disp_reason,
+                "evidence_disposition": specification_disposition(
+                    spec,
+                    internal_draft_ok=internal_draft_ok,
+                    synthetic=bool(variant["is_synthetic"]),
+                ),
                 "source_id": spec["source_id"] if visible else None,
                 "locator": spec["locator"] if visible else None,
                 "withheld": not visible,
@@ -2207,12 +2202,36 @@ class CoverageGap(BaseModel):
     hint: str | None = None
 
 
+EvidenceDisposition = Literal[
+    "verified", "internal_research_permitted", "unverified", "unsourced", "licence_restricted"
+]
+
+
+def specification_disposition(
+    spec: Any, *, internal_draft_ok: bool, synthetic: bool
+) -> EvidenceDisposition:
+    """The effective verdict of the evidence gate, which the raw source grade can't override."""
+    if synthetic:
+        return "unverified"
+    if spec["source_id"] is None or not spec["locator"]:
+        return "unsourced"
+    if spec["may_store_values"] is not True or spec["may_transform_values"] is not True:
+        return "licence_restricted"
+    if bool(spec["is_exact_oem_verified"]):
+        return "verified"
+    if internal_draft_ok and bool(spec["is_internal_permitted"]):
+        return "internal_research_permitted"
+    return "unverified"
+
+
 class VehicleSpecification(BaseModel):
     code: str
     value: FiniteFloat | None
     unit: str | None
     evidence_class: str | None
+    # Raw grade as recorded at the source. Read evidence_disposition for the gate's verdict.
     evidence_grade: str | None
+    evidence_disposition: EvidenceDisposition
     effective_disposition: str = "rejected_unsuitable"
     verification_passed: bool = False
     disposition_reason: str | None = None

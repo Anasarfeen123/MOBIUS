@@ -702,9 +702,21 @@ def comparison(
             or allowed_internal
         ),
     )
+    # A comparison changes with the runs' suitability, so it is never cached anywhere.
+    response.headers["Cache-Control"] = "no-store, private"
+    response.headers["Pragma"] = "no-cache"
     ev_curve, ice_curve = _curve(ev_run, ev_result), _curve(ice_run, ice_result)
+    comp_suitability = merge_scientific_suitability(
+        ev_result.get("scientific_suitability"),
+        ice_result.get("scientific_suitability"),
+        comparable=True,
+    )
+    breakeven_available = bool(comp_suitability.get("breakeven_suitable", False))
     scenario = ev_result["scenario"]
-    if scenario["grid_scenario"] == "constant" and not scenario["battery_replacement"]:
+    if not breakeven_available:
+        # Arithmetic still compares; a crossover distance would be a claim the evidence can't carry.
+        be = None
+    elif scenario["grid_scenario"] == "constant" and not scenario["battery_replacement"]:
         be = breakeven(
             ev_result["fixed_kg_co2e"],
             ev_result["per_km_kg_co2e"],
@@ -745,7 +757,13 @@ def comparison(
     if comp_completeness and not comp_completeness.get("breakeven_suitable", True):
         comp_suitability["breakeven_suitable"] = False
     breakeven_definitive = bool(comp_suitability.get("breakeven_suitable", True))
-    if breakeven_definitive:
+    unavailable_reason = (
+        None
+        if breakeven_definitive
+        else "; ".join(comp_suitability.get("reasons") or [])
+        or "Break-even is not scientifically suitable for this pair."
+    )
+    if breakeven_definitive and be is not None:
         breakeven_payload = {
             "outcome": be.outcome,
             "d_star_km": be.d_star_km,
@@ -754,7 +772,7 @@ def comparison(
         }
     else:
         breakeven_payload = {
-            "outcome": Outcome.NOT_ELIGIBLE,
+            "outcome": Outcome.UNAVAILABLE,
             "d_star_km": None,
             "within_lifetime": None,
             "crossovers_km": (),
@@ -777,6 +795,8 @@ def comparison(
         "inventory_completeness": comp_completeness,
         "scientific_suitability": comp_suitability,
         "breakeven_definitive": breakeven_definitive,
+        "breakeven_available": breakeven_definitive,
+        "breakeven_unavailable_reason": unavailable_reason,
     }
 
 

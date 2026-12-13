@@ -330,7 +330,9 @@ export interface Coverage {
     value: number | null;
     unit: string | null;
     evidence_class: string | null;
+    /** Raw grade recorded at the source; the gate's verdict is evidence_disposition / effective_disposition. */
     evidence_grade: string | null;
+    evidence_disposition?: "verified" | "internal_research_permitted" | "unverified" | "unsourced" | "licence_restricted";
     effective_disposition?: string;
     verification_passed?: boolean;
     disposition_reason?: string | null;
@@ -436,6 +438,7 @@ export type InventoryCompletenessStatus =
   | "PARTIAL"
   | "RESEARCH_PROXY"
   | "NOT_APPLICABLE"
+  | "NOT_ASSESSED"
   | "BLOCKED";
 
 export interface InventoryCompleteness {
@@ -557,7 +560,8 @@ export type BreakevenOutcome =
   | "no_crossover"
   | "multiple_crossovers"
   | "endpoint_equality"
-  | "not_eligible";
+  /** API: arithmetic compares, but break-even is not scientifically suitable; no distance reported. */
+  | "unavailable";
 
 export interface Comparison {
   run_ids: [string, string];
@@ -575,6 +579,8 @@ export interface Comparison {
   inventory_completeness?: InventoryCompleteness | null;
   scientific_suitability?: ScientificSuitability | null;
   breakeven_definitive?: boolean;
+  breakeven_available?: boolean;
+  breakeven_unavailable_reason?: string | null;
 }
 
 export interface TornadoBar {

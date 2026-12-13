@@ -24,6 +24,7 @@ const INVENTORY: Record<string, string> = {
   RESEARCH_PROXY: "Research proxy",
   BLOCKED: "Blocked",
   NOT_APPLICABLE: "No product systems",
+  NOT_ASSESSED: "Not assessed: no vehicles or pinned models",
 };
 
 function use(v: DatasetVersion): string {

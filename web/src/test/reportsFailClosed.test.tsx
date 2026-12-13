@@ -155,10 +155,11 @@ describe("Reports fail-closed print and snapshot evidence", () => {
   it("disables print and hides portal on HTTP 404 and supports retry", async () => {
     const printSpy = vi.spyOn(window, "print").mockImplementation(() => undefined);
     const run1 = makeRun("run-1", "v-petrol");
-    const snapSpy = vi
-      .fn()
-      .mockRejectedValueOnce(new ApiError(404, "NOT_FOUND", "missing"))
-      .mockResolvedValue(makeSnapshot(run1));
+    let shouldFail = true;
+    const snapSpy = vi.fn(async () => {
+      if (shouldFail) throw new ApiError(404, "NOT_FOUND", "missing");
+      return makeSnapshot(run1);
+    });
     const source = makeSource({ "run-1": run1 }, snapSpy);
     renderReports(source, ["run-1"]);
 
@@ -168,7 +169,8 @@ describe("Reports fail-closed print and snapshot evidence", () => {
     fireEvent.click(screen.getByRole("button", { name: /print or save pdf/i }));
     expect(printSpy).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole("button", { name: /retry/i }));
+    shouldFail = false;
+    fireEvent.click(await screen.findByRole("button", { name: /retry/i }));
     await waitFor(() => {
       expect(screen.getByRole("button", { name: /print or save pdf/i })).toBeEnabled();
       expect(document.body.querySelector(".assessment-print")).not.toBeNull();

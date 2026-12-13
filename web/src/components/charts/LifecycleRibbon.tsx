@@ -119,6 +119,8 @@ export function LifecycleRibbon({ series, stale = false }: { series: RibbonSerie
   const partialInventory = series.some(
     (s) => s.run.inventory_completeness?.status === "PARTIAL" || s.run.limitation_codes?.includes("MODEL_CUTOFFS"),
   );
+  // Absent completeness metadata is unknown, never assumed complete.
+  const unknownInventory = !partialInventory && series.some((s) => !s.run.inventory_completeness?.status);
 
   return (
     <ChartFrame
@@ -129,7 +131,9 @@ export function LifecycleRibbon({ series, stale = false }: { series: RibbonSerie
           <InfoTip label="How to read the ribbon" title="Lifecycle ribbon">
             {partialInventory
               ? "Seven stages, showing only the contributions in the stored model. Unresolved cut-off flows are left out, so this is not a complete cradle-to-grave total."
-              : "Seven stages, cradle to grave."}{" "}
+              : unknownInventory
+                ? "Seven stages. This run does not report its inventory completeness, so whether it covers cradle to grave is unknown."
+                : "Seven stages, cradle to grave."}{" "}
             End-of-life credits hang below zero and are never netted from the total.
           </InfoTip>
         </>

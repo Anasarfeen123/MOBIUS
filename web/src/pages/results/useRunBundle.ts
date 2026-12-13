@@ -21,7 +21,32 @@ export interface RunBundle {
   tornadoError?: unknown | null;
   tornadoEligible?: boolean;
   retryTornado?: () => void;
+  sensitivityDeferred?: boolean;
+  requestSensitivity?: () => void;
   cached?: boolean;
+}
+
+// One sensitivity request per data source, access state and run pair, shared by every view
+// (Reports, then the snapshot charts) instead of recalculated by each. Failures are dropped so
+// a later view can try again.
+const sensitivityRequests = new WeakMap<DataSource, Map<string, Promise<Tornado | null>>>();
+
+export function requestPairSensitivity(source: DataSource, ids: [string, string], internalAuthorized: boolean): Promise<Tornado | null> {
+  const bySource = sensitivityRequests.get(source) ?? new Map<string, Promise<Tornado | null>>();
+  sensitivityRequests.set(source, bySource);
+  const key = `${internalAuthorized ? "internal" : "public"}:${ids.join(",")}`;
+  const existing = bySource.get(key);
+  if (existing) return existing;
+  const request = source.tornado(ids).catch(() => {
+    bySource.delete(key);
+    return null;
+  });
+  bySource.set(key, request);
+  return request;
+}
+
+export function hasPairSensitivity(source: DataSource, ids: string, internalAuthorized: boolean): boolean {
+  return sensitivityRequests.get(source)?.has(`${internalAuthorized ? "internal" : "public"}:${ids}`) ?? false;
 }
 
 export const SERIES_COLOR = { ICE: "var(--series-ice)", BEV: "var(--series-ev)" };
@@ -87,7 +112,7 @@ export function useRunBundle(runIds: string[]) {
   const catalog = useCatalog();
   const key = runIds.join(",");
   const currentVariants = catalog.data?.variants;
-  const base = useAsync<Omit<RunBundle, "tornado" | "tornadoPending"> & { key: string; source: DataSource }>(async () => {
+  const base = useAsync<Omit<RunBundle, "tornado" | "tornadoPending" | "sensitivityDeferred" | "requestSensitivity"> & { key: string; source: DataSource }>(async () => {
     const results = await Promise.all(runIds.map((id) => source.result(id)));
     if (!internalAuthorized && results.some((result) => restrictedAnalysis(result) ||
       (source instanceof LiveSource && !publicResult(result)))) {
@@ -127,20 +152,24 @@ export function useRunBundle(runIds: string[]) {
 
   const [retryNonce, setRetryNonce] = useState(0);
   const currentBase = base.data?.key === key && base.data.source === source ? base.data : undefined;
+  const [requestedPair, setRequestedPair] = useState("");
+  const comparablePair = currentBase?.comparison?.comparable ? currentBase.results.map((r) => r.run_id).join(",") : "";
   const sensitivityEligible = Boolean(
     currentBase?.comparison?.comparable &&
     currentBase.comparison.scientific_suitability?.comparison_suitable !== false &&
     !scientificRestriction(currentBase.results, currentBase.comparison, "comparison"),
   );
+  const explicitlyRequested = Boolean(comparablePair && requestedPair === comparablePair);
+  const shouldLoadSensitivity = sensitivityEligible || explicitlyRequested;
   const authScope = internalAuthorized ? "internal" : "public";
-  const sensitivityKey = sensitivityEligible && currentBase
+  const sensitivityKey = shouldLoadSensitivity && currentBase
     ? [
         authScope,
         currentBase.results.map((r) => `${r.run_id}:${r.snapshot_hash ?? ""}`).join(","),
         currentBase.results.map((r) => JSON.stringify([r.scenario ?? null, r.fuel_boundary ?? null])).join("|"),
       ].join("::")
     : "";
-  const pairIds = sensitivityEligible && currentBase
+  const pairIds = shouldLoadSensitivity && currentBase
     ? (currentBase.results.map((r) => r.run_id) as [string, string])
     : null;
 
@@ -185,6 +214,8 @@ export function useRunBundle(runIds: string[]) {
     tornadoError: current ? sens.data!.error : null,
     tornadoEligible: sensitivityEligible,
     retryTornado,
+    sensitivityDeferred: Boolean(comparablePair) && !shouldLoadSensitivity,
+    requestSensitivity: comparablePair && !shouldLoadSensitivity ? () => setRequestedPair(comparablePair) : undefined,
   };
   return { ...base, data };
 }

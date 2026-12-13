@@ -65,7 +65,7 @@ async function fixtures() {
   return { variants: historical, results, comparison, sensitivity };
 }
 
-async function mockApi(page: Page, options: { fail?: boolean; empty?: boolean; engine?: boolean; logoutFails?: boolean; large?: boolean; identityHistory?: boolean; lineage?: boolean; signInReadiness?: Promise<void>; session?: { revoked: boolean } } = {}) {
+async function mockApi(page: Page, options: { fail?: boolean; empty?: boolean; engine?: boolean; logoutFails?: boolean; large?: boolean; identityHistory?: boolean; lineage?: boolean; signInReadiness?: Promise<void>; session?: { revoked: boolean }; snapshot?: "missing" | "denied" | "mismatch"; unsuitable?: boolean } = {}) {
   const f = await fixtures();
   let authorized = false;
   let polls = 0;
@@ -232,7 +232,9 @@ async function mockApi(page: Page, options: { fail?: boolean; empty?: boolean; e
       if (id === "misrouted-research") return json({ ...f.results[0], run_id: id, disclosure_scope: "internal_educational", limitations: [SECRET] });
       if (!result) return forbidden();
       if (result.disclosure_scope === "internal_educational" && !internal) return forbidden();
-      if (isResult === "/snapshot") return json({ run_id: id, snapshot_hash: result.snapshot_hash, snapshot: {
+      if (isResult === "/snapshot" && options.snapshot === "missing") return json({ error: { code: "NOT_AVAILABLE", message: SECRET } }, 404);
+      if (isResult === "/snapshot" && options.snapshot === "denied") return forbidden();
+      if (isResult === "/snapshot") return json({ run_id: id, snapshot_hash: options.snapshot === "mismatch" ? "f".repeat(64) : result.snapshot_hash, snapshot: {
         disclosure_scope: result.disclosure_scope, dataset_version: result.dataset_version, variant_id: result.variant_id,
         specifications: { illustrative_fixture_mass: 1400 }, specification_units: { illustrative_fixture_mass: "kg" },
         applicable_parameter_codes: ["illustrative_fixture_param"], parameters: { illustrative_fixture_param: 1 },
@@ -242,7 +244,11 @@ async function mockApi(page: Page, options: { fail?: boolean; empty?: boolean; e
       return json({ id, status: options.fail ? "failed" : polls < 3 ? "running" : "succeeded",
         error: options.fail ? { code: "RUN_FAILED", message: SECRET } : null });
     }
-    if (path === "/comparisons") return json({ ...f.comparison, run_ids: req.postDataJSON().run_ids });
+    if (path === "/comparisons") return json({ ...f.comparison, run_ids: req.postDataJSON().run_ids,
+      ...(options.unsuitable ? { scientific_suitability: { mathematical_comparable: true, comparison_suitable: false,
+        breakeven_suitable: false, publication_eligible: false, status: "LIMITED_PARTIAL", reasons: ["Fixture: partial inventory"] },
+        breakeven: { outcome: "unavailable", d_star_km: null, within_lifetime: null, crossovers_km: [] },
+        breakeven_definitive: false, breakeven_available: false } : {}) });
     if (path === "/sensitivity/tornado") return json(f.sensitivity);
     return json({ error: { code: "NOT_AVAILABLE", message: SECRET } }, 404);
   });
@@ -522,6 +528,68 @@ test("network outage falls back to public historical snapshots without synthetic
   await expect(ribbon.getByRole("row", { name: /EoL credits/ })).toBeVisible();
   await page.getByRole("link", { name: "Assessment report" }).click();
   await expect(page.getByRole("button", { name: "Print or save PDF" })).toBeEnabled();
+});
+
+for (const [kind, problem] of [["missing", "its snapshot was not found"], ["denied", "access to its snapshot was refused"], ["mismatch", "its stored snapshot does not match this result"]] as const) {
+  test(`report print stays off when a run's snapshot is ${kind}`, async ({ page }) => {
+    const f = await mockApi(page, { snapshot: kind });
+    await page.goto("/app/reports?data=live");
+    await page.getByLabel("Historical run IDs").fill(f.results.map((r) => r.run_id).join(", "));
+    await page.getByRole("button", { name: "Load snapshot" }).click();
+    await expect(page.getByText("Print is off: provenance not verified")).toBeVisible();
+    await expect(page.getByText(problem).first()).toBeVisible();
+    await expect(page.getByRole("button", { name: "Print or save PDF" })).toBeDisabled();
+    await expect(page.locator(".assessment-print")).toHaveCount(0);
+  });
+}
+
+test("report print is on when every snapshot matches", async ({ page }) => {
+  const f = await mockApi(page);
+  await page.goto("/app/reports?data=live");
+  await page.getByLabel("Historical run IDs").fill(f.results.map((r) => r.run_id).join(", "));
+  await page.getByRole("button", { name: "Load snapshot" }).click();
+  await expect(page.getByRole("button", { name: "Print or save PDF" })).toBeEnabled();
+  await expect(page.getByText("Print is off: provenance not verified")).toHaveCount(0);
+});
+
+for (const viewport of [{ name: "desktop", width: 1280, height: 900 }, { name: "mobile", width: 390, height: 844 }]) {
+  test(`historical report then charts asks for sensitivity once and never reruns (${viewport.name})`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    const f = await mockApi(page);
+    const calls: string[] = [];
+    page.on("request", (req) => {
+      const path = new URL(req.url()).pathname;
+      if (req.method() === "POST" && /\/api\/v1\/(sensitivity\/tornado|runs$|runs\/[^/]+\/rerun$)/.test(path)) calls.push(path);
+    });
+    await page.goto("/app/reports?data=live");
+    await page.getByLabel("Historical run IDs").fill(f.results.map((r) => r.run_id).join(", "));
+    await page.getByRole("button", { name: "Load snapshot" }).click();
+    await expect(page.getByRole("button", { name: "Print or save PDF" })).toBeEnabled();
+    await page.getByRole("link", { name: "View snapshot charts" }).click();
+    await expect(page.getByRole("region", { name: "Run result" })).toBeVisible();
+    await page.getByRole("tab", { name: "Sensitivity" }).click();
+    await expect(page.getByRole("tabpanel", { name: "Sensitivity" }).locator("svg").first()).toBeVisible();
+    await page.waitForTimeout(500);
+    expect(calls.filter((path) => path.endsWith("/sensitivity/tornado"))).toHaveLength(1);
+    expect(calls.filter((path) => !path.endsWith("/sensitivity/tornado"))).toEqual([]);
+  });
+}
+
+test("an unsuitable pair requests sensitivity only when asked", async ({ page }) => {
+  const f = await mockApi(page, { unsuitable: true });
+  let tornado = 0;
+  page.on("request", (req) => { if (req.method() === "POST" && req.url().includes("/sensitivity/tornado")) tornado++; });
+  await page.goto("/app/reports?data=live");
+  await page.getByLabel("Historical run IDs").fill(f.results.map((r) => r.run_id).join(", "));
+  await page.getByRole("button", { name: "Load snapshot" }).click();
+  await page.getByRole("link", { name: "View snapshot charts" }).click();
+  await page.getByRole("tab", { name: "Sensitivity" }).click();
+  await expect(page.getByText("Sensitivity is not calculated automatically for this pair")).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(tornado).toBe(0);
+  await page.getByRole("button", { name: "Calculate exploratory sensitivity" }).click();
+  await expect(page.getByText("Exploratory sensitivity")).toBeVisible();
+  expect(tornado).toBe(1);
 });
 
 test("public CSV excludes withheld values and spreadsheet formulas", async ({ page }) => {

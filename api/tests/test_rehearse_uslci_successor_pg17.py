@@ -299,7 +299,8 @@ def test_real_pg_successor_pin_idempotency_conflict_and_atomic_rollback(
                     "INSERT INTO mobius.licence (id, code, original_licence, may_store_values, "
                     "may_transform_values, may_redistribute_values, may_redistribute_documents, "
                     "attribution, reviewed_on) "
-                    "VALUES (%s::uuid, %s, 'CC0-1.0', true, true, true, true, 'Test', CURRENT_DATE)",
+                    "VALUES (%s::uuid, %s, 'CC0-1.0', true, true, true, true, "
+                    "'Test', CURRENT_DATE)",
                     (lic_id, f"test-lic-{lic_id[:8]}"),
                 )
                 cur.execute(

@@ -144,7 +144,7 @@ def test_comparison_and_tornado_suitability_schema_contracts() -> None:
             "reasons": [],
             "difference_kg_co2e": -1000.0,
             "breakeven": {
-                "outcome": "not_eligible",
+                "outcome": "unavailable",
                 "d_star_km": None,
                 "within_lifetime": None,
                 "crossovers_km": [],

@@ -406,7 +406,9 @@ class RunResult(BaseModel):
 
 
 class BreakevenResult(BaseModel):
-    outcome: Outcome
+    # "unavailable": the pair is arithmetically comparable but break-even is not scientifically
+    # suitable, so no crossover distance is reported.
+    outcome: Outcome | Literal["unavailable"]
     d_star_km: float | None = Field(default=None, allow_inf_nan=False)
     within_lifetime: bool | None
     crossovers_km: list[float] = Field(default_factory=list)
@@ -448,6 +450,8 @@ class Comparison(BaseModel):
     inventory_completeness: InventoryCompleteness | None = None
     scientific_suitability: ScientificSuitability | None = None
     breakeven_definitive: bool = True
+    breakeven_available: bool = True
+    breakeven_unavailable_reason: str | None = None
 
     @model_validator(mode="after")
     def suppress_ineligible_breakeven(self) -> "Comparison":
@@ -460,7 +464,7 @@ class Comparison(BaseModel):
             self.breakeven.d_star_km is not None
             or self.breakeven.within_lifetime is not None
             or self.breakeven.crossovers_km
-            or self.breakeven.outcome != Outcome.NOT_ELIGIBLE
+            or self.breakeven.outcome != Outcome.UNAVAILABLE
         ):
             raise ValueError(
                 "Ineligible comparison cannot expose definitive breakeven "

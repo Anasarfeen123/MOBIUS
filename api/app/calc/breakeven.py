@@ -16,7 +16,7 @@ class Outcome(StrEnum):
     NO_CROSSOVER = "no_crossover"
     MULTIPLE_CROSSOVERS = "multiple_crossovers"
     ENDPOINT_EQUALITY = "endpoint_equality"
-    NOT_ELIGIBLE = "not_eligible"
+    UNAVAILABLE = "unavailable"
 
 
 @dataclass(frozen=True)

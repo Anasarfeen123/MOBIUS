@@ -19,6 +19,15 @@ const powertrainName = (code: string) => POWERTRAIN_SHORT[code] ?? code;
 const specificationStatus = (v: Variant) =>
   v.has_specifications ? "On record" : v.has_specifications === false ? "Incomplete" : "Unknown";
 
+/** The evidence gate's verdict; a source grade alone never makes a value verified. */
+const DISPOSITION: Record<string, string> = {
+  verified: "Verified",
+  internal_research_permitted: "Internal research only",
+  unverified: "Not verified",
+  unsourced: "No source",
+  licence_restricted: "Licence restricts use",
+};
+
 type RecordView = "profile" | "coverage" | "composition";
 type Selection = { vehicle: Variant; view: RecordView };
 type OpenRecord = (event: MouseEvent<HTMLButtonElement>, vehicle: Variant, view?: RecordView) => void;
@@ -73,30 +82,34 @@ function specDispositionLabel(spec: NonNullable<Coverage["specifications"]>[numb
   if (spec.effective_disposition) {
     return DISPOSITION_LABEL[spec.effective_disposition] ?? spec.effective_disposition.replaceAll("_", " ");
   }
+  if (spec.evidence_disposition) {
+    return DISPOSITION[spec.evidence_disposition] ?? spec.evidence_disposition;
+  }
   return spec.evidence_grade ? spec.evidence_grade.replaceAll("_", " ") : null;
 }
 
-function BaselineCoverage({ vehicle }: { vehicle: Variant }) {
+function BaselineCoverage({ vehicle, datasetVersion }: { vehicle: Variant; datasetVersion: string }) {
   const { source } = useData();
   const check = useAsync(async () => {
-    const coverage = await source?.coverage(vehicle.id, undefined, vehicle.dataset_version);
-    if (coverage?.dataset_version && coverage.dataset_version !== vehicle.dataset_version) {
+    if (!source || vehicle.dataset_version !== datasetVersion) return null;
+    const coverage = await source.coverage(vehicle.id, undefined, datasetVersion);
+    if (coverage.dataset_version && coverage.dataset_version !== datasetVersion) {
       throw new Error("Vehicle details belong to another dataset.");
     }
     return coverage;
-  }, [source, vehicle.id, vehicle.dataset_version]);
+  }, [source, vehicle.id, vehicle.dataset_version, datasetVersion]);
   return (
     <section className="catalog-record-evidence" aria-live="polite">
       <h4>{displayName(vehicle)} · baseline coverage</h4>
       {check.error ? <ErrorState error={check.error} onRetry={check.reload} />
         : !check.data ? <p role="status">Checking coverage…</p>
-        : check.data.complete === true ? <p><strong>Complete</strong> for the checked baseline · required inputs reported complete. Scenario changes may introduce gaps.</p>
-        : check.data.gaps.length ? <>
+        : check.data?.complete === true ? <p><strong>Complete</strong> for the checked baseline · required inputs reported complete. Scenario changes may introduce gaps.</p>
+        : check.data?.gaps.length ? <>
           <p><strong>Incomplete</strong> for the checked baseline · {check.data.gaps.length} {check.data.gaps.length === 1 ? "gap" : "gaps"} listed</p>
           <ul>{check.data.gaps.map((gap) => <li key={gap.code}>{gap.label} · {gap.reason}</li>)}</ul>
         </>
-        : <p><strong>Incomplete</strong> for the checked baseline · the check reported no specific gaps.</p>}
-      {check.data?.product_system && <p>Product system · {check.data.product_system.engine}
+        : check.data && <p><strong>Incomplete</strong> for the checked baseline · the check reported no specific gaps.</p>}
+      {check.data?.product_system && <p>Product system: {check.data.product_system.engine}
         {" · "}{check.data.product_system.characterisation}</p>}
       {!!check.data?.specifications?.length && <details>
         <summary>Recorded vehicle specifications</summary>
@@ -198,6 +211,10 @@ export function VehicleCatalog() {
   }
 
   return (
+    <>
+    {mode === "live" && internalAuthorized && source instanceof LiveSource && (
+      <OwnerCatalogue source={source} />
+    )}
     <section className="editorial-surface vehicle-register" aria-labelledby={titleId}>
       {mode === "live" && internalAuthorized && source instanceof LiveSource && <OwnerCatalogue source={source} />}
       <header className="catalog-masthead">
@@ -308,9 +325,11 @@ export function VehicleCatalog() {
           {composition && <button type="button" className="catalog-control" aria-pressed={selection.view === "composition"}
             onClick={() => setSelection({ vehicle: picked, view: "composition" })}>Composition and mass balance</button>}
         </div>
-        {selection.view === "coverage" && canCheck(picked) && <BaselineCoverage key={picked.id} vehicle={picked} />}
+        {selection.view === "coverage" && canCheck(picked) && <BaselineCoverage
+          key={`${picked.id}:${picked.dataset_version}`} vehicle={picked} datasetVersion={picked.dataset_version} />}
         {selection.view === "composition" && composition && <CompositionPanel key={picked.id} variant={picked} />}
       </section>}
     </section>
+    </>
   );
 }

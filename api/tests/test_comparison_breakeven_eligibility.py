@@ -144,7 +144,7 @@ def test_comparison_suppresses_breakeven_when_scientifically_ineligible(
 
     assert body["comparable"] is True
     assert body["breakeven_definitive"] is False
-    assert body["breakeven"]["outcome"] == "not_eligible"
+    assert body["breakeven"]["outcome"] == "unavailable"
     assert body["breakeven"]["d_star_km"] is None
     assert body["breakeven"]["within_lifetime"] is None
     assert body["breakeven"]["crossovers_km"] == []
@@ -246,7 +246,7 @@ def test_comparison_suppresses_breakeven_for_mixed_gwp_research_scenario(
     assert body["research_scenario"] is True
     assert body["scenario_classification"] == "internal_research_scenario"
     assert body["breakeven_definitive"] is False
-    assert body["breakeven"]["outcome"] == "not_eligible"
+    assert body["breakeven"]["outcome"] == "unavailable"
     assert body["breakeven"]["d_star_km"] is None
     assert body["breakeven"]["within_lifetime"] is None
     assert body["breakeven"]["crossovers_km"] == []
@@ -320,6 +320,6 @@ def test_historical_comparison_uses_immutable_snapshot_suitability(
     )
     body = _call_comparison(monkeypatch, pair_data)
     assert body["breakeven_definitive"] is False
-    assert body["breakeven"]["outcome"] == "not_eligible"
+    assert body["breakeven"]["outcome"] == "unavailable"
     assert body["breakeven"]["d_star_km"] is None
     assert body["breakeven"]["crossovers_km"] == []
