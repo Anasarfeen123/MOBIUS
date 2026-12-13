@@ -97,20 +97,20 @@ Per passenger-km = per vehicle-km ÷ average occupancy; per tonne-km = per vehic
 | Fuels | E20 reference scenario (MoPNG S.O. 860(E), 17 Feb 2026); actual blend where verified; density, NCV, carbon content and blend stored separately | Full-chain terms switched on for both powertrains together |
 | Battery | Separate LFP and NMC models with chemistry, cell/pack location, manufacturing electricity, composition and capacity. Kim et al. (2016) is PROXY only | Replacement never default; foreign per-kWh values never relabelled Indian |
 | End of life | Cut-off base case; formal (ELV Rules 2025) and informal scenarios; batteries under BWM Rules 2022 (statutory targets are minimums, not yields) | Credits below zero, never netted; battery credited once |
-| Air conditioning | Refrigerant type and charge per vehicle from its owner's manual; leakage via SAE J2727; HFC-134a GWP100 ≈ 1,530 (AR6) | Leakage set per vehicle |
+| Air conditioning | Refrigerant type and charge per vehicle from its owner's manual; leakage via SAE J2727; HFC-134a GWP100 1,470 under the selected AR6 2025 errata method (1,530 was the AR6 2021 value; Track 1, 13 Dec 2026) | Leakage set per vehicle |
 | Proxies | Foreign unmodified = PROXY; adjusted by documented energy-share = ADAPTED | Share of result from each label reported |
 
 ### 3.1 CO2e basis (Track 1 and Track 2 sign-off, 13 Dec 2026)
 
 Selected 11 Dec 2026. Research use only: production gates stay closed, and no method in `api/app/engine/characterisation.toml` is "approved".
 
-- **Method.** `IPCC-AR6-GWP100-ERRATA-2025`, for physical gases MOBIUS characterises and for approved gas-resolved recalculations: the 35 PR #108 records, and methanol and VCM under the stated conditions.
+- **Method.** `IPCC-AR6-GWP100-ERRATA-2025`, for physical gases MOBIUS characterises and for approved gas-resolved recalculations: the 35 PR #108 records, and methanol and VCM on three conditions: the GHGPI workbook locator is recorded, any difference from the IPCC default is flagged, and an IPCC-default sensitivity is reported.
 - **Pre-characterised CO2e totals** keep their reported basis (for example EF 3.1 = AR6 2021). Never relabelled, and never converted to fossil CO2.
 - **Unknown or unconfirmed bases** stay labelled "unconfirmed" and outside strict errata subtotals.
 - **AR5** is not adopted. It wouldn't resolve the mixed records either.
 - **Mixed-basis screening total:** allowed only with full basis disclosure. It isn't a harmonised comparison and doesn't unlock rankings or publication.
 - **CO2-only records:** fossil CO2 counts at factor 1.0 (exact in every edition), flagged "CO2-only, CH4/N2O not included". Biogenic CO2 is not counted.
-- **AR4 records** (EPA WARM end-of-life factors) can't be converted. They're excluded from the strict errata total and reported as a separate, disclosed end-of-life sensitivity.
+- **AR4 records** (US EPA GHG Emission Factors Hub, Jan 2025, end-of-life factors derived from EPA WARM) can't be converted. They're excluded from the strict errata total and reported as a separate, disclosed end-of-life sensitivity.
 - **GWP tags.** Physical CO2 rows (`gas_basis = co2`) correctly have no GWP tag; only CO2e rows need one. Track 1 supplies the tagging manifest from a read-only export.
 - **Still open:** CR-02, switching the grid CH4/N2O default from AR6 2021 to the 2025 errata.
 
