@@ -225,7 +225,13 @@ def test_committed_readiness_reports_record_a_research_recommendation_only(
         / f"nexon-supabase-evidence-v2-{powertrain}-readiness.json"
     )
     report = json.loads(path.read_text())
-    assert report["status"] == "blocked"
+    assert report["status"] == "ready_for_engine_preflight"
     assert report["calculation_executed"] is False
     assert report["characterisation"]["approval_status"] == "research_recommendation"
+    assert report["mapping_validation"]["unresolved_flow_codes"]["structural_product_flows"] == []
+    assert report["mapping_validation"]["unresolved_flow_codes"]["elementary_flows"] == [
+        "ghg_co2e_air"
+    ]
+    assert report["inventory"]["aggregate_co2e_count_unharmonized"] > 0
+    assert report["inventory"]["cutoff_count_excluded_from_engines"] > 0
     assert not any("pinned" in item.lower() for item in report["blockers"])
