@@ -1,0 +1,368 @@
+"""Unit and isolated PostgreSQL regression tests for canonical release & validation modes."""
+
+from __future__ import annotations
+
+import os
+import sys
+import uuid
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, text
+from sqlalchemy.exc import DBAPIError
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from scripts.compare_canonical_datasets import compare_datasets  # noqa: E402
+from scripts.consolidate_canonical_release import (  # noqa: E402
+    consolidate_release,
+    validate_target_dsn,
+)
+
+from app.canonical_release import (  # noqa: E402
+    CANONICAL_CATEGORIES,
+    resolve_category_dataset_label,
+)
+from app.config import get_settings  # noqa: E402
+from app.main import create_app  # noqa: E402
+from app.validation_modes import (  # noqa: E402
+    SpecificationResolutionService,
+    validate_variant_for_mode,
+)
+
+
+def _spec(
+    code: str,
+    value: float | None,
+    *,
+    evidence_class: str = "manufacturer_declared",
+    evidence_grade: str = "exact_oem_declared",
+    derivation_status: str = "not_derived",
+    source_observation_status: str = "source_observation_verified",
+    source_id: str | None = "src-1",
+    locator: str | None = "p. 10",
+    source_document_id: str | None = "doc-1",
+    may_store_values: bool = True,
+    may_transform_values: bool = True,
+    may_redistribute_values: bool = True,
+    citation_key: str = "oem-2026",
+) -> dict:
+    return {
+        "code": code,
+        "value": value,
+        "unit_symbol": "kg",
+        "evidence_class": evidence_class,
+        "evidence_grade": evidence_grade,
+        "derivation_status": derivation_status,
+        "source_observation_status": source_observation_status,
+        "source_id": source_id,
+        "locator": locator,
+        "source_document_id": source_document_id,
+        "may_store_values": may_store_values,
+        "may_transform_values": may_transform_values,
+        "may_redistribute_values": may_redistribute_values,
+        "citation_key": citation_key,
+        "dataset_version": "test-dv",
+        "variant_id": "var-1",
+    }
+
+
+def test_six_canonical_categories_constant() -> None:
+    assert CANONICAL_CATEGORIES == ("2W", "3W", "CAR", "BUS", "LGV", "MHGV")
+
+
+def test_documented_estimate_passes_hackathon_and_fails_publication() -> None:
+    specs = [
+        _spec(
+            "kerb_weight_kg",
+            1229.0,
+            evidence_class="model_family_range",
+            evidence_grade="model_family_range",
+            derivation_status="derived",
+            source_document_id=None,
+            may_redistribute_values=False,
+        ),
+        _spec("arai_fuel_efficiency_kmpl", 17.44),
+    ]
+    hack_ok, hack_findings = validate_variant_for_mode(
+        dataset_version="test-dv",
+        variant_id="var-1",
+        powertrain_code="ICE_PETROL",
+        specs=specs,
+        has_product_system=True,
+        has_compatible_product_system=True,
+        unresolved_composition=False,
+        mass_balance_ok=True,
+        boundary_ok=True,
+        mandatory_codes=("kerb_weight_kg", "arai_fuel_efficiency_kmpl", "wheelbase_mm"),
+        mode="HACKATHON",
+    )
+    assert hack_ok is True
+    assert any(f.severity == "WARNING" and f.field == "kerb_weight_kg" for f in hack_findings)
+    assert any(f.severity == "INFO" and f.field == "wheelbase_mm" for f in hack_findings)
+
+    pub_ok, pub_findings = validate_variant_for_mode(
+        dataset_version="test-dv",
+        variant_id="var-1",
+        powertrain_code="ICE_PETROL",
+        specs=specs,
+        has_product_system=True,
+        has_compatible_product_system=True,
+        unresolved_composition=False,
+        mass_balance_ok=True,
+        boundary_ok=True,
+        mandatory_codes=("kerb_weight_kg", "arai_fuel_efficiency_kmpl", "wheelbase_mm"),
+        mode="PUBLICATION",
+    )
+    assert pub_ok is False
+    assert any(f.severity == "ERROR" and f.field == "kerb_weight_kg" for f in pub_findings)
+    assert any(f.severity == "ERROR" and f.field == "wheelbase_mm" for f in pub_findings)
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "expected_code"),
+    [
+        ({"has_product_system": False}, "MISSING_PRODUCT_SYSTEM"),
+        ({"has_compatible_product_system": False}, "INCOMPATIBLE_PRODUCT_SYSTEM"),
+        ({"unresolved_composition": True}, "CROSS_VERSION_COMPOSITION"),
+        ({"mass_balance_ok": False}, "MASS_BALANCE"),
+        ({"boundary_ok": False}, "BOUNDARY_MISMATCH"),
+    ],
+)
+def test_hard_scientific_invariants_remain_blocking_in_hackathon_mode(
+    kwargs: dict, expected_code: str
+) -> None:
+    base = {
+        "dataset_version": "test-dv",
+        "variant_id": "var-1",
+        "powertrain_code": "BEV",
+        "specs": [
+            _spec("kerb_weight_kg", 1585.0),
+            _spec("battery_capacity_kwh", 45.0),
+            _spec("energy_consumption_wh_per_km", 140.0),
+        ],
+        "has_product_system": True,
+        "has_compatible_product_system": True,
+        "unresolved_composition": False,
+        "mass_balance_ok": True,
+        "boundary_ok": True,
+        "mode": "HACKATHON",
+    }
+    base.update(kwargs)
+    ok, findings = validate_variant_for_mode(**base)
+    assert ok is False
+    assert any(f.severity == "ERROR" and f.rule_code == expected_code for f in findings)
+
+
+def test_missing_essential_and_negative_values_block_all_modes() -> None:
+    for mode in ("HACKATHON", "RESEARCH", "PUBLICATION"):
+        ok_missing, f_missing = validate_variant_for_mode(
+            dataset_version="test-dv",
+            variant_id="var-1",
+            powertrain_code="BEV",
+            specs=[_spec("kerb_weight_kg", 1585.0)],
+            has_product_system=True,
+            has_compatible_product_system=True,
+            unresolved_composition=False,
+            mass_balance_ok=True,
+            boundary_ok=True,
+            mode=mode,  # type: ignore[arg-type]
+        )
+        assert ok_missing is False
+        assert any(f.rule_code == "MISSING_ESSENTIAL_SPEC" for f in f_missing)
+
+        ok_neg, f_neg = validate_variant_for_mode(
+            dataset_version="test-dv",
+            variant_id="var-1",
+            powertrain_code="ICE_PETROL",
+            specs=[_spec("kerb_weight_kg", -10.0), _spec("arai_fuel_efficiency_kmpl", 17.0)],
+            has_product_system=True,
+            has_compatible_product_system=True,
+            unresolved_composition=False,
+            mass_balance_ok=True,
+            boundary_ok=True,
+            mode=mode,  # type: ignore[arg-type]
+        )
+        assert ok_neg is False
+        assert any(f.rule_code == "NEGATIVE_SPEC_VALUE" for f in f_neg)
+
+
+def test_conflicting_spec_evidence_is_reported_and_deterministic() -> None:
+    c1 = _spec("kerb_weight_kg", 1585.0, citation_key="tata-manual-2026")
+    c2 = _spec(
+        "kerb_weight_kg",
+        1600.0,
+        evidence_class="engineering_estimate",
+        evidence_grade="engineering_estimate",
+        derivation_status="derived",
+        citation_key="third-party-2026",
+    )
+    resolved, findings = SpecificationResolutionService.resolve_candidates(
+        [c2, c1], mode="HACKATHON"
+    )
+    assert resolved["kerb_weight_kg"].value == 1585.0
+    assert any(f.rule_code == "CONFLICTING_SPEC_EVIDENCE" for f in findings)
+
+
+def test_restricted_source_cannot_become_publication_eligible() -> None:
+    q = SpecificationResolutionService.qualify_spec(
+        _spec("kerb_weight_kg", 1585.0, may_redistribute_values=False)
+    )
+    assert q.exact_variant_applicable is True
+    assert q.redistribution_eligible is False
+    assert q.publication_eligible is False
+    assert q.effective_disposition == "restricted_evidence"
+
+
+def test_consolidation_script_refuses_live_supabase_host() -> None:
+    with pytest.raises(ValueError, match="Refusing live Supabase host"):
+        validate_target_dsn(
+            "postgresql://user:pw@aws-1-ap-northeast-2.pooler.supabase.com:5432/postgres",
+            dry_run=True,
+            confirm_disposable_db=False,
+            allow_authorized_target=False,
+        )
+
+
+@pytest.mark.skipif(
+    os.environ.get("MOBIUS_TEST_DATABASE") != "1",
+    reason="Requires isolated disposable PostgreSQL (MOBIUS_TEST_DATABASE=1)",
+)
+def test_canonical_release_postgres_lifecycle_and_endpoints(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    dsn = os.environ["MOBIUS_TEST_DATABASE_URL"]
+    sa_url = (
+        "postgresql+psycopg://" + dsn[len("postgresql://") :]
+        if dsn.startswith("postgresql://")
+        else dsn
+    )
+    engine = create_engine(sa_url)
+    try:
+        with engine.begin() as conn:
+            src = (
+                conn.execute(
+                    text(
+                        "SELECT id, label FROM mobius.dataset_version "
+                        "WHERE NOT is_synthetic LIMIT 1"
+                    )
+                )
+                .mappings()
+                .first()
+            )
+            if src is None:
+                # Seed a minimal non-synthetic published dataset for isolated verification
+                dv_id = uuid.uuid4()
+                conn.execute(
+                    text("""
+                        INSERT INTO mobius.dataset_version(
+                            id, label, status, is_synthetic, research_reference_only
+                        ) VALUES (:id, 'canonical-test-base-v1', 'draft', false, false)
+                    """),
+                    {"id": dv_id},
+                )
+                src_label = "canonical-test-base-v1"
+            else:
+                dv_id = src["id"]
+                src_label = src["label"]
+
+            # Dry run
+            dry = consolidate_release(
+                conn,
+                source_dataset_label=src_label,
+                target_dataset_label=src_label,
+                release_key="test-canonical-v1",
+                release_label="Test Canonical v1",
+                dry_run=True,
+            )
+            assert dry["dry_run"] is True
+
+            # Apply twice -> idempotent
+            for _ in range(2):
+                applied = consolidate_release(
+                    conn,
+                    source_dataset_label=src_label,
+                    target_dataset_label=src_label,
+                    release_key="test-canonical-v1",
+                    release_label="Test Canonical v1",
+                    dry_run=False,
+                )
+                assert applied["dry_run"] is False
+
+            # Activate atomically
+            conn.execute(
+                text("SELECT mobius.activate_canonical_release('test-canonical-v1', 'pytest')")
+            )
+
+            # Verify synthetic dataset cannot be activated
+            synth_id = uuid.uuid4()
+            rel_synth_id = uuid.uuid4()
+            synth_label = f"synth-blocked-{synth_id.hex[:8]}"
+            synth_rel_key = f"synth-blocked-rel-{rel_synth_id.hex[:8]}"
+            conn.execute(
+                text("""
+                    INSERT INTO mobius.dataset_version(
+                        id, label, status, is_synthetic, research_reference_only
+                    ) VALUES (:id, :lbl, 'draft', true, false)
+                """),
+                {"id": synth_id, "lbl": synth_label},
+            )
+            conn.execute(
+                text("""
+                    INSERT INTO mobius.canonical_release(
+                        id, release_key, label, release_role, dataset_version_id, is_active
+                    ) VALUES (:rid, :rkey, 'Synth Blocked', 'synthetic', :dv, false)
+                """),
+                {"rid": rel_synth_id, "rkey": synth_rel_key, "dv": synth_id},
+            )
+            with pytest.raises(DBAPIError), conn.begin_nested():
+                conn.execute(
+                    text("SELECT mobius.activate_canonical_release(:rkey, 'pytest')"),
+                    {"rkey": synth_rel_key},
+                )
+
+            # Audit query & comparison tool
+            audit_rows = (
+                conn.execute(
+                    text("SELECT * FROM mobius.operational_readiness_audit('test-canonical-v1')")
+                )
+                .mappings()
+                .all()
+            )
+            assert len(audit_rows) == 6
+            cmp_res = compare_datasets(conn, old_label=src_label, new_label=src_label)
+            assert cmp_res["model_hash_changes"] == []
+
+            # Feature flag disabled -> None
+            get_settings.cache_clear()
+            monkeypatch.setenv("MOBIUS_CANONICAL_RELEASE_ENABLED", "false")
+            assert resolve_category_dataset_label(conn, category="CAR") is None
+
+            # Feature flag enabled -> resolves active release
+            get_settings.cache_clear()
+            monkeypatch.setenv("MOBIUS_CANONICAL_RELEASE_ENABLED", "true")
+            monkeypatch.setenv("MOBIUS_CANONICAL_RELEASE_KEY", "test-canonical-v1")
+            assert resolve_category_dataset_label(conn, category="CAR") == src_label
+
+        # API endpoint check (after transaction committed)
+        monkeypatch.setenv("MOBIUS_DATABASE_URL", sa_url)
+        get_settings.cache_clear()
+        with TestClient(create_app()) as client:
+            r_cat = client.get("/api/v1/categories")
+            assert r_cat.status_code == 200
+            codes = [item["code"] for item in r_cat.json()]
+            assert codes == ["2W", "3W", "CAR", "BUS", "LGV", "MHGV"]
+
+            r_rel = client.get("/api/v1/canonical-release")
+            assert r_rel.status_code == 200
+            assert r_rel.json()["active_release"]["release_key"] == "test-canonical-v1"
+
+            r_aud = client.get("/api/v1/audit/canonical?mode=HACKATHON")
+            assert r_aud.status_code == 200
+            assert r_aud.json()["mode"] == "HACKATHON"
+    finally:
+        get_settings.cache_clear()
+        engine.dispose()
