@@ -154,7 +154,10 @@ function AssessmentReport({ bundle: b, snapshots }: { bundle: RunBundle; snapsho
           "Dataset version": run.dataset_version,
           "Calculation engine": run.engine,
           "Scenario classification": run.scenario_classification,
-          "Characterization method": run.hybrid_detail?.characterisation_method || run.versions?.method,
+          "Characterization method": run.characterisation?.method_id ?? run.hybrid_detail?.characterisation_method ?? run.versions?.method,
+          "Method edition": run.characterisation?.edition === "errata_2025" ? "2025 errata" : run.characterisation?.edition ?? undefined,
+          "Method version": run.characterisation?.version ?? undefined,
+          "Method approval": run.characterisation?.approval_status === "unknown" ? "Unavailable" : run.characterisation?.approval_status,
           "Fuel-cycle boundary": run.fuel_boundary?.mode ? FUEL_BOUNDARY_LABEL[run.fuel_boundary.mode] : undefined,
           "Grid gas factors": run.fuel_boundary?.ar6_edition ? AR6_EDITION_LABEL[run.fuel_boundary.ar6_edition] : undefined,
           ...(run.fuel_boundary ? { "Mixed GWP bases": run.fuel_boundary.mixed_gwp_disclosed ? "Disclosed" : "Not reported" } : {}),
@@ -246,9 +249,9 @@ export function Reports() {
           <button className={`btn ${entry.trim() ? "btn-primary" : "btn-glass"}`} type="submit" disabled={!entry.trim()}>Load snapshot</button></div>
         {entryError && <p id="report-run-ids-error" className="field-error" role="alert">{entryError}</p>}
         {requested && state.runIds.length > 0 && <button type="button" className="link-btn" onClick={() => setRequested(null)}>Return to current runs</button>}
-        {!!history.data?.length && <label>Public cached run
-          <select value="" onChange={(event) => setEntry((prev) => [prev, event.target.value].filter(Boolean).join(", "))}>
-            <option value="">Choose a cached snapshot</option>
+        {!!history.data?.length && <label>{mode === "live" ? "Public run on this server" : "Public cached run"}
+          <select value="" onChange={(event) => addRun(event.target.value)}>
+            <option value="">{mode === "live" ? "Choose a stored run" : "Choose a cached snapshot"}</option>
             {history.data.map((run) => <option key={run.id} value={run.id}>{run.dataset_version} · {run.id}</option>)}
           </select>
         </label>}
