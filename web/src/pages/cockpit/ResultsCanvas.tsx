@@ -539,7 +539,7 @@ function Sensitivity({ b }: { b: RunBundle }) {
         </div>
       </div>
     );
-  if (b.comparison && b.tornadoEligible === false)
+  if (b.comparison && !b.tornado && b.tornadoEligible === false)
     return (
       <Panel>
         <Empty icon="bars" title="Sensitivity unavailable for this pair">

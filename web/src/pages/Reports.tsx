@@ -252,7 +252,7 @@ function classifySingleSnapshot(
     return {
       ok: false,
       status: "hash_mismatch",
-      message: `Snapshot SHA-256 mismatch for run ${run.run_id}. Printing is blocked to preserve historical evidence integrity.`,
+      message: `Snapshot SHA-256 mismatch for run ${run.run_id}: its stored snapshot does not match this result. Printing is blocked to preserve historical evidence integrity.`,
       retryable: false,
     };
   }
@@ -288,14 +288,14 @@ function classifySnapshotError(run: RunResult, err: unknown): { status: Snapshot
     if (err.status === 404) {
       return {
         status: "missing",
-        message: `Public snapshot evidence for run ${run.run_id} was not found (HTTP 404).`,
+        message: `Public snapshot evidence for run ${run.run_id} was not found (HTTP 404): its snapshot was not found.`,
         retryable: true,
       };
     }
     if (err.status === 403 || err.code === "INTERNAL_ACCESS_DENIED" || err.code === "DISCLOSURE_RESTRICTED") {
       return {
         status: "forbidden",
-        message: `Access to snapshot evidence for run ${run.run_id} is forbidden (HTTP 403).`,
+        message: `Access to snapshot evidence for run ${run.run_id} is forbidden (HTTP 403): access to its snapshot was refused.`,
         retryable: false,
       };
     }

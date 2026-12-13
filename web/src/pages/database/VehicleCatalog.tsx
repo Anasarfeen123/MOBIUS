@@ -212,9 +212,6 @@ export function VehicleCatalog() {
 
   return (
     <>
-    {mode === "live" && internalAuthorized && source instanceof LiveSource && (
-      <OwnerCatalogue source={source} />
-    )}
     <section className="editorial-surface vehicle-register" aria-labelledby={titleId}>
       {mode === "live" && internalAuthorized && source instanceof LiveSource && <OwnerCatalogue source={source} />}
       <header className="catalog-masthead">
