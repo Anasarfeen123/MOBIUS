@@ -299,10 +299,11 @@ def test_canonical_release_postgres_lifecycle_and_endpoints(
                     text("SELECT mobius.activate_canonical_release('test-canonical-v1', 'pytest')")
                 )
 
-            # Approve candidate; activation still rejects if any of the 6 categories is empty
-            conn.execute(
-                text("SELECT mobius.approve_canonical_release('test-canonical-v1', 'pytest')")
-            )
+            # Both approve and activate reject if any of the 6 categories is empty
+            with pytest.raises(DBAPIError), conn.begin_nested():
+                conn.execute(
+                    text("SELECT mobius.approve_canonical_release('test-canonical-v1', 'pytest')")
+                )
             with pytest.raises(DBAPIError), conn.begin_nested():
                 conn.execute(
                     text("SELECT mobius.activate_canonical_release('test-canonical-v1', 'pytest')")
@@ -375,4 +376,165 @@ def test_canonical_release_postgres_lifecycle_and_endpoints(
             assert r_aud.status_code == 403
     finally:
         get_settings.cache_clear()
+        engine.dispose()
+
+
+@pytest.mark.skipif(
+    os.environ.get("MOBIUS_TEST_DATABASE") != "1",
+    reason="Requires isolated disposable PostgreSQL (MOBIUS_TEST_DATABASE=1)",
+)
+def test_canonical_hardening_discovery_conflicts_approval_and_privileges() -> None:
+    from scripts.consolidate_canonical_release import discover_eligible_source_datasets
+
+    dsn = os.environ["MOBIUS_TEST_DATABASE_URL"]
+    sa_url = (
+        "postgresql+psycopg://" + dsn[len("postgresql://") :]
+        if dsn.startswith("postgresql://")
+        else dsn
+    )
+    engine = create_engine(sa_url)
+    try:
+        with engine.begin() as conn:
+            # Automatic discovery without explicit source labels must never fail on ambiguous id
+            # and must exclude canonical targets and synthetic datasets
+            discovered = discover_eligible_source_datasets(conn)
+            canon_targets = set(
+                conn.execute(
+                    text("SELECT dataset_version_id FROM mobius.canonical_release")
+                ).scalars()
+            )
+            assert all(d["id"] not in canon_targets for d in discovered)
+
+        # Non-superuser runtime role must NOT be able to execute approve/activate
+        rt_dsn = os.environ.get("MOBIUS_RUNTIME_DATABASE_URL")
+        if rt_dsn:
+            rt_sa = (
+                "postgresql+psycopg://" + rt_dsn[len("postgresql://") :]
+                if rt_dsn.startswith("postgresql://")
+                else rt_dsn
+            )
+            rt_engine = create_engine(rt_sa)
+            try:
+                with rt_engine.begin() as rconn:
+                    with pytest.raises(DBAPIError), rconn.begin_nested():
+                        rconn.execute(
+                            text(
+                                "SELECT mobius.approve_canonical_release('test-canonical-v1', 'rt')"
+                            )
+                        )
+                    with pytest.raises(DBAPIError), rconn.begin_nested():
+                        rconn.execute(
+                            text(
+                                "SELECT mobius.activate_canonical_release("
+                                "'test-canonical-v1', 'rt')"
+                            )
+                        )
+            finally:
+                rt_engine.dispose()
+    finally:
+        engine.dispose()
+
+
+@pytest.mark.skipif(
+    os.environ.get("MOBIUS_TEST_DATABASE") != "1",
+    reason="Requires isolated disposable PostgreSQL (MOBIUS_TEST_DATABASE=1)",
+)
+def test_scientific_process_conflict_preservation_and_approval_block() -> None:
+    from scripts.consolidate_canonical_release import consolidate_multi_dataset_release
+
+    dsn = os.environ["MOBIUS_TEST_DATABASE_URL"]
+    sa_url = (
+        "postgresql+psycopg://" + dsn[len("postgresql://") :]
+        if dsn.startswith("postgresql://")
+        else dsn
+    )
+    engine = create_engine(sa_url)
+    uid_hex = uuid.uuid4().hex[:6]
+    lbl_1 = f"proc-src-1-{uid_hex}"
+    lbl_2 = f"proc-src-2-{uid_hex}"
+    tgt_lbl = f"proc-tgt-{uid_hex}"
+    rel_key = f"proc-rel-{uid_hex}"
+    try:
+        with engine.begin() as conn:
+            dv1, dv2 = uuid.uuid4(), uuid.uuid4()
+            for dv_id, lbl in ((dv1, lbl_1), (dv2, lbl_2)):
+                conn.execute(
+                    text(
+                        "INSERT INTO mobius.dataset_version("
+                        "id, label, status, is_synthetic, research_reference_only) "
+                        "VALUES (:id, :lbl, 'draft', false, false)"
+                    ),
+                    {"id": dv_id, "lbl": lbl},
+                )
+                uf_id, u_id, pid = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+                conn.execute(
+                    text(
+                        "INSERT INTO mobius.unit_family("
+                        "id, dataset_version_id, code, reference_unit) "
+                        "VALUES (:id, :dv, 'mass', 'kg')"
+                    ),
+                    {"id": uf_id, "dv": dv_id},
+                )
+                conn.execute(
+                    text(
+                        "INSERT INTO mobius.unit("
+                        "id, dataset_version_id, family_id, symbol, factor_to_reference) "
+                        "VALUES (:id, :dv, :fid, 'kg', 1.0)"
+                    ),
+                    {"id": u_id, "dv": dv_id, "fid": uf_id},
+                )
+                conn.execute(
+                    text("""
+                        INSERT INTO mobius.process(
+                            id, dataset_version_id, code, name, stage, boundary, gas_basis,
+                            embeds_electricity, geography, reference_year, source_type,
+                            verification, origin, origin_geography, origin_year, transformation,
+                            estimation_basis, publication_status
+                        ) VALUES (
+                            :id, :dv, 'shared-steel', 'Shared Steel', 'materials', 'cradle_to_gate',
+                            'co2', false, 'IN', 2026, 'industry', 'verified', 'india', 'IN', 2026,
+                            'none', 'measured', 'draft'
+                        )
+                    """),
+                    {"id": pid, "dv": dv_id},
+                )
+                amt = 2.0 if dv_id == dv1 else 3.5
+                conn.execute(
+                    text("""
+                        INSERT INTO mobius.exchange(
+                            id, process_id, direction, flow_code, is_reference, is_elementary,
+                            amount, unit_id
+                        ) VALUES (:id, :pid, 'output', 'co2_fossil_air', false, true, :amt, :uid)
+                    """),
+                    {"id": uuid.uuid4(), "pid": pid, "amt": amt, "uid": u_id},
+                )
+
+            out = consolidate_multi_dataset_release(
+                conn,
+                source_dataset_labels=[lbl_1, lbl_2],
+                target_dataset_label=tgt_lbl,
+                release_key=rel_key,
+                release_label="Process Conflict Release",
+                dry_run=False,
+            )
+            assert any(c["type"] == "PROCESS_CONFLICT" for c in out["conflicts"])
+            cand_dv = uuid.UUID(out["target_dataset_id"])
+            proc_codes = set(
+                conn.execute(
+                    text("SELECT code FROM mobius.process WHERE dataset_version_id = :dv"),
+                    {"dv": cand_dv},
+                ).scalars()
+            )
+            assert "shared-steel" in proc_codes
+            assert any(c.startswith("shared-steel__src_") for c in proc_codes)
+
+            # Unresolved material conflict must block approve_canonical_release
+            with (
+                pytest.raises(DBAPIError, match="unresolved material consolidation conflicts"),
+                conn.begin_nested(),
+            ):
+                conn.execute(
+                    text("SELECT mobius.approve_canonical_release(:rk, 'pytest')"), {"rk": rel_key}
+                )
+    finally:
         engine.dispose()

@@ -301,6 +301,11 @@ def _seed_legacy_multi_source_fixture(conn) -> tuple[str, str, dict[str, uuid.UU
             ("fe_test", "km/L", 15.0, 12.0, 18.0),
             ("k_rw", "ratio", 0.8, 0.7, 0.9),
             ("ncv", "MJ/kg", 44.0, 43.0, 45.0),
+            ("grid_ef", "kg CO2/kWh", 0.675, 0.55, 0.75),
+            ("eta_batt", "ratio", 0.9, 0.85, 0.95),
+            ("eta_chg", "fraction", 0.9, 0.85, 0.95),
+            ("lambda_td", "fraction", 0.15, 0.10, 0.20),
+            ("uf_ev", "fraction", 0.8, 0.6, 0.9),
         ]:
             conn.execute(
                 text("""
@@ -333,6 +338,7 @@ def _seed_legacy_multi_source_fixture(conn) -> tuple[str, str, dict[str, uuid.UU
         (ds_a, "3W_PASSENGER", "CNG", "Bajaj", "RE", "Compact", 400.0, src_pub),
         (ds_a, "CAR_COMPACT_SUV", "ICE_PETROL", "Tata", "Nexon", "Smart", 1229.0, src_pub),
         (ds_b, "CAR_COMPACT_SUV", "ICE_PETROL", "Tata", "Nexon", "Smart", 1250.0, src_rest),
+        (ds_b, "CAR_COMPACT_SUV", "BEV", "Tata", "Nexon.ev", "Empowered", 1420.0, src_pub),
         (ds_b, "BUS_CITY", "FCEV", "Tata", "Starbus", "H2", 12000.0, src_pub),
         (ds_b, "LGV_VAN", "BEV", "Tata", "Ace", "EV", 1800.0, src_pub),
         (ds_b, "MHGV_RIGID", "ICE_DIESEL", "Tata", "Prima", "2830", 9000.0, src_pub),
@@ -378,10 +384,11 @@ def _seed_legacy_multi_source_fixture(conn) -> tuple[str, str, dict[str, uuid.UU
         )
         kerb_qual = (
             '{"verification":"verified","origin":"india","source_type":"manufacturer",'
+            '"publication_status":"draft",'
             '"transformation":"none","estimation_basis":"estimated","spec_grade":"model_family_range"}'
             if (dv_id == ds_a and sub == "CAR_COMPACT_SUV")
             else '{"verification":"verified","origin":"india","source_type":"manufacturer",'
-            '"transformation":"none","estimation_basis":"measured"}'
+            '"publication_status":"draft","transformation":"none","estimation_basis":"measured"}'
         )
         conn.execute(
             text("""
@@ -419,7 +426,7 @@ def _seed_legacy_multi_source_fixture(conn) -> tuple[str, str, dict[str, uuid.UU
                     :id, :vid, :code, 18.0, :unit, :sid, 'p. 2',
                     'manufacturer_declared', 'source_observation_verified', 'not_derived',
                     'exact_oem_declared',
-                    '{"verification":"verified","origin":"india","source_type":"manufacturer","transformation":"none","estimation_basis":"measured"}'::jsonb
+                    '{"verification":"verified","origin":"india","source_type":"manufacturer","publication_status":"draft","transformation":"none","estimation_basis":"measured"}'::jsonb
                 )
             """),
             {"id": uuid.uuid4(), "vid": vid, "code": fe_code, "unit": fe_unit, "sid": src_pub},
@@ -435,7 +442,7 @@ def _seed_legacy_multi_source_fixture(conn) -> tuple[str, str, dict[str, uuid.UU
                         :id, :vid, 'battery_capacity_kwh', 30.0, 'kWh', :sid, 'p. 3',
                         'manufacturer_declared', 'source_observation_verified', 'not_derived',
                         'exact_oem_declared',
-                        '{"verification":"verified","origin":"india","source_type":"manufacturer","transformation":"none","estimation_basis":"measured"}'::jsonb
+                        '{"verification":"verified","origin":"india","source_type":"manufacturer","publication_status":"draft","transformation":"none","estimation_basis":"measured"}'::jsonb
                     )
                 """),
                 {"id": uuid.uuid4(), "vid": vid, "sid": src_pub},
@@ -515,6 +522,22 @@ def test_canonical_e2e_multi_dataset_construction_and_validation(
                         """),
                         {"c": sc, "pt": pt},
                     )
+            conn.execute(
+                text("""
+                    INSERT INTO mobius.category_profile(
+                        subcategory_code, powertrain_code, required_parameters,
+                        required_specifications
+                    ) VALUES (
+                        '2W_SCOOTER', 'BEV',
+                        ARRAY['grid_ef', 'eta_batt', 'eta_chg', 'lambda_td'],
+                        ARRAY[
+                            'kerb_weight_kg',
+                            'energy_consumption_wh_per_km',
+                            'battery_capacity_kwh'
+                        ]
+                    ) ON CONFLICT DO NOTHING
+                """)
+            )
 
             lbl_a, lbl_b, _ = _seed_legacy_multi_source_fixture(conn)
 
@@ -528,9 +551,9 @@ def test_canonical_e2e_multi_dataset_construction_and_validation(
                 dry_run=True,
             )
             assert dry["dry_run"] is True
-            assert dry["unique_vehicles"] == 6
+            assert dry["unique_vehicles"] == 7
             assert all(
-                dry["category_counts"][c] == 1 for c in ("2W", "3W", "CAR", "BUS", "LGV", "MHGV")
+                dry["category_counts"][c] >= 1 for c in ("2W", "3W", "CAR", "BUS", "LGV", "MHGV")
             )
             assert any(
                 c["type"] == "CONFLICTING_SPEC_EVIDENCE" and c["field"] == "kerb_weight_kg"
@@ -548,7 +571,7 @@ def test_canonical_e2e_multi_dataset_construction_and_validation(
                     dry_run=False,
                 )
                 assert applied["dry_run"] is False
-                assert applied["unique_vehicles"] == 6
+                assert applied["unique_vehicles"] == 7
 
             # 6. Verify copied specs, compositions, and lineage
             cand_dv_id = uuid.UUID(applied["target_dataset_id"])
@@ -556,7 +579,7 @@ def test_canonical_e2e_multi_dataset_construction_and_validation(
                 text("SELECT count(*) FROM mobius.vehicle_variant WHERE dataset_version_id = :dv"),
                 {"dv": cand_dv_id},
             ).scalar_one()
-            assert cand_v_cnt == 6
+            assert cand_v_cnt == 7
 
             # 10. Reject unapproved candidate activation
             with pytest.raises(DBAPIError), conn.begin_nested():
@@ -594,10 +617,37 @@ def test_canonical_e2e_multi_dataset_construction_and_validation(
             ).scalar_one()
             assert active_now == prev_rel_key
 
-            # Re-activate rel_key
+            # Re-activate rel_key & verify content-bound approval + Python hash verifier
             conn.execute(
                 text("SELECT mobius.activate_canonical_release(:rk, 'pytest')"), {"rk": rel_key}
             )
+            from scripts.consolidate_canonical_release import discover_eligible_source_datasets
+            from scripts.verify_canonical_hashes import verify_release_hashes
+
+            discovered = discover_eligible_source_datasets(conn, exclude_labels=[target_lbl])
+            assert any(d["label"] == lbl_a for d in discovered)
+            assert all(d["label"] != target_lbl for d in discovered)
+
+            hv = verify_release_hashes(conn, release_key=rel_key, write=False)
+            assert hv["total_variants"] == 7
+            assert hv["all_valid"] is True
+
+            with (
+                pytest.raises(DBAPIError, match="content changed after approval"),
+                conn.begin_nested(),
+            ):
+                conn.execute(
+                    text("""
+                        UPDATE mobius.vehicle_variant
+                           SET kerb_weight_kg = kerb_weight_kg + 1.0
+                         WHERE dataset_version_id = :dv
+                    """),
+                    {"dv": cand_dv_id},
+                )
+                conn.execute(
+                    text("SELECT mobius.activate_canonical_release(:rk, 'pytest')"),
+                    {"rk": rel_key},
+                )
 
             # 13. Historical legacy datasets remain untouched
             legacy_a_cnt = conn.execute(
@@ -613,28 +663,136 @@ def test_canonical_e2e_multi_dataset_construction_and_validation(
             # 15. Comparison tool
             cmp_out = compare_datasets(conn, old_label=lbl_a, new_label=target_lbl)
             assert cmp_out["old_vehicle_count"] == 3
-            assert cmp_out["new_vehicle_count"] == 6
+            assert cmp_out["new_vehicle_count"] == 7
 
-        # 7-9. Test validation modes through API / resolve_snapshot & unauthorized redaction
+        # 7-9. Test non-superuser public runtime fail-closed on draft candidate,
+        # then authenticated audit and full API calculation flow
+        rt_dsn = os.environ.get("MOBIUS_RUNTIME_DATABASE_URL")
+        if rt_dsn:
+            rt_sa = (
+                "postgresql+psycopg://" + rt_dsn[len("postgresql://") :]
+                if rt_dsn.startswith("postgresql://")
+                else rt_dsn
+            )
+            monkeypatch.setenv("MOBIUS_DATABASE_URL", rt_sa)
+            monkeypatch.setenv("MOBIUS_CANONICAL_RELEASE_ENABLED", "true")
+            monkeypatch.setenv("MOBIUS_CANONICAL_RELEASE_KEY", rel_key)
+            get_settings.cache_clear()
+            with TestClient(create_app()) as rt_client:
+                r_rt_draft = rt_client.get("/api/v1/audit/canonical?mode=HACKATHON")
+                assert r_rt_draft.status_code in {403, 503}
+
         monkeypatch.setenv("MOBIUS_DATABASE_URL", sa_url)
+        monkeypatch.setenv("MOBIUS_ENGINE", "numpy")
         monkeypatch.setenv("MOBIUS_CANONICAL_RELEASE_ENABLED", "true")
         monkeypatch.setenv("MOBIUS_CANONICAL_RELEASE_KEY", rel_key)
+        monkeypatch.setenv("MOBIUS_INTERNAL_ACCESS_TOKEN", "e2e-internal-secret")
+        monkeypatch.setenv("MOBIUS_ALLOW_INTERNAL_EDUCATIONAL_USE", "true")
+        monkeypatch.setenv("MOBIUS_ALLOW_RESEARCH_CHARACTERISATION", "true")
         get_settings.cache_clear()
 
         with TestClient(create_app()) as client:
             r_unauth = client.get("/api/v1/audit/canonical?mode=HACKATHON")
-            assert r_unauth.status_code == 403  # Draft candidate release requires internal auth
+            assert r_unauth.status_code == 403, r_unauth.text
 
             r_cats = client.get("/api/v1/categories")
             assert r_cats.status_code == 200
             assert len(r_cats.json()) == 6
+
+            # Authenticate internal session & run authenticated canonical audit
+            r_sess = client.post("/api/v1/internal/session", json={"token": "e2e-internal-secret"})
+            assert r_sess.status_code == 200
+            r_aud = client.get("/api/v1/audit/canonical?mode=HACKATHON")
+            assert r_aud.status_code == 200
+            aud_json = r_aud.json()
+            assert aud_json["active_release"]["release_key"] == rel_key
+            assert len(aud_json["active_release"]["categories"]) == 6
+
+            # Select CAR ICE_PETROL and CAR BEV via API, submit runs, execute worker, compare
+            r_car_vars = client.get("/api/v1/variants?category=CAR&include_internal=true")
+            assert r_car_vars.status_code == 200
+            car_items = r_car_vars.json()
+            car_api_vid = next(
+                it["id"] for it in car_items if it["powertrain_code"] == "ICE_PETROL"
+            )
+            bev_api_vid = next(it["id"] for it in car_items if it["powertrain_code"] == "BEV")
+
+            scen_body = {
+                "dataset_version": target_lbl,
+                "lifetime_km": 150000.0,
+                "years": 15,
+                "grid_scenario": "constant",
+                "blend": "E0",
+                "full_chain": False,
+                "occupancy": 1.0,
+                "battery_replacement": 0,
+                "cell_country": "IN",
+                "validation_mode": "HACKATHON",
+            }
+            r_sub_car = client.post(
+                "/api/v1/runs", json={"variant_id": car_api_vid, "scenario": scen_body}
+            )
+            r_sub_bev = client.post(
+                "/api/v1/runs", json={"variant_id": bev_api_vid, "scenario": scen_body}
+            )
+            assert r_sub_car.status_code == 202, r_sub_car.text
+            assert r_sub_bev.status_code == 202, r_sub_bev.text
+            car_run_id = r_sub_car.json()["id"]
+            bev_run_id = r_sub_bev.json()["id"]
+
+            # Execute worker / wait briefly for background worker to complete both runs
+            import time
+
+            for _ in range(30):
+                client.app.state.execution.process_once()  # type: ignore[attr-defined]
+                r_car_status = client.get(f"/api/v1/runs/{car_run_id}")
+                r_bev_status = client.get(f"/api/v1/runs/{bev_run_id}")
+                if r_car_status.json()["status"] in {"succeeded", "failed"} and r_bev_status.json()[
+                    "status"
+                ] in {"succeeded", "failed"}:
+                    break
+                time.sleep(0.1)
+            assert r_car_status.json()["status"] == "succeeded", r_car_status.json()
+            assert r_bev_status.json()["status"] == "succeeded", r_bev_status.json()
+
+            r_car_res = client.get(f"/api/v1/runs/{car_run_id}/results")
+            assert r_car_res.status_code == 200
+            car_res = r_car_res.json()
+            assert len(car_res["stages"]) == 7
+            assert car_res["validation_mode"] == "HACKATHON"
+            assert any(w["field"] == "kerb_weight_kg" for w in car_res["validation_warnings"])
+
+            # 7-stage comparison & tornado sensitivity analysis
+            r_cmp = client.post("/api/v1/comparisons", json={"run_ids": [bev_run_id, car_run_id]})
+            assert r_cmp.status_code == 200
+            cmp_data = r_cmp.json()
+            assert cmp_data["comparable"] is True
+            assert "difference_kg_co2e" in cmp_data
+            assert "breakeven" in cmp_data
+
+            r_sens = client.post(
+                "/api/v1/sensitivity/tornado", json={"run_ids": [bev_run_id, car_run_id]}
+            )
+            assert r_sens.status_code == 200
+            assert "bars" in r_sens.json()
+
+            # Feature-flag disabled preserves legacy behavior
+            monkeypatch.setenv("MOBIUS_CANONICAL_RELEASE_ENABLED", "false")
+            get_settings.cache_clear()
+            r_legacy_rel = client.get("/api/v1/canonical-release")
+            assert r_legacy_rel.status_code == 200
+            assert r_legacy_rel.json()["canonical_release_enabled"] is False
+            monkeypatch.setenv("MOBIUS_CANONICAL_RELEASE_ENABLED", "true")
+            get_settings.cache_clear()
 
         # Verify HACKATHON vs PUBLICATION mode on CAR_COMPACT_SUV (model_family_range)
         with engine.begin() as conn:
             car_vid = conn.execute(
                 text("""
                     SELECT v.id FROM mobius.vehicle_variant v
-                    WHERE v.dataset_version_id = :dv AND v.subcategory_code = 'CAR_COMPACT_SUV'
+                    WHERE v.dataset_version_id = :dv
+                      AND v.subcategory_code = 'CAR_COMPACT_SUV'
+                      AND v.powertrain_code = 'ICE_PETROL'
                 """),
                 {"dv": cand_dv_id},
             ).scalar_one()
