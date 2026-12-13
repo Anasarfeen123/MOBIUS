@@ -1,0 +1,19 @@
+.dataset-inventory { display: grid; gap: 12px; margin-bottom: 16px; }
+.dataset-inventory-head { display: grid; gap: 4px; }
+.dataset-inventory-summary { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.dataset-inventory-summary span { color: var(--ink-3); font-size: 0.875rem; }
+.dataset-inventory-access { margin: 0; max-width: 72ch; color: var(--ink-2); font-size: 0.875rem; }
+.dataset-inventory-table th[scope="row"] span,
+.dataset-inventory-table td > span.small { display: block; }
+.dataset-inventory-table tr[data-current] { background: color-mix(in oklab, var(--accent, #c8902c) 8%, transparent); }
+.dataset-inventory-table tr[data-current] th[scope="row"] { box-shadow: inset 3px 0 0 var(--accent, #c8902c); }
+.dataset-kind {
+  display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 600;
+  border: 1px solid currentColor; white-space: nowrap;
+}
+.dataset-kind[data-kind="published"] { color: var(--good, #2f7d4f); }
+.dataset-kind[data-kind="draft"] { color: var(--warn, #a86a12); }
+.dataset-kind[data-kind="retired"],
+.dataset-kind[data-kind="reference"] { color: var(--ink-3); }
+.dataset-kind[data-kind="synthetic"] { color: var(--ink-2); border-style: dashed; }
+.dataset-inventory-table th[scope="row"] { white-space: nowrap; }
