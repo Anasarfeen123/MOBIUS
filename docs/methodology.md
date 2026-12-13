@@ -91,7 +91,7 @@ Per passenger-km = per vehicle-km ÷ average occupancy; per tonne-km = per vehic
 | Topic | Method | Safeguard |
 |---|---|---|
 | Allocation | Avoided where possible; multi-output processes keep the source dataset's allocation, stored as allocation factors on co-products | No new allocation invented by the team |
-| Characterisation | IPCC AR6 GWP100, stored with every run | Imported CO2e figures declare their GWP basis; AR5 and AR6 never mixed |
+| Characterisation | IPCC AR6 GWP100, 7 Oct 2025 errata edition (`IPCC-AR6-GWP100-ERRATA-2025`), selected 11 Dec 2026; research use; production gates still closed. Stored with every run | Imported CO2e figures declare their GWP basis; bases never mixed in a headline total. Fossil CO2 counts at factor 1.0, flagged "CO2-only; CH4/N2O not included" where the source has no non-CO2 data; biogenic CO2 is not counted. AR4 aggregate records can't be converted (no gas data): they are excluded from the headline total and reported as a separate, disclosed AR4-basis end-of-life sensitivity. Physical CO2 rows (`gas_basis = co2`) need no GWP tag; only CO2e rows need a `gwp_set` (Track 1, 13 Dec 2026) |
 | Grid electricity | CEA weighted average (incl. RE, incl. imports; Appendix C Table B) pinned by version | CEA is CO2 at generation only, so the base case compares combustion CO2 on both sides; no marginal factors |
 | Charging losses | Wall-side = battery-side / η_chg | Basis of each tested figure recorded |
 | Fuels | E20 reference scenario (MoPNG S.O. 860(E), 17 Feb 2026); actual blend where verified; density, NCV, carbon content and blend stored separately | Full-chain terms switched on for both powertrains together |

@@ -2,8 +2,9 @@
 #
 # A method is used only when status = "approved", with approved_by and approved_on filled in.
 # Until then every production run is refused with "Characterisation method ... is not approved".
-# Approval belongs to Track 2 (engine) with Track 1 (data); see docs/methodology.md section 3:
-# IPCC AR6 GWP100, and AR5 and AR6 never mixed.
+# Approval belongs to Track 2 (engine) with Track 1 (data); see docs/methodology.md section 3.
+# Selected basis: IPCC-AR6-GWP100-ERRATA-2025, selected 11 Dec 2026; research use; production gates
+# still closed (no method below is "approved"). GWP bases are never mixed in a headline total.
 #
 # accepts_co2e_gwp_sets lists the GWP bases whose already-characterised CO2e figures this method
 # takes at face value (factor 1 for ghg_co2e_air). A process reporting CO2e under any other basis is
@@ -120,7 +121,10 @@ approved_on = ""
 accepts_co2e_gwp_sets = ["IPCC-AR6-GWP100-ERRATA-2025"]
 note = """IPCC AR6 WG1 Ch.7 Table 7.15 (7 October 2025 errata) physical-gas GWP100 factors \
 (CH4 fossil 28.1, CH4 non-fossil 25.3, N2O 267) and Table 7.SM.7 generic CH4 (26.2). Does NOT \
-accept unadjusted EF 3.1 / 2021 pre-characterised aggregate CO2e EPDs without physical gas inventories."""
+accept unadjusted EF 3.1 / 2021 pre-characterised aggregate CO2e EPDs without physical gas inventories.
+Selected basis: IPCC-AR6-GWP100-ERRATA-2025, selected 11 Dec 2026 (team); Track 1 signed off on 12 Dec \
+2026 for values the team characterises itself, Track 2 agrees on the same edition. Research use; \
+production gates still closed: status stays "proposed" and approved_by/approved_on stay empty."""
 
 [methods."IPCC-AR6-GWP100-ERRATA-2025".factors.co2_fossil_air]
 factor = 1.0
