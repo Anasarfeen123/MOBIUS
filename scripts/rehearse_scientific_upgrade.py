@@ -174,6 +174,8 @@ def run(args: argparse.Namespace) -> dict:
     body = re.fullmatch(r"\s*BEGIN;\s*(.+)\s*COMMIT;\s*", proposal, flags=re.DOTALL)
     if body is None:
         raise ValueError("Expected one transaction in the reviewed proposal")
+    if args.port == 55441:
+        raise ValueError("Refusing operational local PostgreSQL port 55441")
     if not re.fullmatch(r"mobius_rehearsal_[a-z0-9_]+", args.database):
         raise ValueError("Expected a dedicated mobius_rehearsal_* database")
 
