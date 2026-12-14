@@ -108,6 +108,14 @@ body:has(.shell) {
   border-radius: 50%;
   background: var(--spark);
 }
+@media (min-width: 901px) {
+  .shell.is-nav-collapsed .nav-link.active::after {
+    position: absolute;
+    inset-inline-end: var(--s-1);
+    top: var(--s-1);
+    margin: 0;
+  }
+}
 
 /* ---------------------------------------------------------------- one selection rule */
 /* Ink outline on white, a marigold marker (the radio dot or check). Never a fill, never teal. */
@@ -524,7 +532,7 @@ body:has(.shell) {
 }
 .version-picker select {
   min-width: 15rem;
-  max-width: 100%;
+  max-width: min(100%, 36rem);
   letter-spacing: 0;
   text-transform: none;
   font-weight: 500;
@@ -536,13 +544,18 @@ body:has(.shell) {
   overflow: hidden;
   border: 1px solid var(--edge);
   border-radius: var(--r-md);
-  grid-template-columns: repeat(auto-fit, minmax(11.5rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
 }
 .shell .version-readiness > div {
   padding: 12px 16px 14px;
   box-shadow:
     -1px 0 0 0 var(--edge),
     0 -1px 0 0 var(--edge);
+}
+@media (max-width: 480px) {
+  .shell .version-readiness > div:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
 }
 .shell .version-readiness dt {
   font-size: 0.6875rem;

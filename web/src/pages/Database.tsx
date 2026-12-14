@@ -293,18 +293,6 @@ export function Database() {
 
   return (
     <Page title="Lifecycle database" crumbs={[{ to: "/", label: "MOBIUS" }, { label: "Database" }]}>
-      {mode === "live" && !cat.versionsError && cat.versions.length > 0 && <Panel className="version-panel" title="Dataset inventory"
-        sub="Every version this session can read. Coverage and use are shown here; evidence quality is in the tabs below, for the selected version."
-        actions={<label className="version-picker"><span>Catalog dataset version</span> <select className="input" value={cat.selectedVersion ?? ""} onChange={(event) => { close(); cat.selectVersion(event.target.value); }}>
-          {orderByLineage(cat.versions, lineage).map((version) => <option key={version.id} value={version.label}>
-            {version.label} · {lineage.get(version.label) ? `${LINEAGE_LABEL[lineage.get(version.label)!]} · ` : ""}{version.is_synthetic ? "Demo" : version.research_reference_only ? "Reference only" : version.status}
-          </option>)}
-        </select></label>}>
-        <DatasetInventory versions={cat.versions} selected={cat.selectedVersion} internalAuthorized={internalAuthorized}
-          internalConfigured={cat.internalConfigured} onSelect={(label) => { close(); cat.selectVersion(label); }} />
-        {selected && <VersionReadiness version={selected} />}
-        {selected && <VersionLineage key={selected.id} version={selected} />}
-      </Panel>}
       <div className="db-views">
         <Tabs
           label="Database view"
@@ -315,10 +303,22 @@ export function Database() {
             { value: "vehicles", label: "Vehicles & coverage" },
             ...(mode === "live" && cat.versions.length > 1 ? [{ value: "all", label: `All versions · ${cat.versions.length}` }] : []),
             { value: "processes", label: "Processes & observations" },
-            { value: "seed", label: `Bundled seed records · ${seed.records.length} · not the live catalogue` },
+            { value: "seed", label: `Bundled seed records · ${seed.records.length}` },
           ]}
         />
       </div>
+      {mode === "live" && !cat.versionsError && cat.versions.length > 0 && <Panel className="version-panel" title="Dataset inventory"
+        sub="Choose the dataset version to browse. Coverage and calculation eligibility are shown here."
+        actions={<label className="version-picker"><span>Catalog dataset version</span> <select className="input" value={cat.selectedVersion ?? ""} onChange={(event) => { close(); cat.selectVersion(event.target.value); }}>
+          {orderByLineage(cat.versions, lineage).map((version) => <option key={version.id} value={version.label}>
+            {version.label} · {lineage.get(version.label) ? `${LINEAGE_LABEL[lineage.get(version.label)!]} · ` : ""}{version.is_synthetic ? "Demo" : version.research_reference_only ? "Reference only" : version.status}
+          </option>)}
+        </select></label>}>
+        {selected && <VersionReadiness version={selected} />}
+        <DatasetInventory versions={cat.versions} selected={cat.selectedVersion} internalAuthorized={internalAuthorized}
+          internalConfigured={cat.internalConfigured} onSelect={(label) => { close(); cat.selectVersion(label); }} />
+        {selected && <VersionLineage key={selected.id} version={selected} />}
+      </Panel>}
       {noDataset && view !== "seed" ? (
         <Panel className="db-panel">
           <Empty icon="database" title="No dataset version is available to this session">
@@ -335,7 +335,7 @@ export function Database() {
           title="Bundled seed records"
           sub={
             <>
-              Repository snapshot with source and quality fields. Use the other views to browse the selected dataset.
+              Repository snapshot with source and quality fields. The other tabs show the selected dataset.
               <InfoTip label="About the seed records" title="Seed records">
                 Every number as the tracks entered it, with its source document, page and quality fields. Open a row for the locator, range,
                 alternatives and notes.
@@ -399,7 +399,7 @@ export function Database() {
             title={!cat.data ? "Parameters" : filtered ? `${rows.length} of ${all.length} parameters` : `${all.length} parameters`}
             sub={
               <>
-                Open a row to see its source
+                Open a parameter to see its source and review status.
                 <InfoTip label="About this dataset" title="A working dataset">
                   Review status is shown on every record. Values marked unverified still need primary-source review.
                 </InfoTip>

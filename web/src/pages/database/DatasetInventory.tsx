@@ -69,7 +69,7 @@ export function DatasetInventory({ versions, selected, onSelect, internalAuthori
         </p>
         <p className="dataset-inventory-access">{accessNote(internalAuthorized, internalConfigured)}</p>
       </div>
-      {versions.length > 1 && <div className="table-wrap" role="region" aria-label="Dataset versions table" tabIndex={0}>
+      {versions.length > 1 && <div className="table-wrap dataset-inventory-scroll" role="region" aria-label="Dataset versions table" tabIndex={0}>
         <table className="table dataset-inventory-table">
           <thead>
             <tr>

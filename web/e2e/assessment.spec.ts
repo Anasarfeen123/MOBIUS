@@ -82,6 +82,26 @@ test("the drafting cursor steps aside over passive content and keyboard focus", 
   await expect(guide).toHaveAttribute("data-mode", "quiet");
 });
 
+test("collapsed sidebar tooltips keep their label and the active marker", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/app/reports");
+  await page.getByRole("button", { name: "Collapse sidebar" }).click();
+  const nav = page.getByRole("navigation", { name: "Application" });
+  const reports = nav.getByRole("link", { name: "Reports" });
+  await reports.hover();
+  await expect.poll(() => reports.evaluate((link) => {
+    const tooltip = getComputedStyle(link, "::before");
+    return [tooltip.content, tooltip.opacity, getComputedStyle(link, "::after").width];
+  })).toEqual(['"Reports"', "1", "6px"]);
+
+  await page.getByRole("button", { name: "Expand sidebar" }).hover();
+  await page.getByRole("button", { name: "Expand sidebar" }).focus();
+  await page.keyboard.press("Tab");
+  const simulation = nav.getByRole("link", { name: "Simulation" });
+  await expect(simulation).toBeFocused();
+  await expect.poll(() => simulation.evaluate((link) => getComputedStyle(link, "::before").opacity)).toBe("1");
+});
+
 test("full Nexon petrol vs Nexon.ev simulation", async ({ page }) => {
   await pickNexonPair(page);
 
