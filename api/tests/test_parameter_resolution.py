@@ -87,8 +87,6 @@ def test_reference_benchmarks_do_not_change_scoped_inputs(
         "user_assumptions": set(),
     }
     baseline = resolve_scoped_parameters(raw_parameters=[common], **kwargs)
-    with_benchmark = resolve_scoped_parameters(
-        raw_parameters=[common, benchmark], **kwargs
-    )
+    with_benchmark = resolve_scoped_parameters(raw_parameters=[common, benchmark], **kwargs)
     assert with_benchmark == baseline
     assert "grid_ef" in with_benchmark[0]
