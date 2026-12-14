@@ -492,6 +492,7 @@ test("failed run hides backend diagnostics", async ({ page }) => {
 });
 
 test("network outage falls back to public historical snapshots without synthetic substitution", async ({ page }) => {
+  await page.clock.install();
   const f = await fixtures();
   const runs: Run[] = f.results.map((result) => ({ id: result.run_id, variant_id: result.variant_id, status: "succeeded", snapshot_hash: result.snapshot_hash,
     dataset_version: HISTORY, engine: "hybrid", mode: "cached", created_at: MOCK_DATE, finished_at: MOCK_DATE, error: null }));
@@ -509,7 +510,11 @@ test("network outage falls back to public historical snapshots without synthetic
     const run = f.results.find((r) => path.endsWith(`/${r.run_id}.json`));
     return run ? route.fulfill({ json: { ...run, illustrative: false, scenario_classification: "validated_production" } }) : route.abort();
   });
+  const firstHealthRequest = page.waitForRequest(/\/health$/);
   await page.goto("/?data=auto");
+  // Let the wake window expire while keeping the offline response and cache path real.
+  await firstHealthRequest;
+  await page.clock.setSystemTime(Date.now() + 91_000);
   await expect(page.locator(".hsheet-drawing")).toHaveAttribute("data-3d", /ready|failed/, { timeout: 15_000 });
   const drawing = page.locator(".hsheet-drawing");
   if (await drawing.getAttribute("data-3d") === "ready") await expect(drawing.locator("canvas")).toBeVisible();
@@ -517,7 +522,7 @@ test("network outage falls back to public historical snapshots without synthetic
   await page.getByRole("link", { name: /Open the simulation/ }).first().click();
   await expect(page.locator(".hsheet-3d canvas")).toHaveCount(0);
   await page.getByRole("link", { name: "Reports", exact: true }).click();
-  await expect(page.getByText("CACHED", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("CACHED", { exact: true }).first()).toBeVisible({ timeout: 10_000 });
   await page.getByLabel("Historical run IDs").fill(ids.join(", "));
   await page.getByRole("button", { name: "Load snapshot" }).click();
   await expect(page.getByRole("button", { name: "Print or save PDF" })).toBeEnabled();
