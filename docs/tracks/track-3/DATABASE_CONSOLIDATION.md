@@ -1,8 +1,8 @@
 # MOBIUS Track 3 Database Consolidation and Reconciliation
 
-Date: 2026-12-08  
-Branch: `track3`  
-Primary PostgreSQL container: `mobius-codex-battery-20261206` (Docker port `55441`)  
+Date: 2026-12-08
+Branch: `track3`
+Primary PostgreSQL container: `mobius-codex-battery-20261206` (Docker port `55441`)
 
 ## 1. Canonical Database Consolidation
 

@@ -45,3 +45,7 @@ playwright-report/
 .impeccable/mocks/
 .impeccable/config.local.json
 .aider*
+
+# Local Claude Code state
+.claude/worktrees/
+.claude/settings.local.json

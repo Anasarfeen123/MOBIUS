@@ -121,7 +121,9 @@ def reconcile(
                 vid = ds_row["id"]
                 for pr_num, files in ((54, PR54_FILES), (55, PR55_FILES)):
                     for rel in files:
-                        ydoc = yaml.safe_load((RECORDS_DIR / rel).read_text(encoding="utf-8"))
+                        ydoc = yaml.safe_load(
+                            (RECORDS_DIR / rel).read_text(encoding="utf-8")
+                        )
                         code = ydoc["code"]
                         if rel.startswith("parameters/"):
                             db_row = (
@@ -139,7 +141,9 @@ def reconcile(
                             upstream_val = float(ydoc["value"])
                             db_val = float(db_row["base_value"]) if db_row else None
                             upstream_loc = (ydoc.get("source") or {}).get("locator")
-                            upstream_ver = (ydoc.get("quality") or {}).get("verification")
+                            upstream_ver = (ydoc.get("quality") or {}).get(
+                                "verification"
+                            )
                             mismatch = (
                                 db_row is None
                                 or db_val != upstream_val
@@ -151,14 +155,17 @@ def reconcile(
                                     "dataset": ds_label,
                                     "kind": "parameter",
                                     "code": code,
-                                    "affects_nexon_product_system": code in NEXON_MATERIAL_CODES,
+                                    "affects_nexon_product_system": code
+                                    in NEXON_MATERIAL_CODES,
                                     "db_value": db_val,
                                     "upstream_value": upstream_val,
                                     "db_gwp_set": None,
                                     "upstream_gwp_set": None,
                                     "db_locator": db_row["locator"] if db_row else None,
                                     "upstream_locator": upstream_loc,
-                                    "action": "none" if not mismatch else "manual_review",
+                                    "action": "none"
+                                    if not mismatch
+                                    else "manual_review",
                                 }
                             )
                             continue
@@ -188,24 +195,37 @@ def reconcile(
                                     "dataset": ds_label,
                                     "kind": "process",
                                     "code": code,
-                                    "affects_nexon_product_system": code in NEXON_MATERIAL_CODES,
+                                    "affects_nexon_product_system": code
+                                    in NEXON_MATERIAL_CODES,
                                     "action": "missing_in_db",
                                 }
                             )
                             continue
 
                         up_gwp = ydoc.get("gwp_set")
-                        up_amt = float(ydoc["value"]) if ydoc.get("value") is not None else None
+                        up_amt = (
+                            float(ydoc["value"])
+                            if ydoc.get("value") is not None
+                            else None
+                        )
                         up_unit = str(ydoc.get("unit") or "")
                         up_loc = (ydoc.get("source") or {}).get("locator")
                         up_ver = (ydoc.get("quality") or {}).get("verification")
 
                         # Respect unit scaling if DB stored per kg while YAML is per tonne
-                        db_amt = float(db_row["amount"]) if db_row["amount"] is not None else None
+                        db_amt = (
+                            float(db_row["amount"])
+                            if db_row["amount"] is not None
+                            else None
+                        )
                         amt_diff = False
                         target_db_amt = up_amt
                         if up_amt is not None and db_amt is not None:
-                            if "/t" in up_unit and db_row["unit"] == "kg" and db_amt < 100:
+                            if (
+                                "/t" in up_unit
+                                and db_row["unit"] == "kg"
+                                and db_amt < 100
+                            ):
                                 target_db_amt = up_amt / 1000.0
                             amt_diff = abs(db_amt - float(target_db_amt)) > 1e-6
 
@@ -251,7 +271,8 @@ def reconcile(
                                 "dataset": ds_label,
                                 "kind": "process",
                                 "code": code,
-                                "affects_nexon_product_system": code in NEXON_MATERIAL_CODES,
+                                "affects_nexon_product_system": code
+                                in NEXON_MATERIAL_CODES,
                                 "db_gwp_set": db_row["gwp_set"],
                                 "upstream_gwp_set": up_gwp,
                                 "db_amount": db_amt,
@@ -280,7 +301,9 @@ def reconcile(
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--database-url", default=os.environ.get("MOBIUS_DATABASE_URL", ""))
+    parser.add_argument(
+        "--database-url", default=os.environ.get("MOBIUS_DATABASE_URL", "")
+    )
     parser.add_argument("--apply", action="store_true")
     parser.add_argument("--confirm-db", action="store_true")
     parser.add_argument("--output", type=Path, default=None)
@@ -304,7 +327,8 @@ def main() -> int:
                 "nexon_impacted_diffs": [
                     r["code"]
                     for r in report["records"]
-                    if r.get("affects_nexon_product_system") and r.get("action") != "none"
+                    if r.get("affects_nexon_product_system")
+                    and r.get("action") != "none"
                 ],
             },
             indent=2,

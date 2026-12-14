@@ -26,11 +26,10 @@ from pathlib import Path
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Connection, create_engine, text
-
 from app.engine_adapter import ProductionNumpyAdapter
 from app.production_model import load_product_system, model_content_hash
 from app.provenance.ids import mobius_uuid5
+from sqlalchemy import Connection, create_engine, text
 
 SRC_LABEL = "nexon-research-scenario-20261208-v3"
 DST_LABEL = "nexon-research-scenario-20261208-v4"
@@ -43,8 +42,12 @@ BRSR_ELEC_GJ = 547202.0
 BRSR_FUEL_GJ = 304855.0
 BRSR_TOTAL_GJ = 852057.0
 BRSR_INTENSITY_GJ_PER_VEH = 1.76
-BRSR_ELEC_KWH_PER_VEH = (BRSR_INTENSITY_GJ_PER_VEH * (BRSR_ELEC_GJ / BRSR_TOTAL_GJ)) / 0.0036
-BRSR_THERMAL_MJ_PER_VEH = BRSR_INTENSITY_GJ_PER_VEH * (BRSR_FUEL_GJ / BRSR_TOTAL_GJ) * 1000.0
+BRSR_ELEC_KWH_PER_VEH = (
+    BRSR_INTENSITY_GJ_PER_VEH * (BRSR_ELEC_GJ / BRSR_TOTAL_GJ)
+) / 0.0036
+BRSR_THERMAL_MJ_PER_VEH = (
+    BRSR_INTENSITY_GJ_PER_VEH * (BRSR_FUEL_GJ / BRSR_TOTAL_GJ) * 1000.0
+)
 BRSR_THERMAL_TJ_PER_VEH = BRSR_THERMAL_MJ_PER_VEH / 1_000_000.0
 
 EOL_CREDIT_PROCESSES = (
@@ -85,7 +88,9 @@ def build_nexon_v4(
 
     sa_engine = create_engine(sa_url, future=True) if existing_conn is None else None
     try:
-        ctx = sa_engine.connect() if sa_engine is not None else nullcontext(existing_conn)
+        ctx = (
+            sa_engine.connect() if sa_engine is not None else nullcontext(existing_conn)
+        )
         with ctx as db:
             assert db is not None
             db.execute(text("SET LOCAL search_path = mobius, public"))
@@ -145,7 +150,9 @@ def build_nexon_v4(
                 }
 
             if eol_credit_path is None:
-                raise ValueError("Provide the private audited Nexon end-of-life credits")
+                raise ValueError(
+                    "Provide the private audited Nexon end-of-life credits"
+                )
             eol_credits = load_eol_credits(eol_credit_path)
             dst_vid = uid("dataset_version", dst_label)
             db.execute(
@@ -289,7 +296,9 @@ def build_nexon_v4(
                         "new_pid": new_pid,
                         "dst_vid": dst_vid,
                         "alloc_json": (
-                            json.dumps(p["allocation"]) if p["allocation"] is not None else None
+                            json.dumps(p["allocation"])
+                            if p["allocation"] is not None
+                            else None
                         ),
                     },
                 )
@@ -343,7 +352,9 @@ def build_nexon_v4(
                         "new_xid": new_xid,
                         "new_pid": proc_map[x["process_id"]],
                         "new_uid": unit_map[x["unit_id"]],
-                        "new_prov": proc_map[x["provider_id"]] if x["provider_id"] else None,
+                        "new_prov": proc_map[x["provider_id"]]
+                        if x["provider_id"]
+                        else None,
                     },
                 )
 
@@ -409,7 +420,10 @@ def build_nexon_v4(
                         .mappings()
                         .one_or_none()
                     )
-                    if doc_meta is not None and doc_meta["source_id"] != es["source_id"]:
+                    if (
+                        doc_meta is not None
+                        and doc_meta["source_id"] != es["source_id"]
+                    ):
                         loc_base = es["locator"] or ""
                         es["locator"] = (
                             f"{loc_base} | [archived_doc_sha256={doc_meta['sha256']} "
@@ -511,7 +525,9 @@ def build_nexon_v4(
                 .mappings()
                 .all()
             ):
-                vkey = f"variant:{row['powertrain_code']}:{row['model']}:{row['variant']}"
+                vkey = (
+                    f"variant:{row['powertrain_code']}:{row['model']}:{row['variant']}"
+                )
                 new_vid = uid(vkey, dst_label)
                 var_map[row["id"]] = new_vid
                 var_pt[new_vid] = row["powertrain_code"]
@@ -613,7 +629,9 @@ def build_nexon_v4(
                     ),
                     {
                         **dict(row),
-                        "id": uid(f"comp:{var_pt[new_vid]}:{row['component']}", dst_label),
+                        "id": uid(
+                            f"comp:{var_pt[new_vid]}:{row['component']}", dst_label
+                        ),
                         "new_vid": new_vid,
                         "mpid": proc_map[row["material_process_id"]],
                     },
@@ -666,7 +684,9 @@ def build_nexon_v4(
             if b_viol:
                 raise RuntimeError(f"Boundary violations in {dst_label}: {b_viol}")
             if i_block:
-                raise RuntimeError(f"Internal calculation blockers in {dst_label}: {i_block}")
+                raise RuntimeError(
+                    f"Internal calculation blockers in {dst_label}: {i_block}"
+                )
 
             if existing_conn is None:
                 if apply:
@@ -692,8 +712,12 @@ def build_nexon_v4(
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--database-url", default=os.environ.get("MOBIUS_DATABASE_URL", ""))
-    parser.add_argument("--eol-credits", type=Path, help="Private audited EOL credit JSON")
+    parser.add_argument(
+        "--database-url", default=os.environ.get("MOBIUS_DATABASE_URL", "")
+    )
+    parser.add_argument(
+        "--eol-credits", type=Path, help="Private audited EOL credit JSON"
+    )
     parser.add_argument("--apply", action="store_true")
     parser.add_argument("--confirm-db", action="store_true")
     args = parser.parse_args()
@@ -701,7 +725,9 @@ def main() -> int:
         raise SystemExit("Provide --database-url or set MOBIUS_DATABASE_URL.")
     if args.apply and not args.confirm_db:
         raise SystemExit("Refusing to write without --confirm-db.")
-    res = build_nexon_v4(args.database_url, apply=args.apply, eol_credit_path=args.eol_credits)
+    res = build_nexon_v4(
+        args.database_url, apply=args.apply, eol_credit_path=args.eol_credits
+    )
     print(json.dumps(res, indent=2))
     return 0
 

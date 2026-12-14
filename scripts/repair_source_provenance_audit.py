@@ -32,7 +32,9 @@ def sha256_file(path: Path) -> str:
 
 
 def _default_private_dir() -> Path:
-    return Path(os.environ.get("MOBIUS_PRIVATE_DIR") or (Path.home() / "mobius-private"))
+    return Path(
+        os.environ.get("MOBIUS_PRIVATE_DIR") or (Path.home() / "mobius-private")
+    )
 
 
 def _default_external_dir(private_dir: Path) -> Path:
@@ -51,14 +53,18 @@ def build_real_file_index(private_dir: Path, external_dir: Path) -> dict[str, Pa
         for p in root.rglob("*"):
             if p.is_file() and p.suffix.lower() in (".pdf", ".xlsx", ".csv"):
                 digest = sha256_file(p)
-                if digest not in by_hash or str(p).startswith(str(ROOT / "data" / "sources")):
+                if digest not in by_hash or str(p).startswith(
+                    str(ROOT / "data" / "sources")
+                ):
                     by_hash[digest] = p
     return by_hash
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--database-url", default=os.environ.get("MOBIUS_DATABASE_URL", ""))
+    parser.add_argument(
+        "--database-url", default=os.environ.get("MOBIUS_DATABASE_URL", "")
+    )
     parser.add_argument("--private-dir", type=Path, default=_default_private_dir())
     parser.add_argument("--external-sources-dir", type=Path, default=None)
     parser.add_argument("--apply", action="store_true")
@@ -178,12 +184,25 @@ def main() -> int:
 
             # 3. Also pin local Batch-02 PDFs & Abdul-Manan if missing real doc paths
             extra_real_docs = {
-                "local-ref-35054bd49c82c269b2d5ed8f": private_dir / "batch02_pdfs" / "icct.pdf",
-                "local-ref-e046216cd0d88626cf588800": private_dir / "batch02_pdfs" / "rubber_kerala.pdf",
-                "local-ref-ab6b4cc2e6028bc3631108e1": private_dir / "batch02_pdfs" / "jk_truck.pdf",
-                "local-ref-eee096c1d1d4a394ec27b439": private_dir / "batch02_pdfs" / "jk_bus.pdf",
+                "local-ref-35054bd49c82c269b2d5ed8f": private_dir
+                / "batch02_pdfs"
+                / "icct.pdf",
+                "local-ref-e046216cd0d88626cf588800": private_dir
+                / "batch02_pdfs"
+                / "rubber_kerala.pdf",
+                "local-ref-ab6b4cc2e6028bc3631108e1": private_dir
+                / "batch02_pdfs"
+                / "jk_truck.pdf",
+                "local-ref-eee096c1d1d4a394ec27b439": private_dir
+                / "batch02_pdfs"
+                / "jk_bus.pdf",
                 "local-ref-fe4ae9367867968c426cdc86": (
-                    ROOT / "data" / "private" / "track13-provider-integration-20261207" / "source_documents" / "JK_UX_ROYALE_EPD_2026.pdf"
+                    ROOT
+                    / "data"
+                    / "private"
+                    / "track13-provider-integration-20261207"
+                    / "source_documents"
+                    / "JK_UX_ROYALE_EPD_2026.pdf"
                 ),
             }
             pinned_batch02_docs = 0
@@ -194,7 +213,9 @@ def main() -> int:
                         rel_or_abs = str(pdf_path.relative_to(ROOT))
                     except ValueError:
                         rel_or_abs = str(pdf_path)
-                    cur.execute("SELECT id FROM mobius.source WHERE citation_key = %s", (ckey,))
+                    cur.execute(
+                        "SELECT id FROM mobius.source WHERE citation_key = %s", (ckey,)
+                    )
                     srow = cur.fetchone()
                     if srow:
                         sid = srow[0]
@@ -230,9 +251,21 @@ def main() -> int:
                         (new_cl.strip(), dv_id),
                     )
                 for code, grade, src_obs_status in [
-                    ("kerb_weight_kg", "model_family_range", "source_observation_verified"),
-                    ("arai_fuel_efficiency_kmpl", "engineering_estimate", "source_observation_verified"),
-                    ("battery_pack_mass_kg", "engineering_estimate", "unpinned_external_reference"),
+                    (
+                        "kerb_weight_kg",
+                        "model_family_range",
+                        "source_observation_verified",
+                    ),
+                    (
+                        "arai_fuel_efficiency_kmpl",
+                        "engineering_estimate",
+                        "source_observation_verified",
+                    ),
+                    (
+                        "battery_pack_mass_kg",
+                        "engineering_estimate",
+                        "unpinned_external_reference",
+                    ),
                 ]:
                     cur.execute(
                         """
@@ -299,7 +332,9 @@ def main() -> int:
                 """,
                 (ACTOR, json.dumps(summary)),
             )
-            cur.execute("DELETE FROM mobius.correction WHERE code = %s", (CORRECTION_CODE,))
+            cur.execute(
+                "DELETE FROM mobius.correction WHERE code = %s", (CORRECTION_CODE,)
+            )
             cur.execute(
                 """
                 INSERT INTO mobius.correction (

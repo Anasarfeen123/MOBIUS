@@ -110,7 +110,8 @@ def _expected_sync_inventory_counts(
         enforced = bool(state and state["enforced"])
         if enforced:
             runtime_labels = [
-                r["label"] for r in disclosure_conn.execute(
+                r["label"]
+                for r in disclosure_conn.execute(
                     """SELECT label FROM mobius.dataset_version
                        WHERE mobius.public_dataset_allowed(id, true) ORDER BY label"""
                 )
@@ -978,7 +979,9 @@ def _sync_dataset_graph_idpreserving(
         {
             **pr,
             "publication_status": (
-                "reviewed" if pr["publication_status"] == "published" else pr["publication_status"]
+                "reviewed"
+                if pr["publication_status"] == "published"
+                else pr["publication_status"]
             ),
             "allocation": json.dumps(pr["allocation"])
             if pr["allocation"] is not None
@@ -1083,7 +1086,9 @@ def _sync_dataset_graph_idpreserving(
             "synthetic_range_exception": pm.get("synthetic_range_exception"),
             "source_id": src_map[pm["source_id"]] if pm["source_id"] else None,
             "publication_status": (
-                "reviewed" if pm["publication_status"] == "published" else pm["publication_status"]
+                "reviewed"
+                if pm["publication_status"] == "published"
+                else pm["publication_status"]
             ),
         }
         for pm in lconn.execute(
@@ -1314,16 +1319,22 @@ def _sync_dataset_graph_idpreserving(
             )
 
     if original_status in {"published", "retired"}:
-        if quarantine_policy_sql and rconn.execute(
-            "SELECT to_regprocedure('mobius_private.trg_publication_stamp_guard()') IS NOT NULL AS enforced"
-        ).fetchone()["enforced"]:
+        if (
+            quarantine_policy_sql
+            and rconn.execute(
+                "SELECT to_regprocedure('mobius_private.trg_publication_stamp_guard()') IS NOT NULL AS enforced"
+            ).fetchone()["enforced"]
+        ):
             rconn.execute(_strip_tx(quarantine_policy_sql))
         rconn.execute(
             "UPDATE mobius.dataset_version SET status = 'published', published_at = %s, published_by = %s WHERE id = %s",
             (dv_row["published_at"], dv_row["published_by"], dv_id),
         )
         if original_status == "retired":
-            rconn.execute("UPDATE mobius.dataset_version SET status = 'retired' WHERE id = %s", (dv_id,))
+            rconn.execute(
+                "UPDATE mobius.dataset_version SET status = 'retired' WHERE id = %s",
+                (dv_id,),
+            )
     return counts
 
 

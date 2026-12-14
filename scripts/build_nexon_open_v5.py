@@ -33,8 +33,6 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Connection, create_engine, text
-
 from app.calc.lfp_open_inventory import (
     DESNZ_2025_OPEN_MATERIAL_REPLACEMENTS,
     EXTENDED_OPEN_LFP_BACKGROUND_PROVIDERS,
@@ -51,6 +49,7 @@ from app.provenance.replacement import (
     apply_exchange_source_replacement,
     apply_parameter_replacement,
 )
+from sqlalchemy import Connection, create_engine, text
 
 SRC_LABEL = "nexon-research-scenario-20261208-v4"
 PRIOR_OPEN_LABEL = "nexon-research-scenario-20261209-open"
@@ -533,7 +532,9 @@ def _ensure_open_extended_sources(db: Connection) -> dict[str, UUID]:
             )
         else:
             existing_doc = db.execute(
-                text("SELECT id FROM mobius.source_document WHERE source_id = :sid LIMIT 1"),
+                text(
+                    "SELECT id FROM mobius.source_document WHERE source_id = :sid LIMIT 1"
+                ),
                 {"sid": sid},
             ).scalar_one_or_none()
             if existing_doc is None:
@@ -545,7 +546,13 @@ def _ensure_open_extended_sources(db: Connection) -> dict[str, UUID]:
                         ") VALUES (:did, :sid, :sha, :path, :mtype, '2026-12-09') "
                         "ON CONFLICT DO NOTHING"
                     ),
-                    {"did": doc_id, "sid": sid, "sha": sha, "path": path, "mtype": mtype},
+                    {
+                        "did": doc_id,
+                        "sid": sid,
+                        "sha": sha,
+                        "path": path,
+                        "mtype": mtype,
+                    },
                 )
         out[ckey] = UUID(str(sid))
     return out
@@ -580,13 +587,16 @@ def build_nexon_open_v5(
     solver_ver = ProductionNumpyAdapter().version
     sa_engine = create_engine(sa_url, future=True) if existing_conn is None else None
     try:
-        ctx = sa_engine.connect() if sa_engine is not None else nullcontext(existing_conn)
+        ctx = (
+            sa_engine.connect() if sa_engine is not None else nullcontext(existing_conn)
+        )
         with ctx as db:
             assert db is not None
             db.execute(text("SET LOCAL search_path = mobius, public"))
 
             src_vid = db.execute(
-                text("SELECT id FROM mobius.dataset_version WHERE label = :l"), {"l": src_label}
+                text("SELECT id FROM mobius.dataset_version WHERE label = :l"),
+                {"l": src_label},
             ).scalar_one_or_none()
             if src_vid is None:
                 raise RuntimeError(f"Source dataset {src_label} not found")
@@ -635,7 +645,8 @@ def build_nexon_open_v5(
                     {"d": dst_vid},
                 ).all()
                 i_block = db.execute(
-                    text("SELECT * FROM mobius.internal_calculation_blockers(:d)"), {"d": dst_vid}
+                    text("SELECT * FROM mobius.internal_calculation_blockers(:d)"),
+                    {"d": dst_vid},
                 ).all()
                 if existing_conn is None:
                     db.rollback()
@@ -733,7 +744,13 @@ def build_nexon_open_v5(
                         "(id, dataset_version_id, family_id, symbol, factor_to_reference) "
                         "VALUES (:id, :d, :f, :s, :k)"
                     ),
-                    {"id": new_id, "d": dst_vid, "f": uf_map[fam_id], "s": symbol, "k": factor},
+                    {
+                        "id": new_id,
+                        "d": dst_vid,
+                        "f": uf_map[fam_id],
+                        "s": symbol,
+                        "k": factor,
+                    },
                 )
 
             proc_map: dict[UUID, UUID] = {}
@@ -760,7 +777,10 @@ def build_nexon_open_v5(
                 if use_extended and row["code"] == "logistics-rail-freight-factor":
                     # Replaced by rail-freight-desnz-2025 (UK DESNZ OGL v3.0 proxy).
                     continue
-                if use_desnz_bom and row["code"] in DESNZ_2025_OPEN_MATERIAL_REPLACEMENTS:
+                if (
+                    use_desnz_bom
+                    and row["code"] in DESNZ_2025_OPEN_MATERIAL_REPLACEMENTS
+                ):
                     # Replaced by UK DESNZ 2025 OGL v3.0 open-licence material/fluid factors.
                     continue
                 new_pid = uid(f"process:{row['code']}", dst_label)
@@ -964,18 +984,23 @@ def build_nexon_open_v5(
                     **ext_sources,
                 }
                 created_ext_procs: dict[str, tuple[UUID, UUID]] = {}
-                for flow_name, spec_ext in EXTENDED_OPEN_LFP_BACKGROUND_PROVIDERS.items():
+                for (
+                    flow_name,
+                    spec_ext,
+                ) in EXTENDED_OPEN_LFP_BACKGROUND_PROVIDERS.items():
                     pcode = str(spec_ext["provider_code"])
                     unit_sym = str(spec_ext["unit"])
                     u_prov = u_l if unit_sym == "L" else u_kg
                     s_keys = [
-                        k.strip() for k in str(spec_ext["source_key"]).split(";") if k.strip()
+                        k.strip()
+                        for k in str(spec_ext["source_key"]).split(";")
+                        if k.strip()
                     ]
                     primary_sid = ext_source_lookup[s_keys[0]]
                     if pcode not in created_ext_procs:
-                        is_co2_only = str(spec_ext["gwp_method"]).endswith("CO2-ONLY-GWP100") or (
-                            str(spec_ext["gwp_method"]) == "CEA-V22-CO2"
-                        )
+                        is_co2_only = str(spec_ext["gwp_method"]).endswith(
+                            "CO2-ONLY-GWP100"
+                        ) or (str(spec_ext["gwp_method"]) == "CEA-V22-CO2")
                         ef_flow = "co2_fossil_air" if is_co2_only else "ghg_co2e_air"
                         p_ext = _insert_process(
                             db,
@@ -985,7 +1010,8 @@ def build_nexon_open_v5(
                             name=f"Open LFP provider: {flow_name} ({spec_ext['source_key']})",
                             stage=(
                                 "end_of_life"
-                                if flow_name in ("nitrogen", "lime", "process water", "water")
+                                if flow_name
+                                in ("nitrogen", "lime", "process water", "water")
                                 else "materials"
                             ),
                             boundary=str(spec_ext["boundary"]),
@@ -1000,7 +1026,8 @@ def build_nexon_open_v5(
                             ),
                             estimation_basis=(
                                 "estimated"
-                                if str(spec_ext["classification"]) != "VERIFIED_COMPATIBLE"
+                                if str(spec_ext["classification"])
+                                != "VERIFIED_COMPATIBLE"
                                 else "measured"
                             ),
                         )
@@ -1232,7 +1259,9 @@ def build_nexon_open_v5(
                 boundary="end_of_life",
                 gas_basis="co2e",
                 gwp_set="RESEARCH-SCENARIO-MIXED-GWP100",
-                est_method=("Tracks recovered outputs (Tables 4-5) with 0 unverified India credit"),
+                est_method=(
+                    "Tracks recovered outputs (Tables 4-5) with 0 unverified India credit"
+                ),
             )
             _insert_exchange(
                 db,
@@ -1249,7 +1278,10 @@ def build_nexon_open_v5(
                 locator="Verma et al. (2026) Tables 4-5 recovered materials output per 1 kWh pack",
             )
             for item in LFP_RECYCLING_TABLE4_5_PER_KWH:
-                if item.direction == "output" and item.flow in LFP_RECOVERED_PRODUCT_FLOWS:
+                if (
+                    item.direction == "output"
+                    and item.flow in LFP_RECOVERED_PRODUCT_FLOWS
+                ):
                     _insert_exchange(
                         db,
                         dst_label=dst_label,
@@ -1656,7 +1688,7 @@ def build_nexon_open_v5(
                 freight_res.fuel_l_per_tkm
                 * Decimal("0.8325")
                 * Decimal("43.0")
-                / Decimal("1000000")
+                / Decimal(1000000)
             )
             _insert_exchange(
                 db,
@@ -1682,7 +1714,11 @@ def build_nexon_open_v5(
                     pcode = str(spec_d["provider_code"])
                     u_sym = str(spec_d["unit"])
                     u_prov = u_l if u_sym == "L" else u_kg
-                    stage_d = "maintenance" if old_code == "maintenance-fluids" else "materials"
+                    stage_d = (
+                        "maintenance"
+                        if old_code == "maintenance-fluids"
+                        else "materials"
+                    )
                     p_desnz = _insert_process(
                         db,
                         dst_vid=dst_vid,
@@ -1901,7 +1937,9 @@ def build_nexon_open_v5(
                             new_source_id=desnz_sid,
                             new_source_document_id=desnz_doc_id,
                             new_locator=str(
-                                DESNZ_2025_OPEN_MATERIAL_REPLACEMENTS[es["flow_code"]]["locator"]
+                                DESNZ_2025_OPEN_MATERIAL_REPLACEMENTS[es["flow_code"]][
+                                    "locator"
+                                ]
                             ),
                             new_reported_value=None,
                             new_reported_unit=None,
@@ -1998,7 +2036,11 @@ def build_nexon_open_v5(
                         "  :source_type, :origin, :transformation, :estimation_basis"
                         ")"
                     ),
-                    {**pa, "id": uid(f"parameter:{pa['code']}", dst_label), "d": dst_vid},
+                    {
+                        **pa,
+                        "id": uid(f"parameter:{pa['code']}", dst_label),
+                        "d": dst_vid,
+                    },
                 )
 
             var_map: dict[UUID, UUID] = {}
@@ -2016,7 +2058,9 @@ def build_nexon_open_v5(
                 .mappings()
                 .all()
             ):
-                vkey = f"variant:{row['powertrain_code']}:{row['model']}:{row['variant']}"
+                vkey = (
+                    f"variant:{row['powertrain_code']}:{row['model']}:{row['variant']}"
+                )
                 new_vid = uid(vkey, dst_label)
                 var_map[row["id"]] = new_vid
                 var_pt[new_vid] = row["powertrain_code"]
@@ -2117,7 +2161,9 @@ def build_nexon_open_v5(
                     ),
                     {
                         **cp,
-                        "id": uid(f"comp:{var_pt[new_vid]}:{cp['component']}", dst_label),
+                        "id": uid(
+                            f"comp:{var_pt[new_vid]}:{cp['component']}", dst_label
+                        ),
                         "new_vid": new_vid,
                         "mpid": mpid,
                     },
@@ -2155,7 +2201,8 @@ def build_nexon_open_v5(
                 text("SELECT * FROM mobius.boundary_violations(:d)"), {"d": dst_vid}
             ).all()
             i_block = db.execute(
-                text("SELECT * FROM mobius.internal_calculation_blockers(:d)"), {"d": dst_vid}
+                text("SELECT * FROM mobius.internal_calculation_blockers(:d)"),
+                {"d": dst_vid},
             ).all()
             pub_rows = db.execute(
                 text(
@@ -2167,7 +2214,9 @@ def build_nexon_open_v5(
             if b_viol:
                 raise RuntimeError(f"Boundary violations in {dst_label}: {b_viol}")
             if i_block:
-                raise RuntimeError(f"Internal calculation blockers in {dst_label}: {i_block}")
+                raise RuntimeError(
+                    f"Internal calculation blockers in {dst_label}: {i_block}"
+                )
 
             if existing_conn is None:
                 if apply:
@@ -2193,7 +2242,9 @@ def build_nexon_open_v5(
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--database-url", default=os.environ.get("MOBIUS_DATABASE_URL", ""))
+    parser.add_argument(
+        "--database-url", default=os.environ.get("MOBIUS_DATABASE_URL", "")
+    )
     parser.add_argument("--src-label", default=SRC_LABEL)
     parser.add_argument("--dst-label", default=DST_LABEL)
     parser.add_argument("--open-v3", action="store_true")
@@ -2208,7 +2259,11 @@ def main() -> int:
     dst_label = (
         V4_DST_LABEL
         if args.open_v4 and args.dst_label == DST_LABEL
-        else (V3_DST_LABEL if args.open_v3 and args.dst_label == DST_LABEL else args.dst_label)
+        else (
+            V3_DST_LABEL
+            if args.open_v3 and args.dst_label == DST_LABEL
+            else args.dst_label
+        )
     )
     res = build_nexon_open_v5(
         args.database_url,

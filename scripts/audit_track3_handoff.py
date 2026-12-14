@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Private, read-only database audit and Track 2/3 handoff summary."""
+
 from __future__ import annotations
 
 import argparse
@@ -9,10 +10,9 @@ import os
 from collections import Counter
 from pathlib import Path
 
-from sqlalchemy import create_engine, text
-
 from recover_nexon_private import TARGET_VERSION
 from replay_research import REPO, outside_repo
+from sqlalchemy import create_engine, text
 
 try:
     from app.production_model import load_characterisation, load_product_system
@@ -47,12 +47,18 @@ def run(db):
             FROM mobius.dataset_version d
             ORDER BY d.created_at, d.label
             """
-        ).mappings().all()
+        )
+        .mappings()
+        .all()
     ]
 
-    v = q("SELECT id, status FROM mobius.dataset_version WHERE label = :label", label=TARGET_VERSION).one()
-    refs = q(
-        """SELECT l.bundle_id, l.record_id, p.code, p.verification, l.source_check,
+    v = q(
+        "SELECT id, status FROM mobius.dataset_version WHERE label = :label",
+        label=TARGET_VERSION,
+    ).one()
+    refs = (
+        q(
+            """SELECT l.bundle_id, l.record_id, p.code, p.verification, l.source_check,
                   o.category, o.field, o.scope, o.powertrain, o.unit, o.locator,
                   s.canonical_identity, s.url, s.document_sha256, d.label AS dataset_label
            FROM mobius_private.reference_parameter_link l
@@ -62,7 +68,10 @@ def run(db):
            JOIN mobius_private.evidence_source s ON s.id = o.source_id
            WHERE d.research_reference_only
            ORDER BY d.label, s.canonical_identity, l.bundle_id, l.record_id"""
-    ).mappings().all()
+        )
+        .mappings()
+        .all()
+    )
 
     spec_audit = [
         dict(r)
@@ -83,23 +92,35 @@ def run(db):
             GROUP BY d.label
             ORDER BY d.label
             """
-        ).mappings().all()
+        )
+        .mappings()
+        .all()
     ]
 
-    with (REPO / "data/staging/antigravity-expansion/vehicles/vehicle_specification_review.csv").open(
-        encoding="utf-8-sig", newline=""
-    ) as f:
+    with (
+        REPO
+        / "data/staging/antigravity-expansion/vehicles/vehicle_specification_review.csv"
+    ).open(encoding="utf-8-sig", newline="") as f:
         oem = list(csv.DictReader(f))
 
-    gaps = q(
-        """SELECT v.model, v.variant, m.code
+    gaps = (
+        q(
+            """SELECT v.model, v.variant, m.code
            FROM mobius.missing_required_vehicle_specs(:v) m
            JOIN mobius.vehicle_variant v ON v.id = m.variant_id""",
-        v=v[0],
-    ).mappings().all()
-    blockers = q("SELECT rule, item, detail FROM mobius.publish_blockers(:v)", v=v[0]).mappings().all()
-    inventory = q(
-        """SELECT v.id, v.model, v.variant, v.kerb_weight_kg,
+            v=v[0],
+        )
+        .mappings()
+        .all()
+    )
+    blockers = (
+        q("SELECT rule, item, detail FROM mobius.publish_blockers(:v)", v=v[0])
+        .mappings()
+        .all()
+    )
+    inventory = (
+        q(
+            """SELECT v.id, v.model, v.variant, v.kerb_weight_kg,
                    (SELECT count(*) FROM mobius.vehicle_specification s WHERE s.variant_id = v.id)
                      AS specifications,
                    (SELECT count(*) FROM mobius.vehicle_composition c WHERE c.variant_id = v.id)
@@ -107,8 +128,11 @@ def run(db):
                    (SELECT count(*) FROM mobius.vehicle_product_system p WHERE p.variant_id = v.id)
                      AS product_systems
            FROM mobius.vehicle_variant v WHERE dataset_version_id = :v ORDER BY model""",
-        v=v[0],
-    ).mappings().all()
+            v=v[0],
+        )
+        .mappings()
+        .all()
+    )
     exact_codes = [
         "assembly-electricity-nexon-plant",
         "assembly-thermal-nexon-plant",
@@ -118,11 +142,21 @@ def run(db):
         "maintenance-tyres",
         "distribution_distance_km",
     ]
-    processes = set(q("SELECT code FROM mobius.process WHERE dataset_version_id = :v", v=v[0]).scalars())
-    params = set(q("SELECT code FROM mobius.parameter WHERE dataset_version_id = :v", v=v[0]).scalars())
+    processes = set(
+        q(
+            "SELECT code FROM mobius.process WHERE dataset_version_id = :v", v=v[0]
+        ).scalars()
+    )
+    params = set(
+        q(
+            "SELECT code FROM mobius.parameter WHERE dataset_version_id = :v", v=v[0]
+        ).scalars()
+    )
     unresolved = [dict(r) for r in refs if r["verification"] != "verified"]
 
-    approved_methods = list(load_characterisation().keys()) if load_characterisation else []
+    approved_methods = (
+        list(load_characterisation().keys()) if load_characterisation else []
+    )
     pinned_systems = [
         dict(r)
         for r in q(
@@ -134,7 +168,9 @@ def run(db):
             JOIN mobius.dataset_version d ON d.id = v.dataset_version_id
             ORDER BY d.label, v.powertrain_code
             """
-        ).mappings().all()
+        )
+        .mappings()
+        .all()
     ]
     non_redist_sources = q(
         """
@@ -162,15 +198,23 @@ def run(db):
         "mandatory_gaps": [dict(r) for r in gaps],
         "vehicle_inventory": [dict(r) for r in inventory],
         "exact_lifecycle_codes": [
-            {"code": c, "present": c in processes or c in params, "qualification_required": True}
+            {
+                "code": c,
+                "present": c in processes or c in params,
+                "qualification_required": True,
+            }
             for c in exact_codes
         ],
         "reference_total": len(refs),
         "reference_counts": dict(Counter(r["verification"] for r in refs)),
-        "pending_reference_sources": dict(Counter(r["canonical_identity"] for r in unresolved)),
+        "pending_reference_sources": dict(
+            Counter(r["canonical_identity"] for r in unresolved)
+        ),
         "pending_reference_queue": unresolved,
         "oem_review_counts": dict(Counter(r["review_status"] for r in oem)),
-        "oem_locator_review_counts": dict(Counter(r["source_locator_verified"] for r in oem)),
+        "oem_locator_review_counts": dict(
+            Counter(r["source_locator_verified"] for r in oem)
+        ),
         "oem_review_queue": oem,
         "track2_handoff": {
             "production_ready": published_ready,
@@ -178,7 +222,9 @@ def run(db):
             "research_scenario_versions": [
                 d["label"]
                 for d in datasets
-                if not d["is_synthetic"] and not d["research_reference_only"] and d["calc_runs"] > 0
+                if not d["is_synthetic"]
+                and not d["research_reference_only"]
+                and d["calc_runs"] > 0
             ],
             "reason": (
                 "Dynamic check: production requires published non-synthetic dataset, "
@@ -214,7 +260,9 @@ def main():
                     "reference_counts": result["reference_counts"],
                     "oem_review_counts": result["oem_review_counts"],
                     "mandatory_gaps": result["mandatory_gaps"],
-                    "publication_blockers": dict(Counter(r["rule"] for r in result["publication_blockers"])),
+                    "publication_blockers": dict(
+                        Counter(r["rule"] for r in result["publication_blockers"])
+                    ),
                     "exact_lifecycle_codes": result["exact_lifecycle_codes"],
                     "track2_handoff": result["track2_handoff"],
                 },
