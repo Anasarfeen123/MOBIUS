@@ -254,6 +254,8 @@ def resolve_scoped_parameters(
         "cng_",
         "research-ceew-2025-",
         "research-canonical-",
+        # Independent literature benchmarks are not default calculation inputs.
+        "research-benchmark-",
     )
     skip_direct = {"density", "ncv", "ef_fuel", "eta_batt", "fe_test", "h2_fe", "h2_ef"}
     for code, row in sorted(by_code.items()):
