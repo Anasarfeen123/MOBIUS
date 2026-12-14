@@ -1,13 +1,15 @@
 # Remaining Blockers
 
-1. **27 Unresolved Material Holds (`mobius.canonical_consolidation_conflict`):**
-   - `23` (`14 SOURCE_RIGHTS_BLOCK`, `9 EVIDENCE_REVIEW_REQUIRED`) have verified `CEEW-2025` cohort alternatives in `HACKATHON` mode, while primary OEM/source holds remain open (`PUBLICATION` restricted).
-   - `5` hydrogen holds (`2 HYDROGEN_EVIDENCE_REQUIRED`, `2 MISSING_PARAMETER`, `1 UNVERIFIED_PARAMETER`) remain open for actual pilot fuel measurements; explicit `hydrogen_pathway` scenarios (`research-canonical-h2-india-icct2021-passenger-*` and `research-canonical-h2-india-icct2024-hdv-*`) are supported as **modeled scenarios only**.
-   - `3` `VERIFICATION_REQUIRED` governance holds await owner/scientific sign-off.
-2. **2 / 100 Live Vehicles Fail Closed in Fresh Default `HACKATHON` Execution:**
-   - All `9` original kerb-weight failures are resolved (`98 / 98` non-hydrogen vehicles succeed).
-   - `2 / 2` FCEVs (`Tata Motors Starbus H2 FCEV 12m` and `Toyota Mirai`) intentionally fail closed on default runs without an explicit `hydrogen_pathway` or `user_assumptions`, and succeed conditionally across all 5 ICCT India pathways (`2 / 2`).
-3. **Staging Quarantine (`mobius_private.quarantined_dataset`):**
-   - `mobius-canonical-candidate-v1` (`f6b47ad0-6039-23c3-9e78-f69b3821c3c0`, fingerprint `4edabd0f74ed92f11b9e3a57a8d2341e49eeb76cc1c5ed73f6099fc6a8c9be56`) remains intentionally quarantined and inactive (`is_active = false`, `status = 'draft'`, `MOBIUS_CANONICAL_RELEASE_ENABLED=false`).
-4. **External openLCA IPC (`V6`):**
-   - `V6` (`tests/validation/test_acceptance.py:116` and `tests/test_openlca_integration.py:11`) requires an operator-running openLCA 2.7.1 IPC server (`MOBIUS_OPENLCA_INTEGRATION=1`). NumPy reference calculation (`545.9845 kg CO2e`) passes; `17/18` acceptance checks pass without live IPC.
+Checkpoint: 2026-12-14. Live candidate fingerprint `4edabd0f74ed92f11b9e3a57a8d2341e49eeb76cc1c5ed73f6099fc6a8c9be56`. Owner read-only SQL audit matches the fingerprint in the committed live verification report. The CSV contains 100 unique candidate vehicle IDs with no missing or extra IDs, 98 successful default runs, two intentional FCEV default refusals with successful explicit green scenarios, and 100 reported matching graph hashes. Recomputed seven-stage sums for the 98 default successes differ from totals by at most 0.0002 kg CO2e (rounding). Five hydrogen pathway reconciliations are reported by the isolated execution harness; the CSV does not contain every pathway's individual stage values.
+
+1. **27 unresolved material holds (actual live database counts):**
+   - 18 vehicle fuel-economy holds: 14 `SOURCE_RIGHTS_BLOCK` and 4 `EVIDENCE_REVIEW_REQUIRED`. Internal calculation coverage is demonstrated using applicable screening inputs; this does not qualify the original evidence for publication. Not all 18 are necessarily CEEW proxies.
+   - 5 hydrogen evidence/parameter holds: 2 `HYDROGEN_EVIDENCE_REQUIRED`, 2 `MISSING_PARAMETER`, 1 `UNVERIFIED_PARAMETER`. All five supported modeled hydrogen pathways calculate; actual pilot and applicable fuel-chain evidence remains outstanding for strict qualification.
+   - 2 integration holds: 1 `ENGINE_INTEGRATION_REQUIRED` and 1 `PARAMETER_CONFLICT`. Scoped resolution and fuel unit separation are exercised by the successful harness and disposable PG17 integration suite. Keep release-level holds open until the authorized deployed workflow and disposition are verified.
+   - 2 `VERIFICATION_REQUIRED` holds: release evidence/usage rights and shared-parameter applicability.
+   - These categories are mutually exclusive and sum to 27. No live hold statuses were changed during this read-only reconciliation.
+2. **Default versus conditional runs:** 98/98 non-hydrogen successes. Mirai and Starbus H2 intentionally require explicit pathways. All five supported scenarios succeed; Starbus blue is correctly rejected. No original kerb transformation-rights failures remain. Separate strict research-evidence eligibility remains 88/100 kerb records at this checkpoint.
+3. **Application/demo acceptance:** The public runtime still sees only the empty seed catalogue, because the canonical candidate is inactive, quarantined, not public and unapproved. Live candidate runs were computed in a read-only isolated harness; zero persisted candidate runs exist in Supabase. API persistence, worker processing, comparisons and sensitivity were verified in disposable PG17, not on the live candidate. Establish an authorized local-only internal demonstration and verify catalogue selection, pathway controls, run results and sensitivity through the UI. Keep the public runtime and source restrictions intact; do not activate or delete historical datasets on the basis of this receipt.
+4. **External openLCA IPC (V6):** 17/18 acceptance checks pass without the operator-running openLCA 2.7.1 IPC server. NumPy reference passes; live IPC parity remains external. Backend: 1017 passed, 2 skipped, 1 warning, 8 subtests passed. Frontend: 244 passed; static checks and production build passed, as reported by the execution operator.
+
+See [live verification](LIVE_100_VEHICLE_VERIFICATION.md) and [vehicle results](LIVE_CALCULATION_RESULTS.csv). These are internal screening acceptance artifacts, not a scientific publication or production approval.
