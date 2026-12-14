@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/design/assets/mobius_logo_wordmark_dark.webp" alt="MOBIUS" width="220"></p>
+<h1 align="center"><img src="web/public/brand/mark.svg" alt="" width="72" height="72"><br>MOBIUS</h1>
 
 <h3 align="center">Every kilometre has a footprint. Every number has a source.</h3>
 
