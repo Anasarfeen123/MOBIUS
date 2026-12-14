@@ -207,6 +207,16 @@ def test_dependency_aware_require_run_disclosure() -> None:
             )
             with pytest.raises(MobiusError, match="storage and transformation"):
                 require_run_disclosure(conn, dv_id, var_id, allow_internal_educational_use=True)
+
+            # Deliberately omitting required spec from snapshot must NOT bypass permission check
+            with pytest.raises(MobiusError, match="storage and transformation"):
+                require_run_disclosure(
+                    conn,
+                    dv_id,
+                    var_id,
+                    allow_internal_educational_use=True,
+                    snapshot={"specifications": {}, "parameter_provenance": {}},
+                )
             conn.rollback()
     finally:
         engine.dispose()

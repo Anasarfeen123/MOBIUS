@@ -27,7 +27,7 @@ EXPECTED_SIX_REPAIRED_IDS = {
 }
 
 
-def test_local_efd3_manifest_differs_only_on_six_precision_variants() -> None:
+def test_live_and_local_efd3_manifests_are_synchronized() -> None:
     live_pins = json.loads((APP_DIR / "internal_demo_pins.json").read_text(encoding="utf-8"))
     local_pins = json.loads(
         (APP_DIR / "internal_demo_pins_local_efd3.json").read_text(encoding="utf-8")
@@ -36,9 +36,8 @@ def test_local_efd3_manifest_differs_only_on_six_precision_variants() -> None:
     assert len(live_pins) == 100
     assert len(local_pins) == 100
     assert set(live_pins) == set(local_pins)
-
-    changed = {vid for vid in live_pins if live_pins[vid] != local_pins[vid]}
-    assert changed == EXPECTED_SIX_REPAIRED_IDS
+    assert EXPECTED_SIX_REPAIRED_IDS.issubset(live_pins)
+    assert live_pins == local_pins
 
 
 def test_model_content_hash_rejects_exchange_tampering() -> None:

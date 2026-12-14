@@ -258,6 +258,9 @@ def require_run_disclosure(
             return
 
     consumed_specs, consumed_params = _snapshot_consumed_dependencies(snapshot)
+    if consumed_specs is not None:
+        # Never trust an incomplete snapshot to omit mandatory calculation specs.
+        consumed_specs = sorted(set(consumed_specs) | set(_DEFAULT_CONSUMED_SPEC_CODES))
     use_snapshot_specs = consumed_specs is not None
     use_snapshot_params = consumed_params is not None
     vehicle_store_clause = "vl.may_store_values IS DISTINCT FROM TRUE OR " if require_store else ""
