@@ -97,6 +97,13 @@ Five distinct `research-benchmark-*` parameters were added to the quarantined ca
 - Abdul-Manan et al., Nature Communications (2022), Table 1: separately registered historical Nexon gasoline economy reference (100/5.6 km/L), not an exact 2026 certification. Original specification and evidence hold retained.
 - These references are not additional approved production inputs. Verify that the latest resolver and snapshot source scoping leave them non-default and do not regress the 89 successful vehicles. No new live engine runs were performed. The nine kerb-weight failures and two conditional FCEVs remain as previously recorded.
 
+### Benchmark isolation fix and nine-vehicle evidence recheck — 2026-12-14
+
+- The scoped parameter resolver now explicitly excludes the `research-benchmark-` namespace from shared default inputs. Previously the five independent references could enter snapshots as generic shared parameters and attach unrelated source rights to runs. Regression test added across BEV, petrol and FCEV for HACKATHON, RESEARCH and PUBLICATION (nine cases). Full execution of these new tests remains pending; previous suite receipts predate this code change.
+- The Ministry of Heavy Industries PLI register (https://pliauto.in/approvedaatproduct/1) identifies ZOR Grand DV Plus (product 1894), VIDA V2 PRO (3252), iQube ST 17 (3142), and the separate ACE EV 1000 CLB and FLATBED configurations (3011 and 3012). Certificate previews could not be accessed; listing entries alone do not establish kerb weight or numerical reuse rights.
+- TVS iQube ST manual Rev 6, dated 1 July 2025, printed page 79, corroborates the stored ST 17 weight; printed page 7 explicitly requires prior permission for reproduction or quotation of the manual. The 3.4/3.5 kWh column is not an equivalent configuration. Tata's Ace EV 1000 brochure corroborates the stored mass, while the older container configuration has a materially different mass. PDF screenshots unavailable; text tables inspected. No independently permitted alternative was established.
+- No numerical inputs, database permissions, canonical activation state or hold statuses were changed in this pass. Do not label these evidence-blocked variants calculation-ready. The last verified live engine coverage remains 89 fresh plus 2 conditional hydrogen.
+
 ## 3. Rollback Procedure
 
 - **Instant app-level rollback (no DB downtime):** Set `MOBIUS_CANONICAL_RELEASE_ENABLED=false` so `resolve_canonical_release()` returns `None` and falls back to legacy dataset selection.
