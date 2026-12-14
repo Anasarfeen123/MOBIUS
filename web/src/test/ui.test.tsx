@@ -213,6 +213,29 @@ describe("data mode resolution and CACHED fallback", () => {
     vi.unstubAllGlobals();
   });
 
+  it("waits for a sleeping API to wake instead of replaying an empty cache", async () => {
+    vi.useFakeTimers();
+    const fetch = vi.fn()
+      .mockRejectedValueOnce(new TypeError("offline"))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ detail: "starting" }), { status: 503 }))
+      .mockResolvedValue(new Response(JSON.stringify({ status: "degraded", database: true }), { status: 200 }));
+    vi.stubGlobal("fetch", fetch);
+    const pending = resolveSource("auto", undefined, 60_000);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect((await pending).mode).toBe("live");
+    expect(fetch).toHaveBeenCalledTimes(3);
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("does not retry a refusal: a 4xx is an answer, not a sleeping API", async () => {
+    const fetch = vi.fn().mockResolvedValue(new Response("{}", { status: 404 }));
+    vi.stubGlobal("fetch", fetch);
+    expect((await resolveSource("auto", undefined, 60_000)).mode).toBe("cached");
+    expect(fetch.mock.calls.filter(([url]) => String(url).endsWith("/health"))).toHaveLength(1);
+    vi.unstubAllGlobals();
+  });
+
   it("uses LIVE when /health is ok", async () => {
     vi.stubGlobal(
       "fetch",
