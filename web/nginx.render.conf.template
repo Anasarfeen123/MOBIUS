@@ -73,6 +73,15 @@ server {
         try_files $uri =404;
     }
 
+    # The hero's 3D car (meshopt-compressed glTF): gzip takes about a third more off, and it
+    # rarely changes, so browsers keep it for a week.
+    location ~* \.glb$ {
+        types { model/gltf-binary glb; }
+        gzip_types model/gltf-binary;
+        expires 7d;
+        try_files $uri =404;
+    }
+
     # Missing files with a file extension are a real 404 (never the SPA page).
     location ~* \.(?:js|mjs|css|map|json|png|jpg|jpeg|webp|svg|ico|woff2?|ttf|txt|pdf)$ {
         expires 1h;
