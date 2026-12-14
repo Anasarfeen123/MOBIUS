@@ -14,10 +14,9 @@ import os
 from collections import Counter
 from decimal import Decimal
 
-from sqlalchemy import Connection, create_engine, text
-
 from app.vehicle_ingest import Quality
 from app.vehicle_partial_ingest import PartialSpecification
+from sqlalchemy import Connection, create_engine, text
 
 SOURCE_VERSION = "2026-04-india-v0.1"
 TARGET_VERSION = "nexon-pair-candidate-20261208"
@@ -36,14 +35,10 @@ PAIR = {
     ),
 }
 PINS = {
-    "tata-nexon-ice-manual-2026":
-        "a5165935b0ac939229f1672671fe11619b22f015e7af32aef5fb1936da2406f8",
-    "tata-nexon-ev-manual-2026":
-        "cd1d11ef2166b2729c1d5c5248affaa229e749f71b86c86ef7419e4145d66994",
-    "tata-nexon-ice-brochure-2026":
-        "d590ff0c550a3de3ae7f77683a474cc7400fb319c16bf0e10a5e0e6cd70f738f",
-    "tata-nexon-ev-brochure-2026":
-        "5dd25e65c4b66d440be509631c1166ae6197e2b14fcdcafd186e5f205e9fb8d0",
+    "tata-nexon-ice-manual-2026": "a5165935b0ac939229f1672671fe11619b22f015e7af32aef5fb1936da2406f8",
+    "tata-nexon-ev-manual-2026": "cd1d11ef2166b2729c1d5c5248affaa229e749f71b86c86ef7419e4145d66994",
+    "tata-nexon-ice-brochure-2026": "d590ff0c550a3de3ae7f77683a474cc7400fb319c16bf0e10a5e0e6cd70f738f",
+    "tata-nexon-ev-brochure-2026": "5dd25e65c4b66d440be509631c1166ae6197e2b14fcdcafd186e5f205e9fb8d0",
 }
 NOTE = (
     "Recovered from existing private curator evidence; registered source identity "
@@ -60,7 +55,9 @@ def validate_fact(row: dict) -> PartialSpecification:
         or not row["may_store_values"]
         or row["source_type"] != "manufacturer"
     ):
-        raise ValueError("Source pin, storage permission or prior curator decision missing")
+        raise ValueError(
+            "Source pin, storage permission or prior curator decision missing"
+        )
     # Preserve the source's evidence class independently of verification.
     # A manufacturer-declared quantity is not automatically a measured value.
     return PartialSpecification(
@@ -86,7 +83,11 @@ def _classification_columns(evidence_class: str) -> tuple[str, str, str]:
     if evidence_class == "model_family_range":
         return ("unverified_observation", "derivation_verified", "model_family_range")
     if evidence_class in {"estimated", "calculated"}:
-        return ("unverified_observation", "derivation_unverified", "engineering_estimate")
+        return (
+            "unverified_observation",
+            "derivation_unverified",
+            "engineering_estimate",
+        )
     # manufacturer_declared / certified_test remain unverified until primary PDF inspection.
     return ("unverified_observation", "not_derived", "unverified_candidate")
 
@@ -102,7 +103,10 @@ def recover(db: Connection, apply: bool) -> dict:
     def q(sql, **params):
         return db.execute(text(sql), params)
 
-    q("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ" + ("" if apply else " READ ONLY"))
+    q(
+        "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ"
+        + ("" if apply else " READ ONLY")
+    )
     q("SELECT pg_advisory_xact_lock(hashtext('mobius-nexon-private-recovery-v1'))")
     versions = {}
     for label in (SOURCE_VERSION, TARGET_VERSION):
@@ -121,7 +125,9 @@ def recover(db: Connection, apply: bool) -> dict:
             or version["is_synthetic"]
             or version["research_reference_only"]
         ):
-            raise ValueError("Expected the two existing ordinary, real unpublished versions")
+            raise ValueError(
+                "Expected the two existing ordinary, real unpublished versions"
+            )
         versions[label] = version["id"]
     candidate = versions[TARGET_VERSION]
     if q(
@@ -134,7 +140,8 @@ def recover(db: Connection, apply: bool) -> dict:
         raise ValueError("Candidate has runs or product systems; preserve its snapshot")
     if (
         q(
-            "SELECT count(*) FROM mobius.vehicle_variant WHERE dataset_version_id=:v", v=candidate
+            "SELECT count(*) FROM mobius.vehicle_variant WHERE dataset_version_id=:v",
+            v=candidate,
         ).scalar_one()
         != 2
     ):
@@ -158,7 +165,14 @@ def recover(db: Connection, apply: bool) -> dict:
                 id=vid,
                 version=versions[label],
             ).one()
-            if tuple(row) != ("Tata Motors", model, trim, 2026, "CAR_COMPACT_SUV", powertrain):
+            if tuple(row) != (
+                "Tata Motors",
+                model,
+                trim,
+                2026,
+                "CAR_COMPACT_SUV",
+                powertrain,
+            ):
                 raise ValueError("Exact source or candidate variant identity mismatch")
         facts = (
             q(
@@ -179,7 +193,9 @@ def recover(db: Connection, apply: bool) -> dict:
         )
         expected_count = 27 if powertrain == "ICE_PETROL" else 30
         if len(facts) != expected_count:
-            raise ValueError("Original private vehicle fact count differs from reviewed audit")
+            raise ValueError(
+                "Original private vehicle fact count differs from reviewed audit"
+            )
         valid = {r["code"]: (dict(r), validate_fact(dict(r))) for r in facts}
         for code, (r, fact) in valid.items():
             existing = (
@@ -203,7 +219,9 @@ def recover(db: Connection, apply: bool) -> dict:
             )
             if existing is not None:
                 if not same_quantity(dict(existing), fact):
-                    raise ValueError(f"Existing candidate quantity conflicts: {model}/{code}")
+                    raise ValueError(
+                        f"Existing candidate quantity conflicts: {model}/{code}"
+                    )
                 # A same-valued alternate brochure source is retained, not relabelled.
                 key = existing["citation_key"]
                 if (
@@ -217,12 +235,16 @@ def recover(db: Connection, apply: bool) -> dict:
                         pin=PINS.get(key, ""),
                     ).scalar_one()
                 ):
-                    raise ValueError(f"Existing candidate provenance conflicts: {model}/{code}")
+                    raise ValueError(
+                        f"Existing candidate provenance conflicts: {model}/{code}"
+                    )
                 result["already_represented"] += 1
                 continue
             result["inserted"] += 1
             if apply:
-                obs_status, deriv_status, ev_grade = _classification_columns(fact.evidence_class)
+                obs_status, deriv_status, ev_grade = _classification_columns(
+                    fact.evidence_class
+                )
                 q(
                     """INSERT INTO mobius.vehicle_specification
                        (variant_id,code,value,unit_symbol,source_id,locator,
@@ -260,7 +282,9 @@ def recover(db: Connection, apply: bool) -> dict:
             .all()
         )
         if len(schedules) != (11 if powertrain == "ICE_PETROL" else 7):
-            raise ValueError("Original maintenance schedule count differs from reviewed audit")
+            raise ValueError(
+                "Original maintenance schedule count differs from reviewed audit"
+            )
         for row in schedules:
             if (
                 PINS.get(row["citation_key"]) != row["pin"]
@@ -306,7 +330,10 @@ def recover(db: Connection, apply: bool) -> dict:
                    WHERE id=CAST(:v AS uuid) AND draft_data_status='metadata_only_rights_hold'""",
                 v=target_id,
             )
-        per_variant[model] = {"source_facts": len(facts), "source_schedules": len(schedules)}
+        per_variant[model] = {
+            "source_facts": len(facts),
+            "source_schedules": len(schedules),
+        }
     result["per_variant"] = per_variant
     result["applied"] = apply
     result["published"] = False
@@ -338,9 +365,13 @@ def main() -> None:
     args = parser.parse_args()
     url = os.environ.get("MOBIUS_DATABASE_URL")
     if not url or not args.confirm_disposable_db:
-        parser.error("Explicit MOBIUS_DATABASE_URL and disposable database confirmation required")
+        parser.error(
+            "Explicit MOBIUS_DATABASE_URL and disposable database confirmation required"
+        )
     if args.apply and not args.internal_only:
-        parser.error("Internal-only storage acknowledgement required; never publish this draft")
+        parser.error(
+            "Internal-only storage acknowledgement required; never publish this draft"
+        )
     engine = create_engine(url)
     try:
         if engine.dialect.name != "postgresql":

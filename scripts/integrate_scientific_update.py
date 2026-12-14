@@ -37,8 +37,8 @@ for p in (str(REPO_ROOT), str(API_ROOT)):
     if p not in sys.path:
         sys.path.insert(0, p)
 
-from scripts.build_nexon_open_v5 import build_nexon_open_v5  # type: ignore[import-not-found]  # noqa: E402
-from scripts.build_nexon_v4 import build_nexon_v4  # type: ignore[import-not-found]  # noqa: E402
+from scripts.build_nexon_open_v5 import build_nexon_open_v5  # type: ignore[import-not-found]
+from scripts.build_nexon_v4 import build_nexon_v4  # type: ignore[import-not-found]
 
 PROTECTED_SYSTEM_DBS = frozenset({"postgres", "template0", "template1"})
 CANONICAL_PROTECTED_DBS = frozenset({"mobius"})
@@ -74,7 +74,9 @@ def _is_loopback_host(host: str | None) -> bool:
 
 
 def _strip_outer_tx(sql_text: str) -> str:
-    return re.sub(r"^\s*(BEGIN|COMMIT)\s*;\s*$", "", sql_text, flags=re.IGNORECASE | re.MULTILINE)
+    return re.sub(
+        r"^\s*(BEGIN|COMMIT)\s*;\s*$", "", sql_text, flags=re.IGNORECASE | re.MULTILINE
+    )
 
 
 def _col_canonical_expr(col_name: str, udt_name: str) -> psql.Composed:
@@ -109,10 +111,12 @@ def _col_canonical_expr(col_name: str, udt_name: str) -> psql.Composed:
             "CASE WHEN {0} IS NULL THEN NULL ELSE 'bx:' || pg_catalog.encode({0}, 'hex') END"
         ).format(ident)
     if udt_name == "numeric":
-        return psql.SQL("CASE WHEN {0} IS NULL THEN NULL ELSE 'num:' || ({0})::text END").format(
-            ident
-        )
-    return psql.SQL("CASE WHEN {0} IS NULL THEN NULL ELSE ({0})::text END").format(ident)
+        return psql.SQL(
+            "CASE WHEN {0} IS NULL THEN NULL ELSE 'num:' || ({0})::text END"
+        ).format(ident)
+    return psql.SQL("CASE WHEN {0} IS NULL THEN NULL ELSE ({0})::text END").format(
+        ident
+    )
 
 
 def compute_schema_fingerprint(cur: psycopg.Cursor[Any]) -> dict[str, Any]:
@@ -233,7 +237,9 @@ def compute_record_fingerprint(cur: psycopg.Cursor[Any]) -> dict[str, Any]:
         if cnt == 0:
             digest = hashlib.sha256(b"").hexdigest()
         else:
-            col_exprs = [_col_canonical_expr(c["column_name"], c["udt_name"]) for c in col_defs]
+            col_exprs = [
+                _col_canonical_expr(c["column_name"], c["udt_name"]) for c in col_defs
+            ]
             chunks = [
                 psql.SQL("pg_catalog.jsonb_build_array({})::text").format(
                     psql.SQL(", ").join(col_exprs[i : i + 50])
@@ -251,14 +257,18 @@ def compute_record_fingerprint(cur: psycopg.Cursor[Any]) -> dict[str, Any]:
                 psql.SQL(
                     "SELECT pg_catalog.md5(coalesce("
                     "pg_catalog.string_agg({}, '|' ORDER BY {}), '')) AS d FROM {}.{} t"
-                ).format(row_hash_sql, order_sql, psql.Identifier(sch), psql.Identifier(rel))
+                ).format(
+                    row_hash_sql, order_sql, psql.Identifier(sch), psql.Identifier(rel)
+                )
             )
             dig_row = cur.fetchone()
             assert dig_row is not None
             digest = str(dig_row["d"])
         per_table[f"{sch}.{rel}"] = {"count": cnt, "digest": digest}
 
-    sha = hashlib.sha256(json.dumps(per_table, sort_keys=True).encode("utf-8")).hexdigest()
+    sha = hashlib.sha256(
+        json.dumps(per_table, sort_keys=True).encode("utf-8")
+    ).hexdigest()
     return {
         "record_fingerprint_sha256": sha,
         "canonicalization": "binary_float_hex_utc_iso_sorted_jsonb_v2",
@@ -332,7 +342,11 @@ def integrate_scientific_update(
     resolved_eol = (
         eol_credit_path
         if eol_credit_path is not None
-        else (Path(manifest["eol_credit_path"]) if manifest.get("eol_credit_path") else None)
+        else (
+            Path(manifest["eol_credit_path"])
+            if manifest.get("eol_credit_path")
+            else None
+        )
     )
     if resolved_eol is None or not resolved_eol.exists():
         raise FileNotFoundError(f"EoL credit JSON not found: {resolved_eol}")
@@ -342,22 +356,38 @@ def integrate_scientific_update(
         with sa_engine.connect() as sa_conn:
             tx = sa_conn.begin()
             try:
-                pg_ver_num = int(sa_conn.execute(text("SHOW server_version_num")).scalar_one())
+                pg_ver_num = int(
+                    sa_conn.execute(text("SHOW server_version_num")).scalar_one()
+                )
                 if pg_ver_num < 160000:
                     raise RuntimeError(
                         f"Unsupported PostgreSQL version_num={pg_ver_num}; need >= 160000"
                     )
-                server_addr = sa_conn.execute(text("SELECT inet_server_addr()::text")).scalar_one()
-                server_port = sa_conn.execute(text("SELECT inet_server_port()")).scalar_one()
-                if expected_server_port is not None and server_port != expected_server_port:
+                server_addr = sa_conn.execute(
+                    text("SELECT inet_server_addr()::text")
+                ).scalar_one()
+                server_port = sa_conn.execute(
+                    text("SELECT inet_server_port()")
+                ).scalar_one()
+                if (
+                    expected_server_port is not None
+                    and server_port != expected_server_port
+                ):
                     raise RuntimeError(
                         f"Server port mismatch: expected {expected_server_port}, got {server_port}"
                     )
 
-                current_db = str(sa_conn.execute(text("SELECT current_database()")).scalar_one())
+                current_db = str(
+                    sa_conn.execute(text("SELECT current_database()")).scalar_one()
+                )
                 if current_db in PROTECTED_SYSTEM_DBS:
-                    raise RuntimeError(f"Refusing system database target: {current_db!r}")
-                if current_db in CANONICAL_PROTECTED_DBS and not allow_protected_canonical:
+                    raise RuntimeError(
+                        f"Refusing system database target: {current_db!r}"
+                    )
+                if (
+                    current_db in CANONICAL_PROTECTED_DBS
+                    and not allow_protected_canonical
+                ):
                     raise RuntimeError(
                         f"Refusing protected canonical database {current_db!r} "
                         "without --authorize-canonical-target"
@@ -404,7 +434,9 @@ def integrate_scientific_update(
                     )
                 ).scalar_one()
                 if not locked:
-                    raise RuntimeError("Concurrent integration lock held; refusing concurrent run")
+                    raise RuntimeError(
+                        "Concurrent integration lock held; refusing concurrent run"
+                    )
 
                 sa_conn.execute(
                     text(
@@ -440,7 +472,9 @@ def integrate_scientific_update(
                 hist_before = _snapshot_historical_datasets(sa_conn)
 
                 # Step 1: Apply 0023 guards inside the atomic transaction
-                mig_sql = _strip_outer_tx(migration_0023_path.read_text(encoding="utf-8"))
+                mig_sql = _strip_outer_tx(
+                    migration_0023_path.read_text(encoding="utf-8")
+                )
                 with raw_psycopg.cursor() as raw_cur:
                     raw_cur.execute(mig_sql)
 
@@ -454,7 +488,9 @@ def integrate_scientific_update(
                     sha = doc["sha256"]
                     target_sid = UUID(doc["source_id"])
                     existing_owner = sa_conn.execute(
-                        text("SELECT source_id FROM mobius.source_document WHERE sha256 = :sha"),
+                        text(
+                            "SELECT source_id FROM mobius.source_document WHERE sha256 = :sha"
+                        ),
                         {"sha": sha},
                     ).scalar_one_or_none()
                     if existing_owner is not None:
@@ -464,7 +500,9 @@ def integrate_scientific_update(
                             docs_skipped_cross_owner += 1
                         continue
                     src_exists = sa_conn.execute(
-                        text("SELECT EXISTS (SELECT 1 FROM mobius.source WHERE id = :sid)"),
+                        text(
+                            "SELECT EXISTS (SELECT 1 FROM mobius.source WHERE id = :sid)"
+                        ),
                         {"sid": target_sid},
                     ).scalar_one()
                     if not src_exists:
@@ -531,8 +569,13 @@ def integrate_scientific_update(
                         raise RuntimeError(
                             f"Missing parameter {item['code']} ({pid}) in {ref_label}"
                         )
-                    if cur_row["code"] != item["code"] or UUID(str(cur_row["source_id"])) != sid:
-                        raise RuntimeError(f"Identity mismatch on parameter {item['code']} ({pid})")
+                    if (
+                        cur_row["code"] != item["code"]
+                        or UUID(str(cur_row["source_id"])) != sid
+                    ):
+                        raise RuntimeError(
+                            f"Identity mismatch on parameter {item['code']} ({pid})"
+                        )
                     if cur_row["verification"] == "verified":
                         already_verified_count += 1
                         continue
@@ -602,8 +645,12 @@ def integrate_scientific_update(
                 roles_applied = False
                 if roles_sql_path is not None:
                     if not roles_sql_path.exists():
-                        raise FileNotFoundError(f"Roles SQL not found: {roles_sql_path}")
-                    roles_sql = _strip_outer_tx(roles_sql_path.read_text(encoding="utf-8"))
+                        raise FileNotFoundError(
+                            f"Roles SQL not found: {roles_sql_path}"
+                        )
+                    roles_sql = _strip_outer_tx(
+                        roles_sql_path.read_text(encoding="utf-8")
+                    )
                     with raw_psycopg.cursor() as raw_cur:
                         raw_cur.execute(roles_sql)
                     roles_applied = True
@@ -724,7 +771,9 @@ def integrate_scientific_update(
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--database-url", default=os.environ.get("MOBIUS_DATABASE_URL", ""))
+    parser.add_argument(
+        "--database-url", default=os.environ.get("MOBIUS_DATABASE_URL", "")
+    )
     parser.add_argument("--manifest", type=Path, required=True)
     parser.add_argument("--eol-credit-path", type=Path, default=None)
     parser.add_argument("--confirm-target", required=True)
@@ -733,7 +782,9 @@ def main() -> int:
     parser.add_argument("--expected-server-port", type=int, default=None)
     parser.add_argument("--authorize-canonical-target", action="store_true")
     parser.add_argument("--authorize-remote-target", action="store_true")
-    parser.add_argument("--migration-0023-path", type=Path, default=DEFAULT_MIGRATION_0023)
+    parser.add_argument(
+        "--migration-0023-path", type=Path, default=DEFAULT_MIGRATION_0023
+    )
     parser.add_argument("--roles-sql-path", type=Path, default=None)
     parser.add_argument("--apply", action="store_true")
     parser.add_argument("--inject-fault-before-commit", action="store_true")

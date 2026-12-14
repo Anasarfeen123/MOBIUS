@@ -39,10 +39,14 @@ REPO = Path(__file__).resolve().parents[1]
 
 
 def default_private_dir() -> Path:
-    return Path(os.environ.get("MOBIUS_PRIVATE_DIR") or (Path.home() / "mobius-private"))
+    return Path(
+        os.environ.get("MOBIUS_PRIVATE_DIR") or (Path.home() / "mobius-private")
+    )
 
 
-def resolve_spec_pdf_path(raw_path: Path | str, private_dir: Path | None = None) -> Path:
+def resolve_spec_pdf_path(
+    raw_path: Path | str, private_dir: Path | None = None
+) -> Path:
     pdir = private_dir or default_private_dir()
     s = str(raw_path).replace("\\\\", "/").replace("\\", "/")
     for prefix in ("private://", "private:/"):
@@ -146,7 +150,7 @@ class ExpectedRecordSpec:
     applicability: str
     scientific_boundary: str
     transformation: str
-    tolerance: Decimal = Decimal("0")
+    tolerance: Decimal = Decimal(0)
     allow_already_verified_batch01: bool = False
 
 
@@ -210,7 +214,9 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
-def extract_pdf_pages(spec: SourceSpec, private_dir: Path | None = None) -> tuple[str, list[str]]:
+def extract_pdf_pages(
+    spec: SourceSpec, private_dir: Path | None = None
+) -> tuple[str, list[str]]:
     """Verify PDF existence, page count, SHA-256, and extract per-page layout text."""
     resolved_path = resolve_spec_pdf_path(spec.pdf_path, private_dir)
     if not resolved_path.is_file():
@@ -225,7 +231,9 @@ def extract_pdf_pages(spec: SourceSpec, private_dir: Path | None = None) -> tupl
     info = subprocess.run(
         ["pdfinfo", str(resolved_path)], capture_output=True, text=True, check=True
     ).stdout
-    pages_line = next((line for line in info.splitlines() if line.startswith("Pages:")), None)
+    pages_line = next(
+        (line for line in info.splitlines() if line.startswith("Pages:")), None
+    )
     if not pages_line:
         raise ValueError(f"Missing Pages header in pdfinfo output for {resolved_path}")
     actual_pages = int(pages_line.split(":", 1)[1].strip())
@@ -261,7 +269,9 @@ def _dec(raw: str) -> Decimal:
     return Decimal(raw.replace(",", "").strip())
 
 
-def _require_match(pattern: str, text: str, label: str, flags: int = 0) -> re.Match[str]:
+def _require_match(
+    pattern: str, text: str, label: str, flags: int = 0
+) -> re.Match[str]:
     match = re.search(pattern, text, flags)
     if not match:
         raise ValueError(f"Anchored pattern not found for {label}: {pattern!r}")
@@ -275,9 +285,9 @@ def _require_match(pattern: str, text: str, label: str, flags: int = 0) -> re.Ma
 
 def extract_icct_records(pages: list[str]) -> dict[str, ExtractedObservation]:
     """Extract all 24 ICCT HDV LCA records strictly from Tables 1, 3, and 4."""
-    p9 = pages[8]   # printed p.4 Table 1
-    p11 = pages[10] # printed p.6 Table 3
-    p12 = pages[11] # printed p.7 Table 4
+    p9 = pages[8]  # printed p.4 Table 1
+    p11 = pages[10]  # printed p.6 Table 3
+    p12 = pages[11]  # printed p.7 Table 4
 
     if "Table 1" not in p9 or "Vehicles studied." not in p9:
         raise ValueError("ICCT p.9 does not contain Table 1 header")
@@ -286,7 +296,9 @@ def extract_icct_records(pages: list[str]) -> dict[str, ExtractedObservation]:
     if "Table 4" not in p12 or "Fuel and energy consumption figures used." not in p12:
         raise ValueError("ICCT p.12 does not contain Table 4 header")
 
-    _require_match(r"Rigid truck\s+Tractor-trailer\s+Urban bus", p9, "ICCT Table 1 columns")
+    _require_match(
+        r"Rigid truck\s+Tractor-trailer\s+Urban bus", p9, "ICCT Table 1 columns"
+    )
     annual = _require_match(
         r"Annual VKT \(in kms\)\s+([\d,]+)\s+([\d,]+)\s+([\d,]+)", p9, "ICCT Annual VKT"
     )
@@ -294,56 +306,80 @@ def extract_icct_records(pages: list[str]) -> dict[str, ExtractedObservation]:
         r"Lifetime \(in years\)\s+(\d+)\s+(\d+)\s+(\d+)", p9, "ICCT Lifetime"
     )
 
-    _require_match(r"Parameter\s+Vehicle category\s+2023\s+2030", p11, "ICCT Table 3 columns")
-    unladen_12 = _require_match(r"12 t truck\s+([\d,]+)\s+[\d,]+", p11, "ICCT 12t unladen")
+    _require_match(
+        r"Parameter\s+Vehicle category\s+2023\s+2030", p11, "ICCT Table 3 columns"
+    )
+    unladen_12 = _require_match(
+        r"12 t truck\s+([\d,]+)\s+[\d,]+", p11, "ICCT 12t unladen"
+    )
     unladen_55 = _require_match(
         r"Unladen weight \(kg\)\s+55 t tractor-trailer\s+([\d,]+)\s+[\d,]+",
         p11,
         "ICCT 55t unladen",
     )
-    unladen_bus = _require_match(r"Urban bus\s+([\d,]+)\s+[\d,]+", p11, "ICCT bus unladen")
+    unladen_bus = _require_match(
+        r"Urban bus\s+([\d,]+)\s+[\d,]+", p11, "ICCT bus unladen"
+    )
 
     # Match strictly between Battery energy density row and Urban bus battery row (above Hydrogen tank)
     bat_block = _require_match(
         r"Battery energy.*?\n(.*?Urban bus\s+[\d.]+\s+[\d.]+)",
         p11,
         "ICCT battery block",
-        flags=re.S,
+        flags=re.DOTALL,
     ).group(1)
     if "Battery capacity" not in bat_block or "Hydrogen tank" in bat_block:
         raise ValueError("ICCT Battery capacity block boundary check failed")
-    bat_12 = _require_match(r"12 t truck\s+([\d.]+)\s+[\d.]+", bat_block, "ICCT 12t bat")
+    bat_12 = _require_match(
+        r"12 t truck\s+([\d.]+)\s+[\d.]+", bat_block, "ICCT 12t bat"
+    )
     bat_55 = _require_match(
         r"Battery capacity.*?55 t tractor-trailer\s+([\d.]+)\s+[\d.]+",
         bat_block,
         "ICCT 55t bat",
-        flags=re.S,
+        flags=re.DOTALL,
     )
-    bat_bus = _require_match(r"Urban bus\s+([\d.]+)\s+[\d.]+", bat_block, "ICCT bus bat")
+    bat_bus = _require_match(
+        r"Urban bus\s+([\d.]+)\s+[\d.]+", bat_block, "ICCT bus bat"
+    )
 
     _require_match(r"Powertrain\s+2023\s+2030\s+Unit", p12, "ICCT Table 4 header")
     table4_body = _require_match(
         r"Powertrain\s+2023\s+2030\s+Unit.*?\n(.*?)We assume a lifetime age",
         p12,
         "ICCT Table 4 body",
-        flags=re.S,
+        flags=re.DOTALL,
     ).group(1)
     # Split Table 4 cleanly after each vehicle group's terminating FCEV row & footnote line
     fcev_ends = [
         m.end()
-        for m in re.finditer(r"FCEV\s+[\d.]+\s+[\d.]+\s+kg/100 km.*?\n[^\n]*et al\.\s*\(2021\)", table4_body, flags=re.S)
+        for m in re.finditer(
+            r"FCEV\s+[\d.]+\s+[\d.]+\s+kg/100 km.*?\n[^\n]*et al\.\s*\(2021\)",
+            table4_body,
+            flags=re.DOTALL,
+        )
     ]
     if len(fcev_ends) != 3:
-        raise ValueError(f"Expected 3 vehicle blocks in ICCT Table 4, found {len(fcev_ends)}")
+        raise ValueError(
+            f"Expected 3 vehicle blocks in ICCT Table 4, found {len(fcev_ends)}"
+        )
     t12_block = table4_body[: fcev_ends[0]]
     t55_block = table4_body[fcev_ends[0] : fcev_ends[1]]
     tbus_block = table4_body[fcev_ends[1] : fcev_ends[2]]
-    if "12 t truck" not in t12_block or "55 t tractor-" not in t55_block or "Urban bus" not in tbus_block:
-        raise ValueError("ICCT Table 4 vehicle group markers did not align to the 3 extracted blocks")
+    if (
+        "12 t truck" not in t12_block
+        or "55 t tractor-" not in t55_block
+        or "Urban bus" not in tbus_block
+    ):
+        raise ValueError(
+            "ICCT Table 4 vehicle group markers did not align to the 3 extracted blocks"
+        )
 
     def _fe_row(block: str, label: str, unit_pat: str) -> tuple[str, str]:
         m = _require_match(
-            rf"{label}\s+([\d.]+)\s+[\d.]+\s+({unit_pat})", block, f"ICCT Table 4 {label}"
+            rf"{label}\s+([\d.]+)\s+[\d.]+\s+({unit_pat})",
+            block,
+            f"ICCT Table 4 {label}",
         )
         return m.group(1), m.group(2)
 
@@ -419,11 +455,15 @@ def extract_rubber_kerala_records(pages: list[str]) -> dict[str, ExtractedObserv
     """Extract all 15 Kerala natural rubber records and recompute gross totals."""
     p1 = _uncolumn_page(pages[0])  # printed p.374
     p4 = _uncolumn_page(pages[3])  # printed p.377
-    p5 = pages[4]                  # printed p.378 Table 7
+    p5 = pages[4]  # printed p.378 Table 7
 
-    econ_m = _require_match(r"economic lifecycle of\s+(\d+)\s+years", p1, "Rubber economic life")
+    econ_m = _require_match(
+        r"economic lifecycle of\s+(\d+)\s+years", p1, "Rubber economic life"
+    )
     farm_m = _require_match(
-        r"added up to\s+([\d.]+)\s+MT of carbon dioxide per ha", p1, "Rubber farming CO2"
+        r"added up to\s+([\d.]+)\s+MT of carbon dioxide per ha",
+        p1,
+        "Rubber farming CO2",
     )
     seq_m = _require_match(
         r"sequestered during the entire lifecycle of the plantation\s+was as high as\s+(\d+)\s+MT CO2",
@@ -437,10 +477,25 @@ def extract_rubber_kerala_records(pages: list[str]) -> dict[str, ExtractedObserv
     )
 
     _require_match(r"Table 7\.\s+Energy consumption", p5, "Rubber Table 7 header")
-    _require_match(r"kg CO2 emitted per kg\s+.*?processed rubber/cenex", p5, "Rubber Table 7 unit", flags=re.S)
-    rss_m = _require_match(r"Sheet rubber\s+[\d.–-]+\s+\S+\s+[\d.–-]+\s+([\d.]+)[–-]([\d.]+)", p5, "RSS Table 7")
-    tsr_m = _require_match(r"TSR\s+[\d.–-]+\s+[\d.–-]+\s+[\d.–-]+\s+([\d.]+)[–-]([\d.]+)", p5, "TSR Table 7")
-    cnx_m = _require_match(r"Cenex\s+[–-]+\s+[–-]+\s+[\d.–-]+\s+([\d.]+)[–-]([\d.]+)", p5, "Cenex Table 7")
+    _require_match(
+        r"kg CO2 emitted per kg\s+.*?processed rubber/cenex",
+        p5,
+        "Rubber Table 7 unit",
+        flags=re.DOTALL,
+    )
+    rss_m = _require_match(
+        r"Sheet rubber\s+[\d.–-]+\s+\S+\s+[\d.–-]+\s+([\d.]+)[–-]([\d.]+)",
+        p5,
+        "RSS Table 7",
+    )
+    tsr_m = _require_match(
+        r"TSR\s+[\d.–-]+\s+[\d.–-]+\s+[\d.–-]+\s+([\d.]+)[–-]([\d.]+)",
+        p5,
+        "TSR Table 7",
+    )
+    cnx_m = _require_match(
+        r"Cenex\s+[–-]+\s+[–-]+\s+[\d.–-]+\s+([\d.]+)[–-]([\d.]+)", p5, "Cenex Table 7"
+    )
 
     farming = _dec(farm_m.group(1))
     yield_t = _dec(prod_m.group(2))
@@ -473,15 +528,23 @@ def extract_rubber_kerala_records(pages: list[str]) -> dict[str, ExtractedObserv
     return {
         "D2-019": _direct(econ_m.group(1), "years", "year", "p.374"),
         "D2-020": _direct(prod_m.group(1), "years", "year", "p.377"),
-        "D2-021": _direct(prod_m.group(2), "MT (per 1 ha plantation)", "t dry rubber/ha", "p.377"),
+        "D2-021": _direct(
+            prod_m.group(2), "MT (per 1 ha plantation)", "t dry rubber/ha", "p.377"
+        ),
         "D2-022": _direct(farm_m.group(1), "MT CO2/ha", "t CO2/ha", "p.374 abstract"),
         "D2-023": _direct(rss_m.group(1), "kg CO2/kg", "kg CO2/kg", "p.378 Table 7"),
         "D2-024": _direct(rss_m.group(2), "kg CO2/kg", "kg CO2/kg", "p.378 Table 7"),
         "D2-025": _direct(tsr_m.group(1), "kg CO2/kg", "kg CO2/kg", "p.378 Table 7"),
         "D2-026": _direct(tsr_m.group(2), "kg CO2/kg", "kg CO2/kg", "p.378 Table 7"),
-        "D2-027": _direct(cnx_m.group(1), "kg CO2/kg cenex", "kg CO2/kg cenex", "p.378 Table 7"),
-        "D2-028": _direct(cnx_m.group(2), "kg CO2/kg cenex", "kg CO2/kg cenex", "p.378 Table 7"),
-        "D2-029": _direct(seq_m.group(1), "MT CO2 (per 1 ha plantation)", "t CO2/ha", "p.374 abstract"),
+        "D2-027": _direct(
+            cnx_m.group(1), "kg CO2/kg cenex", "kg CO2/kg cenex", "p.378 Table 7"
+        ),
+        "D2-028": _direct(
+            cnx_m.group(2), "kg CO2/kg cenex", "kg CO2/kg cenex", "p.378 Table 7"
+        ),
+        "D2-029": _direct(
+            seq_m.group(1), "MT CO2 (per 1 ha plantation)", "t CO2/ha", "p.374 abstract"
+        ),
         "D2-030": _gross(rss_low, "RSS_low"),
         "D2-031": _gross(rss_high, "RSS_high"),
         "D2-032": _gross(tsr_low, "TSR_low"),
@@ -497,9 +560,13 @@ def _extract_jk_epd_common(
     """Extract and recompute JK Tyre EPD indicators; fail-close Content Declaration units."""
     p4, p5, p7, p8 = pages[3], pages[4], pages[6], pages[7]
     if product_marker not in p4 or product_marker not in p7:
-        raise ValueError(f"JK EPD product marker {product_marker!r} missing on p.4 or p.7")
+        raise ValueError(
+            f"JK EPD product marker {product_marker!r} missing on p.4 or p.7"
+        )
 
-    mass_m = _require_match(r"Tyre mass:\s*([\d.]+)\s*kg", p4, f"{product_marker} tyre mass")
+    mass_m = _require_match(
+        r"Tyre mass:\s*([\d.]+)\s*kg", p4, f"{product_marker} tyre mass"
+    )
     fu_m = _require_match(
         r"Functional unit / declared unit:\s*1 Tyre driven 1,000km,\s*([\d.]+)\s*per tyre",
         p5,
@@ -509,15 +576,20 @@ def _extract_jk_epd_common(
         r"Results per FU/DU.*?A1\s+A2\s+A3",
         p8,
         f"{product_marker} p.8 Results per FU/DU table header",
-        flags=re.S,
+        flags=re.DOTALL,
     )
     # Robust line-anchored GWP A1, A2, A3 extraction across split/inline layouts
     gwp_section = _require_match(
-        r"Global warming(.*?)Acidification", p8, f"{product_marker} GWP block", flags=re.S
+        r"Global warming(.*?)Acidification",
+        p8,
+        f"{product_marker} GWP block",
+        flags=re.DOTALL,
     ).group(1)
     sci_vals = re.findall(r"\b\d\.\d+E[+-]\d+\b", gwp_section)
     if len(sci_vals) < 7 or "kg CO2" not in gwp_section:
-        raise ValueError(f"Unexpected GWP row format on p.8 for {product_marker}: {gwp_section!r}")
+        raise ValueError(
+            f"Unexpected GWP row format on p.8 for {product_marker}: {gwp_section!r}"
+        )
     a1_str, a2_str, a3_str = sci_vals[0], sci_vals[1], sci_vals[2]
 
     mass = _dec(mass_m.group(1))
@@ -530,7 +602,12 @@ def _extract_jk_epd_common(
     out: dict[str, ExtractedObservation] = {}
     if "tyre_mass" in rec_ids:
         out[rec_ids["tyre_mass"]] = ExtractedObservation(
-            mass_m.group(1), "kg", mass, "kg/tyre", "PDF p.4", "direct_text_transcription"
+            mass_m.group(1),
+            "kg",
+            mass,
+            "kg/tyre",
+            "PDF p.4",
+            "direct_text_transcription",
         )
     if "fu" in rec_ids:
         out[rec_ids["fu"]] = ExtractedObservation(
@@ -543,15 +620,30 @@ def _extract_jk_epd_common(
         )
     if "gwp_a1" in rec_ids:
         out[rec_ids["gwp_a1"]] = ExtractedObservation(
-            a1_str, "kg CO2 eq./FU", a1, "kg CO2e/1000 tyre-km", "PDF p.8 GWP row", "scientific_notation_exact"
+            a1_str,
+            "kg CO2 eq./FU",
+            a1,
+            "kg CO2e/1000 tyre-km",
+            "PDF p.8 GWP row",
+            "scientific_notation_exact",
         )
     if "gwp_a2" in rec_ids:
         out[rec_ids["gwp_a2"]] = ExtractedObservation(
-            a2_str, "kg CO2 eq./FU", a2, "kg CO2e/1000 tyre-km", "PDF p.8 GWP row", "scientific_notation_exact"
+            a2_str,
+            "kg CO2 eq./FU",
+            a2,
+            "kg CO2e/1000 tyre-km",
+            "PDF p.8 GWP row",
+            "scientific_notation_exact",
         )
     if "gwp_a3" in rec_ids:
         out[rec_ids["gwp_a3"]] = ExtractedObservation(
-            a3_str, "kg CO2 eq./FU", a3, "kg CO2e/1000 tyre-km", "PDF p.8 GWP row", "scientific_notation_exact"
+            a3_str,
+            "kg CO2 eq./FU",
+            a3,
+            "kg CO2e/1000 tyre-km",
+            "PDF p.8 GWP row",
+            "scientific_notation_exact",
         )
     if "per_fu" in rec_ids:
         out[rec_ids["per_fu"]] = ExtractedObservation(
@@ -584,19 +676,26 @@ def _extract_jk_epd_common(
     # Content declaration table audit on p.7 (expected failure when unit column header is missing & closure fails)
     if "content_sum" in rec_ids or "content_diff" in rec_ids:
         content_block = _require_match(
-            r"Content declaration(.*?)Packaging:", p7, f"{product_marker} content table", flags=re.S
+            r"Content declaration(.*?)Packaging:",
+            p7,
+            f"{product_marker} content table",
+            flags=re.DOTALL,
         ).group(1)
         _require_match(
             r"Materials\s+Weight\s+%", content_block, f"{product_marker} content header"
         )
         # Check whether the Weight header actually declares any unit (it does NOT in these EPDs)
-        has_weight_unit = bool(re.search(r"Weight\s*\((?:kg|g|%)\)", content_block, re.I))
+        has_weight_unit = bool(
+            re.search(r"Weight\s*\((?:kg|g|%)\)", content_block, re.IGNORECASE)
+        )
         mat_rows = re.findall(
             r"(?:Synthetic rubber|Natural rubber|Steel|Carbon black|Silica|Other materials \(chemicals\))\s+([\d.]+)\s+([\d.]+)%",
             content_block,
         )
         if len(mat_rows) != 6:
-            raise ValueError(f"Expected 6 material rows in {product_marker} p.7 content table, found {len(mat_rows)}")
+            raise ValueError(
+                f"Expected 6 material rows in {product_marker} p.7 content table, found {len(mat_rows)}"
+            )
         raw_sum = sum(_dec(w) for w, _pct in mat_rows)
         diff = mass - raw_sum
         fail_reason = (
@@ -684,15 +783,19 @@ def extract_dzire_records(pages: list[str]) -> dict[str, ExtractedObservation]:
         r"LXI MT, VXI MT/AMT,.*?VARIANTS.*?ZXI MT / AMT, ZXI\+ MT/AMT",
         p5,
         "Dzire combined Petrol MT/AMT variants block",
-        flags=re.S,
+        flags=re.DOTALL,
     )
-    kerb_m = _require_match(r"Kerb Weight \(kg\)\s+(\d+)-(\d+)\s+\d+-\d+", p5, "Dzire Kerb Weight")
-    gvw_m = _require_match(r"Gross Vehicle Weight \(kg\)\s+(\d+)\s+\d+", p5, "Dzire GVW")
+    kerb_m = _require_match(
+        r"Kerb Weight \(kg\)\s+(\d+)-(\d+)\s+\d+-\d+", p5, "Dzire Kerb Weight"
+    )
+    gvw_m = _require_match(
+        r"Gross Vehicle Weight \(kg\)\s+(\d+)\s+\d+", p5, "Dzire GVW"
+    )
     fe_m = _require_match(
         r"Emission Type\s+BS VI.*?([\d.]+)\s+km/l \(MT\) & [\d.]+\s+km/l \(AMT\).*?Fuel Tank Capacity",
         p5,
         "Dzire Petrol MT FE",
-        flags=re.S,
+        flags=re.DOTALL,
     )
 
     kerb_reason = (
@@ -753,30 +856,222 @@ def build_expected_manifest() -> dict[tuple[str, str], ExpectedRecordSpec]:
     specs: list[ExpectedRecordSpec] = []
 
     icct_defs = [
-        ("R0111", "printed p.6 Table 3", "kg", "12t rigid", "reference", "unladen_reference", "ICCT 12t rigid baseline glider+chassis reference"),
-        ("R0112", "printed p.6 Table 3", "kWh", "12t rigid", "BEV", "battery_capacity", "ICCT 2023 12t rigid BEV modeled 200 km pack"),
-        ("R0113", "printed p.4 Table 1", "km/year", "12t rigid", "scenario", "annual_distance", "ICCT 12t rigid HDV annual VKT scenario"),
-        ("R0114", "printed p.4 Table 1", "year", "12t rigid", "scenario", "lifetime_years", "ICCT 12t rigid HDV 15-yr scrappage scenario"),
-        ("R0115", "printed p.7 Table 4", "L/100km", "12t rigid", "ICE_DIESEL", "energy_or_fuel_consumption", "ICCT 2023 12t Diesel+biofuels simulation"),
-        ("R0116", "printed p.7 Table 4", "kg/100km", "12t rigid", "CNG", "energy_or_fuel_consumption", "ICCT 2023 12t CNG+biogas simulation"),
-        ("R0117", "printed p.7 Table 4", "kWh/100km", "12t rigid", "BEV", "energy_or_fuel_consumption", "ICCT 2023 12t BEV simulation"),
-        ("R0118", "printed p.7 Table 4", "kg/100km", "12t rigid", "FCEV", "energy_or_fuel_consumption", "ICCT 2023 12t FCEV simulation"),
-        ("R0119", "printed p.6 Table 3", "kg", "55t tractor trailer", "reference", "unladen_reference", "ICCT 55t tractor-trailer unladen reference"),
-        ("R0120", "printed p.6 Table 3", "kWh", "55t tractor trailer", "BEV", "battery_capacity", "ICCT 2023 55t BEV modeled 270 km pack"),
-        ("R0121", "printed p.4 Table 1", "km/year", "55t tractor trailer", "scenario", "annual_distance", "ICCT 55t tractor-trailer annual VKT scenario"),
-        ("R0122", "printed p.4 Table 1", "year", "55t tractor trailer", "scenario", "lifetime_years", "ICCT 55t tractor-trailer 15-yr scenario"),
-        ("R0123", "printed p.7 Table 4", "L/100km", "55t tractor trailer", "ICE_DIESEL", "energy_or_fuel_consumption", "ICCT 2023 55t Diesel+biofuels simulation"),
-        ("R0124", "printed p.7 Table 4", "kg/100km", "55t tractor trailer", "LNG", "energy_or_fuel_consumption", "ICCT 2023 55t LNG+biogas simulation"),
-        ("R0125", "printed p.7 Table 4", "kWh/100km", "55t tractor trailer", "BEV", "energy_or_fuel_consumption", "ICCT 2023 55t BEV simulation"),
-        ("R0126", "printed p.7 Table 4", "kg/100km", "55t tractor trailer", "FCEV", "energy_or_fuel_consumption", "ICCT 2023 55t FCEV simulation"),
-        ("R0127", "printed p.6 Table 3", "kg", "urban bus", "reference", "unladen_reference", "ICCT 16t urban bus unladen reference"),
-        ("R0128", "printed p.6 Table 3", "kWh", "urban bus", "BEV", "battery_capacity", "ICCT 2023 urban bus BEV modeled 200 km pack"),
-        ("R0129", "printed p.4 Table 1", "km/year", "urban bus", "scenario", "annual_distance", "ICCT urban bus annual VKT scenario"),
-        ("R0130", "printed p.4 Table 1", "year", "urban bus", "scenario", "lifetime_years", "ICCT urban bus 12-yr lifespan scenario"),
-        ("R0131", "printed p.7 Table 4", "L/100km", "urban bus", "ICE_DIESEL", "energy_or_fuel_consumption", "ICCT 2023 urban bus Diesel+biofuels simulation"),
-        ("R0132", "printed p.7 Table 4", "kg/100km", "urban bus", "CNG", "energy_or_fuel_consumption", "ICCT 2023 urban bus CNG+biogas simulation"),
-        ("R0133", "printed p.7 Table 4", "kWh/100km", "urban bus", "BEV", "energy_or_fuel_consumption", "ICCT 2023 urban bus BEV simulation"),
-        ("R0134", "printed p.7 Table 4", "kg/100km", "urban bus", "FCEV", "energy_or_fuel_consumption", "ICCT 2023 urban bus FCEV simulation"),
+        (
+            "R0111",
+            "printed p.6 Table 3",
+            "kg",
+            "12t rigid",
+            "reference",
+            "unladen_reference",
+            "ICCT 12t rigid baseline glider+chassis reference",
+        ),
+        (
+            "R0112",
+            "printed p.6 Table 3",
+            "kWh",
+            "12t rigid",
+            "BEV",
+            "battery_capacity",
+            "ICCT 2023 12t rigid BEV modeled 200 km pack",
+        ),
+        (
+            "R0113",
+            "printed p.4 Table 1",
+            "km/year",
+            "12t rigid",
+            "scenario",
+            "annual_distance",
+            "ICCT 12t rigid HDV annual VKT scenario",
+        ),
+        (
+            "R0114",
+            "printed p.4 Table 1",
+            "year",
+            "12t rigid",
+            "scenario",
+            "lifetime_years",
+            "ICCT 12t rigid HDV 15-yr scrappage scenario",
+        ),
+        (
+            "R0115",
+            "printed p.7 Table 4",
+            "L/100km",
+            "12t rigid",
+            "ICE_DIESEL",
+            "energy_or_fuel_consumption",
+            "ICCT 2023 12t Diesel+biofuels simulation",
+        ),
+        (
+            "R0116",
+            "printed p.7 Table 4",
+            "kg/100km",
+            "12t rigid",
+            "CNG",
+            "energy_or_fuel_consumption",
+            "ICCT 2023 12t CNG+biogas simulation",
+        ),
+        (
+            "R0117",
+            "printed p.7 Table 4",
+            "kWh/100km",
+            "12t rigid",
+            "BEV",
+            "energy_or_fuel_consumption",
+            "ICCT 2023 12t BEV simulation",
+        ),
+        (
+            "R0118",
+            "printed p.7 Table 4",
+            "kg/100km",
+            "12t rigid",
+            "FCEV",
+            "energy_or_fuel_consumption",
+            "ICCT 2023 12t FCEV simulation",
+        ),
+        (
+            "R0119",
+            "printed p.6 Table 3",
+            "kg",
+            "55t tractor trailer",
+            "reference",
+            "unladen_reference",
+            "ICCT 55t tractor-trailer unladen reference",
+        ),
+        (
+            "R0120",
+            "printed p.6 Table 3",
+            "kWh",
+            "55t tractor trailer",
+            "BEV",
+            "battery_capacity",
+            "ICCT 2023 55t BEV modeled 270 km pack",
+        ),
+        (
+            "R0121",
+            "printed p.4 Table 1",
+            "km/year",
+            "55t tractor trailer",
+            "scenario",
+            "annual_distance",
+            "ICCT 55t tractor-trailer annual VKT scenario",
+        ),
+        (
+            "R0122",
+            "printed p.4 Table 1",
+            "year",
+            "55t tractor trailer",
+            "scenario",
+            "lifetime_years",
+            "ICCT 55t tractor-trailer 15-yr scenario",
+        ),
+        (
+            "R0123",
+            "printed p.7 Table 4",
+            "L/100km",
+            "55t tractor trailer",
+            "ICE_DIESEL",
+            "energy_or_fuel_consumption",
+            "ICCT 2023 55t Diesel+biofuels simulation",
+        ),
+        (
+            "R0124",
+            "printed p.7 Table 4",
+            "kg/100km",
+            "55t tractor trailer",
+            "LNG",
+            "energy_or_fuel_consumption",
+            "ICCT 2023 55t LNG+biogas simulation",
+        ),
+        (
+            "R0125",
+            "printed p.7 Table 4",
+            "kWh/100km",
+            "55t tractor trailer",
+            "BEV",
+            "energy_or_fuel_consumption",
+            "ICCT 2023 55t BEV simulation",
+        ),
+        (
+            "R0126",
+            "printed p.7 Table 4",
+            "kg/100km",
+            "55t tractor trailer",
+            "FCEV",
+            "energy_or_fuel_consumption",
+            "ICCT 2023 55t FCEV simulation",
+        ),
+        (
+            "R0127",
+            "printed p.6 Table 3",
+            "kg",
+            "urban bus",
+            "reference",
+            "unladen_reference",
+            "ICCT 16t urban bus unladen reference",
+        ),
+        (
+            "R0128",
+            "printed p.6 Table 3",
+            "kWh",
+            "urban bus",
+            "BEV",
+            "battery_capacity",
+            "ICCT 2023 urban bus BEV modeled 200 km pack",
+        ),
+        (
+            "R0129",
+            "printed p.4 Table 1",
+            "km/year",
+            "urban bus",
+            "scenario",
+            "annual_distance",
+            "ICCT urban bus annual VKT scenario",
+        ),
+        (
+            "R0130",
+            "printed p.4 Table 1",
+            "year",
+            "urban bus",
+            "scenario",
+            "lifetime_years",
+            "ICCT urban bus 12-yr lifespan scenario",
+        ),
+        (
+            "R0131",
+            "printed p.7 Table 4",
+            "L/100km",
+            "urban bus",
+            "ICE_DIESEL",
+            "energy_or_fuel_consumption",
+            "ICCT 2023 urban bus Diesel+biofuels simulation",
+        ),
+        (
+            "R0132",
+            "printed p.7 Table 4",
+            "kg/100km",
+            "urban bus",
+            "CNG",
+            "energy_or_fuel_consumption",
+            "ICCT 2023 urban bus CNG+biogas simulation",
+        ),
+        (
+            "R0133",
+            "printed p.7 Table 4",
+            "kWh/100km",
+            "urban bus",
+            "BEV",
+            "energy_or_fuel_consumption",
+            "ICCT 2023 urban bus BEV simulation",
+        ),
+        (
+            "R0134",
+            "printed p.7 Table 4",
+            "kg/100km",
+            "urban bus",
+            "FCEV",
+            "energy_or_fuel_consumption",
+            "ICCT 2023 urban bus FCEV simulation",
+        ),
     ]
     for rec_id, loc, unit, scope, pt, field, app in icct_defs:
         specs.append(
@@ -796,21 +1091,156 @@ def build_expected_manifest() -> dict[tuple[str, str], ExpectedRecordSpec]:
         )
 
     rubber_defs = [
-        ("D2-019", "p.374", "year", "natural rubber", "economic_life", "Kerala 1 ha natural rubber plantation", "7-yr immature + 20-yr mature rotation; non-production reference", "direct_text_transcription"),
-        ("D2-020", "p.377", "year", "natural rubber", "productive_life", "Kerala 1 ha natural rubber tapping phase", "Mature tapping years excluding 7-yr immature phase; non-production reference", "direct_text_transcription"),
-        ("D2-021", "p.377", "t dry rubber/ha", "natural rubber", "lifetime_yield", "Kerala 1 ha natural rubber lifetime dry rubber yield", "20 yrs x 1.5 MT/ha/yr on 1 ha plantation; non-production reference", "direct_text_transcription"),
-        ("D2-022", "p.374 abstract", "t CO2/ha", "natural rubber", "farming_emissions", "Kerala natural rubber agronomic farming phase", "Abstract calls sum CO2 though Tables 4-6 sum CO2 eq.; excludes processing/uptake", "direct_text_transcription"),
-        ("D2-023", "p.378 Table 7", "kg CO2/kg", "natural rubber", "RSS_processing_low", "Kerala RSS natural rubber processing (firewood+elec lower bound)", "Primary processing CO2 only; excludes farming and plantation uptake", "direct_table_transcription"),
-        ("D2-024", "p.378 Table 7", "kg CO2/kg", "natural rubber", "RSS_processing_high", "Kerala RSS natural rubber processing (firewood+elec upper bound)", "Primary processing CO2 only; excludes farming and plantation uptake", "direct_table_transcription"),
-        ("D2-025", "p.378 Table 7", "kg CO2/kg", "natural rubber", "TSR_processing_low", "Kerala TSR natural rubber processing (lower bound)", "Primary processing CO2 only; excludes farming and plantation uptake", "direct_table_transcription"),
-        ("D2-026", "p.378 Table 7", "kg CO2/kg", "natural rubber", "TSR_processing_high", "Kerala TSR natural rubber processing (upper bound)", "Primary processing CO2 only; excludes farming and plantation uptake", "direct_table_transcription"),
-        ("D2-027", "p.378 Table 7", "kg CO2/kg cenex", "natural rubber", "cenex_processing_low", "Kerala cenex latex processing (lower bound)", "Primary processing CO2 only (latex form, per kg cenex)", "direct_table_transcription"),
-        ("D2-028", "p.378 Table 7", "kg CO2/kg cenex", "natural rubber", "cenex_processing_high", "Kerala cenex latex processing (upper bound)", "Primary processing CO2 only (latex form, per kg cenex)", "direct_table_transcription"),
-        ("D2-029", "p.374 abstract", "t CO2/ha", "natural rubber", "plantation_sequestration", "Kerala 1 ha rubber plantation biomass carbon uptake", "Biogenic temporary plantation uptake; excluded from gross emission totals", "direct_text_transcription"),
-        ("D2-030", "pp.374,377–378", "kg CO2/kg dry rubber", "RSS", "gross_farming_plus_processing_low", "Kerala RSS gross cradle-to-primary-gate factor (low)", "Derived gross = 26.5/30 + 0.926; excludes plantation uptake", "26.5/30 + 0.926 = 1.809333"),
-        ("D2-031", "pp.374,377–378", "kg CO2/kg dry rubber", "RSS", "gross_farming_plus_processing_high", "Kerala RSS gross cradle-to-primary-gate factor (high)", "Derived gross = 26.5/30 + 1.388; excludes plantation uptake", "26.5/30 + 1.388 = 2.271333"),
-        ("D2-032", "pp.374,377–378", "kg CO2/kg dry rubber", "TSR", "gross_farming_plus_processing_low", "Kerala TSR gross cradle-to-primary-gate factor (low)", "Derived gross = 26.5/30 + 0.442; excludes plantation uptake", "26.5/30 + 0.442 = 1.325333"),
-        ("D2-033", "pp.374,377–378", "kg CO2/kg dry rubber", "TSR", "gross_farming_plus_processing_high", "Kerala TSR gross cradle-to-primary-gate factor (high)", "Derived gross = 26.5/30 + 0.764; excludes plantation uptake", "26.5/30 + 0.764 = 1.647333"),
+        (
+            "D2-019",
+            "p.374",
+            "year",
+            "natural rubber",
+            "economic_life",
+            "Kerala 1 ha natural rubber plantation",
+            "7-yr immature + 20-yr mature rotation; non-production reference",
+            "direct_text_transcription",
+        ),
+        (
+            "D2-020",
+            "p.377",
+            "year",
+            "natural rubber",
+            "productive_life",
+            "Kerala 1 ha natural rubber tapping phase",
+            "Mature tapping years excluding 7-yr immature phase; non-production reference",
+            "direct_text_transcription",
+        ),
+        (
+            "D2-021",
+            "p.377",
+            "t dry rubber/ha",
+            "natural rubber",
+            "lifetime_yield",
+            "Kerala 1 ha natural rubber lifetime dry rubber yield",
+            "20 yrs x 1.5 MT/ha/yr on 1 ha plantation; non-production reference",
+            "direct_text_transcription",
+        ),
+        (
+            "D2-022",
+            "p.374 abstract",
+            "t CO2/ha",
+            "natural rubber",
+            "farming_emissions",
+            "Kerala natural rubber agronomic farming phase",
+            "Abstract calls sum CO2 though Tables 4-6 sum CO2 eq.; excludes processing/uptake",
+            "direct_text_transcription",
+        ),
+        (
+            "D2-023",
+            "p.378 Table 7",
+            "kg CO2/kg",
+            "natural rubber",
+            "RSS_processing_low",
+            "Kerala RSS natural rubber processing (firewood+elec lower bound)",
+            "Primary processing CO2 only; excludes farming and plantation uptake",
+            "direct_table_transcription",
+        ),
+        (
+            "D2-024",
+            "p.378 Table 7",
+            "kg CO2/kg",
+            "natural rubber",
+            "RSS_processing_high",
+            "Kerala RSS natural rubber processing (firewood+elec upper bound)",
+            "Primary processing CO2 only; excludes farming and plantation uptake",
+            "direct_table_transcription",
+        ),
+        (
+            "D2-025",
+            "p.378 Table 7",
+            "kg CO2/kg",
+            "natural rubber",
+            "TSR_processing_low",
+            "Kerala TSR natural rubber processing (lower bound)",
+            "Primary processing CO2 only; excludes farming and plantation uptake",
+            "direct_table_transcription",
+        ),
+        (
+            "D2-026",
+            "p.378 Table 7",
+            "kg CO2/kg",
+            "natural rubber",
+            "TSR_processing_high",
+            "Kerala TSR natural rubber processing (upper bound)",
+            "Primary processing CO2 only; excludes farming and plantation uptake",
+            "direct_table_transcription",
+        ),
+        (
+            "D2-027",
+            "p.378 Table 7",
+            "kg CO2/kg cenex",
+            "natural rubber",
+            "cenex_processing_low",
+            "Kerala cenex latex processing (lower bound)",
+            "Primary processing CO2 only (latex form, per kg cenex)",
+            "direct_table_transcription",
+        ),
+        (
+            "D2-028",
+            "p.378 Table 7",
+            "kg CO2/kg cenex",
+            "natural rubber",
+            "cenex_processing_high",
+            "Kerala cenex latex processing (upper bound)",
+            "Primary processing CO2 only (latex form, per kg cenex)",
+            "direct_table_transcription",
+        ),
+        (
+            "D2-029",
+            "p.374 abstract",
+            "t CO2/ha",
+            "natural rubber",
+            "plantation_sequestration",
+            "Kerala 1 ha rubber plantation biomass carbon uptake",
+            "Biogenic temporary plantation uptake; excluded from gross emission totals",
+            "direct_text_transcription",
+        ),
+        (
+            "D2-030",
+            "pp.374,377–378",
+            "kg CO2/kg dry rubber",
+            "RSS",
+            "gross_farming_plus_processing_low",
+            "Kerala RSS gross cradle-to-primary-gate factor (low)",
+            "Derived gross = 26.5/30 + 0.926; excludes plantation uptake",
+            "26.5/30 + 0.926 = 1.809333",
+        ),
+        (
+            "D2-031",
+            "pp.374,377–378",
+            "kg CO2/kg dry rubber",
+            "RSS",
+            "gross_farming_plus_processing_high",
+            "Kerala RSS gross cradle-to-primary-gate factor (high)",
+            "Derived gross = 26.5/30 + 1.388; excludes plantation uptake",
+            "26.5/30 + 1.388 = 2.271333",
+        ),
+        (
+            "D2-032",
+            "pp.374,377–378",
+            "kg CO2/kg dry rubber",
+            "TSR",
+            "gross_farming_plus_processing_low",
+            "Kerala TSR gross cradle-to-primary-gate factor (low)",
+            "Derived gross = 26.5/30 + 0.442; excludes plantation uptake",
+            "26.5/30 + 0.442 = 1.325333",
+        ),
+        (
+            "D2-033",
+            "pp.374,377–378",
+            "kg CO2/kg dry rubber",
+            "TSR",
+            "gross_farming_plus_processing_high",
+            "Kerala TSR gross cradle-to-primary-gate factor (high)",
+            "Derived gross = 26.5/30 + 0.764; excludes plantation uptake",
+            "26.5/30 + 0.764 = 1.647333",
+        ),
     ]
     for rec_id, loc, unit, scope, field, app, boundary, trans in rubber_defs:
         specs.append(
@@ -830,24 +1260,204 @@ def build_expected_manifest() -> dict[tuple[str, str], ExpectedRecordSpec]:
         )
 
     jk_heavy = [
-        ("jk_truck", "D2-001", "295/80R22.5 JUL1", "PDF p.4", "kg/tyre", "tyre_mass", Decimal("0"), "JK 295/80R22.5 TBR truck tyre declared mass", "HDV truck tyre product declaration (p.4); not passenger tyre"),
-        ("jk_truck", "D2-002", "295/80R22.5 JUL1", "PDF p.5", "tyre/1000 tyre-km", "tyre_fraction_per_fu", Decimal("0"), "JK 295/80R22.5 EPD functional-unit share", "EPD declared unit = 1 tyre driven 1,000 km (p.5)"),
-        ("jk_truck", "D2-003", "295/80R22.5 JUL1", "PDF p.8 GWP row", "kg CO2e/1000 tyre-km", "gwp_A1", Decimal("0"), "JK 295/80R22.5 EPD raw-material module A1 GWP", "ISO 14025 EPD GWP-GHG (Sphera MLC 2024.2), A1 module per FU"),
-        ("jk_truck", "D2-004", "295/80R22.5 JUL1", "PDF p.8 GWP row", "kg CO2e/1000 tyre-km", "gwp_A2", Decimal("0"), "JK 295/80R22.5 EPD inbound transport A2 GWP", "ISO 14025 EPD GWP-GHG (Sphera MLC 2024.2), A2 module per FU"),
-        ("jk_truck", "D2-005", "295/80R22.5 JUL1", "PDF p.8 GWP row", "kg CO2e/1000 tyre-km", "gwp_A3", Decimal("0"), "JK 295/80R22.5 EPD manufacturing module A3 GWP", "ISO 14025 EPD GWP-GHG (Sphera MLC 2024.2), A3 module per FU"),
-        ("jk_truck", "D2-006", "295/80R22.5 JUL1", "PDF pp.5,8", "kg CO2e/tyre", "gwp_A1_A3_per_tyre", Decimal("0"), "JK 295/80R22.5 EPD A1-A3 cradle-to-gate GWP per tyre", "Derived (A1+A2+A3)/FU; Sphera background; excludes B1/C/D"),
-        ("jk_truck", "D2-007", "295/80R22.5 JUL1", "PDF pp.4,5,8", "kg CO2e/kg", "gwp_A1_A3_per_kg", Decimal("0"), "JK 295/80R22.5 EPD A1-A3 GWP per kg tyre mass", "Derived per_tyre/58.06 rounded 6 d.p.; Sphera background"),
-        ("jk_truck", "D2-008", "295/80R22.5 JUL1", "PDF p.7 content table", "kg (assuming weight column kg)", "content_table_weight_sum", Decimal("0"), "JK 295/80R22.5 EPD content table sum (REJECTED: no column unit)", "Fails closure (53.17 vs 58.06 kg) and omits column unit header"),
-        ("jk_truck", "D2-009", "295/80R22.5 JUL1", "PDF pp.4,7", "kg (assuming weight column kg)", "content_table_difference", Decimal("0"), "JK 295/80R22.5 EPD content gap (REJECTED: no column unit)", "Unreconciled mass gap on unitless p.7 content table"),
-        ("jk_bus", "D2-010", "235/75R17.5 JUH5", "PDF p.4", "kg/tyre", "tyre_mass", Decimal("0"), "JK 235/75R17.5 JUH5 bus tyre declared mass", "HDV bus tyre product declaration (p.4); not passenger tyre"),
-        ("jk_bus", "D2-011", "235/75R17.5 JUH5", "PDF p.5", "tyre/1000 tyre-km", "tyre_fraction_per_fu", Decimal("0"), "JK 235/75R17.5 JUH5 EPD functional-unit share", "EPD declared unit = 1 tyre driven 1,000 km (p.5)"),
-        ("jk_bus", "D2-012", "235/75R17.5 JUH5", "PDF p.8 GWP row", "kg CO2e/1000 tyre-km", "gwp_A1", Decimal("0"), "JK 235/75R17.5 JUH5 EPD raw-material module A1 GWP", "ISO 14025 EPD GWP-GHG (Sphera MLC 2024.2), A1 module per FU"),
-        ("jk_bus", "D2-013", "235/75R17.5 JUH5", "PDF p.8 GWP row", "kg CO2e/1000 tyre-km", "gwp_A2", Decimal("0"), "JK 235/75R17.5 JUH5 EPD inbound transport A2 GWP", "ISO 14025 EPD GWP-GHG (Sphera MLC 2024.2), A2 module per FU"),
-        ("jk_bus", "D2-014", "235/75R17.5 JUH5", "PDF p.8 GWP row", "kg CO2e/1000 tyre-km", "gwp_A3", Decimal("0"), "JK 235/75R17.5 JUH5 EPD manufacturing module A3 GWP", "ISO 14025 EPD GWP-GHG (Sphera MLC 2024.2), A3 module per FU"),
-        ("jk_bus", "D2-015", "235/75R17.5 JUH5", "PDF pp.5,8", "kg CO2e/tyre", "gwp_A1_A3_per_tyre", Decimal("1e-12"), "JK 235/75R17.5 JUH5 EPD A1-A3 GWP per tyre", "Derived (A1+A2+A3)/FU stored at float64 precision; excludes B1/C/D"),
-        ("jk_bus", "D2-016", "235/75R17.5 JUH5", "PDF pp.4,5,8", "kg CO2e/kg", "gwp_A1_A3_per_kg", Decimal("0"), "JK 235/75R17.5 JUH5 EPD A1-A3 GWP per kg tyre mass", "Derived per_tyre/32.8 rounded 6 d.p.; Sphera background"),
-        ("jk_bus", "D2-017", "235/75R17.5 JUH5", "PDF p.7 content table", "kg (assuming weight column kg)", "content_table_weight_sum", Decimal("0"), "JK 235/75R17.5 EPD content sum (REJECTED: no column unit)", "Fails closure (28.969 vs 32.8 kg) and omits column unit header"),
-        ("jk_bus", "D2-018", "235/75R17.5 JUH5", "PDF pp.4,7", "kg (assuming weight column kg)", "content_table_difference", Decimal("0"), "JK 235/75R17.5 EPD content gap (REJECTED: no column unit)", "Unreconciled mass gap on unitless p.7 content table"),
+        (
+            "jk_truck",
+            "D2-001",
+            "295/80R22.5 JUL1",
+            "PDF p.4",
+            "kg/tyre",
+            "tyre_mass",
+            Decimal(0),
+            "JK 295/80R22.5 TBR truck tyre declared mass",
+            "HDV truck tyre product declaration (p.4); not passenger tyre",
+        ),
+        (
+            "jk_truck",
+            "D2-002",
+            "295/80R22.5 JUL1",
+            "PDF p.5",
+            "tyre/1000 tyre-km",
+            "tyre_fraction_per_fu",
+            Decimal(0),
+            "JK 295/80R22.5 EPD functional-unit share",
+            "EPD declared unit = 1 tyre driven 1,000 km (p.5)",
+        ),
+        (
+            "jk_truck",
+            "D2-003",
+            "295/80R22.5 JUL1",
+            "PDF p.8 GWP row",
+            "kg CO2e/1000 tyre-km",
+            "gwp_A1",
+            Decimal(0),
+            "JK 295/80R22.5 EPD raw-material module A1 GWP",
+            "ISO 14025 EPD GWP-GHG (Sphera MLC 2024.2), A1 module per FU",
+        ),
+        (
+            "jk_truck",
+            "D2-004",
+            "295/80R22.5 JUL1",
+            "PDF p.8 GWP row",
+            "kg CO2e/1000 tyre-km",
+            "gwp_A2",
+            Decimal(0),
+            "JK 295/80R22.5 EPD inbound transport A2 GWP",
+            "ISO 14025 EPD GWP-GHG (Sphera MLC 2024.2), A2 module per FU",
+        ),
+        (
+            "jk_truck",
+            "D2-005",
+            "295/80R22.5 JUL1",
+            "PDF p.8 GWP row",
+            "kg CO2e/1000 tyre-km",
+            "gwp_A3",
+            Decimal(0),
+            "JK 295/80R22.5 EPD manufacturing module A3 GWP",
+            "ISO 14025 EPD GWP-GHG (Sphera MLC 2024.2), A3 module per FU",
+        ),
+        (
+            "jk_truck",
+            "D2-006",
+            "295/80R22.5 JUL1",
+            "PDF pp.5,8",
+            "kg CO2e/tyre",
+            "gwp_A1_A3_per_tyre",
+            Decimal(0),
+            "JK 295/80R22.5 EPD A1-A3 cradle-to-gate GWP per tyre",
+            "Derived (A1+A2+A3)/FU; Sphera background; excludes B1/C/D",
+        ),
+        (
+            "jk_truck",
+            "D2-007",
+            "295/80R22.5 JUL1",
+            "PDF pp.4,5,8",
+            "kg CO2e/kg",
+            "gwp_A1_A3_per_kg",
+            Decimal(0),
+            "JK 295/80R22.5 EPD A1-A3 GWP per kg tyre mass",
+            "Derived per_tyre/58.06 rounded 6 d.p.; Sphera background",
+        ),
+        (
+            "jk_truck",
+            "D2-008",
+            "295/80R22.5 JUL1",
+            "PDF p.7 content table",
+            "kg (assuming weight column kg)",
+            "content_table_weight_sum",
+            Decimal(0),
+            "JK 295/80R22.5 EPD content table sum (REJECTED: no column unit)",
+            "Fails closure (53.17 vs 58.06 kg) and omits column unit header",
+        ),
+        (
+            "jk_truck",
+            "D2-009",
+            "295/80R22.5 JUL1",
+            "PDF pp.4,7",
+            "kg (assuming weight column kg)",
+            "content_table_difference",
+            Decimal(0),
+            "JK 295/80R22.5 EPD content gap (REJECTED: no column unit)",
+            "Unreconciled mass gap on unitless p.7 content table",
+        ),
+        (
+            "jk_bus",
+            "D2-010",
+            "235/75R17.5 JUH5",
+            "PDF p.4",
+            "kg/tyre",
+            "tyre_mass",
+            Decimal(0),
+            "JK 235/75R17.5 JUH5 bus tyre declared mass",
+            "HDV bus tyre product declaration (p.4); not passenger tyre",
+        ),
+        (
+            "jk_bus",
+            "D2-011",
+            "235/75R17.5 JUH5",
+            "PDF p.5",
+            "tyre/1000 tyre-km",
+            "tyre_fraction_per_fu",
+            Decimal(0),
+            "JK 235/75R17.5 JUH5 EPD functional-unit share",
+            "EPD declared unit = 1 tyre driven 1,000 km (p.5)",
+        ),
+        (
+            "jk_bus",
+            "D2-012",
+            "235/75R17.5 JUH5",
+            "PDF p.8 GWP row",
+            "kg CO2e/1000 tyre-km",
+            "gwp_A1",
+            Decimal(0),
+            "JK 235/75R17.5 JUH5 EPD raw-material module A1 GWP",
+            "ISO 14025 EPD GWP-GHG (Sphera MLC 2024.2), A1 module per FU",
+        ),
+        (
+            "jk_bus",
+            "D2-013",
+            "235/75R17.5 JUH5",
+            "PDF p.8 GWP row",
+            "kg CO2e/1000 tyre-km",
+            "gwp_A2",
+            Decimal(0),
+            "JK 235/75R17.5 JUH5 EPD inbound transport A2 GWP",
+            "ISO 14025 EPD GWP-GHG (Sphera MLC 2024.2), A2 module per FU",
+        ),
+        (
+            "jk_bus",
+            "D2-014",
+            "235/75R17.5 JUH5",
+            "PDF p.8 GWP row",
+            "kg CO2e/1000 tyre-km",
+            "gwp_A3",
+            Decimal(0),
+            "JK 235/75R17.5 JUH5 EPD manufacturing module A3 GWP",
+            "ISO 14025 EPD GWP-GHG (Sphera MLC 2024.2), A3 module per FU",
+        ),
+        (
+            "jk_bus",
+            "D2-015",
+            "235/75R17.5 JUH5",
+            "PDF pp.5,8",
+            "kg CO2e/tyre",
+            "gwp_A1_A3_per_tyre",
+            Decimal("1e-12"),
+            "JK 235/75R17.5 JUH5 EPD A1-A3 GWP per tyre",
+            "Derived (A1+A2+A3)/FU stored at float64 precision; excludes B1/C/D",
+        ),
+        (
+            "jk_bus",
+            "D2-016",
+            "235/75R17.5 JUH5",
+            "PDF pp.4,5,8",
+            "kg CO2e/kg",
+            "gwp_A1_A3_per_kg",
+            Decimal(0),
+            "JK 235/75R17.5 JUH5 EPD A1-A3 GWP per kg tyre mass",
+            "Derived per_tyre/32.8 rounded 6 d.p.; Sphera background",
+        ),
+        (
+            "jk_bus",
+            "D2-017",
+            "235/75R17.5 JUH5",
+            "PDF p.7 content table",
+            "kg (assuming weight column kg)",
+            "content_table_weight_sum",
+            Decimal(0),
+            "JK 235/75R17.5 EPD content sum (REJECTED: no column unit)",
+            "Fails closure (28.969 vs 32.8 kg) and omits column unit header",
+        ),
+        (
+            "jk_bus",
+            "D2-018",
+            "235/75R17.5 JUH5",
+            "PDF pp.4,7",
+            "kg (assuming weight column kg)",
+            "content_table_difference",
+            Decimal(0),
+            "JK 235/75R17.5 EPD content gap (REJECTED: no column unit)",
+            "Unreconciled mass gap on unitless p.7 content table",
+        ),
     ]
     for src_k, rec_id, scope, loc, unit, field, tol, app, boundary in jk_heavy:
         specs.append(
@@ -868,9 +1478,30 @@ def build_expected_manifest() -> dict[tuple[str, str], ExpectedRecordSpec]:
         )
 
     for rec_id, loc, unit, field, app, boundary in [
-        ("01_tyre_screening.csv:jk-ux-royale-a1-a3-per-fu", "PDF pp 5 and 8", "kg CO2e/FU", "jk-ux-royale-a1-a3-per-fu", "JK 215/55R18 UX Royale passenger car tyre A1-A3 GWP per FU", "ISO 14025 EPD GWP-GHG (Sphera MLC 2024.2), proxy passenger tyre"),
-        ("01_tyre_screening.csv:jk-ux-royale-a1-a3-per-tyre", "PDF pp 4,5,8", "kg CO2e/item", "jk-ux-royale-a1-a3-per-tyre", "JK 215/55R18 UX Royale passenger car tyre A1-A3 GWP per tyre", "Derived (0.6779/0.016 = 42.36875); Sphera background proxy"),
-        ("01_tyre_screening.csv:jk-ux-royale-a1-a3-per-kg", "PDF pp 4,5,8", "kg CO2e/kg", "jk-ux-royale-a1-a3-per-kg", "JK 215/55R18 UX Royale passenger car tyre A1-A3 GWP per kg", "Derived (42.36875/10.49 = 4.038966); Nexon requires mass scaling"),
+        (
+            "01_tyre_screening.csv:jk-ux-royale-a1-a3-per-fu",
+            "PDF pp 5 and 8",
+            "kg CO2e/FU",
+            "jk-ux-royale-a1-a3-per-fu",
+            "JK 215/55R18 UX Royale passenger car tyre A1-A3 GWP per FU",
+            "ISO 14025 EPD GWP-GHG (Sphera MLC 2024.2), proxy passenger tyre",
+        ),
+        (
+            "01_tyre_screening.csv:jk-ux-royale-a1-a3-per-tyre",
+            "PDF pp 4,5,8",
+            "kg CO2e/item",
+            "jk-ux-royale-a1-a3-per-tyre",
+            "JK 215/55R18 UX Royale passenger car tyre A1-A3 GWP per tyre",
+            "Derived (0.6779/0.016 = 42.36875); Sphera background proxy",
+        ),
+        (
+            "01_tyre_screening.csv:jk-ux-royale-a1-a3-per-kg",
+            "PDF pp 4,5,8",
+            "kg CO2e/kg",
+            "jk-ux-royale-a1-a3-per-kg",
+            "JK 215/55R18 UX Royale passenger car tyre A1-A3 GWP per kg",
+            "Derived (42.36875/10.49 = 4.038966); Nexon requires mass scaling",
+        ),
     ]:
         specs.append(
             ExpectedRecordSpec(
@@ -889,10 +1520,38 @@ def build_expected_manifest() -> dict[tuple[str, str], ExpectedRecordSpec]:
         )
 
     for rec_id, unit, field, app, boundary, b01 in [
-        ("R0147", "kg", "kerb_mass_min", "Dzire Petrol kerb weight min (REJECTED: combines MT & AMT under MT family scope)", "Brochure combines MT+AMT trims in 920-960 kg range", False),
-        ("R0148", "kg", "kerb_mass_max", "Dzire Petrol kerb weight max (REJECTED: combines MT & AMT under MT family scope)", "Brochure combines MT+AMT trims in 920-960 kg range", False),
-        ("R0149", "km/L", "certified_fuel_economy", "Dzire Petrol MT ARAI certified fuel economy (Batch 01 verified)", "Certified brochure figure; explicitly labeled (MT)", True),
-        ("R0150", "kg", "gvw", "Dzire Petrol GVW (Batch 01 verified across petrol trims)", "Shared petrol GVW specification on p.5", True),
+        (
+            "R0147",
+            "kg",
+            "kerb_mass_min",
+            "Dzire Petrol kerb weight min (REJECTED: combines MT & AMT under MT family scope)",
+            "Brochure combines MT+AMT trims in 920-960 kg range",
+            False,
+        ),
+        (
+            "R0148",
+            "kg",
+            "kerb_mass_max",
+            "Dzire Petrol kerb weight max (REJECTED: combines MT & AMT under MT family scope)",
+            "Brochure combines MT+AMT trims in 920-960 kg range",
+            False,
+        ),
+        (
+            "R0149",
+            "km/L",
+            "certified_fuel_economy",
+            "Dzire Petrol MT ARAI certified fuel economy (Batch 01 verified)",
+            "Certified brochure figure; explicitly labeled (MT)",
+            True,
+        ),
+        (
+            "R0150",
+            "kg",
+            "gvw",
+            "Dzire Petrol GVW (Batch 01 verified across petrol trims)",
+            "Shared petrol GVW specification on p.5",
+            True,
+        ),
     ]:
         specs.append(
             ExpectedRecordSpec(
@@ -946,13 +1605,17 @@ def evaluate_records(
                 f"Citation key mismatch for {key}: got {rec.citation_key}, expected {src_spec.citation_key}"
             )
         if rec.scope != spec.expected_scope:
-            raise ValueError(f"Scope mismatch for {key}: got {rec.scope!r}, expected {spec.expected_scope!r}")
+            raise ValueError(
+                f"Scope mismatch for {key}: got {rec.scope!r}, expected {spec.expected_scope!r}"
+            )
         if rec.powertrain != spec.expected_powertrain:
             raise ValueError(
                 f"Powertrain mismatch for {key}: got {rec.powertrain!r}, expected {spec.expected_powertrain!r}"
             )
         if rec.field != spec.expected_field:
-            raise ValueError(f"Field mismatch for {key}: got {rec.field!r}, expected {spec.expected_field!r}")
+            raise ValueError(
+                f"Field mismatch for {key}: got {rec.field!r}, expected {spec.expected_field!r}"
+            )
         if _normalize_unit(rec.stored_unit) != _normalize_unit(spec.expected_unit):
             raise ValueError(
                 f"Stored unit mismatch for {key}: got {rec.stored_unit!r}, expected {spec.expected_unit!r}"
@@ -1078,7 +1741,9 @@ def apply_decisions(
     restored_items: list[str] = []
 
     with conn.cursor() as cur:
-        cur.execute("SELECT id FROM mobius.dataset_version WHERE label = %s", (VERSION_LABEL,))
+        cur.execute(
+            "SELECT id FROM mobius.dataset_version WHERE label = %s", (VERSION_LABEL,)
+        )
         dv_row = cur.fetchone()
         if not dv_row:
             raise RuntimeError(f"Dataset version {VERSION_LABEL!r} not found")
@@ -1088,7 +1753,10 @@ def apply_decisions(
             rec = by_code[dec.code]
             spec = build_expected_manifest()[(dec.bundle_id, dec.record_id)]
             # Never erase Batch-01 review text on R0149/R0150 if already clean
-            if spec.allow_already_verified_batch01 and rec.current_verification == "verified":
+            if (
+                spec.allow_already_verified_batch01
+                and rec.current_verification == "verified"
+            ):
                 continue
 
             audit_tag = (
@@ -1097,12 +1765,19 @@ def apply_decisions(
                 f"source={dec.source_value} {dec.source_unit}; boundary={dec.scientific_boundary}]"
             )
             existing_note = rec.assumption_note or ""
-            new_note = existing_note if audit_tag in existing_note else f"{existing_note} | {audit_tag}".strip(" |")
+            new_note = (
+                existing_note
+                if audit_tag in existing_note
+                else f"{existing_note} | {audit_tag}".strip(" |")
+            )
 
             needs_param_update = (
                 rec.current_verification != dec.target_verification
                 or audit_tag not in existing_note
-                or (dec.target_verification == "verified" and rec.reviewed_by != REVIEWER)
+                or (
+                    dec.target_verification == "verified"
+                    and rec.reviewed_by != REVIEWER
+                )
             )
             if not needs_param_update:
                 continue
@@ -1145,7 +1820,9 @@ def apply_decisions(
                 (
                     REVIEWER,
                     "mobius.parameter",
-                    "REVALIDATE_RESTORE" if dec.target_verification == "unverified" else "REVALIDATE_VERIFY",
+                    "REVALIDATE_RESTORE"
+                    if dec.target_verification == "unverified"
+                    else "REVALIDATE_VERIFY",
                     rec.parameter_id,
                     dec.target_verification,
                     json.dumps(
@@ -1155,7 +1832,9 @@ def apply_decisions(
                             "code": dec.code,
                             "previous_verification": rec.current_verification,
                             "previous_reviewed_by": rec.reviewed_by,
-                            "previous_reviewed_at": rec.reviewed_at.isoformat() if rec.reviewed_at else None,
+                            "previous_reviewed_at": rec.reviewed_at.isoformat()
+                            if rec.reviewed_at
+                            else None,
                             "previous_assumption_note": rec.assumption_note,
                             "decision": asdict(dec),
                         }
@@ -1164,7 +1843,9 @@ def apply_decisions(
             )
 
         if restored_items:
-            cur.execute("DELETE FROM mobius.correction WHERE code = %s", (CORRECTION_CODE,))
+            cur.execute(
+                "DELETE FROM mobius.correction WHERE code = %s", (CORRECTION_CODE,)
+            )
             cur.execute(
                 """
                 INSERT INTO mobius.correction (
@@ -1220,9 +1901,15 @@ def run_verification(
             db_records = fetch_target_records(cur)
         decisions = evaluate_records(db_records, extracted_by_source, hashes_by_source)
 
-        verified_count = sum(1 for d in decisions if d.target_verification == "verified")
-        unverified_count = sum(1 for d in decisions if d.target_verification == "unverified")
-        restored_ids = [d.record_id for d in decisions if d.target_verification == "unverified"]
+        verified_count = sum(
+            1 for d in decisions if d.target_verification == "verified"
+        )
+        unverified_count = sum(
+            1 for d in decisions if d.target_verification == "unverified"
+        )
+        restored_ids = [
+            d.record_id for d in decisions if d.target_verification == "unverified"
+        ]
 
         updated = (0, 0)
         if apply:
@@ -1265,11 +1952,21 @@ def run_verification(
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--database-url", default=os.environ.get("MOBIUS_DATABASE_URL", ""))
-    parser.add_argument("--apply", action="store_true", help="Persist audit updates to PostgreSQL.")
-    parser.add_argument("--confirm-db", action="store_true", help="Confirm target database write.")
-    parser.add_argument("--private-dir", type=Path, default=None, help="Override MOBIUS_PRIVATE_DIR.")
-    parser.add_argument("--report", type=Path, default=None, help="Optional JSON report path.")
+    parser.add_argument(
+        "--database-url", default=os.environ.get("MOBIUS_DATABASE_URL", "")
+    )
+    parser.add_argument(
+        "--apply", action="store_true", help="Persist audit updates to PostgreSQL."
+    )
+    parser.add_argument(
+        "--confirm-db", action="store_true", help="Confirm target database write."
+    )
+    parser.add_argument(
+        "--private-dir", type=Path, default=None, help="Override MOBIUS_PRIVATE_DIR."
+    )
+    parser.add_argument(
+        "--report", type=Path, default=None, help="Optional JSON report path."
+    )
     args = parser.parse_args()
     if args.private_dir is not None:
         os.environ["MOBIUS_PRIVATE_DIR"] = str(args.private_dir)
@@ -1278,7 +1975,10 @@ def main() -> int:
         raise SystemExit("Provide --database-url or set MOBIUS_DATABASE_URL.")
 
     summary = run_verification(
-        args.database_url, apply=args.apply, confirm_db=args.confirm_db, report_path=args.report
+        args.database_url,
+        apply=args.apply,
+        confirm_db=args.confirm_db,
+        report_path=args.report,
     )
     print(
         json.dumps(

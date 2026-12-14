@@ -27,7 +27,9 @@ from uuid import UUID, uuid5
 import psycopg
 
 REPO = Path(__file__).resolve().parents[1]
-PRIVATE_DIR = Path(os.environ.get("MOBIUS_PRIVATE_DIR") or (Path.home() / "mobius-private"))
+PRIVATE_DIR = Path(
+    os.environ.get("MOBIUS_PRIVATE_DIR") or (Path.home() / "mobius-private")
+)
 EXTERNAL_SOURCES_DIR = Path(
     os.environ.get("MOBIUS_EXTERNAL_SOURCES_DIR") or (PRIVATE_DIR / "external-oem-pdfs")
 )
@@ -89,7 +91,9 @@ def load_pdf(
         return meta
     with p.open("rb") as f:
         sha = hashlib.file_digest(f, "sha256").hexdigest()
-    info = subprocess.run(["pdfinfo", str(p)], capture_output=True, text=True, errors="ignore")
+    info = subprocess.run(
+        ["pdfinfo", str(p)], capture_output=True, text=True, errors="ignore"
+    )
     if info.returncode != 0:
         err = (info.stderr or "pdfinfo_failed").strip().splitlines()[0]
         meta = PdfMeta(p, sha, False, [], f"corrupt_or_unreadable_pdf:{err}")
@@ -1259,7 +1263,9 @@ def resolve_source_for_pdf(pdf_path: str, orig_citation: str) -> str:
     return mapping.get(name, orig_citation)
 
 
-def evaluate_all(conn: psycopg.Connection[Any]) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, Any]]:
+def evaluate_all(
+    conn: psycopg.Connection[Any],
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, Any]]:
     cat = json.loads(CATALOG_JSON.read_text(encoding="utf-8"))
     by_v = {v["variant_code"]: v for v in cat["variants"]}
     with REVIEW_CSV.open(encoding="utf-8-sig") as f:
@@ -1332,7 +1338,9 @@ def evaluate_all(conn: psycopg.Connection[Any]) -> tuple[list[dict[str, Any]], l
             pdf_readable = meta.readable
             ok, pg_hit, snippet = search_pdf(pdf_path, target_pg, pat)
             if not ok:
-                raise RuntimeError(f"Verified rule failed live PDF check for {(vc, sc)} in {pdf_path}")
+                raise RuntimeError(
+                    f"Verified rule failed live PDF check for {(vc, sc)} in {pdf_path}"
+                )
             locator_verified = loc_desc
             already = existing_catalog_specs.get((vuuid, sc))
             if already is not None:
@@ -1385,13 +1393,15 @@ def evaluate_all(conn: psycopg.Connection[Any]) -> tuple[list[dict[str, Any]], l
             )
             and cite in CITATION_WITH_PDFS
             and (
-                cite not in LOCAL_PDF_VARIANT_GROUPS or vc in LOCAL_PDF_VARIANT_GROUPS[cite]
+                cite not in LOCAL_PDF_VARIANT_GROUPS
+                or vc in LOCAL_PDF_VARIANT_GROUPS[cite]
             )
         ):
             disp = "held_model_family_range_midpoint"
             note = "Claimed kerb_weight_kg is an unprinted model-family range/midpoint; never promote as exact variant spec."
         elif cite not in CITATION_WITH_PDFS or (
-            cite in LOCAL_PDF_VARIANT_GROUPS and vc not in LOCAL_PDF_VARIANT_GROUPS[cite]
+            cite in LOCAL_PDF_VARIANT_GROUPS
+            and vc not in LOCAL_PDF_VARIANT_GROUPS[cite]
         ):
             disp = "blocked_no_local_source_file"
             note = "No local OEM specification PDF for this variant/citation on disk."
@@ -1400,7 +1410,10 @@ def evaluate_all(conn: psycopg.Connection[Any]) -> tuple[list[dict[str, Any]], l
             if vc.startswith("maruti-swift"):
                 disp = "held_value_mismatch_with_local_pdf"
                 note = f"Brochure swift.pdf p.6 prints kerb weight as max (MT/AMT), not CSV claimed value {val}."
-            elif vc == "tata-nexon-petrol-12mt-2026" and sc == "arai_fuel_efficiency_kmpl":
+            elif (
+                vc == "tata-nexon-petrol-12mt-2026"
+                and sc == "arai_fuel_efficiency_kmpl"
+            ):
                 disp = "held_nexon_oem_gap_absent_in_pdf"
                 note = "ARAI fuel efficiency 17.44 km/L is absent from local Nexon owner manual and May 2026 brochure; blocker retained."
             else:
@@ -1429,8 +1442,12 @@ def evaluate_all(conn: psycopg.Connection[Any]) -> tuple[list[dict[str, Any]], l
                 "pdf_line_snippet": snippet,
                 "licence_code": smeta[1] if smeta else "UNREGISTERED_CANDIDATE",
                 "may_store_values": str(bool(smeta[2])).lower() if smeta else "false",
-                "may_transform_values": str(bool(smeta[3])).lower() if smeta else "false",
-                "may_redistribute_values": str(bool(smeta[4])).lower() if smeta else "false",
+                "may_transform_values": str(bool(smeta[3])).lower()
+                if smeta
+                else "false",
+                "may_redistribute_values": str(bool(smeta[4])).lower()
+                if smeta
+                else "false",
                 "disposition_status": disp,
                 "disposition_note": note,
             }
@@ -1494,9 +1511,15 @@ def evaluate_all(conn: psycopg.Connection[Any]) -> tuple[list[dict[str, Any]], l
         "oem_status_counts": dict(sorted(status_counts.items())),
         "eligible_catalog_inserts_count": len(eligible_inserts),
         "total_evidence_gaps": len(gaps_26),
-        "gaps_status_counts": dict(sorted(Counter(g["disposition_status"] for g in gaps_26).items())),
+        "gaps_status_counts": dict(
+            sorted(Counter(g["disposition_status"] for g in gaps_26).items())
+        ),
         "corrupt_batch02_pdfs": {
-            "icap.pdf": {"sha256": icap_meta.sha256, "error": icap_meta.error, "affected_253_records": len(icap_rows)},
+            "icap.pdf": {
+                "sha256": icap_meta.sha256,
+                "error": icap_meta.error,
+                "affected_253_records": len(icap_rows),
+            },
             "ertiga_pdf.pdf": {
                 "sha256": load_pdf("private://batch02_pdfs/ertiga_pdf.pdf").sha256,
                 "error": load_pdf("private://batch02_pdfs/ertiga_pdf.pdf").error,
@@ -1507,11 +1530,17 @@ def evaluate_all(conn: psycopg.Connection[Any]) -> tuple[list[dict[str, Any]], l
     return dispositions_436, gaps_26, {**summary, "eligible_inserts": eligible_inserts}
 
 
-def apply_integration(conn: psycopg.Connection[Any], inserts: list[dict[str, Any]], summary: dict[str, Any]) -> dict[str, int]:
+def apply_integration(
+    conn: psycopg.Connection[Any],
+    inserts: list[dict[str, Any]],
+    summary: dict[str, Any],
+) -> dict[str, int]:
     inserted_docs = 0
     inserted_specs = 0
     with conn.cursor() as cur:
-        cur.execute("SELECT pg_advisory_xact_lock(hashtext('mobius-oem-catalog-audit-2026'))")
+        cur.execute(
+            "SELECT pg_advisory_xact_lock(hashtext('mobius-oem-catalog-audit-2026'))"
+        )
         # Ensure each PDF is registered in source_document under its real SHA-256 without colliding on unique sha256
         cur.execute("SELECT sha256, id, source_id FROM mobius.source_document")
         existing_docs = {r[0]: (r[1], r[2]) for r in cur.fetchall()}
@@ -1531,7 +1560,9 @@ def apply_integration(conn: psycopg.Connection[Any], inserts: list[dict[str, Any
                 raise RuntimeError(f"Source {cite} missing from mobius.source")
             src_id, store_ok, trans_ok, redist_ok = src_map[cite]
             if not (store_ok and trans_ok):
-                raise RuntimeError(f"Source {cite} licence prohibits internal storage/transform")
+                raise RuntimeError(
+                    f"Source {cite} licence prohibits internal storage/transform"
+                )
             sha = item["pdf_sha256"]
             if sha not in existing_docs:
                 doc_id = uuid5(AUDIT_NAMESPACE, f"source-document:{sha}")
@@ -1557,7 +1588,9 @@ def apply_integration(conn: psycopg.Connection[Any], inserts: list[dict[str, Any
                     "publication_status": "draft",
                 }
             )
-            spec_id = uuid5(AUDIT_NAMESPACE, f"spec:{item['variant_id']}:{item['code']}")
+            spec_id = uuid5(
+                AUDIT_NAMESPACE, f"spec:{item['variant_id']}:{item['code']}"
+            )
             cur.execute(
                 """
                 INSERT INTO mobius.vehicle_specification
@@ -1697,11 +1730,7 @@ def main() -> int:
         w.writeheader()
         w.writerows(gaps)
 
-    full_out = {
-        k: v
-        for k, v in full.items()
-        if k != "eligible_inserts"
-    }
+    full_out = {k: v for k, v in full.items() if k != "eligible_inserts"}
     full_out["dispositions_436_file"] = str(csv_436)
     full_out["gaps_26_file"] = str(csv_26)
     full_out["dispositions_436"] = disps

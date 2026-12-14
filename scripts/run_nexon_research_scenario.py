@@ -16,11 +16,10 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, text
-
 from app.calc.breakeven import (
     breakeven as analytical_breakeven,
+)
+from app.calc.breakeven import (
     numerical_breakeven,
     retirement_credit_adjusted_comparison,
 )
@@ -41,6 +40,8 @@ from app.production_model import (
     RESEARCH_METHOD_NAME,
     load_product_system,
 )
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, text
 
 # TERI 2026 Life Cycle Emission Report (SHA-256 2b95c18b..., PDF p.57 / printed p.44 Table 3):
 # E20 Petrol WTT = 0.781 kg CO2e/L; E20 Petrol TTW = 2.127 kg CO2e/L (2.908 kg CO2e/L WTW).
@@ -60,7 +61,9 @@ def wait_run(
     deadline = time.monotonic() + 30.0
     while time.monotonic() < deadline:
         res = client.get(f"/api/v1/runs/{run_id}", headers=headers or {})
-        assert res.status_code == 200, f"GET /runs/{run_id} failed: {res.status_code} {res.text}"
+        assert res.status_code == 200, (
+            f"GET /runs/{run_id} failed: {res.status_code} {res.text}"
+        )
         data = res.json()
         if data["status"] in {"succeeded", "failed"}:
             return data
@@ -80,7 +83,10 @@ def decimal_hand_check(result: dict[str, Any], powertrain: str) -> dict[str, Any
         "plastic": Decimal("187.11984000016") * Decimal("3.61"),
         "rubber": Decimal("70.16994000006") * Decimal("3.3"),
         "other": Decimal("11.69499000001") * Decimal("3.0"),
-        "initial_fuel": Decimal("29.601") * Decimal("44.3") / Decimal("1000000") * Decimal("17300"),
+        "initial_fuel": Decimal("29.601")
+        * Decimal("44.3")
+        / Decimal(1000000)
+        * Decimal(17300),
         "initial_fluids": Decimal("15.0") * Decimal("1.34"),
     }
     bev_mass = {
@@ -94,20 +100,27 @@ def decimal_hand_check(result: dict[str, Any], powertrain: str) -> dict[str, Any
         "other": Decimal("12.78531132075") * Decimal("3.0"),
         "initial_fluids": Decimal("12.0") * Decimal("1.34"),
     }
-    asm = Decimal("361.111111") * Decimal("0.675") + Decimal("0.000740") * Decimal("56100")
-    tyres = Decimal("8") * Decimal("38.774070543374634")
+    asm = Decimal("361.111111") * Decimal("0.675") + Decimal("0.000740") * Decimal(
+        56100
+    )
+    tyres = Decimal(8) * Decimal("38.774070543374634")
 
     if powertrain == "ICE_PETROL":
         expected_stages = {
             "materials": sum(ice_mass.values()),
             "components": Decimal("13.958947368421052"),
             "assembly": asm,
-            "distribution": Decimal("1.229") * Decimal("1000") * Decimal("0.0902"),
+            "distribution": Decimal("1.229") * Decimal(1000) * Decimal("0.0902"),
             "maintenance": tyres + Decimal("33.8") * Decimal("1.34"),
             "use": (
-                Decimal("150000")
-                / (Decimal("17.857143") * (Decimal("1") / Decimal("1.2")))
-                * (Decimal("69.3") * Decimal("44.3") * Decimal("0.7475") / Decimal("1000"))
+                Decimal(150000)
+                / (Decimal("17.857143") * (Decimal(1) / Decimal("1.2")))
+                * (
+                    Decimal("69.3")
+                    * Decimal("44.3")
+                    * Decimal("0.7475")
+                    / Decimal(1000)
+                )
             ),
             "end_of_life": (
                 (Decimal("690.00441") + Decimal("23.38998")) * Decimal("0.044092")
@@ -127,20 +140,22 @@ def decimal_hand_check(result: dict[str, Any], powertrain: str) -> dict[str, Any
         eta_batt = Decimal(str(362.5 / 45.0))
         expected_stages = {
             "materials": sum(bev_mass.values()),
-            "components": Decimal("13.358333333333334") + Decimal("45") * Decimal("109.3"),
+            "components": Decimal("13.358333333333334")
+            + Decimal(45) * Decimal("109.3"),
             "assembly": asm,
-            "distribution": Decimal("1.585") * Decimal("1000") * Decimal("0.0902"),
+            "distribution": Decimal("1.585") * Decimal(1000) * Decimal("0.0902"),
             "maintenance": tyres + Decimal("4.5") * Decimal("1.34"),
             "use": (
-                Decimal("150000")
+                Decimal(150000)
                 / eta_batt
                 / Decimal("0.87")
-                / (Decimal("1") - Decimal("0.1763"))
+                / (Decimal(1) - Decimal("0.1763"))
                 * Decimal("0.675")
             ),
             "end_of_life": (
                 Decimal("792.6893018865") * Decimal("0.044092")
-                + (Decimal("38.35593396225") + Decimal("76.7118679245")) * Decimal("0.044092")
+                + (Decimal("38.35593396225") + Decimal("76.7118679245"))
+                * Decimal("0.044092")
                 + Decimal("51.141245283") * Decimal("0.198416")
                 + Decimal("38.35593396225") * Decimal("0.022046")
                 + Decimal("191.77966981125") * Decimal("0.022046")
@@ -157,7 +172,9 @@ def decimal_hand_check(result: dict[str, Any], powertrain: str) -> dict[str, Any
     actual_stages = {s["stage"]: Decimal(str(s["kg_co2e"])) for s in result["stages"]}
     diffs = {k: float(abs(actual_stages[k] - expected_stages[k])) for k in STAGES}
     total_diff = float(abs(Decimal(str(result["total_kg_co2e"])) - expected_total))
-    credit_diff = float(abs(Decimal(str(result["eol_credit_kg_co2e"])) - expected_credit))
+    credit_diff = float(
+        abs(Decimal(str(result["eol_credit_kg_co2e"])) - expected_credit)
+    )
     assert max(diffs.values()) < 1e-6, f"Stage mismatch for {powertrain}: {diffs}"
     assert total_diff < 1e-5, f"Total mismatch for {powertrain}: {total_diff}"
     assert credit_diff < 1e-6, f"Credit mismatch for {powertrain}: {credit_diff}"
@@ -173,7 +190,9 @@ def decimal_hand_check(result: dict[str, Any], powertrain: str) -> dict[str, Any
 
 
 def _default_output_path() -> str:
-    private_dir = Path(os.environ.get("MOBIUS_PRIVATE_DIR") or (Path.home() / "mobius-private"))
+    private_dir = Path(
+        os.environ.get("MOBIUS_PRIVATE_DIR") or (Path.home() / "mobius-private")
+    )
     return str(private_dir / "NEXON_RESEARCH_SCENARIO_RESULTS.json")
 
 
@@ -221,7 +240,9 @@ def compute_fuel_cycle_wtw_and_e20_section(
     ev_battery_kwh = lifetime_km / eta_batt
     ev_wall_kwh = ev_battery_kwh / eta_chg
     ev_busbar_gen_kwh = ev_wall_kwh / (1.0 - lambda_td)
-    ev_base_ttw_grid_co2 = use_phase_ev([lifetime_km], [grid_ef], eta_batt, eta_chg, lambda_td)
+    ev_base_ttw_grid_co2 = use_phase_ev(
+        [lifetime_km], [grid_ef], eta_batt, eta_chg, lambda_td
+    )
 
     ev_char_set = ev_snapshot.get("characterisation_set")
     ev_break_2021 = ev_full_chain_gen_breakdown(
@@ -259,18 +280,28 @@ def compute_fuel_cycle_wtw_and_e20_section(
     )
 
     ev_base_total = float(ev_base["total_kg_co2e"])
-    ev_base_use = next(float(s["kg_co2e"]) for s in ev_base["stages"] if s["stage"] == "use")
+    ev_base_use = next(
+        float(s["kg_co2e"]) for s in ev_base["stages"] if s["stage"] == "use"
+    )
     ev_non_use_base = ev_base_total - ev_base_use
 
-    ev_use_full_2021 = ev_busbar_gen_kwh * ev_break_2021["total_gen_kg_co2e_per_kwh_gen"]
-    ev_use_no_ch4_2021 = ev_busbar_gen_kwh * ev_break_2021_no_ch4["total_gen_kg_co2e_per_kwh_gen"]
-    ev_use_errata_2025 = ev_busbar_gen_kwh * ev_break_errata_2025["total_gen_kg_co2e_per_kwh_gen"]
+    ev_use_full_2021 = (
+        ev_busbar_gen_kwh * ev_break_2021["total_gen_kg_co2e_per_kwh_gen"]
+    )
+    ev_use_no_ch4_2021 = (
+        ev_busbar_gen_kwh * ev_break_2021_no_ch4["total_gen_kg_co2e_per_kwh_gen"]
+    )
+    ev_use_errata_2025 = (
+        ev_busbar_gen_kwh * ev_break_errata_2025["total_gen_kg_co2e_per_kwh_gen"]
+    )
     ev_wtw_total_2021 = ev_non_use_base + ev_use_full_2021
     ev_wtw_total_no_ch4 = ev_non_use_base + ev_use_no_ch4_2021
     ev_wtw_total_errata = ev_non_use_base + ev_use_errata_2025
 
     ice_base_total = float(ice_base["total_kg_co2e"])
-    ice_base_use = next(float(s["kg_co2e"]) for s in ice_base["stages"] if s["stage"] == "use")
+    ice_base_use = next(
+        float(s["kg_co2e"]) for s in ice_base["stages"] if s["stage"] == "use"
+    )
     ice_non_use_base = ice_base_total - ice_base_use
 
     e0_onroad_fe = float(ice_params["fe_test"]) * float(ice_params["k_rw"])
@@ -302,7 +333,9 @@ def compute_fuel_cycle_wtw_and_e20_section(
     ice_e0_wtw_icct = ice_non_use_base + ice_base_use + e0_billed_petrol_l * 0.640
 
     # Independent TERI 2026 Table 3 (PDF p.57 / printed p.44) E20 literature benchmark (0.781 + 2.127 = 2.908 kg CO2e/L)
-    teri_e20_combined_l = TERI_2026_E20_WTT_KG_CO2E_PER_L + TERI_2026_E20_TTW_KG_CO2E_PER_L
+    teri_e20_combined_l = (
+        TERI_2026_E20_WTT_KG_CO2E_PER_L + TERI_2026_E20_TTW_KG_CO2E_PER_L
+    )
     ice_e20_wtw_teri_bench = ice_non_use_base + litres_ice_e0_life * teri_e20_combined_l
 
     etoh_vol_share = float(ice_params.get("e20_ethanol_share", 0.2))
@@ -310,7 +343,9 @@ def compute_fuel_cycle_wtw_and_e20_section(
     etoh_wtt_mj = float(
         ice_params.get("ethanol_wtt_g_co2e_per_mj", etoh_pathway["wtt_g_co2e_per_mj"])
     )
-    etoh_lhv = float(ice_params.get("ethanol_lhv_mj_per_l", etoh_pathway["lhv_mj_per_l"]))
+    etoh_lhv = float(
+        ice_params.get("ethanol_lhv_mj_per_l", etoh_pathway["lhv_mj_per_l"])
+    )
     etoh_wtt_l = (etoh_wtt_mj / 1000.0) * etoh_lhv
     etoh_dens = float(ice_params.get("ethanol_density_kg_per_l", 0.789))
     iluc_l = float(ice_params.get("ethanol_iluc_kg_co2e_per_l", 0.0))
@@ -320,7 +355,10 @@ def compute_fuel_cycle_wtw_and_e20_section(
     ev_cast_non_use: dict[float, float] = {}
     ice_cast_non_use: dict[float, float] = {}
     for share in cast_al_shares:
-        has_cast = "cast_al_recycled_share" in ev_params and "cast_al_recycled_share" in ice_params
+        has_cast = (
+            "cast_al_recycled_share" in ev_params
+            and "cast_al_recycled_share" in ice_params
+        )
         if has_cast:
             r_ev_c = run_pinned_variant(
                 adapter, ev_snapshot, param_patch={"cast_al_recycled_share": share}
@@ -328,7 +366,9 @@ def compute_fuel_cycle_wtw_and_e20_section(
             r_ice_c = run_pinned_variant(
                 adapter, ice_snapshot, param_patch={"cast_al_recycled_share": share}
             )
-            ev_cast_non_use[share] = float(r_ev_c["total_kg_co2e"]) - float(r_ev_c["stages"]["use"])
+            ev_cast_non_use[share] = float(r_ev_c["total_kg_co2e"]) - float(
+                r_ev_c["stages"]["use"]
+            )
             ice_cast_non_use[share] = float(r_ice_c["total_kg_co2e"]) - float(
                 r_ice_c["stages"]["use"]
             )
@@ -368,9 +408,7 @@ def compute_fuel_cycle_wtw_and_e20_section(
                 biogenic_ttw = 0.0
                 upstream_wtt = billed_petrol_l * gas_wtt_l
                 fe_eff = e0_onroad_fe
-                scen_lim = (
-                    "Reference E0 baseline (non-2026 retail fuel); AR5 gasoline WTT + IPCC CO2."
-                )
+                scen_lim = "Reference E0 baseline (non-2026 retail fuel); AR5 gasoline WTT + IPCC CO2."
             else:
                 res_e20 = exploratory_e20_use_phase(
                     lifetime_km=lifetime_km,
@@ -409,7 +447,11 @@ def compute_fuel_cycle_wtw_and_e20_section(
             ice_total_s = ice_fixed_s + ice_use_s
             ice_per_km_s = ice_use_s / lifetime_km
             be = analytical_breakeven(
-                ev_fixed_s, ev_per_km_s, ice_fixed_s, ice_per_km_s, lifetime_km=lifetime_km
+                ev_fixed_s,
+                ev_per_km_s,
+                ice_fixed_s,
+                ice_per_km_s,
+                lifetime_km=lifetime_km,
             )
             scenario_matrix.append(
                 {
@@ -431,7 +473,8 @@ def compute_fuel_cycle_wtw_and_e20_section(
                     "ev_electricity_wtw_excl_grid_ch4_kg_co2e": ev_use_no_ch4_2021,
                     "ev_total_excl_grid_ch4_kg_co2e": ev_total_no_ch4_s,
                     "ev_minus_ice_overlap_disclosed_kg_co2e": ev_total_s - ice_total_s,
-                    "ev_minus_ice_excl_grid_ch4_kg_co2e": ev_total_no_ch4_s - ice_total_s,
+                    "ev_minus_ice_excl_grid_ch4_kg_co2e": ev_total_no_ch4_s
+                    - ice_total_s,
                     "breakeven_outcome": str(be.outcome),
                     "breakeven_km": be.d_star_km,
                     "limitations": scen_lim,
@@ -452,23 +495,27 @@ def compute_fuel_cycle_wtw_and_e20_section(
             "ar6_2021_full_overlap_disclosed": {
                 **ev_break_2021,
                 "additional_wtw_kg_co2e_per_kwh_gen": ev_add_intensity_2021,
-                "additional_wtw_lifetime_kg_co2e": ev_busbar_gen_kwh * ev_add_intensity_2021,
+                "additional_wtw_lifetime_kg_co2e": ev_busbar_gen_kwh
+                * ev_add_intensity_2021,
                 "ev_wtw_total_kg_co2e": ev_wtw_total_2021,
             },
             "ar6_2021_excl_unverified_grid_ch4": {
                 **ev_break_2021_no_ch4,
                 "additional_wtw_kg_co2e_per_kwh_gen": ev_add_intensity_no_ch4,
-                "additional_wtw_lifetime_kg_co2e": ev_busbar_gen_kwh * ev_add_intensity_no_ch4,
+                "additional_wtw_lifetime_kg_co2e": ev_busbar_gen_kwh
+                * ev_add_intensity_no_ch4,
                 "ev_wtw_total_kg_co2e": ev_wtw_total_no_ch4,
             },
             "ar6_errata_2025_full_overlap_disclosed": {
                 **ev_break_errata_2025,
                 "additional_wtw_kg_co2e_per_kwh_gen": ev_add_intensity_errata,
-                "additional_wtw_lifetime_kg_co2e": ev_busbar_gen_kwh * ev_add_intensity_errata,
+                "additional_wtw_lifetime_kg_co2e": ev_busbar_gen_kwh
+                * ev_add_intensity_errata,
                 "ev_wtw_total_kg_co2e": ev_wtw_total_errata,
             },
             "provisional_grid_ch4_overlap_lifetime_kg_co2e": (
-                ev_busbar_gen_kwh * ev_break_2021["provisional_grid_ch4_overlap_kg_per_kwh_gen"]
+                ev_busbar_gen_kwh
+                * ev_break_2021["provisional_grid_ch4_overlap_kg_per_kwh_gen"]
             ),
         },
         "e0_wtw_comparable_screening": {
@@ -496,7 +543,8 @@ def compute_fuel_cycle_wtw_and_e20_section(
             ],
             "ice_e20_wtw_teri_benchmark_kg_co2e": ice_e20_wtw_teri_bench,
             "ev_wtw_overlap_disclosed_kg_co2e": ev_wtw_total_2021,
-            "ev_minus_ice_teri_benchmark_kg_co2e": ev_wtw_total_2021 - ice_e20_wtw_teri_bench,
+            "ev_minus_ice_teri_benchmark_kg_co2e": ev_wtw_total_2021
+            - ice_e20_wtw_teri_bench,
             "status": (
                 "Separate literature benchmark only (0.781 + 2.127 = 2.908 kg CO2e/L); "
                 "MOBIUS internal fuel-cycle parameters remain unreplaced."
@@ -537,9 +585,15 @@ def compute_10_factor_sensitivities(
     out["1_grid_ef_kg_per_kwh"] = ev_grid
 
     # 2. Petrol kerb weight (1180..1278 kg model-family range): scales manufacturing materials proportionally
-    ice_base_mat = next(s["kg_co2e"] for s in ice_base["stages"] if s["stage"] == "materials")
-    ice_base_dist = next(s["kg_co2e"] for s in ice_base["stages"] if s["stage"] == "distribution")
-    ice_base_eol = next(s["kg_co2e"] for s in ice_base["stages"] if s["stage"] == "end_of_life")
+    ice_base_mat = next(
+        s["kg_co2e"] for s in ice_base["stages"] if s["stage"] == "materials"
+    )
+    ice_base_dist = next(
+        s["kg_co2e"] for s in ice_base["stages"] if s["stage"] == "distribution"
+    )
+    ice_base_eol = next(
+        s["kg_co2e"] for s in ice_base["stages"] if s["stage"] == "end_of_life"
+    )
     mass_cases = {}
     for m_label, mass_kg in (
         ("family_min", 1180.0),
@@ -603,7 +657,11 @@ def compute_10_factor_sensitivities(
             109.3,
             "Pinned research model process nexonev battery pack EF (kg CO2e/kWh)",
         ),
-        ("upper_coal_heavy_140", 140.0, "High-carbon grid cell-to-pack upper screening bound"),
+        (
+            "upper_coal_heavy_140",
+            140.0,
+            "High-carbon grid cell-to-pack upper screening bound",
+        ),
     ):
         delta = 45.0 * (factor - 109.3)
         tot = ev_base_total + delta
@@ -633,7 +691,11 @@ def compute_10_factor_sensitivities(
 
     # 7. Real-world degradation factor k_rw (applies to ICE fuel consumption; EV uses C75 eta_batt directly)
     krw_cases = {}
-    for kr_label, kr in (("severe_0_70", 0.70), ("base_1_div_1_2", 1.0 / 1.2), ("mild_0_90", 0.90)):
+    for kr_label, kr in (
+        ("severe_0_70", 0.70),
+        ("base_1_div_1_2", 1.0 / 1.2),
+        ("mild_0_90", 0.90),
+    ):
         r_ice = run_pinned_variant(adapter, ice_snapshot, param_patch={"k_rw": kr})
         krw_cases[kr_label] = {
             "k_rw": kr,
@@ -688,9 +750,12 @@ def compute_10_factor_sensitivities(
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--database-url", default=os.environ.get("MOBIUS_DATABASE_URL", ""))
     parser.add_argument(
-        "--dataset-version", default=os.environ.get("MOBIUS_DATASET_VERSION", DEFAULT_DATASET_LABEL)
+        "--database-url", default=os.environ.get("MOBIUS_DATABASE_URL", "")
+    )
+    parser.add_argument(
+        "--dataset-version",
+        default=os.environ.get("MOBIUS_DATASET_VERSION", DEFAULT_DATASET_LABEL),
     )
     parser.add_argument("--allow-research-characterisation", action="store_true")
     parser.add_argument(
@@ -784,7 +849,9 @@ def main() -> int:
             run_id = resp.json()["id"]
             done = wait_run(client, run_id, auth_headers)
             assert done["status"] == "succeeded", done
-            res = client.get(f"/api/v1/runs/{run_id}/results", headers=auth_headers).json()
+            res = client.get(
+                f"/api/v1/runs/{run_id}/results", headers=auth_headers
+            ).json()
             assert res["disclosure_scope"] == "internal_educational"
             assert res["research_scenario"] is True
             assert res["scenario_classification"] == "internal_research_scenario"
@@ -820,7 +887,9 @@ def main() -> int:
         rerun_res = client.get(
             f"/api/v1/runs/{rerun_done['id']}/results", headers=auth_headers
         ).json()
-        assert abs(rerun_res["total_kg_co2e"] - run_results["BEV"]["total_kg_co2e"]) < 1e-9
+        assert (
+            abs(rerun_res["total_kg_co2e"] - run_results["BEV"]["total_kg_co2e"]) < 1e-9
+        )
 
     # Strict public client check: must refuse internal_educational disclosure (409)
     strict_service = ExecutionService.production(
@@ -855,7 +924,9 @@ def main() -> int:
             {"id": ice_id},
         ).scalar_one()
     ev_snap = ev_snap_raw if isinstance(ev_snap_raw, dict) else json.loads(ev_snap_raw)
-    ice_snap = ice_snap_raw if isinstance(ice_snap_raw, dict) else json.loads(ice_snap_raw)
+    ice_snap = (
+        ice_snap_raw if isinstance(ice_snap_raw, dict) else json.loads(ice_snap_raw)
+    )
     sens_adapter = service.adapter
     assert isinstance(sens_adapter, ProductionNumpyAdapter)
     sensitivity_10_factors = compute_10_factor_sensitivities(
@@ -880,7 +951,9 @@ def main() -> int:
         # Battery-side 10,000 km/yr / (362.5/45) / 0.87 / (1 - 0.1763) * grid_y + maint/yr
         km_yr = 10000.0
         use_y = km_yr / (362.5 / 45.0) / 0.87 / (1.0 - 0.1763) * grid_y
-        ev_ann_declining.append(use_y + run_results["BEV"]["stages"][5]["kg_co2e"] / 15.0)
+        ev_ann_declining.append(
+            use_y + run_results["BEV"]["stages"][5]["kg_co2e"] / 15.0
+        )
     ev_cum = [(0.0, run_results["BEV"]["fixed_kg_co2e"])]
     ice_ann_run = run_results["ICE_PETROL"]["per_km_kg_co2e"] * 10000.0
     ice_cum = [(0.0, run_results["ICE_PETROL"]["fixed_kg_co2e"])]
@@ -901,7 +974,9 @@ def main() -> int:
         "gwp_compatibility_matrix": gwp_matrix,
         "runs": run_results,
         "rerun_bev_id": rerun_res["run_id"],
-        "rerun_total_diff": abs(rerun_res["total_kg_co2e"] - run_results["BEV"]["total_kg_co2e"]),
+        "rerun_total_diff": abs(
+            rerun_res["total_kg_co2e"] - run_results["BEV"]["total_kg_co2e"]
+        ),
         "hand_checks": hand_checks,
         "comparison": comp_json,
         "retirement_credit_adjusted_comparison": retirement_credit_view,

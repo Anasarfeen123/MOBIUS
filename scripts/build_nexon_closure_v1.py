@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# ruff: noqa: E501
 """Build immutable successor draft `nexon-research-scenario-20261209-closure-v1` from `open-v4`.
 
 Never modifies historical `v4`, `-open-v2`, `-open-v3`, or `-open-v4`, nor any historical
@@ -44,6 +43,14 @@ from pathlib import Path
 from typing import Any
 from uuid import UUID
 
+from app.calc.lfp_open_inventory import compute_fuel_based_road_freight
+from app.calc.recycling import assert_product_system_no_double_credit
+from app.engine_adapter import ProductionNumpyAdapter
+from app.production_model import load_product_system, model_content_hash
+from app.provenance.ids import mobius_uuid5
+from sqlalchemy import Connection, create_engine, text
+from sqlalchemy.engine import make_url
+
 from scripts.build_nexon_open_v5 import (  # type: ignore[import-not-found]
     _insert_exchange,
     _insert_process,
@@ -52,14 +59,6 @@ from scripts.build_nexon_open_v5 import (  # type: ignore[import-not-found]
     apply_parameter_replacement,
     uid,
 )
-from sqlalchemy import Connection, create_engine, text
-from sqlalchemy.engine import make_url
-
-from app.calc.lfp_open_inventory import compute_fuel_based_road_freight
-from app.calc.recycling import assert_product_system_no_double_credit
-from app.engine_adapter import ProductionNumpyAdapter
-from app.production_model import load_product_system, model_content_hash
-from app.provenance.ids import mobius_uuid5
 
 SRC_LABEL = "nexon-research-scenario-20261209-open-v4"
 DST_LABEL = "nexon-research-scenario-20261209-closure-v1"
@@ -68,7 +67,7 @@ CHARACTERISATION_LABEL = "RESEARCH-SCENARIO-MIXED-GWP100"
 # Physical & stoichiometric constants (all directly observed in cited documents)
 DIESEL_DENSITY_IS1460_KG_PER_L = Decimal("0.8275")  # midpoint of 810-845 kg/m3
 DIESEL_NCV_MJ_PER_KG = Decimal("43.0")
-HDV_FUEL_L_PER_TKM = Decimal("1") / (Decimal("10") * Decimal("5.10"))
+HDV_FUEL_L_PER_TKM = Decimal(1) / (Decimal(10) * Decimal("5.10"))
 FREIGHT_TTW_KG_CO2_PER_L = Decimal("2.6444")
 FREIGHT_WTT_G_CO2E_PER_MJ = Decimal("16.4")
 
@@ -1071,7 +1070,7 @@ def build_nexon_closure_v1(
                 HDV_FUEL_L_PER_TKM
                 * DIESEL_DENSITY_IS1460_KG_PER_L
                 * DIESEL_NCV_MJ_PER_KG
-                / Decimal("1000000")
+                / Decimal(1000000)
             )
 
             for row in (

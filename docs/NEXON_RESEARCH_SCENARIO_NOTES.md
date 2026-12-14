@@ -1,6 +1,6 @@
 # MOBIUS Track 3 — Tata Nexon Research Scenario Scientific Accounting Notes
 
-**Document status:** Team-generated engineering modeling note (`source_type='team'`, `RESEARCH-SCENARIO-INTERNAL`).  
+**Document status:** Team-generated engineering modeling note (`source_type='team'`, `RESEARCH-SCENARIO-INTERNAL`).
 **Not a publisher document:** This note documents parameter choices, cut-offs, boundaries, and uncertainty across four distinct database states:
 1. **Historical preserved research baselines (`nexon-research-scenario-20261208` and `nexon-research-scenario-20261208-v2`):** Immutable snapshots preserved (`14` `calc_run` / `13` succeeded results in `v1`; `15` `calc_run` / `11` succeeded results in `v2`); post-`0020`, `v1` and `v2` remain honestly blocked for new runs (`research_eligible = false`, `409 SOURCE_REQUIRED`) due to incomplete historical OEM evidence-classification fields. Stored results remain retrievable (`GET /results`); `v2`/`v3` (`attribution_basis = "positive_contributions"`) support exact immutable reruns, whereas pre-`be7706e` Era 1 (`v1`) reruns fail closed (`409 VERSION_MISMATCH`) rather than silently changing attribution semantics.
 2. **Preserved pre-`0022` research baseline (`nexon-research-scenario-20261208-v3`):** Built under migrations `0020`–`0021` with an audited set of OEM declarations, four model-family range bounds, and three non-exact scenario specifications. The draft uses `RESEARCH-SCENARIO-MIXED-GWP100`.

@@ -4,6 +4,7 @@
 Only previously reviewed, byte-pinned archives are executable. No automatic
 migration, reset, publication, licence approval, or source-data Git commit.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -90,11 +91,15 @@ def run(args: argparse.Namespace) -> None:
 
     url = os.environ.get("MOBIUS_DATABASE_URL", "")
     if not url or not args.confirm_disposable_db:
-        raise ValueError("Explicit MOBIUS_DATABASE_URL and disposable-DB confirmation required")
+        raise ValueError(
+            "Explicit MOBIUS_DATABASE_URL and disposable-DB confirmation required"
+        )
     if args.phase in ("integration", "all") and not (
         args.noncommercial_only and args.accept_source_checks
     ):
-        raise ValueError("Integration requires explicit NC and source-check attestations")
+        raise ValueError(
+            "Integration requires explicit NC and source-check attestations"
+        )
 
     # All writes are delegated to the existing guarded package scripts.
     # Refuse an un-migrated target rather than guessing or applying a migration.
@@ -119,15 +124,16 @@ def run(args: argparse.Namespace) -> None:
 
     out.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ)
-    env["PYTHONPATH"] = os.pathsep.join(
-        [str(REPO / "api"), env.get("PYTHONPATH", "")]
-    )
+    env["PYTHONPATH"] = os.pathsep.join([str(REPO / "api"), env.get("PYTHONPATH", "")])
     roots = [outside_repo(root) for root in args.source_root]
     args.source_register = [outside_repo(path) for path in args.source_register]
     if args.check_icct_references and (
-        args.phase not in ("qualification", "final", "all") or not args.accept_source_checks
+        args.phase not in ("qualification", "final", "all")
+        or not args.accept_source_checks
     ):
-        raise ValueError("ICCT reference check requires qualification phase and source-check acceptance")
+        raise ValueError(
+            "ICCT reference check requires qualification phase and source-check acceptance"
+        )
     with tempfile.TemporaryDirectory(prefix="mobius-replay-", dir=out) as folder:
         temp = Path(folder)
         packages = {
@@ -150,9 +156,7 @@ def run(args: argparse.Namespace) -> None:
         confirm = ("--confirm-disposable-db",)
         target = ("--scientific-version", args.version)
         review = ("--repo", str(REPO), "--version", args.version, *confirm)
-        extras = tuple(
-            x for p in roots for x in ("--extra-source-root", str(p))
-        )
+        extras = tuple(x for p in roots for x in ("--extra-source-root", str(p)))
 
         if args.phase in ("integration", "all"):
             # The 37 older reference rows depend on these exact source registers.
@@ -168,42 +172,70 @@ def run(args: argparse.Namespace) -> None:
                 *args.source_register,
             )
             source_flags = tuple(
-                flag for path in registers
+                flag
+                for path in registers
                 for flag in ("--source-register", str(path.resolve(strict=True)))
             )
             call(
                 REPO / "scripts/import_private_research_evidence.py",
-                "--database-url", url,
-                "--all-root", str(root("ALL_VEHICLE_RESEARCH")),
-                "--delta-root", str(root("RESEARCH_DELTA_02")),
+                "--database-url",
+                url,
+                "--all-root",
+                str(root("ALL_VEHICLE_RESEARCH")),
+                "--delta-root",
+                str(root("RESEARCH_DELTA_02")),
                 "--reference-sqlite",
                 str(root("TRACK13_INDEPENDENT") / "private/private_reference.sqlite"),
-                "--report-out", str(out / "private_disposition.csv"),
+                "--report-out",
+                str(out / "private_disposition.csv"),
                 *target,
                 *source_flags,
             )
             call(
                 root("PUBLIC_INTEGRATION") / "promote_verified.py",
-                "--apply", *target, "--repo", str(REPO), *confirm,
-                "--noncommercial-only", "--accept-source-checks",
-                "--report-out", str(out / "public_integration.csv"),
+                "--apply",
+                *target,
+                "--repo",
+                str(REPO),
+                *confirm,
+                "--noncommercial-only",
+                "--accept-source-checks",
+                "--report-out",
+                str(out / "public_integration.csv"),
             )
             call(
                 root("216_MAIN_CATALOG") / "integrate_216.py",
-                "--apply", *target, *confirm, "--accept-source-checks",
+                "--apply",
+                *target,
+                *confirm,
+                "--accept-source-checks",
             )
             call(
                 root("253_NUMERIC_INTEGRATION") / "integrate_253.py",
-                "--apply", *target, "--repo", str(REPO), *confirm,
-                "--internal-reference-only", "--itf-pdf",
-                str(root("PUBLIC_INTEGRATION") / "private_sources"
-                    / "life-cycle-assessment-passenger-transport-india.pdf"),
-                "--report-dir", str(out / "numeric253"),
+                "--apply",
+                *target,
+                "--repo",
+                str(REPO),
+                *confirm,
+                "--internal-reference-only",
+                "--itf-pdf",
+                str(
+                    root("PUBLIC_INTEGRATION")
+                    / "private_sources"
+                    / "life-cycle-assessment-passenger-transport-india.pdf"
+                ),
+                "--report-dir",
+                str(out / "numeric253"),
             )
             call(
                 root("253_NUMERIC_INTEGRATION") / "resolve_exact_blockers.py",
-                "--apply", *target, "--repo", str(REPO), *confirm,
-                "--report-dir", str(out / "exact-blockers"),
+                "--apply",
+                *target,
+                "--repo",
+                str(REPO),
+                *confirm,
+                "--report-dir",
+                str(out / "exact-blockers"),
             )
 
         if args.phase in ("qualification", "all"):
@@ -214,7 +246,11 @@ def run(args: argparse.Namespace) -> None:
                 extra = extras if script.startswith("sync") else ()
                 call(
                     root("BLOCKER_RESOLUTION_225") / script,
-                    *review, *extra, "--report-dir", str(out / report), "--apply",
+                    *review,
+                    *extra,
+                    "--report-dir",
+                    str(out / report),
+                    "--apply",
                 )
 
         if args.phase in ("qualification", "final", "all"):
@@ -224,15 +260,25 @@ def run(args: argparse.Namespace) -> None:
             ):
                 call(
                     root("FINAL_38") / script,
-                    *review, *extras, "--report-dir", str(out / report), "--apply",
+                    *review,
+                    *extras,
+                    "--report-dir",
+                    str(out / report),
+                    "--apply",
                 )
 
         if args.check_icct_references:
             call(
                 REPO / "scripts/qualify_icct_references.py",
-                "--pdf", str(root("FINAL_38") / "sources_PRIVATE"
-                             / "Global-LCA-passenger-cars-jul2021_0.pdf"),
-                "--confirm-disposable-db", "--accept-source-checks", "--apply",
+                "--pdf",
+                str(
+                    root("FINAL_38")
+                    / "sources_PRIVATE"
+                    / "Global-LCA-passenger-cars-jul2021_0.pdf"
+                ),
+                "--confirm-disposable-db",
+                "--accept-source-checks",
+                "--apply",
             )
 
     print("Replay finished; read the actual private reports. No publication attempted.")
