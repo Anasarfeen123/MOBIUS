@@ -5,7 +5,7 @@ All live Supabase write operations must be executed by ChatGPT / the database ow
 ## 1. Already Completed on Live Supabase
 
 - `db/migrations/0036_canonical_live_sync_and_scoped_views.sql` (deployed via commit `46b6e4c`)
-- `db/migrations/0037_canonical_release_content_hash_v2.sql` (corrected in commit `4f5066902c6e8c02e8f659e37a966290cf700677` and applied to live Supabase; candidate release hash: `2a2bebb1da000962763a897bb41ee420333bf342c126c7688897bdda589483e8`)
+- `db/migrations/0037_canonical_release_content_hash_v2.sql` (corrected in commit `4f5066902c6e8c02e8f659e37a966290cf700677` and applied to live Supabase; current candidate release hash: `4e2b5739439ad0bb1d0114dcac432a3f936ce2da2fdb74492eed91eae03d5862`)
 - `db/canonical/06_update_candidate_hashes.sql` (100/100 candidate product-system hashes verified and installed)
 - 8 material holds resolved in total (2 graph-hash verification, 5 narrow internal fuel-economy evidence reviews, 1 parameter inventory); `27` unresolved material holds remain in `mobius.canonical_consolidation_conflict`.
 
@@ -38,10 +38,10 @@ COMMIT;
 
 ### Step C — Remaining 9 Kerb-Weight Failures (Candidate-Only Diagnostic)
 
-All 9 remaining kerb-weight failures (`Hero Vida V2 Pro`, `Honda Activa e:`, `TVS iQube ST`, `Hero Xtreme 125R`, `TVS Apache RTR 160`, `TVS Raider 125`, `Mahindra Zor Grand`, `Bajaj Maxima C`, `Tata Ace EV`) fail closed because their `kerb_weight_kg` specification row has `may_transform_values = false` (or missing citation/locator). **Do not** derive `kerb_weight_kg` from `vehicle_composition` or weaken `mobius.licence`. Only if an independently permitted source (`may_store_values = true AND may_transform_values = true`, non-empty `locator`) is registered for a variant in `mobius-canonical-candidate-v1`, update that candidate specification row only:
+The last live engine receipt recorded 9 kerb-weight failures. Two candidate kerb evidence records (Honda Activa e: and Hero Vida V2 Pro) have since been qualified as explicitly estimated, independent literature proxies; fresh engine retest is pending. The other 7 (`TVS iQube ST`, `Hero Xtreme 125R`, `TVS Apache RTR 160`, `TVS Raider 125`, `Mahindra Zor Grand`, `Bajaj Maxima C`, `Tata Ace EV`) retain restricted `kerb_weight_kg` source records. **Do not** derive `kerb_weight_kg` from `vehicle_composition` or weaken `mobius.licence`. Only if an independently permitted source (`may_store_values = true AND may_transform_values = true`, non-empty `locator`) is registered for a variant in `mobius-canonical-candidate-v1`, update that candidate specification row only:
 
 ```sql
--- Read-only diagnostic for the 9 blocked kerb_weight_kg variants in mobius-canonical-candidate-v1:
+-- Read-only diagnostic for the remaining restricted kerb_weight_kg variants in mobius-canonical-candidate-v1:
 SELECT v.id AS variant_id, v.make, v.model, vs.id AS spec_id,
        s.citation_key, vs.locator, l.may_store_values, l.may_transform_values, l.may_redistribute_values
 FROM mobius.vehicle_variant v
@@ -119,6 +119,15 @@ For the hackathon, a separately authorized loopback-only internal research demo 
 The browser scenario contract now carries an explicitly selected hydrogen pathway and the authorized research scenario tab offers opt-in HACKATHON validation. The pathway is cleared on dataset switches or when incompatible with the selected FCEVs; HDV blue is not offered. No production default, permissions, data rights or release flag changed.
 
 The coverage endpoint previously combined obsolete static parameter gaps with the scoped resolver's successful snapshot. For explicitly authorized internal HACKATHON snapshots only, successful effective-input resolution now removes those static parameter gaps while preserving structural gaps and missing category/specification inventory checks. Failed resolver calls still fail closed; strict publication and research behavior is unchanged. Added disposable PG17 integration assertions for Mirai default/green and Starbus green/unsupported blue. These changes require execution of the targeted backend/frontend regression and local browser verification; they do not establish deployed acceptance or persisted runtime access to the quarantined candidate.
+
+### Independent 6% kerb-mass proxy recovery — 2026-12-14
+
+- Source: Das and Kumar, World Electric Vehicle Journal 14(8), 215 (2023), DOI https://doi.org/10.3390/wevj14080215, Table 1 printed p.12. The article states CC BY 4.0. A source-specific conservative internal-only numerical processing decision was registered; no existing source rights were changed. Text table checked; PDF page image unavailable. These are published literature inputs, not independently measured modern variants.
+- Activa e: RoadSync Duo: TVS iQube S literature proxy (118.8 kg, 3.04 kWh); rounded to whole kg for screening. Raw difference 0.1681%; battery rating difference 1.33%. Cross-brand, architecture and year limitations explicitly recorded. Vida V2 Pro: older Vida V1 (125 kg, 3.94 kWh), 0% mass difference and matching battery rating, not proven shared platform. Both original kerb numbers retained but the candidate evidence sources and classification changed to historical literature engineering estimates. Prior evidence retained in quality metadata and historical datasets. Neither is exact OEM evidence nor redistribution eligible.
+- Independently recomputed all 14 component quantities from permitted class-donor nonpack fractions and separate permitted pack inputs with the new mass proxies. All 14 match existing quantities within 1e-8 kg. No composition quantities, exchanges or graph hashes changed. Existing material composition limitations remain (including original class template mass differences exceeding 6%); the 6% rule is for the selected kerb-mass proxy, not a claim of measured inventory equivalence.
+- Current live verification: 100 vehicles, 100 pinned graphs, 100 compositions within 3% mass-balance tolerance, zero boundary violations, 147 parameters, 27 open material holds, 7 remaining kerb transformation-rights failures. 40 historical datasets, 328 historical vehicle records, 733 runs and 717 results unchanged. Current candidate digest: `4e2b5739439ad0bb1d0114dcac432a3f936ce2da2fdb74492eed91eae03d5862`. Inactive, unapproved, quarantined and not public.
+- Expanded permitted donor search found a 2026 Raider single-seat record within 0% mass difference but its same OEM URL has contradictory rights classifications; do not use it to bypass the restricted 2025 source. Earlier iQube literature donor is also within 6% for Activa and Vida; the chosen 2023 donor is closer in battery rating and mass. iQube ST's 125 kg scooter candidates are within 6% by mass but exceed the existing 3% material balance tolerance and differ in pack rating; no direct substitution. Further seven vehicle recoveries require independently permitted comparable evidence and consistent inventory re-derivation if values change.
+- Prior engine receipt remains 89 fresh + 2 conditional hydrogen vehicles; two repaired mass evidence records are eligible for targeted fresh retest, not counted as successes yet. Re-run both and all 100 against current branch and current candidate fingerprint. Do not remove source controls, change release activation, or mark publication ready.
 
 ## 3. Rollback Procedure
 
