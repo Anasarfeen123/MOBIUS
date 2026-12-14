@@ -29,23 +29,35 @@ def test_demo_requires_local_authentication() -> None:
         assert response.headers["cache-control"] == "no-store, private"
         assert response.headers["x-frame-options"] == "DENY"
         assert client.get("/openapi.json", auth=("mobius", "test-password")).status_code == 404
-        assert client.get(
-            "/", headers={"Host": "example.com"}, auth=("mobius", "test-password")
-        ).status_code == 403
-        assert client.get(
-            "/", headers={"X-Forwarded-For": "127.0.0.1"}, auth=("mobius", "test-password")
-        ).status_code == 403
-        assert client.post(
-            "/api/calculate",
-            headers={"Origin": "https://example.com"},
-            auth=("mobius", "test-password"),
-            json={},
-        ).status_code == 403
-        assert client.post(
-            "/api/calculate",
-            headers={"Origin": ORIGIN},
-            json={},
-        ).status_code == 401
+        assert (
+            client.get(
+                "/", headers={"Host": "example.com"}, auth=("mobius", "test-password")
+            ).status_code
+            == 403
+        )
+        assert (
+            client.get(
+                "/", headers={"X-Forwarded-For": "127.0.0.1"}, auth=("mobius", "test-password")
+            ).status_code
+            == 403
+        )
+        assert (
+            client.post(
+                "/api/calculate",
+                headers={"Origin": "https://example.com"},
+                auth=("mobius", "test-password"),
+                json={},
+            ).status_code
+            == 403
+        )
+        assert (
+            client.post(
+                "/api/calculate",
+                headers={"Origin": ORIGIN},
+                json={},
+            ).status_code
+            == 401
+        )
     with TestClient(app, base_url=ORIGIN, client=("192.0.2.1", 50000)) as remote:
         assert remote.get("/", auth=("mobius", "test-password")).status_code == 403
 

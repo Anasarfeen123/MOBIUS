@@ -40,8 +40,8 @@ def test_live_internal_demo_all_vehicles() -> None:
             base_url=ORIGIN,
             client=(HOST, 50000),
             headers={"Origin": ORIGIN},
-            auth=("mobius", "test-only-password"),
         ) as client:
+            client.auth = ("mobius", "test-only-password")
             response = client.get("/api/catalogue")
             assert response.status_code == 200, response.text
             rows = response.json()

@@ -46,6 +46,7 @@ def read_only_connection(service: ExecutionService) -> Iterator[Connection]:
     """Require the existing low-privilege research login and read-only session."""
     with service.db() as db:
         db.execute(text("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY"))
+        db.execute(text("SET LOCAL default_transaction_read_only = on"))
         authorized = db.execute(
             text("""
             SELECT current_user = session_user
@@ -65,9 +66,7 @@ def require_accepted_pins(pins: dict[str, str], row_count: int) -> None:
     """Match accepted identities and graph pins; not a full release digest check."""
     expected = cast(
         dict[str, str],
-        json.loads(
-            Path(__file__).with_name("internal_demo_pins.json").read_text(encoding="utf-8")
-        ),
+        json.loads(Path(__file__).with_name("internal_demo_pins.json").read_text(encoding="utf-8")),
     )
     if row_count != 100 or len(expected) != 100 or pins != expected:
         raise HTTPException(409, "Candidate vehicle identities or graph pins changed")
@@ -97,8 +96,7 @@ def catalogue(db: Connection) -> list[dict[str, Any]]:
         len(rows),
     )
     return [
-        {key: value for key, value in row.items() if key != "model_content_sha256"}
-        for row in rows
+        {key: value for key, value in row.items() if key != "model_content_sha256"} for row in rows
     ]
 
 
@@ -158,10 +156,9 @@ def create_demo(service: ExecutionService, password: str) -> FastAPI:
                 if selected["powertrain_code"] == "FCEV":
                     if body.hydrogen_pathway is None:
                         raise HTTPException(422, "Select an explicit hydrogen pathway")
-                    if (
-                        body.hydrogen_pathway == "blue"
-                        and not selected["subcategory_code"].startswith("CAR_")
-                    ):
+                    if body.hydrogen_pathway == "blue" and not selected[
+                        "subcategory_code"
+                    ].startswith("CAR_"):
                         raise HTTPException(422, "Blue hydrogen is not supported for this category")
                 elif body.hydrogen_pathway is not None:
                     raise HTTPException(422, "Hydrogen pathway applies only to FCEVs")
