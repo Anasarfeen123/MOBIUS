@@ -83,10 +83,10 @@ export function useSimulation() {
   const hasFcev = pts.has("FCEV");
   const hasNonPassengerFcev = variants.some((v) => v.powertrain_code === "FCEV" && !v.subcategory_code.startsWith("CAR_"));
   useEffect(() => {
-    if (s.hydrogen_pathway && (!hasFcev || (s.hydrogen_pathway === "blue" && hasNonPassengerFcev))) {
+    if (known && s.hydrogen_pathway && (!hasFcev || (s.hydrogen_pathway === "blue" && hasNonPassengerFcev))) {
       updateScenario({ hydrogen_pathway: undefined });
     }
-  }, [hasFcev, hasNonPassengerFcev, s.hydrogen_pathway, updateScenario]);
+  }, [known, hasFcev, hasNonPassengerFcev, s.hydrogen_pathway, updateScenario]);
   const gaps = uniqueGaps(coverage.data).map((x) => ({ ...x, variant: x.scope === "scenario" ? "Both vehicles" : (names[x.variantId] ?? "") }));
   const params = (mode === "live" ? selectedParameters.data ?? [] : catalog.data?.parameters ?? []).filter(
     (p) => p.applies_to.length === 0 || p.applies_to.some((c) => pts.has(c)),
