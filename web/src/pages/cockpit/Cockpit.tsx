@@ -289,7 +289,7 @@ export function Cockpit() {
           <>
             <span className="chip dataset-chip" title="Dataset version these runs use">
               <Icon name="database" style={{ width: 14, height: 14 }} />
-              {sim.datasetLabel ?? "No dataset selected"}
+              {sim.datasetLabel ?? (sim.catalog.loading ? "Loading catalogue" : "No dataset selected")}
             </span>
             <span className={`run-status ${sim.status.cls}`} role="status">
               <span className="dot" style={{ ["--c" as string]: sim.status.c }} data-pulse={sim.running || undefined} />
@@ -312,6 +312,12 @@ export function Cockpit() {
             {sim.error && (
               <Banner tone="critical" title={sim.error.code ?? "Run failed"}>
                 {sim.error.message}
+              </Banner>
+            )}
+            {sim.catalog.data.missing.includes("parameters") && (
+              <Banner tone="warning" title="Parameter catalogue request failed">
+                {sim.catalog.data.catalogueError}{" "}
+                <button type="button" className="link-btn" onClick={sim.catalog.reload}>Try again</button>
               </Banner>
             )}
             {sim.clearedOnSwitch && (

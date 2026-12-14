@@ -1,11 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { CanonicalReleaseStatus, DatasetVersion, Variant } from "../api/types";
-import type { DataSource } from "../data/source";
 import { CanonicalReleasePanel, vehicleReadinessLabel } from "../pages/database/CanonicalReleasePanel";
 
 describe("Canonical release frontend integration", () => {
-  it("renders all six vehicle categories and toggles category selection", async () => {
+  it("renders all six vehicle categories and toggles category selection", () => {
     const status: CanonicalReleaseStatus = {
       canonical_release_enabled: true,
       active_release: {
@@ -25,21 +24,16 @@ describe("Canonical release frontend integration", () => {
       ],
     };
     const onSelect = vi.fn();
-    const fakeSource = {
-      canonicalRelease: vi.fn().mockResolvedValue(status),
-    } as unknown as DataSource;
 
     render(
       <CanonicalReleasePanel
-        source={fakeSource}
+        status={status}
         selectedCategory=""
         onSelectCategory={onSelect}
       />,
     );
 
-    await waitFor(() => {
-      expect(screen.getByText(/Canonical release: mobius-canonical-v1/)).toBeInTheDocument();
-    });
+    expect(screen.getByText(/Canonical release: mobius-canonical-v1/)).toBeInTheDocument();
     for (const code of ["2W", "3W", "CAR", "BUS", "LGV", "MHGV"]) {
       expect(screen.getByRole("button", { name: new RegExp(`^${code} ·`) })).toBeInTheDocument();
     }

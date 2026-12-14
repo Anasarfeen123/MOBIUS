@@ -1,6 +1,4 @@
-import { useEffect, useState } from "react";
 import type { CanonicalReleaseStatus, DatasetVersion, Variant } from "../../api/types";
-import type { DataSource } from "../../data/source";
 
 export function vehicleReadinessLabel(
   v: Variant,
@@ -22,32 +20,14 @@ export function vehicleReadinessLabel(
 }
 
 export function CanonicalReleasePanel({
-  source,
+  status,
   selectedCategory,
   onSelectCategory,
 }: {
-  source: DataSource;
+  status: CanonicalReleaseStatus | null;
   selectedCategory: string;
   onSelectCategory: (code: string) => void;
 }) {
-  const [status, setStatus] = useState<CanonicalReleaseStatus | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    if (!source.canonicalRelease) return;
-    source
-      .canonicalRelease()
-      .then((res) => {
-        if (active) setStatus(res);
-      })
-      .catch(() => {
-        if (active) setStatus(null);
-      });
-    return () => {
-      active = false;
-    };
-  }, [source]);
-
   if (!status || status.categories.length === 0) return null;
 
   return (

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("Phase 2 canonical browser acceptance: auth, auto-selection, 6 categories, 100 vehicles, Nexon scenario, gates, and logout", async ({
+test("Phase 2 canonical browser acceptance: auth, auto-selection, 6 categories, 100 vehicles, Nexon scenario, gates, replay, and logout", async ({
   page,
 }) => {
   test.setTimeout(240_000);
@@ -135,11 +135,29 @@ test("Phase 2 canonical browser acceptance: auth, auto-selection, 6 categories, 
     }),
   ).toBeVisible();
 
-  // 6. Logout clears restricted access
+  // 6. Replay the stored runs from a fresh page load.
+  const replayRuns: string[] = [];
+  const trackRunCreation = (request: import("@playwright/test").Request) => {
+    const path = new URL(request.url()).pathname;
+    if (request.method() === "POST" && /\/api\/v1\/runs(?:\/[^/]+\/rerun)?$/.test(path)) replayRuns.push(path);
+  };
+  page.on("request", trackRunCreation);
+  await page.goto("/app/reports?data=live");
+  await page.getByLabel("Historical run IDs").fill(runIds.join(", "));
+  await page.getByRole("button", { name: "Load snapshot" }).click();
+  await page.getByRole("link", { name: "View snapshot charts" }).click();
+  await expect(page.getByRole("region", { name: "Run result" })).toBeVisible();
+  await expect(page.getByText("Stored runs, replayed.")).toBeVisible();
+  expect(replayRuns).toEqual([]);
+  page.off("request", trackRunCreation);
+
+  // 7. Logout clears restricted access
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.getByRole("button", { name: "Open sign-in" }).first()).toBeVisible({ timeout: 30_000 });
   const postLogoutVariants = await page.request.get(
     `/api/v1/variants?dataset_version=${encodeURIComponent(dataset)}`,
   );
   expect(postLogoutVariants.status()).toBe(403);
+  const postLogoutRun = await page.request.get(`/api/v1/runs/${runIds[0]}/results`);
+  expect(postLogoutRun.status()).toBe(403);
 });

@@ -245,7 +245,7 @@ export function VehicleCatalog() {
     <>
     <section className="editorial-surface vehicle-register" aria-labelledby={titleId}>
       {mode === "live" && internalAuthorized && source instanceof LiveSource && <OwnerCatalogue source={source} />}
-      {source && <CanonicalReleasePanel source={source} selectedCategory={category} onSelectCategory={(c) => { setCategory(c); setPage(0); }} />}
+      {cat.canonicalStatus && <CanonicalReleasePanel status={cat.canonicalStatus} selectedCategory={category} onSelectCategory={(c) => { setCategory(c); setPage(0); }} />}
       <header className="catalog-masthead">
         <div>
           <h2 className="catalog-title" id={titleId}>{modeLabel} vehicle <em>catalog</em></h2>

@@ -842,13 +842,17 @@ def evaluate_pinned_variants(
     include_internal: bool,
     dataset_version_id: UUID | None = None,
     first_valid_only: bool = False,
+    first_valid_draft_per_dataset: bool = False,
 ) -> dict[str, Any]:
     """Validate pinned product systems and variant spec/source/mass readiness.
 
     ``first_valid_only`` is for callers that only need to know whether any vehicle is ready
     (``/health``): every published row is still checked, but internal drafts stop at the first
     valid one. Loading and hashing each product system is slow, and a signed-in session can see
-    hundreds of drafts. The per-dataset sets are then incomplete, so do not use them."""
+    hundreds of drafts. The per-dataset sets are then incomplete, so do not use them.
+
+    ``first_valid_draft_per_dataset`` keeps the complete set of eligible draft datasets
+    for the catalogue, without counting every eligible vehicle in each draft."""
     rows = (
         db.execute(
             text("""
@@ -893,16 +897,25 @@ def evaluate_pinned_variants(
     if first_valid_only:
         rows = sorted(rows, key=lambda r: r["dataset_status"] != "published")
     # With no enabled method no draft can pass, so /health need not load any of them to say so.
-    no_internal_method = not {**research_sets, **approved_sets}
+    usable_sets = {**research_sets, **approved_sets}
     for row in rows:
         if first_valid_only and row["dataset_status"] != "published":
             if not include_internal or valid_internal:
                 break
-            if no_internal_method:
+            if not usable_sets:
                 int_validation_errors.append(
                     f"No enabled characterisation method matches {row['characterisation']}"
                 )
                 break
+        if (
+            first_valid_draft_per_dataset
+            and row["dataset_status"] == "draft"
+            and (
+                row["dataset_version_id"] in valid_internal_datasets
+                or row["characterisation"] not in usable_sets
+            )
+        ):
+            continue
         try:
             loaded = load_product_system(db, row["dataset_version_id"], row["model_ref"])
             if model_content_hash(loaded) != row["model_content_sha256"]:
@@ -946,7 +959,6 @@ def evaluate_pinned_variants(
                 valid_published += 1
                 valid_published_datasets.add(row["dataset_version_id"])
             if include_internal:
-                usable_sets = {**research_sets, **approved_sets}
                 if usable_sets:
                     check_characterisation(loaded, usable_sets.get(method_name), method_name)
                 else:

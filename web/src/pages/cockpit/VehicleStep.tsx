@@ -63,7 +63,7 @@ export function VehicleStep() {
   const notMobiusWord = useNotMobiusWord();
   const { state, setSegment, setSubcategory, toggleVariant, loadExample, reset, updateScenario } = useAssessment();
   const [, setParams] = useSearchParams();
-  const { data, versions, selectedVersion, selectVersion, versionsError, signingIn } = useCatalog();
+  const { data, versions, selectedVersion, selectVersion, versionsError, signingIn, reload } = useCatalog();
   const [providers, setProviders] = useState<Record<string, CarImageProvider | null>>({});
   useEffect(() => {
     if (!selectedVersion) return;
@@ -342,6 +342,9 @@ export function VehicleStep() {
                 : data.variants.length === 0
                   ? `The selected version ${selectedVersion ?? ""} contains no catalogue vehicles.`
                   : "This category has no vehicles in the selected dataset. Choose another body type or dataset.")}
+              {data.missing.includes("variants") && (
+                <>{" "}<button className="link-btn" type="button" onClick={reload}>Try again</button></>
+              )}
             </Banner>
           )}
           <div className="vcard-grid" role="group" aria-labelledby="var-label" data-pair={full && cardCount === 2 ? true : undefined}>

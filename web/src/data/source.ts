@@ -142,19 +142,31 @@ export class LiveSource implements DataSource {
     return this.anonymous ? new LiveSource(this.base) : this;
   }
   private get = <T,>(path: string, init?: RequestInit) => http<T>(path, { ...init, credentials: this.anonymous ? "omit" : "same-origin" }, this.base);
+  private getWithDeadline = async <T,>(path: string, timeoutMs: number): Promise<T> => {
+    const signal = AbortSignal.timeout(timeoutMs);
+    try {
+      return await this.get<T>(path, { signal });
+    } catch (error) {
+      if (signal.aborted) {
+        throw new ApiError(0, "REQUEST_TIMEOUT", "The MOBIUS API took too long to respond.");
+      }
+      throw error;
+    }
+  };
+  private catalogue = <T,>(path: string) => this.getWithDeadline<T>(path, 15_000);
   sourceDetail = (id: string) => this.get<SourceRef>(`/api/v1/sources/${encodeURIComponent(id)}`);
-  health = () => this.get<Health>("/health");
-  segments = () => this.get<Segment[]>("/api/v1/taxonomy/segments");
-  powertrains = () => this.get<Powertrain[]>("/api/v1/taxonomy/powertrains");
-  pairs = () => this.get<Pair[]>("/api/v1/taxonomy/pairs");
+  health = (timeoutMs = 12_000) => this.getWithDeadline<Health>("/health", timeoutMs);
+  segments = () => this.catalogue<Segment[]>("/api/v1/taxonomy/segments");
+  powertrains = () => this.catalogue<Powertrain[]>("/api/v1/taxonomy/powertrains");
+  pairs = () => this.catalogue<Pair[]>("/api/v1/taxonomy/pairs");
   variants = (sub?: string, datasetVersion?: string) => {
     const q = new URLSearchParams();
     if (sub) q.set("subcategory", sub);
     if (datasetVersion) q.set("dataset_version", datasetVersion);
     const qs = q.toString();
-    return this.get<Variant[]>(`/api/v1/variants${qs ? `?${qs}` : ""}`);
+    return this.catalogue<Variant[]>(`/api/v1/variants${qs ? `?${qs}` : ""}`);
   };
-  datasetVersions = () => this.get<DatasetVersion[]>("/api/v1/dataset-versions");
+  datasetVersions = () => this.catalogue<DatasetVersion[]>("/api/v1/dataset-versions");
   composition = (variantId: string, cursor?: string) =>
     this.get<CompositionPage>(`/api/v1/variants/${encodeURIComponent(variantId)}/composition${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`);
   datasetDifferences = (versionId: string, baseId?: string) =>
@@ -186,7 +198,7 @@ export class LiveSource implements DataSource {
     }) };
   };
   parameters = async (version?: string) =>
-    (await this.get<ParameterDef[]>(`/api/v1/parameters${version ? `?dataset_version=${encodeURIComponent(version)}` : ""}`))
+    (await this.catalogue<ParameterDef[]>(`/api/v1/parameters${version ? `?dataset_version=${encodeURIComponent(version)}` : ""}`))
       .map((p) => {
         const source = p.source;
         if (source?.may_redistribute_values === false) return {
@@ -227,10 +239,10 @@ export class LiveSource implements DataSource {
   internalLogin = (token: string) =>
     http<{ authorized: boolean }>("/api/v1/internal/session", { method: "POST", body: JSON.stringify({ token }) }, this.base);
   internalLogout = () => http<{ authorized: boolean }>("/api/v1/internal/session", { method: "DELETE" }, this.base);
-  canonicalRelease = () => this.get<CanonicalReleaseStatus>("/api/v1/canonical-release");
+  canonicalRelease = () => this.catalogue<CanonicalReleaseStatus>("/api/v1/canonical-release");
   categories = () => this.get<CanonicalCategorySummary[]>("/api/v1/categories");
   canonicalAudit = (mode: ValidationMode = "HACKATHON") =>
-    this.get<Record<string, unknown>>(`/api/v1/audit/canonical?mode=${encodeURIComponent(mode)}`);
+    this.catalogue<Record<string, unknown>>(`/api/v1/audit/canonical?mode=${encodeURIComponent(mode)}`);
 }
 
 /** Read-only replay of verified run snapshots. Never calculates (ADR 0003). */
