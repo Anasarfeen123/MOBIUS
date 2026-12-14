@@ -41,9 +41,7 @@ playwright-report/
 *.tsbuildinfo
 
 # Impeccable working material (screenshots, comps); briefs and design.json are committed
-.impeccable/review/
-.impeccable/mocks/
-.impeccable/config.local.json
+.impeccable/
 .aider*
 
 # Local Claude Code state
