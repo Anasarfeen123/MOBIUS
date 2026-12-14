@@ -51,5 +51,18 @@ fingerprint, code revision and scenario contract. Use the current owner audit
 to verify the fingerprint before and after; graph pins alone cannot detect
 all parameter/evidence changes. Do not merge receipts across changed datasets.
 A network timeout is not a passed test; do not retry indefinitely or mark it
-as skipped to obtain a green acceptance result. This change is unexecuted as
-of its commit.
+as skipped to obtain a green acceptance result.
+
+### Verified six-group HTTP receipt (`aae2db8a7eba1175b8f32be47c1fd045b590cbf7`)
+
+Executed against `mobius-canonical-candidate-v1` (accepted fingerprint `4edabd0f74ed92f11b9e3a57a8d2341e49eeb76cc1c5ed73f6099fc6a8c9be56`) with `MOBIUS_INTERNAL_DEMO_LIVE=1 PGCONNECT_TIMEOUT=15`:
+
+- `tests/test_internal_demo.py`: `3 passed` (`0.39s`)
+- `test_live_internal_demo_all_vehicles[FCEV-2-5]`: `PASSED` (`231.62s`)
+- `test_live_internal_demo_all_vehicles[HEV-6-6]`: `PASSED` (`83.36s`)
+- `test_live_internal_demo_all_vehicles[CNG-8-8]`: `PASSED` (`60.32s`)
+- `test_live_internal_demo_all_vehicles[ICE_DIESEL-12-12]`: `PASSED` (`87.61s`)
+- `test_live_internal_demo_all_vehicles[ICE_PETROL-33-33]`: `PASSED` (`241.23s`)
+- `test_live_internal_demo_all_vehicles[BEV-39-39]`: `PASSED` (`388.31s`)
+
+All six groups passed (100 distinct vehicles, 103 supported scenarios, 7-stage reconciliation verified, 0 candidate `calc_run` rows persisted).
