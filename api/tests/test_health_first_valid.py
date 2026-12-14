@@ -90,3 +90,19 @@ def test_full_check_still_validates_every_row(loads: list[str]) -> None:
     assert loads == ["stale-a", "ok-b", "ok-c"]
     assert out["valid_internal"] == 2
     assert len(out["valid_internal_datasets"]) == 2
+
+
+def test_health_loads_no_draft_when_no_method_is_enabled(loads: list[str]) -> None:
+    rows = [_row("ok-a"), _row("ok-b"), _row("pub-ok", "published")]
+    out = execution.evaluate_pinned_variants(
+        _Db(rows),  # type: ignore[arg-type]
+        engine_kind="numpy-fallback",
+        engine_version="v",
+        approved_sets={},
+        research_sets={},
+        include_internal=True,
+        first_valid_only=True,
+    )
+    assert loads == ["pub-ok"]
+    assert out["valid_internal"] == 0
+    assert "No enabled characterisation method matches m" in out["int_validation_errors"]
