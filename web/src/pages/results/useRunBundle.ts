@@ -111,6 +111,8 @@ export function useRunBundle(runIds: string[]) {
   const { internalAuthorized } = useData();
   const catalog = useCatalog();
   const key = runIds.join(",");
+  // Reuse a loaded catalogue where possible. The versioned lookup below handles
+  // a catalogue that is still loading without restarting verification of the run.
   const currentVariants = catalog.data?.variants;
   const base = useAsync<Omit<RunBundle, "tornado" | "tornadoPending" | "sensitivityDeferred" | "requestSensitivity"> & { key: string; source: DataSource }>(async () => {
     const results = await Promise.all(runIds.map((id) => source.result(id)));
@@ -142,7 +144,7 @@ export function useRunBundle(runIds: string[]) {
       comparison: comparison && (internalAuthorized || !restrictedAnalysis(comparison)) ? comparison : null,
       cached: source.mode === "cached",
     };
-  }, [source, key, currentVariants, internalAuthorized]);
+  }, [source, key, internalAuthorized]);
 
   const prevAuth = useRef(internalAuthorized);
   useEffect(() => {
