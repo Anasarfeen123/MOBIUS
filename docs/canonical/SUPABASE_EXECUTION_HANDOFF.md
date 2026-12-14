@@ -13,7 +13,7 @@ All live Supabase write operations must be executed by ChatGPT / the database ow
 
 ### Step A — Upgrade Release-Level Content Hash (`0037`)
 
-Apply `db/migrations/0037_canonical_release_content_hash_v2.sql` so `mobius.canonical_release_content_sha256(uuid)` covers all six governance domains (vehicle identities/specs, material inventories, lifecycle graphs/provider links, numerical parameters/units, source provenance/rights, and calculation applicability mappings).
+COMPLETED on live Supabase; do not reapply as a deployment prerequisite. Corrected `db/migrations/0037_canonical_release_content_hash_v2.sql` ensures `mobius.canonical_release_content_sha256(uuid)` covers all six governance domains (vehicle identities/specs, material inventories, lifecycle graphs/provider links, numerical parameters/units, source provenance/rights, and calculation applicability mappings).
 
 ### Step B — Resolve Eligible Engineering Holds After API Deployment (2 of 33)
 
@@ -69,20 +69,20 @@ ORDER BY v.make, v.model;
 - `5` Hydrogen holds (`2 HYDROGEN_EVIDENCE_REQUIRED`, `2 MISSING_PARAMETER`, `1 UNVERIFIED_PARAMETER`): Explicit `hydrogen_pathway` (`grey`, `blue`, `green`) is now supported for the 5 ICCT India literature scenarios (`research-canonical-h2-india-icct2021-passenger-*`, `research-canonical-h2-india-icct2024-hdv-*`) as **modeled scenarios only**; fresh default runs still fail closed and actual India pilot supply measurements remain unsourced.
 - `3` `VERIFICATION_REQUIRED` governance holds (`06d8f421-...`, `23348260-...`, `23be80e9-...`): Require explicit owner/scientific sign-off before `approve_canonical_release()` can succeed.
 
-### Step E — Controlled Deployment, Re-verification, Quarantine Lift, and Activation
+### Step E — Controlled Deployment and Owner Activation Gate
 
-1. **Controlled API/Frontend Pre-Activation Deployment:** Deploy `udarsh-track3` API and `web/dist` frontend with `MOBIUS_CANONICAL_RELEASE_ENABLED=false` so runtime traffic continues using legacy datasets while `mobius-canonical-candidate-v1` remains quarantined.
-2. Run `db/canonical/03_verify_candidate.sql` (read-only). **Do not** re-run `db/security/least_privilege_roles.sql` blindly against live Supabase; preserve the existing cloud security overlay.
-3. Lift `mobius_private.quarantined_dataset` hold for `f6b47ad0-6039-23c3-9e78-f69b3821c3c0` (only when ready for controlled activation).
-4. Execute `db/canonical/04_approve_and_activate.sql` (runs `approve_canonical_release` + `activate_canonical_release`).
-5. Flip application environment variables for canonical activation:
-   - `MOBIUS_CANONICAL_RELEASE_ENABLED=true`
-   - `MOBIUS_CANONICAL_RELEASE_KEY=canon-2026-v1`
-   - `MOBIUS_ALLOW_INTERNAL_EDUCATIONAL_USE=true` for `HACKATHON` mode (`false` on strict public endpoints).
+**Checkpoint 2026-12-14:** commit `64c82cf3ae1ee0bdfd58191cda490d8d5753bce2` adds regression tests and documentation. Antigravity reports 1008 backend tests passed, 2 external IPC skips, and 240 frontend tests passed. This is deployment preparation, not a deployed API receipt. The live owner audit independently reproduced the hash above, with 100 variants, 142 parameters, 100 pinned graphs, all six segments structurally valid, 33 unresolved material holds, and zero persisted canonical runs.
+
+1. Deploy the tested API and frontend with `MOBIUS_CANONICAL_RELEASE_ENABLED=false`. Use an existing authorized runtime connection, not owner credentials; see `docs/integration/supabase-local.md`. The actual API setting is `MOBIUS_DATABASE_URL`. The default Docker Compose database is local, not Supabase.
+2. Obtain deployment commit/build identity, health and catalogue responses, and an authorized runtime acceptance receipt. Test the live candidate and five hydrogen pathways using an authorized isolated verification harness; do not expose quarantined data to normal runtime roles.
+3. Run `db/canonical/03_verify_candidate.sql` read-only. Preserve the cloud overlay; do not blindly run `db/security/least_privilege_roles.sql` against live Supabase.
+4. Only after deployed acceptance, disposition engineering holds with their deployment evidence. Retain unresolved primary evidence, rights and scientific holds; the existing approval procedure rejects unresolved material conflicts.
+5. **STOP before canonical activation.** Live `canonical_live_staging_hold` prohibits approval and activation. The live fail-closed quarantine helper also requires an exact dataset ID/label runtime allowlist entry; deleting a quarantine row alone is insufficient. A separately reviewed and explicitly owner-authorized activation transaction must address both protections, the remaining material holds, runtime rights, fresh content digest, and rollback verification. Do not drop the staging constraint or add an allowlist entry simply to make approval pass.
+6. Do not set `MOBIUS_CANONICAL_RELEASE_ENABLED=true` until the activation transaction and deployed acceptance are verified. Do not enable internal educational use on public endpoints.
 
 ## 3. Rollback Procedure
 
 - **Instant app-level rollback (no DB downtime):** Set `MOBIUS_CANONICAL_RELEASE_ENABLED=false` so `resolve_canonical_release()` returns `None` and falls back to legacy dataset selection.
-- **Database-level rollback:** Execute `db/canonical/05_rollback.sql` with `mobius.rollback_release_key` set to a previously approved canonical release key (if one exists), or deactivate `canon-2026-v1` and re-insert `f6b47ad0-6039-23c3-9e78-f69b3821c3c0` into `mobius_private.quarantined_dataset` if reverting to pre-canonical state.
+- **Database-level rollback:** No previously approved canonical release exists at this checkpoint, so `05_rollback.sql` is not a usable rollback target yet. Before any first activation, verify a separately authorized transaction restoring the exact pre-activation registry, quarantine and allowlist state. Keep the app-level feature flag off until rollback and activation are both verified.
 
 > **Historical Data Guarantee:** None of these operations delete, archive, or modify the 40 original datasets, 328 original vehicle records, 733 historical `calc_run` rows, or 717 historical `result` rows.
