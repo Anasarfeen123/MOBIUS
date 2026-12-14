@@ -5,9 +5,9 @@ All live Supabase write operations must be executed by ChatGPT / the database ow
 ## 1. Already Completed on Live Supabase
 
 - `db/migrations/0036_canonical_live_sync_and_scoped_views.sql` (deployed via commit `46b6e4c`)
-- `db/migrations/0037_canonical_release_content_hash_v2.sql` (corrected in commit `4f5066902c6e8c02e8f659e37a966290cf700677` and applied to live Supabase; candidate release hash: `c945c353a56152dbba9e67b2e6e26d5d470dbef2c659a4908dda860103c5e18c`)
+- `db/migrations/0037_canonical_release_content_hash_v2.sql` (corrected in commit `4f5066902c6e8c02e8f659e37a966290cf700677` and applied to live Supabase; candidate release hash: `9d77938c5fbb3db372ef34858fec5b7aadb2754c755389a4d828f05cdfd13cbc`)
 - `db/canonical/06_update_candidate_hashes.sql` (100/100 candidate product-system hashes verified and installed)
-- 2 `VERIFICATION_REQUIRED` holds resolved; `33` unresolved material holds remain in `mobius.canonical_consolidation_conflict`.
+- 8 material holds resolved in total (2 graph-hash verification, 5 narrow internal fuel-economy evidence reviews, 1 parameter inventory); `27` unresolved material holds remain in `mobius.canonical_consolidation_conflict`.
 
 ## 2. Exact SQL Handoff for ChatGPT (Owner / Migrator Execution Only)
 
@@ -15,7 +15,7 @@ All live Supabase write operations must be executed by ChatGPT / the database ow
 
 COMPLETED on live Supabase; do not reapply as a deployment prerequisite. Corrected `db/migrations/0037_canonical_release_content_hash_v2.sql` ensures `mobius.canonical_release_content_sha256(uuid)` covers all six governance domains (vehicle identities/specs, material inventories, lifecycle graphs/provider links, numerical parameters/units, source provenance/rights, and calculation applicability mappings).
 
-### Step B — Resolve Eligible Engineering Holds After API Deployment (2 of 33)
+### Step B — Resolve Eligible Engineering Holds After API Deployment (2 of 27)
 
 Once `udarsh-track3` API code is deployed, mark the 2 resolved engineering holds in `mobius.canonical_consolidation_conflict`:
 
@@ -63,15 +63,15 @@ WHERE v.dataset_version_id = 'f6b47ad0-6039-23c3-9e78-f69b3821c3c0'
 ORDER BY v.make, v.model;
 ```
 
-### Step D — Disposition Remaining 31 Holds (`docs/canonical/MATERIAL_HOLD_RESOLUTION_MANIFEST.csv`)
+### Step D — Disposition Remaining 25 Holds After Engineering Closure (`docs/canonical/MATERIAL_HOLD_RESOLUTION_MANIFEST.csv`)
 
-- `23` (`14 SOURCE_RIGHTS_BLOCK` + `9 EVIDENCE_REVIEW_REQUIRED`): Retain primary OEM/source holds; `CEEW-2025` conditional segment averages are permitted in `HACKATHON` mode only.
+- `18` (`14 SOURCE_RIGHTS_BLOCK` + `4 EVIDENCE_REVIEW_REQUIRED`): Retain unresolved primary OEM/source holds; `CEEW-2025` conditional segment averages are permitted in `HACKATHON` mode only. Five former evidence-review holds have been closed narrowly for internal research; their redistribution/publication restrictions remain.
 - `5` Hydrogen holds (`2 HYDROGEN_EVIDENCE_REQUIRED`, `2 MISSING_PARAMETER`, `1 UNVERIFIED_PARAMETER`): Explicit `hydrogen_pathway` (`grey`, `blue`, `green`) is now supported for the 5 ICCT India literature scenarios (`research-canonical-h2-india-icct2021-passenger-*`, `research-canonical-h2-india-icct2024-hdv-*`) as **modeled scenarios only**; fresh default runs still fail closed and actual India pilot supply measurements remain unsourced.
-- `3` `VERIFICATION_REQUIRED` governance holds (`06d8f421-...`, `23348260-...`, `23be80e9-...`): Require explicit owner/scientific sign-off before `approve_canonical_release()` can succeed.
+- `2` `VERIFICATION_REQUIRED` governance holds (`23348260-...`, `23be80e9-...`): Require explicit owner/scientific sign-off before `approve_canonical_release()` can succeed. The original missing-parameter-inventory hold `06d8f421-...` is resolved: 142/142 registered parameters passed verification, rights, locator and unit/value-domain checks; 256/256 copied-parameter links matched within 1e-12 tolerance (not a universal applicability approval).
 
 ### Step E — Controlled Deployment and Owner Activation Gate
 
-**Checkpoint 2026-12-14:** commit `64c82cf3ae1ee0bdfd58191cda490d8d5753bce2` adds regression tests and documentation. Antigravity reports 1008 backend tests passed, 2 external IPC skips, and 240 frontend tests passed. This is deployment preparation, not a deployed API receipt. The live owner audit independently reproduced the hash above, with 100 variants, 142 parameters, 100 pinned graphs, all six segments structurally valid, 33 unresolved material holds, and zero persisted canonical runs.
+**Checkpoint 2026-12-14:** commit `64c82cf3ae1ee0bdfd58191cda490d8d5753bce2` adds regression tests and documentation. Antigravity reports 1008 backend tests passed, 2 external IPC skips, and 240 frontend tests passed. This is deployment preparation, not a deployed API receipt. The live owner audit independently reproduced the hash above, with 100 variants, 142 parameters, 100 pinned graphs, all six segments structurally valid, 27 unresolved material holds, and zero persisted canonical runs.
 
 1. Deploy the tested API and frontend with `MOBIUS_CANONICAL_RELEASE_ENABLED=false`. Use an existing authorized runtime connection, not owner credentials; see `docs/integration/supabase-local.md`. The actual API setting is `MOBIUS_DATABASE_URL`. The default Docker Compose database is local, not Supabase.
 2. Obtain deployment commit/build identity, health and catalogue responses, and an authorized runtime acceptance receipt. Test the live candidate and five hydrogen pathways using an authorized isolated verification harness; do not expose quarantined data to normal runtime roles.
@@ -79,6 +79,14 @@ ORDER BY v.make, v.model;
 4. Only after deployed acceptance, disposition engineering holds with their deployment evidence. Retain unresolved primary evidence, rights and scientific holds; the existing approval procedure rejects unresolved material conflicts.
 5. **STOP before canonical activation.** Live `canonical_live_staging_hold` prohibits approval and activation. The live fail-closed quarantine helper also requires an exact dataset ID/label runtime allowlist entry; deleting a quarantine row alone is insufficient. A separately reviewed and explicitly owner-authorized activation transaction must address both protections, the remaining material holds, runtime rights, fresh content digest, and rollback verification. Do not drop the staging constraint or add an allowlist entry simply to make approval pass.
 6. Do not set `MOBIUS_CANONICAL_RELEASE_ENABLED=true` until the activation transaction and deployed acceptance are verified. Do not enable internal educational use on public endpoints.
+
+### Independent owner audit checkpoint — 2026-12-14
+
+- Six material holds closed in live Supabase in addition to the two earlier graph-hash holds. No numerical records, source rights, runtime permissions, or graph pins changed in this pass. Current digest includes the new conflict dispositions; the prior digest is superseded, not a corruption finding.
+- Historical comparison: 256 copied-parameter lineage links reconcile within 1e-12 tolerance (maximum absolute base-value difference about 1.14e-13). Fourteen directly sourced or derived research references have individual locators/assumptions. Shared applicability remains unapproved.
+- Nine blocked kerb weights: private evidence and source-decision audit found no new permitted exact-variant alternative. One additional Ace EV brochure observation concerns a different configuration and is unverified; do not substitute it. No new runtime success is claimed.
+- Hydrogen: the five conditional Indian fuel-pathway references remain available; no vehicle-specific pilot supply measurement was found. Live pathway retesting remains pending.
+- Historical preservation: all 40 original datasets and 328 historical vehicle records remain; 733 historical runs and 717 results remain. Canonical activation and post-activation historical cleanup are explicitly deferred.
 
 ## 3. Rollback Procedure
 
