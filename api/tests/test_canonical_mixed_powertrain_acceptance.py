@@ -706,24 +706,25 @@ def test_mixed_powertrain_scoped_resolution_and_api_execution(
             # (may_transform_values=False) must NOT block HACKATHON calculation.
             nt_lic = uuid.uuid4()
             nt_src = uuid.uuid4()
+            nt_code = f"NO-TRANS-{nt_lic.hex[:8]}"
             conn.execute(
                 text(
                     "INSERT INTO mobius.licence(id, code, original_licence, may_store_values, "
                     "may_transform_values, may_redistribute_values, may_redistribute_documents, "
                     "attribution, reviewed_on) "
-                    "VALUES (:id, 'NO-TRANS', 'No Transform', true, false, false, false, "
+                    "VALUES (:id, :code, 'No Transform', true, false, false, false, "
                     "'Restricted', CURRENT_DATE)"
                 ),
-                {"id": nt_lic},
+                {"id": nt_lic, "code": nt_code},
             )
             conn.execute(
                 text(
                     "INSERT INTO mobius.source(id, citation_key, title, publisher, source_type, "
                     "licence_id) "
-                    "VALUES (:id, 'no-trans-src', 'Restricted Source', 'OEM', "
+                    "VALUES (:id, :ckey, 'Restricted Source', 'OEM', "
                     "'peer_reviewed', :lid)"
                 ),
-                {"id": nt_src, "lid": nt_lic},
+                {"id": nt_src, "ckey": f"no-trans-src-{nt_src.hex[:8]}", "lid": nt_lic},
             )
             for scode, sval, sunit in (
                 ("max_power_kw", 99.0, "kW"),

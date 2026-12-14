@@ -1,6 +1,6 @@
 import { DEMO_DATASET_VERSION } from "../lib/datasetLineage";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import type { DatasetVersion, Pair, ParameterDef, Powertrain, Segment, Variant } from "../api/types";
+import type { CanonicalReleaseStatus, DatasetVersion, Pair, ParameterDef, Powertrain, Segment, Variant } from "../api/types";
 import { ApiError, LiveSource } from "../data/source";
 import { useAsync, type AsyncState } from "../lib/useAsync";
 import { useData } from "./DataContext";
@@ -68,28 +68,137 @@ export function pickDefaultDatasetVersion(versions: DatasetVersion[]): string | 
   );
 }
 
+export interface DatasetSelectionResult {
+  selectedVersion: string | null;
+  error: string | null;
+}
+
+export function resolveDatasetSelection({
+  versions,
+  chosenVersion,
+  storedVersion,
+  canonicalStatus,
+  canonicalError,
+  internalAuthorized,
+  isLiveSource,
+}: {
+  versions: DatasetVersion[];
+  chosenVersion: string | null;
+  storedVersion: string | null;
+  canonicalStatus: CanonicalReleaseStatus | null;
+  canonicalError: string | null;
+  internalAuthorized: boolean;
+  isLiveSource: boolean;
+}): DatasetSelectionResult {
+  const hasVersion = (label: string | null | undefined) =>
+    Boolean(label && versions.some((v) => v.label === label));
+
+  if (canonicalError) {
+    if (hasVersion(chosenVersion)) {
+      return { selectedVersion: chosenVersion, error: null };
+    }
+    return { selectedVersion: null, error: canonicalError };
+  }
+
+  if (canonicalStatus?.canonical_release_enabled) {
+    const active = canonicalStatus.active_release;
+    if (!active) {
+      if (hasVersion(chosenVersion)) {
+        return { selectedVersion: chosenVersion, error: null };
+      }
+      return {
+        selectedVersion: null,
+        error:
+          !internalAuthorized && isLiveSource
+            ? "Canonical release requires authorized research sign-in. Sign in from the sidebar."
+            : "Canonical release mode is enabled, but no canonical release is configured.",
+      };
+    }
+
+    if (hasVersion(chosenVersion)) {
+      return { selectedVersion: chosenVersion, error: null };
+    }
+
+    if (!hasVersion(active.dataset_version)) {
+      return {
+        selectedVersion: null,
+        error:
+          !internalAuthorized && isLiveSource
+            ? "Research access is required to view the configured canonical candidate. Sign in from the sidebar."
+            : `Configured canonical dataset '${active.dataset_version}' is not available in the authorized catalogue.`,
+      };
+    }
+
+    const categoryEntries = Object.values(active.categories ?? {});
+    if (categoryEntries.some((c) => !c.dataset_version || !hasVersion(c.dataset_version))) {
+      return {
+        selectedVersion: null,
+        error: `Canonical release '${active.release_key}' has an inconsistent category mapping.`,
+      };
+    }
+
+    return { selectedVersion: active.dataset_version, error: null };
+  }
+
+  if (!versions.length) return { selectedVersion: null, error: null };
+  const preferred = chosenVersion ?? storedVersion;
+  if (hasVersion(preferred)) {
+    return { selectedVersion: preferred, error: null };
+  }
+  return { selectedVersion: pickDefaultDatasetVersion(versions) ?? null, error: null };
+}
+
 export function CatalogProvider({ children }: { children: ReactNode }) {
   const { source, mode, internalConfigured, internalAuthorized, refreshReadiness, lockResearch } = useData();
   const versionsState = useAsync(async () => (source?.datasetVersions ? source.datasetVersions() : []), [source]);
+  const canonicalState = useAsync<CanonicalReleaseStatus | null>(async () => {
+    if (!source?.canonicalRelease) return null;
+    try {
+      return await source.canonicalRelease();
+    } catch (error) {
+      if (error instanceof ApiError && (error.status === 404 || error.status === 501)) {
+        return null;
+      }
+      throw error;
+    }
+  }, [source, internalAuthorized]);
   const versions = useMemo(() => (versionsState.data ?? []).filter((version) =>
     internalAuthorized || !(source instanceof LiveSource) ||
     (!version.research_reference_only && (version.is_synthetic || version.status !== "draft")),
   ), [source, internalAuthorized, versionsState.data]);
-  const [chosenVersion, setChosenVersion] = useState<string | null>(() => readStoredVersion());
+  const [chosenVersion, setChosenVersion] = useState<string | null>(null);
+  const [storedVersion, setStoredVersion] = useState<string | null>(() => readStoredVersion());
 
   useEffect(() => {
-    setChosenVersion(readStoredVersion());
-  }, [source]);
+    setChosenVersion(null);
+    setStoredVersion(readStoredVersion());
+  }, [source, internalAuthorized]);
 
-  const selectedVersion = useMemo(() => {
-    if (!versions.length) return null;
-    if (chosenVersion && versions.some((v) => v.label === chosenVersion)) return chosenVersion;
-    return pickDefaultDatasetVersion(versions) ?? null;
-  }, [versions, chosenVersion]);
+  const selection = useMemo(
+    () =>
+      resolveDatasetSelection({
+        versions,
+        chosenVersion,
+        storedVersion,
+        canonicalStatus: canonicalState.data ?? null,
+        canonicalError: canonicalState.error ? errorText(canonicalState.error) : null,
+        internalAuthorized,
+        isLiveSource: source instanceof LiveSource,
+      }),
+    [versions, chosenVersion, storedVersion, canonicalState.data, canonicalState.error, internalAuthorized, source],
+  );
+  const selectedVersion = selection.selectedVersion;
 
   const selectVersion = (version: string) => {
     setChosenVersion(version);
-    if (internalAuthorized || versions.find((item) => item.label === version)?.status === "draft") return;
+    if (
+      canonicalState.data?.canonical_release_enabled ||
+      internalAuthorized ||
+      versions.find((item) => item.label === version)?.status === "draft"
+    ) {
+      return;
+    }
+    setStoredVersion(version);
     try {
       window.sessionStorage.setItem(VERSION_KEY, version);
     } catch {
@@ -100,7 +209,9 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
   const state = useAsync<Catalog>(async () => {
     // The data source resolves after /health; until then stay loading rather than failing.
     if (!source) return new Promise<Catalog>(() => {});
-    if (source.datasetVersions && versionsState.loading) return new Promise<Catalog>(() => {});
+    if ((source.datasetVersions && versionsState.loading) || (source.canonicalRelease && canonicalState.loading)) {
+      return new Promise<Catalog>(() => {});
+    }
     if (versionsState.error) {
       return {
         segments: [],
@@ -113,6 +224,20 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
         selectVersion,
         missing: ["dataset versions"],
         catalogueError: errorText(versionsState.error),
+      };
+    }
+    if (selection.error) {
+      return {
+        segments: [],
+        powertrains: [],
+        pairs: [],
+        variants: [],
+        parameters: [],
+        datasetVersion: null,
+        versions,
+        selectVersion,
+        missing: ["canonical release"],
+        catalogueError: selection.error,
       };
     }
     const version = source.datasetVersions ? selectedVersion : undefined;
@@ -172,7 +297,16 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
       missing,
       catalogueError,
     };
-  }, [source, mode, selectedVersion, versions, versionsState.loading, versionsState.error]);
+  }, [
+    source,
+    mode,
+    selectedVersion,
+    selection.error,
+    versions,
+    versionsState.loading,
+    versionsState.error,
+    canonicalState.loading,
+  ]);
 
   const [signingIn, setSigningIn] = useState(false);
   const authorizeInternal = async (token: string) => {

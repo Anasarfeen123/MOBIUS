@@ -52,8 +52,32 @@ def verify_release_hashes(
     *,
     release_key: str,
     write: bool = False,
+    expected_db_name: str | None = None,
+    expected_fingerprint: str | None = None,
+    expected_old_hashes: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     """Verify (and optionally update) model_content_sha256 for all variants in a release."""
+    if expected_db_name is not None:
+        actual_db = str(db.execute(text("SELECT current_database()")).scalar_one())
+        if actual_db != expected_db_name:
+            raise ValueError(
+                f"Target database mismatch: expected {expected_db_name!r}, got {actual_db!r}."
+            )
+    if expected_fingerprint is not None:
+        db.execute(text("SET LOCAL extra_float_digits = 0"))
+        actual_fp = db.execute(
+            text(
+                "SELECT mobius.canonical_release_content_sha256(id) "
+                "FROM mobius.canonical_release WHERE release_key = :rk"
+            ),
+            {"rk": release_key},
+        ).scalar_one_or_none()
+        if actual_fp != expected_fingerprint:
+            raise ValueError(
+                f"Release fingerprint mismatch: expected {expected_fingerprint!r}, "
+                f"got {actual_fp!r}."
+            )
+
     rows = (
         db.execute(
             text("""
@@ -121,14 +145,31 @@ def verify_release_hashes(
                 "computed": computed,
             }
         )
-        if write:
+
+    if write and mismatched:
+        if expected_old_hashes is not None:
+            actual_map = {m["variant_id"]: m.get("stored") for m in mismatched}
+            if set(actual_map) != set(expected_old_hashes):
+                raise ValueError(
+                    f"Mismatched variant set {sorted(actual_map)} does not match "
+                    f"expected {sorted(expected_old_hashes)}."
+                )
+            for vid, expected_stored in expected_old_hashes.items():
+                if actual_map[vid] != expected_stored:
+                    raise ValueError(
+                        f"Old hash mismatch for {vid}: expected {expected_stored}, "
+                        f"got {actual_map[vid]}."
+                    )
+        for m in mismatched:
+            if "computed" not in m:
+                continue
             db.execute(
                 text("""
                     UPDATE mobius.vehicle_product_system
                        SET model_content_sha256 = :h
                      WHERE variant_id = CAST(:vid AS uuid)
                 """),
-                {"h": computed, "vid": vid},
+                {"h": m["computed"], "vid": m["variant_id"]},
             )
             updated += 1
 
@@ -153,7 +194,16 @@ def main() -> int:
     parser.add_argument("--write", action="store_true", help="Update mismatched hashes in place.")
     parser.add_argument("--confirm-disposable-db", action="store_true")
     parser.add_argument("--allow-authorized-target", action="store_true")
+    parser.add_argument("--expected-db-name", default=None)
+    parser.add_argument("--expected-fingerprint", default=None)
+    parser.add_argument("--expected-old-hashes-file", default=None)
     args = parser.parse_args()
+
+    expected_old_hashes = None
+    if args.expected_old_hashes_file:
+        expected_old_hashes = json.loads(
+            Path(args.expected_old_hashes_file).read_text(encoding="utf-8")
+        )
 
     if not args.dsn:
         raise SystemExit("Provide --dsn or MOBIUS_DATABASE_URL.")
@@ -170,7 +220,14 @@ def main() -> int:
     )
     engine = create_engine(sa_url)
     with engine.begin() as conn:
-        result = verify_release_hashes(conn, release_key=args.release_key, write=args.write)
+        result = verify_release_hashes(
+            conn,
+            release_key=args.release_key,
+            write=args.write,
+            expected_db_name=args.expected_db_name,
+            expected_fingerprint=args.expected_fingerprint,
+            expected_old_hashes=expected_old_hashes,
+        )
     print(json.dumps(result, indent=2))
     return 0 if result["all_valid"] else 1
 

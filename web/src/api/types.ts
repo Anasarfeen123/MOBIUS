@@ -653,6 +653,7 @@ export interface CanonicalReleaseStatus {
     release_key: string;
     label: string;
     release_role: string;
+    is_active?: boolean;
     dataset_version: string;
     categories: Record<string, {
       segment_code: string;

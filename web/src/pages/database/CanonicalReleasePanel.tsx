@@ -55,7 +55,7 @@ export function CanonicalReleasePanel({
       <div className="row" style={{ gap: 8, flexWrap: "wrap", alignItems: "center" }}>
         <span className="small ink-2">
           {status.active_release
-            ? `Canonical release: ${status.active_release.release_key} (${status.active_release.dataset_version})`
+            ? `${status.active_release.is_active === false ? "Canonical candidate (not yet active)" : "Canonical release"}: ${status.active_release.release_key} (${status.active_release.dataset_version})`
             : "Vehicle categories"}
         </span>
         <button

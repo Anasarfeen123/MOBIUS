@@ -40,7 +40,12 @@ from app.execution import (
     resolve_snapshot,
     run_failure,
 )
-from app.parameter_resolution import canonical_parameter, slider_step
+from app.parameter_resolution import (
+    canonical_parameter,
+    resolve_scoped_parameters,
+    should_use_scoped_resolution,
+    slider_step,
+)
 from app.provenance.snapshot import snapshot_hash
 from app.run_store import enqueue
 from app.schemas import CatalogObservationPage, Run, RunCreate, Scenario
@@ -1535,7 +1540,8 @@ def coverage_for(
         parameter_rows = (
             db.execute(
                 text("""
-                SELECT p.code, p.unit_symbol, p.source_id,
+                SELECT p.code, p.unit_symbol, p.base_value, p.low_value, p.high_value,
+                       p.source_id, p.locator,
                        l.may_store_values, l.may_transform_values, l.may_redistribute_values
                 FROM mobius.parameter p
                 LEFT JOIN mobius.source s ON s.id = p.source_id
@@ -1548,11 +1554,36 @@ def coverage_for(
             .all()
         )
         normalized_rows = []
-        for item in parameter_rows:
+        if should_use_scoped_resolution(
+            parameter_rows,
+            canonical_enabled=is_canonical_release_enabled(),
+            synthetic=bool(variant["is_synthetic"]),
+        ):
+            pre_specs = fetch_variant_specifications(
+                db, variant_id=variant_id, dataset_status=str(variant["status"])
+            )
             try:
-                normalized_rows.append(canonical_parameter(dict(item)))
+                indexed_scoped, _, _ = resolve_scoped_parameters(
+                    raw_parameters=parameter_rows,
+                    variant_specs=pre_specs,
+                    powertrain_code=str(variant["powertrain_code"]),
+                    subcategory_code=str(variant["subcategory_code"]),
+                    validation_mode=(
+                        "HACKATHON" if allow_internal_educational_use else "PUBLICATION"
+                    ),
+                    allow_internal_educational_use=bool(allow_internal_educational_use),
+                    user_assumptions=(),
+                    hydrogen_pathway=None,
+                )
+                normalized_rows = list(indexed_scoped.values())
             except ValueError:
-                continue
+                normalized_rows = []
+        if not normalized_rows:
+            for item in parameter_rows:
+                try:
+                    normalized_rows.append(canonical_parameter(dict(item)))
+                except ValueError:
+                    continue
         available = {item["code"] for item in normalized_rows}
         restricted = {
             item["code"]
@@ -2549,6 +2580,7 @@ def canonical_release_status(
                 "release_key": release.release_key,
                 "label": release.label,
                 "release_role": release.release_role,
+                "is_active": release.is_active,
                 "dataset_version": release.dataset_version_label,
                 "categories": {
                     k: {
