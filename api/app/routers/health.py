@@ -89,6 +89,7 @@ def _data_status(
                 approved_sets=approved_sets,
                 research_sets=research_sets,
                 include_internal=include_internal,
+                first_valid_only=True,
             )
             valid_published = summary["valid_published"]
             valid_internal = summary["valid_internal"]
