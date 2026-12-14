@@ -110,6 +110,9 @@ def _refuse(message: str, code: str = "SOURCE_REQUIRED", status: int = 409) -> M
 
 def load_product_system(db: Connection, dataset_version_id: UUID, root_code: str) -> dict[str, Any]:
     """Load the root process and its explicit provider closure as plain, hashable data."""
+    # The pin hashes these amounts, so read them exactly. Some hosts (Supabase) default to
+    # extra_float_digits = 0, which rounds doubles to 15 digits and breaks every pin there.
+    db.execute(text("SET extra_float_digits = 3"))
     rows = (
         db.execute(
             text("""
