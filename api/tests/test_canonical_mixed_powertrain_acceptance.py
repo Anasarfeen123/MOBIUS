@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import time
 import uuid
@@ -907,6 +908,23 @@ def test_mixed_powertrain_scoped_resolution_and_api_execution(
                 "/api/v1/runs", json={"variant_id": str(vids["fcev_mirai"]), "scenario": scen_json}
             )
             assert r_mirai_fail.status_code == 409
+
+            # Scenario-aware coverage must use the same effective parameter
+            # resolution as submission, not retain obsolete static alias gaps.
+            for name, pathway, expected_complete in (
+                ("fcev_mirai", None, False),
+                ("fcev_mirai", "green", True),
+                ("fcev_starbus", "green", True),
+                ("fcev_starbus", "blue", False),
+            ):
+                coverage_scenario = {**scen_json, "hydrogen_pathway": pathway}
+                response = client.get(
+                    f"/api/v1/variants/{vids[name]}/coverage",
+                    params={"scenario": json.dumps(coverage_scenario)},
+                )
+                assert response.status_code == 200, response.text
+                coverage_report = response.json()
+                assert coverage_report["complete"] is expected_complete, coverage_report
 
             # Explicit Mirai green vs grey, and Starbus green vs grey
             r_mirai_green = client.post(

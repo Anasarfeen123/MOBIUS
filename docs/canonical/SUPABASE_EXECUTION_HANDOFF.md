@@ -114,6 +114,12 @@ Independent owner SQL audit confirmed the candidate remains inactive and quarant
 
 For the hackathon, a separately authorized loopback-only internal research demo is preferable to exposing the quarantined candidate publicly. Existing team research access can be used for permitted read-only catalogue and isolated calculations; use an authorized local credential and the existing internal authorization mechanism. Do not bind a research login to a public instance, grant new rights, assume it permits draft run persistence, or enable the canonical flag. The current team researcher policy permits SELECT on candidate run/result tables, not an exception allowing new quarantined runs. A complete persistent internal workflow requires a separately reviewed test arrangement. Do not treat local startup as full deployed acceptance or close the two engineering holds on that basis alone.
 
+### Internal UI scenario and coverage reconciliation — 2026-12-14
+
+The browser scenario contract now carries an explicitly selected hydrogen pathway and the authorized research scenario tab offers opt-in HACKATHON validation. The pathway is cleared on dataset switches or when incompatible with the selected FCEVs; HDV blue is not offered. No production default, permissions, data rights or release flag changed.
+
+The coverage endpoint previously combined obsolete static parameter gaps with the scoped resolver's successful snapshot. For explicitly authorized internal HACKATHON snapshots only, successful effective-input resolution now removes those static parameter gaps while preserving structural gaps and missing category/specification inventory checks. Failed resolver calls still fail closed; strict publication and research behavior is unchanged. Added disposable PG17 integration assertions for Mirai default/green and Starbus green/unsupported blue. These changes require execution of the targeted backend/frontend regression and local browser verification; they do not establish deployed acceptance or persisted runtime access to the quarantined candidate.
+
 ## 3. Rollback Procedure
 
 - **Instant app-level rollback (no DB downtime):** Set `MOBIUS_CANONICAL_RELEASE_ENABLED=false` so `resolve_canonical_release()` returns `None` and falls back to legacy dataset selection.

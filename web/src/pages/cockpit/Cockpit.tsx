@@ -145,7 +145,7 @@ function Summary({ sim, go, onRun, mobile }: { sim: Simulation; go: (t: TabId) =
       icon: "grid",
       hue: "elec",
       label: "Scenario",
-      value: `${GRID_LABEL[s.grid_scenario]} grid${sim.state.region ? ` · ${sim.state.region}` : ""}${sim.pts.has("ICE_PETROL") ? ` · ${s.blend}` : ""} · full chain ${s.full_chain ? "on" : "off"}${s.battery_replacement ? " · battery replaced" : ""}`,
+      value: `${GRID_LABEL[s.grid_scenario]} grid${sim.state.region ? ` · ${sim.state.region}` : ""}${sim.pts.has("ICE_PETROL") ? ` · ${s.blend}` : ""} · full chain ${s.full_chain ? "on" : "off"}${s.battery_replacement ? " · battery replaced" : ""}${s.validation_mode ? ` · ${s.validation_mode}` : ""}${s.hydrogen_pathway ? ` · ${s.hydrogen_pathway} hydrogen` : ""}`,
     },
     {
       tab: "data",

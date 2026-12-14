@@ -2324,7 +2324,7 @@ def coverage(
         if scenario is not None:
             try:
                 parsed = Scenario.model_validate_json(scenario)
-                resolve_snapshot(
+                _, snapshot = resolve_snapshot(
                     db,
                     variant_id,
                     parsed,
@@ -2333,6 +2333,23 @@ def coverage(
                     allow_research_characterisation=execution.allow_research_characterisation,
                     internal_auth_denied=auth_denied,
                 )
+                # Static catalogue checks describe the unmodified evidence record.
+                # Only an explicitly authorized HACKATHON snapshot can establish
+                # that scoped fuel inputs and permitted estimates satisfy the
+                # effective parameter requirements. Keep all structural gaps.
+                if (
+                    allowed_internal
+                    and parsed.validation_mode == "HACKATHON"
+                    and snapshot.get("validation_mode") == "HACKATHON"
+                    and snapshot.get("disclosure_scope") == "internal_educational"
+                    and not snapshot.get("synthetic")
+                ):
+                    report["gaps"] = [
+                        gap
+                        for gap in report["gaps"]
+                        if gap["stage"] != "parameter"
+                        or gap["code"] in {"category_profile", "vehicle_specifications"}
+                    ]
             except ValueError as exc:
                 report["gaps"].append(
                     {
