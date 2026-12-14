@@ -627,40 +627,181 @@ def test_canonical_release_content_hash_covers_all_domains() -> None:
                 """),
                 {"id": pid, "dv": dv_id, "sid": src_id},
             )
+            # Seed unit family, unit, material process, provider process, exchanges,
+            # composition, spec, and source_document to test full-record hash sensitivity.
+            uf_id, u_id = uuid.uuid4(), uuid.uuid4()
+            proc_id, prov_proc_id, prov_proc_2_id = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+            ex_id, prov_ex_id = uuid.uuid4(), uuid.uuid4()
+            comp_id, spec_id = uuid.uuid4(), uuid.uuid4()
+            doc_id = uuid.uuid4()
+            conn.execute(
+                text(
+                    "INSERT INTO mobius.unit_family("
+                    "id, dataset_version_id, code, reference_unit) "
+                    "VALUES (:id, :dv, 'mass', 'kg')"
+                ),
+                {"id": uf_id, "dv": dv_id},
+            )
+            conn.execute(
+                text(
+                    "INSERT INTO mobius.unit("
+                    "id, dataset_version_id, family_id, symbol, factor_to_reference) "
+                    "VALUES (:id, :dv, :fid, 'kg', 1.0)"
+                ),
+                {"id": u_id, "dv": dv_id, "fid": uf_id},
+            )
+            for pid_row, p_dv, p_code in (
+                (prov_proc_id, dv_id, f"prov-steel-{uid_hex}"),
+                (prov_proc_2_id, dv_id, f"prov-steel-2-{uid_hex}"),
+                (proc_id, dv_id, f"mat-steel-{uid_hex}"),
+            ):
+                conn.execute(
+                    text("""
+                        INSERT INTO mobius.process(
+                            id, dataset_version_id, code, name, stage, boundary, gas_basis,
+                            embeds_electricity, geography, reference_year, source_type,
+                            verification, origin, origin_geography, origin_year, transformation,
+                            estimation_basis, publication_status
+                        ) VALUES (
+                            :id, :dv, :code, :code, 'materials', 'cradle_to_gate',
+                            'co2', false, 'IN', 2026, 'industry', 'verified', 'india', 'IN', 2026,
+                            'none', 'measured', 'draft'
+                        )
+                    """),
+                    {"id": pid_row, "dv": p_dv, "code": p_code},
+                )
+            conn.execute(
+                text("""
+                    INSERT INTO mobius.exchange(
+                        id, process_id, direction, flow_code, is_reference, is_elementary,
+                        amount, unit_id
+                    ) VALUES (:id, :pid, 'output', 'co2_fossil_air', false, true, 2.5, :uid)
+                """),
+                {"id": prov_ex_id, "pid": prov_proc_id, "uid": u_id},
+            )
+            conn.execute(
+                text("""
+                    INSERT INTO mobius.exchange(
+                        id, process_id, direction, flow_code, is_reference, is_elementary,
+                        amount, unit_id, provider_id
+                    ) VALUES (:id, :pid, 'input', 'steel_feed', false, false, 1.0, :uid, :prov)
+                """),
+                {"id": ex_id, "pid": proc_id, "uid": u_id, "prov": prov_proc_id},
+            )
+            conn.execute(
+                text("""
+                    INSERT INTO mobius.vehicle_composition(
+                        id, variant_id, material_process_id, component, mass_kg,
+                        basis, origin, method_note, source_id
+                    ) VALUES (
+                        :id, :vid, :mpid, 'steel_body', 1200.0,
+                        'estimated', 'india', 'Initial composition note', :sid
+                    )
+                """),
+                {"id": comp_id, "vid": vid, "mpid": proc_id, "sid": src_id},
+            )
+            conn.execute(
+                text("""
+                    INSERT INTO mobius.vehicle_specification(
+                        id, variant_id, code, value, unit_symbol, source_id, locator,
+                        evidence_class, source_observation_status, derivation_status,
+                        evidence_grade, quality
+                    ) VALUES (
+                        :id, :vid, 'kerb_weight_kg', 1200.0, 'kg', :sid, 'p. 4',
+                        'manufacturer_declared', 'source_observation_verified',
+                        'derivation_verified', 'exact_oem_declared',
+                        '{"verification": "verified"}'::jsonb
+                    )
+                """),
+                {"id": spec_id, "vid": vid, "sid": src_id},
+            )
+            conn.execute(
+                text("""
+                    INSERT INTO mobius.source_document(
+                        id, source_id, sha256, storage_path, media_type
+                    ) VALUES (:id, :sid, :sha, 'sources/test.pdf', 'application/pdf')
+                """),
+                {"id": doc_id, "sid": src_id, "sha": "a" * 64},
+            )
+            conn.execute(
+                text("""
+                    INSERT INTO mobius.source_document_link(
+                        source_id, source_document_id, association_kind, note
+                    )
+                    VALUES (:sid, :did, 'primary_owned', 'Primary doc')
+                """),
+                {"sid": src_id, "did": doc_id},
+            )
+
             h0 = conn.execute(
                 text("SELECT mobius.canonical_release_content_sha256(:rid)"), {"rid": rel_id}
             ).scalar_one()
             assert len(h0) == 64
 
-            # Mutate numerical parameter -> hash must change
-            conn.execute(
-                text("UPDATE mobius.parameter SET base_value = 0.700 WHERE id = :id"),
-                {"id": pid},
-            )
-            h1 = conn.execute(
-                text("SELECT mobius.canonical_release_content_sha256(:rid)"), {"rid": rel_id}
-            ).scalar_one()
-            assert h1 != h0
-
-            # Mutate source licence rights -> hash must change
-            conn.execute(
-                text("UPDATE mobius.licence SET may_redistribute_values = false WHERE id = :id"),
-                {"id": lic_id},
-            )
-            h2 = conn.execute(
-                text("SELECT mobius.canonical_release_content_sha256(:rid)"), {"rid": rel_id}
-            ).scalar_one()
-            assert h2 != h1
-
-            # Mutate vehicle identity -> hash must change
-            conn.execute(
-                text("UPDATE mobius.vehicle_variant SET model = 'HashCarV2' WHERE id = :id"),
-                {"id": vid},
-            )
-            h3 = conn.execute(
-                text("SELECT mobius.canonical_release_content_sha256(:rid)"), {"rid": rel_id}
-            ).scalar_one()
-            assert h3 != h2
+            mutations = [
+                (
+                    "numerical parameter",
+                    "UPDATE mobius.parameter SET base_value = 0.700 WHERE id = :id",
+                    {"id": pid},
+                ),
+                (
+                    "source licence rights",
+                    "UPDATE mobius.licence SET may_redistribute_values = false WHERE id = :id",
+                    {"id": lic_id},
+                ),
+                (
+                    "vehicle identity",
+                    "UPDATE mobius.vehicle_variant SET model = 'HashCarV2' WHERE id = :id",
+                    {"id": vid},
+                ),
+                (
+                    "actual lifecycle exchange",
+                    "UPDATE mobius.exchange SET amount = 1.25 WHERE id = :id",
+                    {"id": ex_id},
+                ),
+                (
+                    "recursive provider-linked process exchange",
+                    "UPDATE mobius.exchange SET amount = 3.1 WHERE id = :id",
+                    {"id": prov_ex_id},
+                ),
+                (
+                    "provider link",
+                    "UPDATE mobius.exchange SET provider_id = :prov2 WHERE id = :id",
+                    {"id": ex_id, "prov2": prov_proc_2_id},
+                ),
+                (
+                    "composition provenance",
+                    "UPDATE mobius.vehicle_composition SET method_note = 'Updated note' "
+                    "WHERE id = :id",
+                    {"id": comp_id},
+                ),
+                (
+                    "specification quality",
+                    "UPDATE mobius.vehicle_specification "
+                    'SET quality = \'{"verification": "provisional"}\'::jsonb WHERE id = :id',
+                    {"id": spec_id},
+                ),
+                (
+                    "unit conversion",
+                    "UPDATE mobius.unit SET factor_to_reference = 1.001 WHERE id = :id",
+                    {"id": u_id},
+                ),
+                (
+                    "source-document association",
+                    "UPDATE mobius.source_document_link "
+                    "SET association_kind = 'shared_identical_edition' "
+                    "WHERE source_id = :sid AND source_document_id = :did",
+                    {"sid": src_id, "did": doc_id},
+                ),
+            ]
+            prev = h0
+            for label, sql, params in mutations:
+                conn.execute(text(sql), params)
+                nxt = conn.execute(
+                    text("SELECT mobius.canonical_release_content_sha256(:rid)"), {"rid": rel_id}
+                ).scalar_one()
+                assert nxt != prev, f"Release hash did not change on {label} mutation"
+                prev = nxt
             conn.rollback()
     finally:
         engine.dispose()
