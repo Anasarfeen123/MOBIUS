@@ -1,6 +1,6 @@
 # Canonical Dataset Architecture Audit
 
-**Branch:** `udarsh-track3` (base `a96f85398bbf8c4d6d267bd0d61ade31bcd79941`)  
+**Branch:** `udarsh-track3` (base `a96f85398bbf8c4d6d267bd0d61ade31bcd79941`)
 **Scope:** Local repository & SQL/API/UI architecture audit (zero live Supabase access).
 
 ## 1. Exact Six Vehicle Categories (`mobius.segment`)

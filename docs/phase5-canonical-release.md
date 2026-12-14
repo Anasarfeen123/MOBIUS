@@ -83,3 +83,21 @@ For runtime rollback, stop routing to the preview instance, drain its active que
 The hosted smoke test uncovered a readiness bug that compared raw and rendered connection strings. Equivalent SQLAlchemy URLs now reuse the same pool. The hosted preview policy also preserves the existing research login's ability to evaluate RLS expressions. Its source-membership helper returns false to sessions outside the preview role.
 
 The security advisor reported four informational RLS notices for owner-controlled tables without policies. Those tables remained inaccessible to the preview login. The deployment records, graph audit, sealed backup checksum, per-run queue receipts, and shared-parameter matrix are stored in the operator's private Phase 5 backup directory.
+
+## Phase 6 deployment review
+
+The supported hackathon mode is a separate authorized preview. The public Render demo answers at its existing URL, but its canonical endpoint returned 404 during review. Provision a separate restricted deployment with the following service configuration.
+
+| Surface | Deployment settings |
+| --- | --- |
+| FastAPI service | Build `api/Dockerfile` with `api/` as the context. Configure `MOBIUS_ENV=prod`, `MOBIUS_ENGINE=numpy`, the canonical preview flags above, and the exact web HTTPS origin in `MOBIUS_CORS_ORIGINS`. Use one API process for the acceptance configuration. |
+| API secret store | Set `MOBIUS_DATABASE_URL` with the dedicated preview login, TLS, and a host-managed secret. Set `MOBIUS_INTERNAL_ACCESS_TOKEN` to a separate strong secret. The operator's local password file is specific to the local service and does not belong in the hosted image. |
+| Database pool | Set `MOBIUS_DATABASE_POOL_SIZE=4` and `MOBIUS_DATABASE_MAX_OVERFLOW=0` for the provisioned four-connection login. |
+| Normal operation | Leave `MOBIUS_CANONICAL_ACCEPTANCE_BATCH` unset. Keep the owner catalogue token and directory unset for the preview. |
+| Web service | Build `web/Dockerfile.render` with the repository root as its context. Set runtime `API_UPSTREAM` explicitly to the dedicated FastAPI service. Expose the web service over HTTPS and route browser requests through nginx's same-origin `/health` and `/api/` locations. Keep credentials and access tokens out of the web service and build variables. |
+
+Both production images built locally. An isolated nginx smoke test verified proxy routing, private response caching rules, and secure session cookie attributes. The real Supabase-backed Playwright test passed in normal operating mode with the acceptance batch unset. It created two successful ordinary runs, bringing the live total to 107 runs, including the existing 105 tagged acceptance runs. The hosted preview requires access to the target hosting account and its secret store. Keep the public demo serving its current configuration. To roll back the preview, restore the previous web/API configuration or stop routing to the preview, drain the queue, and then disable its dedicated login. Retain stored runs and use the existing authorized offline fallback if needed.
+
+GitHub Actions run [49385035076](https://github.com/Anasarfeen123/MOBIUS/actions/runs/49385035076) failed before runner assignment. GitHub's annotations identify a billing or spending-limit block. A repository owner should resolve the billing restriction on the owning account and rerun the required checks on the final PR head. The exact payment or budget issue is visible only to the billing administrator. [GitHub billing lock troubleshooting](https://docs.github.com/en/billing/how-tos/troubleshooting/locked-account)
+
+The PR's current tree keeps screening coverage and reconciliation receipts. Detailed internal numerical outputs are retained in the private review archive. Earlier Git objects still contain the original material. Repository owners should review historical access before wider sharing.
