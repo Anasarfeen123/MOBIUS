@@ -161,7 +161,25 @@ export function requestedMode(): Requested {
  * it is read even before a calculation engine is installed; runs are then refused by the API and
  * the app says so (`calculations: false`). ILLUSTRATIVE only when asked for explicitly.
  */
-export async function resolveSource(req: Requested, base?: string): Promise<DataState> {
+/** How long to keep asking a sleeping API before replaying the cache. A free-plan host wakes in under a minute. */
+const WAKE_MS = import.meta.env.MODE === "test" ? 0 : 90_000;
+
+/** /health, asked again every few seconds while the API is starting (unreachable or 5xx), up to `wakeMs`. */
+async function healthWhileWaking(live: LiveSource, wakeMs: number) {
+  const until = Date.now() + wakeMs;
+  for (let wait = 2_000; ; wait = Math.min(wait * 1.5, 8_000)) {
+    try {
+      return await live.health();
+    } catch (e) {
+      const status = (e as { status?: number }).status;
+      const starting = status === undefined || status === 0 || status >= 500;
+      if (!starting || Date.now() + wait > until) throw e;
+      await new Promise((r) => setTimeout(r, wait));
+    }
+  }
+}
+
+export async function resolveSource(req: Requested, base?: string, wakeMs = WAKE_MS): Promise<DataState> {
   const emptyFlags = {
     productionCalculations: false,
     researchCalculations: false,
@@ -175,7 +193,7 @@ export async function resolveSource(req: Requested, base?: string): Promise<Data
   if (req === "cached") return { source: new CachedSource(), mode: "cached", reason: "Requested", calculations: false, ...emptyFlags };
   const live = new LiveSource(base, Boolean(base) || researchLocked());
   try {
-    const h = await live.health();
+    const h = await healthWhileWaking(live, wakeMs);
     if (h.status === "ok" || h.database || req === "live") {
       return { source: live, mode: "live", ...summarizeHealth(h) };
     }
