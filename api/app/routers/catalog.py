@@ -2465,6 +2465,7 @@ def _run_status(
             text("""
                 SELECT r.id, r.variant_id, r.dataset_version_id, r.status, r.snapshot_hash,
                        d.label AS dataset_version, r.engine, r.created_at, r.finished_at,
+                       r.snapshot,
                        r.snapshot->>'disclosure_scope' AS run_disclosure_scope
                 FROM mobius.calc_run r
                 JOIN mobius.dataset_version d ON d.id = r.dataset_version_id
@@ -2485,10 +2486,12 @@ def _run_status(
         internal_auth_denied=internal_auth_denied,
         run_disclosure_scope=row["run_disclosure_scope"],
         allow_synthetic=allow_synthetic,
+        snapshot=row["snapshot"],
     )
     payload = dict(row)
     payload.pop("dataset_version_id", None)
     payload.pop("run_disclosure_scope", None)
+    payload.pop("snapshot", None)
     payload["error"] = (
         run_failure(db, run_id, allow_internal=allow_internal_educational_use or allow_synthetic)
         if row["status"] == "failed"

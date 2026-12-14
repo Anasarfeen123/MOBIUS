@@ -97,6 +97,24 @@ class VehicleIdentityKey:
         )
 
 
+def remap_spec_quality(
+    quality: Any,
+    *,
+    spec_id_by_code: dict[str, str],
+    param_id_map: dict[str, str],
+) -> dict[str, Any]:
+    """Remap embedded specification/parameter UUIDs to target canonical IDs."""
+    if not isinstance(quality, dict):
+        return {}
+    out = dict(quality)
+    if out.get("capacity_spec_id") and "battery_capacity_kwh" in spec_id_by_code:
+        out["capacity_spec_id"] = spec_id_by_code["battery_capacity_kwh"]
+    old_den = out.get("density_parameter_id")
+    if old_den and str(old_den) in param_id_map:
+        out["density_parameter_id"] = param_id_map[str(old_den)]
+    return out
+
+
 def _det_uuid(scope: str, kind: str, key: str) -> str:
     return str(uuid.uuid5(uuid.NAMESPACE_URL, f"mobius:canonical:{scope}:{kind}:{key}"))
 
@@ -704,6 +722,7 @@ def consolidate_multi_dataset_release(
         )
 
     # 5. Copy parameters
+    param_id_map: dict[str, str] = {}
     for src in sources:
         prms = (
             db.execute(
@@ -715,6 +734,7 @@ def consolidate_multi_dataset_release(
         )
         for prm in prms:
             new_prm = _det_uuid(target_dataset_label, "param", prm["code"])
+            param_id_map[str(prm["id"])] = new_prm
             db.execute(
                 text("""
                     INSERT INTO mobius.parameter (
@@ -783,8 +803,16 @@ def consolidate_multi_dataset_release(
                 "dds": sv["draft_data_status"],
             },
         )
-        for sp in reconciled_specs_by_ident.get(sv["identity"], []):
-            new_sid = _det_uuid(target_dataset_label, "spec", f"{sv['identity']}:{sp['code']}")
+        specs_for_variant = reconciled_specs_by_ident.get(sv["identity"], [])
+        spec_id_by_code = {
+            sp["code"]: _det_uuid(target_dataset_label, "spec", f"{sv['identity']}:{sp['code']}")
+            for sp in specs_for_variant
+        }
+        for sp in specs_for_variant:
+            new_sid = spec_id_by_code[sp["code"]]
+            remapped_qual = remap_spec_quality(
+                sp["quality"], spec_id_by_code=spec_id_by_code, param_id_map=param_id_map
+            )
             db.execute(
                 text("""
                     INSERT INTO mobius.vehicle_specification (
@@ -806,7 +834,7 @@ def consolidate_multi_dataset_release(
                     "sid": sp["source_id"],
                     "loc": sp["locator"],
                     "note": sp["assumption_note"],
-                    "qual": json.dumps(sp["quality"]) if sp["quality"] is not None else "{}",
+                    "qual": json.dumps(remapped_qual),
                     "evc": sp["evidence_class"],
                     "sos": sp["source_observation_status"],
                     "ds": sp["derivation_status"],

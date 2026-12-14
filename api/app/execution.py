@@ -179,6 +179,57 @@ def run_failure(db: Connection, run_id: UUID, *, allow_internal: bool) -> dict[s
     return {"code": "RUN_FAILED", "message": "Calculation failed"}
 
 
+def _snapshot_consumed_dependencies(
+    snapshot: Mapping[str, Any] | None,
+) -> tuple[list[str] | None, list[str] | None]:
+    """Extract consumed specification and parameter codes from a run snapshot."""
+    if snapshot is None:
+        return None, None
+    spec_codes: set[str] = set()
+    specs_map = snapshot.get("specifications")
+    if isinstance(specs_map, Mapping):
+        spec_codes.update(str(k) for k in specs_map)
+    param_codes: set[str] = set()
+    prov = snapshot.get("parameter_provenance")
+    if isinstance(prov, Mapping):
+        for entry in prov.values():
+            if not isinstance(entry, Mapping):
+                continue
+            orig = entry.get("original_code")
+            if not orig:
+                continue
+            if str(entry.get("resolution_tier") or "").startswith("vehicle_specification"):
+                spec_codes.add(str(orig))
+            else:
+                param_codes.add(str(orig))
+    app_codes = snapshot.get("applicable_parameter_codes")
+    if isinstance(app_codes, list):
+        for code in app_codes:
+            if not isinstance(prov, Mapping) or code not in prov:
+                param_codes.add(str(code))
+    return sorted(spec_codes), sorted(param_codes)
+
+
+_DEFAULT_CONSUMED_SPEC_CODES: tuple[str, ...] = tuple(
+    sorted(
+        {
+            "kerb_weight_kg",
+            "materials_kg_co2e",
+            "components_kg_co2e",
+            "assembly_kg_co2e",
+            "distribution_kg_co2e",
+            "maintenance_kg_per_km",
+            "eol_kg_co2e",
+            "eol_credit_kg_co2e",
+            "energy_consumption_wh_per_km",
+            "arai_fuel_efficiency_kmpl",
+            "arai_fuel_efficiency_km_per_kg",
+            *(alias for aliases in ESSENTIAL_SPEC_ALIASES.values() for alias in aliases),
+        }
+    )
+)
+
+
 def require_run_disclosure(
     db: Connection,
     version_id: UUID,
@@ -188,6 +239,8 @@ def require_run_disclosure(
     internal_auth_denied: bool = False,
     run_disclosure_scope: str | None = None,
     allow_synthetic: bool = False,
+    snapshot: Mapping[str, Any] | None = None,
+    require_store: bool = True,
 ) -> None:
     """Fail closed before exposing a stored production snapshot or derived result."""
     if run_disclosure_scope == "public":
@@ -204,15 +257,35 @@ def require_run_disclosure(
         if public is True:
             return
 
+    consumed_specs, consumed_params = _snapshot_consumed_dependencies(snapshot)
+    use_snapshot_specs = consumed_specs is not None
+    use_snapshot_params = consumed_params is not None
+    vehicle_store_clause = "vl.may_store_values IS DISTINCT FROM TRUE OR " if require_store else ""
+
+    store_clause = "l.may_store_values IS DISTINCT FROM TRUE OR " if require_store else ""
     row = (
         db.execute(
-            text("""
+            text(f"""
+            WITH RECURSIVE proc_closure(id) AS (
+                SELECT p.id
+                FROM mobius.vehicle_product_system ps
+                JOIN mobius.vehicle_variant vv ON vv.id = ps.variant_id
+                JOIN mobius.process p
+                  ON p.dataset_version_id = vv.dataset_version_id
+                 AND p.code = ps.model_ref
+                WHERE ps.variant_id = :variant
+                UNION
+                SELECT e.provider_id
+                FROM mobius.exchange e
+                JOIN proc_closure pc ON pc.id = e.process_id
+                WHERE e.provider_id IS NOT NULL
+            )
             SELECT d.is_synthetic,
                    d.research_reference_only,
                    mobius.public_run_allowed(d.id, v.id) AS public_allowed,
                    (v.source_id IS NULL
-                    OR vl.may_store_values IS DISTINCT FROM TRUE
-                    OR vl.may_transform_values IS DISTINCT FROM TRUE) AS vehicle_unusable,
+                    OR {vehicle_store_clause}vl.may_transform_values IS DISTINCT FROM TRUE)
+                       AS vehicle_unusable,
                    (v.source_id IS NULL OR vl.may_redistribute_values IS DISTINCT FROM TRUE)
                        AS vehicle_nonredistributable,
                    EXISTS (
@@ -220,14 +293,33 @@ def require_run_disclosure(
                        LEFT JOIN mobius.source s ON s.id = p.source_id
                        LEFT JOIN mobius.licence l ON l.id = s.licence_id
                        WHERE p.dataset_version_id = d.id AND p.source_id IS NOT NULL
-                         AND (l.may_store_values IS DISTINCT FROM TRUE
-                              OR l.may_transform_values IS DISTINCT FROM TRUE)
+                         AND (
+                             (
+                                 :use_snapshot_params
+                                 AND p.code = ANY(CAST(:consumed_params AS text[]))
+                             )
+                             OR (
+                                 NOT :use_snapshot_params
+                                 AND p.code NOT LIKE 'research-benchmark-%'
+                             )
+                         )
+                         AND ({store_clause}l.may_transform_values IS DISTINCT FROM TRUE)
                    ) AS param_unusable,
                    EXISTS (
                        SELECT 1 FROM mobius.parameter p
                        LEFT JOIN mobius.source s ON s.id = p.source_id
                        LEFT JOIN mobius.licence l ON l.id = s.licence_id
                        WHERE p.dataset_version_id = d.id AND p.source_id IS NOT NULL
+                         AND (
+                             (
+                                 :use_snapshot_params
+                                 AND p.code = ANY(CAST(:consumed_params AS text[]))
+                             )
+                             OR (
+                                 NOT :use_snapshot_params
+                                 AND p.code NOT LIKE 'research-benchmark-%'
+                             )
+                         )
                          AND l.may_redistribute_values IS DISTINCT FROM TRUE
                    ) AS param_nonredistributable,
                    EXISTS (
@@ -235,14 +327,49 @@ def require_run_disclosure(
                        LEFT JOIN mobius.source s ON s.id = vs.source_id
                        LEFT JOIN mobius.licence l ON l.id = s.licence_id
                        WHERE vs.variant_id = v.id AND vs.source_id IS NOT NULL
-                         AND (l.may_store_values IS DISTINCT FROM TRUE
-                              OR l.may_transform_values IS DISTINCT FROM TRUE)
+                         AND (
+                             (
+                                 :use_snapshot_specs
+                                 AND vs.code = ANY(CAST(:consumed_specs AS text[]))
+                             )
+                             OR (
+                                 NOT :use_snapshot_specs AND (
+                                     vs.code = ANY(CAST(:default_specs AS text[]))
+                                     OR (
+                                         vs.code IN ('battery_kwh', 'battery_capacity_kwh')
+                                         AND NOT EXISTS (
+                                             SELECT 1 FROM mobius.vehicle_product_system ps
+                                             WHERE ps.variant_id = v.id
+                                         )
+                                     )
+                                 )
+                             )
+                         )
+                         AND ({store_clause}l.may_transform_values IS DISTINCT FROM TRUE)
                    ) AS spec_unusable,
                    EXISTS (
                        SELECT 1 FROM mobius.vehicle_specification vs
                        LEFT JOIN mobius.source s ON s.id = vs.source_id
                        LEFT JOIN mobius.licence l ON l.id = s.licence_id
                        WHERE vs.variant_id = v.id AND vs.source_id IS NOT NULL
+                         AND (
+                             (
+                                 :use_snapshot_specs
+                                 AND vs.code = ANY(CAST(:consumed_specs AS text[]))
+                             )
+                             OR (
+                                 NOT :use_snapshot_specs AND (
+                                     vs.code = ANY(CAST(:default_specs AS text[]))
+                                     OR (
+                                         vs.code IN ('battery_kwh', 'battery_capacity_kwh')
+                                         AND NOT EXISTS (
+                                             SELECT 1 FROM mobius.vehicle_product_system ps
+                                             WHERE ps.variant_id = v.id
+                                         )
+                                     )
+                                 )
+                             )
+                         )
                          AND l.may_redistribute_values IS DISTINCT FROM TRUE
                    ) AS spec_nonredistributable,
                    EXISTS (
@@ -250,8 +377,7 @@ def require_run_disclosure(
                        LEFT JOIN mobius.source s ON s.id = vc.source_id
                        LEFT JOIN mobius.licence l ON l.id = s.licence_id
                        WHERE vc.variant_id = v.id AND vc.source_id IS NOT NULL
-                         AND (l.may_store_values IS DISTINCT FROM TRUE
-                              OR l.may_transform_values IS DISTINCT FROM TRUE)
+                         AND ({store_clause}l.may_transform_values IS DISTINCT FROM TRUE)
                    ) AS comp_unusable,
                    EXISTS (
                        SELECT 1 FROM mobius.vehicle_composition vc
@@ -262,22 +388,19 @@ def require_run_disclosure(
                    ) AS comp_nonredistributable,
                    EXISTS (
                        SELECT 1 FROM mobius.exchange e
-                       JOIN mobius.process p ON p.id = e.process_id
+                       JOIN proc_closure pc ON pc.id = e.process_id
                        JOIN mobius.exchange_source es ON es.exchange_id = e.id
                        JOIN mobius.source s ON s.id = es.source_id
                        JOIN mobius.licence l ON l.id = s.licence_id
-                       WHERE p.dataset_version_id = d.id
-                         AND (l.may_store_values IS DISTINCT FROM TRUE
-                              OR l.may_transform_values IS DISTINCT FROM TRUE)
+                       WHERE ({store_clause}l.may_transform_values IS DISTINCT FROM TRUE)
                    ) AS exchange_unusable,
                    EXISTS (
                        SELECT 1 FROM mobius.exchange e
-                       JOIN mobius.process p ON p.id = e.process_id
+                       JOIN proc_closure pc ON pc.id = e.process_id
                        JOIN mobius.exchange_source es ON es.exchange_id = e.id
                        JOIN mobius.source s ON s.id = es.source_id
                        JOIN mobius.licence l ON l.id = s.licence_id
-                       WHERE p.dataset_version_id = d.id
-                         AND l.may_redistribute_values IS DISTINCT FROM TRUE
+                       WHERE l.may_redistribute_values IS DISTINCT FROM TRUE
                    ) AS exchange_nonredistributable
             FROM mobius.vehicle_variant v
             JOIN mobius.dataset_version d ON d.id = v.dataset_version_id
@@ -285,7 +408,15 @@ def require_run_disclosure(
             LEFT JOIN mobius.licence vl ON vl.id = vs.licence_id
             WHERE v.id = :variant AND d.id = :version
         """),
-            {"variant": variant_id, "version": version_id},
+            {
+                "variant": variant_id,
+                "version": version_id,
+                "use_snapshot_specs": use_snapshot_specs,
+                "consumed_specs": consumed_specs or [],
+                "default_specs": list(_DEFAULT_CONSUMED_SPEC_CODES),
+                "use_snapshot_params": use_snapshot_params,
+                "consumed_params": consumed_params or [],
+            },
         )
         .mappings()
         .first()

@@ -20,7 +20,13 @@ from starlette.middleware.base import RequestResponseEndpoint
 from app.config import get_settings
 from app.engine_adapter import CalculationError
 from app.errors import MobiusError
-from app.execution import ExecutionService, build_payload, calculate_isolated, resolve_snapshot
+from app.execution import (
+    ExecutionService,
+    build_payload,
+    calculate_isolated,
+    require_run_disclosure,
+    resolve_snapshot,
+)
 from app.run_store import Claim
 from app.schemas import Scenario
 
@@ -189,6 +195,17 @@ def create_demo(service: ExecutionService, password: str) -> FastAPI:
                     raise HTTPException(409, "Unexpected dataset or validation mode")
                 if snapshot.get("disclosure_scope") != "internal_educational":
                     raise HTTPException(409, "Expected internal screening disclosure")
+                try:
+                    require_run_disclosure(
+                        db,
+                        version,
+                        body.variant_id,
+                        allow_internal_educational_use=True,
+                        snapshot=snapshot,
+                        require_store=False,
+                    )
+                except MobiusError as exc:
+                    raise HTTPException(exc.status_code, exc.message) from exc
             with service.calculation_lock:
                 result = calculate_isolated(service.adapter, snapshot, service.timeout_s)
             payload = build_payload(Claim(uuid4(), uuid4(), 1, snapshot), result)
