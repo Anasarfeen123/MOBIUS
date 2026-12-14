@@ -61,7 +61,12 @@ from app.production_model import (
 from app.provenance.snapshot import snapshot_hash
 from app.run_store import Claim, claim_next, fail, recover_stale, retry, succeed
 from app.schemas import RunResult, Scenario
-from app.validation_modes import ValidationMode, validate_variant_for_mode
+from app.validation_modes import (
+    ESSENTIAL_SPEC_ALIASES,
+    SpecificationResolutionService,
+    ValidationMode,
+    validate_variant_for_mode,
+)
 
 if TYPE_CHECKING:
     from app.engine.hybrid_result import HybridMethodEquivalenceEvidence
@@ -951,13 +956,13 @@ def resolve_snapshot(
         )
     eff_mode: ValidationMode = scenario.validation_mode or get_settings().default_validation_mode
     validation_warnings: list[dict[str, Any]] = []
+    superseded_eco_codes: set[str] = set()
     if not synthetic:
         if eff_mode in {"HACKATHON", "RESEARCH"}:
             mode_specs = fetch_variant_specifications(
                 db, variant_id=variant_id, dataset_status=str(row["status"])
             )
             if eff_mode == "HACKATHON" and allow_internal_educational_use:
-                present_codes = {str(s["code"]) for s in mode_specs}
                 pt_code = str(row["powertrain_code"])
                 eco_spec_code = (
                     "energy_consumption_wh_per_km"
@@ -968,8 +973,35 @@ def resolve_snapshot(
                         else "arai_fuel_efficiency_kmpl"
                     )
                 )
+                eco_aliases = set(
+                    ESSENTIAL_SPEC_ALIASES.get(
+                        "energy_consumption_wh_per_km"
+                        if pt_code == "BEV"
+                        else "arai_fuel_efficiency_kmpl",
+                        (eco_spec_code,),
+                    )
+                ) | {eco_spec_code}
+                resolved_pre, _ = SpecificationResolutionService.resolve_candidates(
+                    [
+                        {
+                            **dict(s),
+                            "dataset_version": str(row["label"]),
+                            "is_synthetic": False,
+                            "source_document_id": "registered"
+                            if s.get("has_source_document")
+                            else None,
+                        }
+                        for s in mode_specs
+                    ],
+                    mode="HACKATHON",
+                    redact_restricted=False,
+                )
+                has_valid_eco = any(
+                    c in resolved_pre and resolved_pre[c].calculation_eligible.get("HACKATHON")
+                    for c in eco_aliases
+                )
                 cohort_key = cohort_for_variant(str(row["subcategory_code"]), pt_code)
-                if eco_spec_code not in present_codes:
+                if not has_valid_eco:
                     cp = None
                     if cohort_key is not None:
                         cohort_param_code = (
@@ -1027,6 +1059,12 @@ def resolve_snapshot(
                             else float(cp["base_value"])
                         )
                         unit_sym = "Wh/km" if pt_code == "BEV" else str(cp["unit_symbol"])
+                        superseded_eco_codes.update(
+                            str(s["code"]) for s in mode_specs if str(s["code"]) in eco_aliases
+                        )
+                        mode_specs = [
+                            s for s in mode_specs if str(s["code"]) not in superseded_eco_codes
+                        ]
                         mode_specs.append(
                             {
                                 "code": eco_spec_code,
@@ -1127,6 +1165,7 @@ def resolve_snapshot(
                 mode=eff_mode,
                 is_synthetic=False,
                 redact_restricted=not allow_internal_educational_use,
+                require_battery_capacity_as_essential=bool(synthetic or row["model_ref"] is None),
             )
             if not mode_ok:
                 first_err = next((f for f in mode_findings if f.severity == "ERROR"), None)
@@ -1522,6 +1561,32 @@ def resolve_snapshot(
     specs = fetch_variant_specifications(
         db, variant_id=variant_id, dataset_status=str(row["status"])
     )
+    if not synthetic and eff_mode in {"HACKATHON", "RESEARCH"}:
+        pt_code_eff = str(row["powertrain_code"])
+        eco_group = (
+            "energy_consumption_wh_per_km" if pt_code_eff == "BEV" else "arai_fuel_efficiency_kmpl"
+        )
+        eco_consumed = (
+            set(ESSENTIAL_SPEC_ALIASES.get(eco_group, ()))
+            | {
+                "energy_consumption_wh_per_km",
+                "arai_fuel_efficiency_kmpl",
+                "arai_fuel_efficiency_km_per_kg",
+            }
+        ) - superseded_eco_codes
+        consumed_codes = {
+            "kerb_weight_kg",
+            "materials_kg_co2e",
+            "components_kg_co2e",
+            "assembly_kg_co2e",
+            "distribution_kg_co2e",
+            "maintenance_kg_per_km",
+            "eol_kg_co2e",
+            "eol_credit_kg_co2e",
+        } | eco_consumed
+        if row["model_ref"] is None:
+            consumed_codes |= {"battery_kwh", "battery_capacity_kwh"}
+        specs = [item for item in specs if str(item["code"]) in consumed_codes]
     specifications = {item["code"]: float(item["value"]) for item in specs}
     if any(not isfinite(value) for value in specifications.values()):
         raise MobiusError("VALIDATION_ERROR", "Non-finite vehicle specification", 422)
@@ -1533,9 +1598,9 @@ def resolve_snapshot(
         for code, value in specifications.items()
     ):
         raise MobiusError("VALIDATION_ERROR", "Invalid physical vehicle specification", 422)
-    if not specs:
+    if not specs and (synthetic or eff_mode == "PUBLICATION"):
         raise MobiusError("SOURCE_REQUIRED", "Vehicle specifications are missing", 409)
-    if not synthetic:
+    if not synthetic and eff_mode == "PUBLICATION":
         for spec_row in specs:
             q: dict[str, Any] = spec_row["quality"] if isinstance(spec_row["quality"], dict) else {}
             if spec_row["source_id"] is None or not spec_row["locator"] or not q:

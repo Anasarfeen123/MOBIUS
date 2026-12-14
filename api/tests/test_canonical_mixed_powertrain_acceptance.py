@@ -701,6 +701,105 @@ def test_mixed_powertrain_scoped_resolution_and_api_execution(
                 for w in snap_mirai["validation_warnings"]
             )
 
+            # 6c. Superseded ineligible economy + unconsumed metadata
+            # (may_transform_values=False) must NOT block HACKATHON calculation.
+            nt_lic = uuid.uuid4()
+            nt_src = uuid.uuid4()
+            conn.execute(
+                text(
+                    "INSERT INTO mobius.licence(id, code, original_licence, may_store_values, "
+                    "may_transform_values, may_redistribute_values, may_redistribute_documents, "
+                    "attribution, reviewed_on) "
+                    "VALUES (:id, 'NO-TRANS', 'No Transform', true, false, false, false, "
+                    "'Restricted', CURRENT_DATE)"
+                ),
+                {"id": nt_lic},
+            )
+            conn.execute(
+                text(
+                    "INSERT INTO mobius.source(id, citation_key, title, publisher, source_type, "
+                    "licence_id) "
+                    "VALUES (:id, 'no-trans-src', 'Restricted Source', 'OEM', "
+                    "'peer_reviewed', :lid)"
+                ),
+                {"id": nt_src, "lid": nt_lic},
+            )
+            for scode, sval, sunit in (
+                ("max_power_kw", 99.0, "kW"),
+                ("arai_fuel_efficiency_kmpl", 11.1, "km/L"),
+            ):
+                conn.execute(
+                    text(
+                        "INSERT INTO mobius.vehicle_specification("
+                        "id, variant_id, code, value, unit_symbol, source_id, locator, quality, "
+                        "evidence_class, evidence_grade, source_observation_status, "
+                        "derivation_status) "
+                        "VALUES (:id, :vid, :code, :val, :unit, :sid, 'p. 9', "
+                        '\'{"verification":"verified","estimation_basis":"declared"}\'::jsonb, '
+                        "'manufacturer_declared', 'exact_oem_declared', "
+                        "'source_observation_verified', 'not_derived')"
+                    ),
+                    {
+                        "id": uuid.uuid4(),
+                        "vid": vids["petrol_cohort"],
+                        "code": scode,
+                        "val": sval,
+                        "unit": sunit,
+                        "sid": nt_src,
+                    },
+                )
+            _, snap_proxy = resolve_snapshot(
+                conn,
+                vids["petrol_cohort"],
+                base_scen,
+                adapter,
+                allow_internal_educational_use=True,
+            )
+            assert snap_proxy["parameters"]["fe_test"] == pytest.approx(9.0)
+            assert "max_power_kw" not in snap_proxy["specifications"]
+            assert "arai_fuel_efficiency_kmpl" not in snap_proxy["specifications"]
+
+            # 6d. PUBLICATION mode still rejects non-OEM/restricted vehicle
+            with pytest.raises(MobiusError):
+                resolve_snapshot(
+                    conn,
+                    vids["petrol_cohort"],
+                    base_scen.model_copy(update={"validation_mode": "PUBLICATION"}),
+                    adapter,
+                    allow_internal_educational_use=True,
+                )
+
+            # 6e. Consumed input (kerb_weight_kg) with forbidden transform rights fails closed
+            orig_kw_src = conn.execute(
+                text(
+                    "SELECT source_id FROM mobius.vehicle_specification "
+                    "WHERE variant_id = :vid AND code = 'kerb_weight_kg'"
+                ),
+                {"vid": vids["petrol_cohort"]},
+            ).scalar_one()
+            conn.execute(
+                text(
+                    "UPDATE mobius.vehicle_specification SET source_id = :sid "
+                    "WHERE variant_id = :vid AND code = 'kerb_weight_kg'"
+                ),
+                {"sid": nt_src, "vid": vids["petrol_cohort"]},
+            )
+            with pytest.raises(MobiusError, match="kerb_weight_kg"):
+                resolve_snapshot(
+                    conn,
+                    vids["petrol_cohort"],
+                    base_scen,
+                    adapter,
+                    allow_internal_educational_use=True,
+                )
+            conn.execute(
+                text(
+                    "UPDATE mobius.vehicle_specification SET source_id = :sid "
+                    "WHERE variant_id = :vid AND code = 'kerb_weight_kg'"
+                ),
+                {"sid": orig_kw_src, "vid": vids["petrol_cohort"]},
+            )
+
         # 7. Real API end-to-end execution + comparison + tornado sensitivity
         monkeypatch.setenv("MOBIUS_DATABASE_URL", sa_url)
         monkeypatch.setenv("MOBIUS_ENGINE", "numpy")
@@ -767,6 +866,10 @@ def test_mixed_powertrain_scoped_resolution_and_api_execution(
             assert (
                 res_pa["total_kg_co2e"] > res_pb["total_kg_co2e"]
             )  # 17.857 km/L emits more than 22.5 km/L
+            assert len(res_pa["stages"]) == 7
+            assert sum(s["kg_co2e"] for s in res_pa["stages"]) == pytest.approx(
+                res_pa["total_kg_co2e"], rel=1e-6
+            )
 
             r_sens = client.post("/api/v1/sensitivity/tornado", json={"run_ids": [id_bev, id_pa]})
             assert r_sens.status_code == 200, r_sens.text

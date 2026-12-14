@@ -400,6 +400,7 @@ def validate_variant_for_mode(
     mode: ValidationMode = "HACKATHON",
     is_synthetic: bool = False,
     redact_restricted: bool = False,
+    require_battery_capacity_as_essential: bool = True,
 ) -> tuple[bool, list[ValidationFinding]]:
     """Evaluate a vehicle variant under HACKATHON, RESEARCH, or PUBLICATION mode."""
     findings: list[ValidationFinding] = []
@@ -486,6 +487,8 @@ def validate_variant_for_mode(
     essential_base = set(ESSENTIAL_CALC_SPECS_COMMON) | set(
         ESSENTIAL_CALC_SPECS_BY_POWERTRAIN.get(powertrain_code, ())
     )
+    if not require_battery_capacity_as_essential:
+        essential_base.discard("battery_capacity_kwh")
     required_all = essential_base | set(mandatory_codes) if mandatory_codes else essential_base
 
     for req_code in sorted(required_all):
@@ -546,19 +549,37 @@ def validate_variant_for_mode(
 
         if not q.calculation_eligible[mode]:
             rationale = _sanitize_restricted_text(q.rationale) if restricted else q.rationale
-            findings.append(
-                ValidationFinding(
-                    rule_code="SPEC_INELIGIBLE_FOR_MODE",
-                    severity="ERROR",
-                    dataset_version=dataset_version,
-                    variant_id=variant_id,
-                    field=resolved_code,
-                    mode=mode,
-                    message=f"Specification {resolved_code} failed {mode} gate: {rationale}",
-                    remediation="Supply verified source provenance and required rights.",
-                    evidence_ref=ev_ref,
+            if is_essential or mode == "PUBLICATION":
+                findings.append(
+                    ValidationFinding(
+                        rule_code="SPEC_INELIGIBLE_FOR_MODE",
+                        severity="ERROR",
+                        dataset_version=dataset_version,
+                        variant_id=variant_id,
+                        field=resolved_code,
+                        mode=mode,
+                        message=f"Specification {resolved_code} failed {mode} gate: {rationale}",
+                        remediation="Supply verified source provenance and required rights.",
+                        evidence_ref=ev_ref,
+                    )
                 )
-            )
+            else:
+                findings.append(
+                    ValidationFinding(
+                        rule_code="MANDATORY_METADATA_INELIGIBLE",
+                        severity="WARNING",
+                        dataset_version=dataset_version,
+                        variant_id=variant_id,
+                        field=resolved_code,
+                        mode=mode,
+                        message=(
+                            f"Non-consumed metadata specification {resolved_code} failed "
+                            f"{mode} gate: {rationale}"
+                        ),
+                        remediation="Supply verified source provenance before PUBLICATION.",
+                        evidence_ref=ev_ref,
+                    )
+                )
         elif not q.exact_variant_applicable or not q.has_registered_document:
             findings.append(
                 ValidationFinding(
