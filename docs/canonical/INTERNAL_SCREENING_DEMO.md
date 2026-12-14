@@ -20,3 +20,13 @@ Use only an authorized research login. The script checks current/session user, r
 Acceptance on the operator laptop is required: verify wrong login rejection; reject a different Origin or Host; catalogue count 100; calculate a repaired scooter, Maxima C and Ace EV; calculate both FCEVs with green/grey and Mirai blue; ensure missing pathway and Starbus blue fail closed; verify seven stages and current fingerprint against the owner SQL audit. Check the same fixed E0, constant grid, 150000 km, 15-year scenario before comparing numbers with the accepted harness. Run Ruff, Mypy and pytest including any new tests before relying on the viewer. It does not independently recompute the release-wide fingerprint (owner-only function); the printed hash is the earlier acceptance reference, not a live attestation.
 
 The public runtime on port 8000 remains unchanged, and the original frontend on port 5174 remains available for its permitted workflows. This fallback is not an openLCA IPC or publication acceptance receipt.
+
+## Full HTTP acceptance test
+
+With the same authorized research environment and read-only settings loaded (no need to launch a server):
+
+```bash
+MOBIUS_INTERNAL_DEMO_LIVE=1 uv run pytest -q tests/test_internal_demo.py tests/test_internal_demo_live.py
+```
+
+This opt-in test calls the actual fallback routes for all 100 vehicle identities and 103 supported calculation scenarios, checks seven-stage reconciliation and rejects missing or incompatible hydrogen pathways. It checks zero candidate run rows before and after. It does not compare totals to the historical CSV unless scenario settings are independently matched; the test uses E0, 150000 km, 15 years. Browser acceptance remains separate. Do not enable this test with owner credentials or on the normal public runtime.
