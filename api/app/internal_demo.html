@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MOBIUS · Internal screening viewer</title>
+<style>
+body{font:16px system-ui,sans-serif;background:#111827;color:#e5e7eb;margin:0}
+main{max-width:960px;margin:auto;padding:28px}h1{margin-bottom:8px}
+.note{color:#fbbf24;line-height:1.5}label{display:block;margin:12px 0}
+select,input,button{font:inherit;padding:10px;border:1px solid #4b5563;border-radius:6px;background:#1f2937;color:inherit;max-width:100%;box-sizing:border-box}
+select{width:100%}button{background:#0f766e;cursor:pointer}button:disabled{opacity:.55}
+section{padding:20px;margin-top:18px;background:#1f2937;border-radius:8px}
+table{width:100%;border-collapse:collapse}td{padding:9px;border-bottom:1px solid #374151}td:last-child{text-align:right}
+small{color:#a5b4fc}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px system-ui}
+</style>
+<main>
+<h1>MOBIUS · Internal screening</h1>
+<p class="note">Authorized local demonstration only. Live read-only calculations; results are not persisted or approved for publication. Estimates and incomplete fuel-chain boundaries apply.</p>
+<section>
+<label>Vehicle <select id="vehicle" disabled><option>Loading catalogue…</option></select></label>
+<p id="count"></p>
+<label>Lifetime distance (km) <input id="distance" type="number" min="1" max="1000000" value="150000"></label>
+<label>Lifetime years <input id="years" type="number" min="1" max="50" value="15"></label>
+<label id="hydrogenLabel" hidden>Hydrogen supply <select id="hydrogen"><option value="">Select explicitly</option><option value="green">Green</option><option value="grey">Grey</option><option value="blue">Blue (passenger only)</option></select></label>
+<small>Scenario: constant grid, E0, legacy fuel boundary, no replacement, India cell country.</small>
+<p><button id="run" disabled>Calculate lifecycle</button></p><p id="status" role="status"></p>
+</section>
+<section id="result" hidden><h2 id="total"></h2><table><tbody id="stages"></tbody></table><pre id="details"></pre></section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let vehicles = [];
+function pathway() {
+  const v = vehicles.find(v => v.id === $('vehicle').value);
+  $('hydrogenLabel').hidden = v?.powertrain_code !== 'FCEV';
+  $('hydrogen').value = '';
+  $('hydrogen').options[3].disabled = !v?.subcategory_code.startsWith('CAR_');
+}
+$('vehicle').addEventListener('change', pathway);
+async function request(path, options) {
+  const r = await fetch(path, {cache:'no-store', ...options});
+  if (!r.ok) {
+    const e = await r.json().catch(() => ({}));
+    throw new Error(typeof e.detail === 'string' ? e.detail : 'Request rejected (' + r.status + ')');
+  }
+  return r.json();
+}
+request('/api/catalogue').then(rows => {
+  vehicles = rows;
+  $('vehicle').replaceChildren(...rows.map(v => {
+    const o = document.createElement('option');
+    o.value = v.id;
+    o.textContent = [v.powertrain_code,v.make,v.model,v.variant].filter(Boolean).join(' · ');
+    return o;
+  }));
+  $('count').textContent = rows.length + ' pinned candidate vehicles';
+  $('vehicle').disabled = false; $('run').disabled = false; pathway();
+}).catch(e => $('status').textContent = e.message);
+$('run').addEventListener('click', async () => {
+  $('run').disabled = true; $('result').hidden = true; $('status').textContent = 'Calculating…';
+  try {
+    const v = vehicles.find(v => v.id === $('vehicle').value);
+    const body = {variant_id:v.id,lifetime_km:Number($('distance').value),years:Number($('years').value),hydrogen_pathway:v.powertrain_code === 'FCEV' ? $('hydrogen').value || null : null};
+    const r = await request('/api/calculate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    $('total').textContent = r.total_kg_co2e.toLocaleString(undefined,{maximumFractionDigits:2}) + ' kg CO₂e · lifetime total';
+    $('stages').replaceChildren(...r.stages.map(s => {
+      const row = document.createElement('tr'), label = document.createElement('td'), val = document.createElement('td');
+      label.textContent = s.stage; val.textContent = s.kg_co2e.toLocaleString(undefined,{maximumFractionDigits:3}); row.append(label,val); return row;
+    }));
+    $('details').textContent = JSON.stringify({engine:r.engine,functional_unit:r.functional_unit,lifetime_km:r.lifetime_km,eol_credit_kg_co2e:r.eol_credit_kg_co2e,limitations:r.limitations,validation_warnings:r.validation_warnings,fuel_boundary:r.fuel_boundary,scientific_suitability:r.scientific_suitability,snapshot_hash:r.snapshot_hash},null,2);
+    $('result').hidden = false; $('status').textContent = 'Completed · not persisted';
+  } catch(e) { $('status').textContent = e.message; } finally { $('run').disabled = false; }
+});
+</script>

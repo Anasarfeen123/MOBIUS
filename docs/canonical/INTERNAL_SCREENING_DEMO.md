@@ -1,0 +1,22 @@
+# Local-only read-only screening fallback
+
+This is a separate fallback viewer, not a replacement for the main MOBIUS web application or its persistent API. It uses the existing NumPy adapter, scoped snapshot resolver and result builder against the canonical candidate. It intentionally does not run the database worker, persist results, activate the candidate, export data, or implement comparison/tornado UI. Use the already-tested disposable PG17 environment for the full persistent workflow.
+
+On the authorized demo laptop, from the latest branch:
+
+```bash
+cd ~/MOBIUS/api
+set -a
+. ~/.config/mobius/supabase-research.env
+set +a
+export PGOPTIONS="-c default_transaction_read_only=on"
+export MOBIUS_CANONICAL_RELEASE_ENABLED=false
+export MOBIUS_ENGINE=numpy
+uv run python -m app.internal_demo
+```
+
+Use only an authorized research login. The script checks current/session user, role membership, non-superuser/non-BYPASSRLS and both read-only settings. It refuses to run unless exactly 100 pinned candidate rows are visible. Open http://127.0.0.1:8793 on that machine, using the local login and random temporary password printed in the terminal. Do not share the password, expose the port, tunnel the viewer, or publish the displayed restricted results. Close the viewer with Ctrl+C after the demonstration. No result file or database backup is created.
+
+Acceptance on the operator laptop is required: verify wrong login rejection; reject a different Origin or Host; catalogue count 100; calculate a repaired scooter, Maxima C and Ace EV; calculate both FCEVs with green/grey and Mirai blue; ensure missing pathway and Starbus blue fail closed; verify seven stages and current fingerprint against the owner SQL audit. Check the same fixed E0, constant grid, 150000 km, 15-year scenario before comparing numbers with the accepted harness. Run Ruff, Mypy and pytest including any new tests before relying on the viewer. It does not independently recompute the release-wide fingerprint (owner-only function); the printed hash is the earlier acceptance reference, not a live attestation.
+
+The public runtime on port 8000 remains unchanged, and the original frontend on port 5174 remains available for its permitted workflows. This fallback is not an openLCA IPC or publication acceptance receipt.
