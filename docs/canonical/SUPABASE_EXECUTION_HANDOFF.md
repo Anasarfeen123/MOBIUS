@@ -5,7 +5,7 @@ All live Supabase write operations must be executed by ChatGPT / the database ow
 ## 1. Already Completed on Live Supabase
 
 - `db/migrations/0036_canonical_live_sync_and_scoped_views.sql` (deployed via commit `46b6e4c`)
-- `db/migrations/0037_canonical_release_content_hash_v2.sql` (corrected in commit `4f5066902c6e8c02e8f659e37a966290cf700677` and applied to live Supabase; candidate release hash: `9d77938c5fbb3db372ef34858fec5b7aadb2754c755389a4d828f05cdfd13cbc`)
+- `db/migrations/0037_canonical_release_content_hash_v2.sql` (corrected in commit `4f5066902c6e8c02e8f659e37a966290cf700677` and applied to live Supabase; candidate release hash: `2a2bebb1da000962763a897bb41ee420333bf342c126c7688897bdda589483e8`)
 - `db/canonical/06_update_candidate_hashes.sql` (100/100 candidate product-system hashes verified and installed)
 - 8 material holds resolved in total (2 graph-hash verification, 5 narrow internal fuel-economy evidence reviews, 1 parameter inventory); `27` unresolved material holds remain in `mobius.canonical_consolidation_conflict`.
 
@@ -71,7 +71,7 @@ ORDER BY v.make, v.model;
 
 ### Step E — Controlled Deployment and Owner Activation Gate
 
-**Checkpoint 2026-12-14:** commit `64c82cf3ae1ee0bdfd58191cda490d8d5753bce2` adds regression tests and documentation. Antigravity reports 1008 backend tests passed, 2 external IPC skips, and 240 frontend tests passed. This is deployment preparation, not a deployed API receipt. The live owner audit independently reproduced the hash above, with 100 variants, 142 parameters, 100 pinned graphs, all six segments structurally valid, 27 unresolved material holds, and zero persisted canonical runs.
+**Checkpoint 2026-12-14:** commit `64c82cf3ae1ee0bdfd58191cda490d8d5753bce2` adds regression tests and documentation. Antigravity reports 1008 backend tests passed, 2 external IPC skips, and 240 frontend tests passed. This is deployment preparation, not a deployed API receipt. The live owner audit independently reproduced the hash above, with 100 variants, 147 parameters (142 prior plus 5 independent benchmarks), 100 pinned graphs, all six segments structurally valid, 27 unresolved material holds, and zero persisted canonical runs.
 
 1. Deploy the tested API and frontend with `MOBIUS_CANONICAL_RELEASE_ENABLED=false`. Use an existing authorized runtime connection, not owner credentials; see `docs/integration/supabase-local.md`. The actual API setting is `MOBIUS_DATABASE_URL`. The default Docker Compose database is local, not Supabase.
 2. Obtain deployment commit/build identity, health and catalogue responses, and an authorized runtime acceptance receipt. Test the live candidate and five hydrogen pathways using an authorized isolated verification harness; do not expose quarantined data to normal runtime roles.
@@ -87,6 +87,15 @@ ORDER BY v.make, v.model;
 - Nine blocked kerb weights: private evidence and source-decision audit found no new permitted exact-variant alternative. One additional Ace EV brochure observation concerns a different configuration and is unverified; do not substitute it. No new runtime success is claimed.
 - Hydrogen: the five conditional Indian fuel-pathway references remain available; no vehicle-specific pilot supply measurement was found. Live pathway retesting remains pending.
 - Historical preservation: all 40 original datasets and 328 historical vehicle records remain; 733 historical runs and 717 results remain. Canonical activation and post-activation historical cleanup are explicitly deferred.
+
+### Supplemental independent scientific benchmark audit — 2026-12-14
+
+Five distinct `research-benchmark-*` parameters were added to the quarantined candidate (147 total; 147/147 verified with source locator, internal processing rights and declared SQL unit/value-domain validation). No existing parameter, vehicle specification, graph pin or hold status changed. The live hash above supersedes the preceding checkpoint. Four existing conflict notes record the additional review.
+
+- ICCT corrected 2024 Table 4 (India urban FCEV bus, modeled 2023 and 2030 cohorts): separately named economy benchmarks; not a Tata Starbus measurement or automatic resolver input. The earlier CEEW bus economy assumption differs materially; include a sensitivity check and distinguish drive cycle and cohort.
+- ICCT corrected 2024 Tables 6–7: separate CNG full fuel-cycle benchmarks for 2023 and 2030 cohorts. They include upstream and combustion emissions, use EU upstream factors as proxies, and must not be bound as WTT-only or added on top of existing combustion factors. ICCT corrected-report references retain internal-only redistribution restrictions. PDF text verified; screenshot retrieval failed.
+- Abdul-Manan et al., Nature Communications (2022), Table 1: separately registered historical Nexon gasoline economy reference (100/5.6 km/L), not an exact 2026 certification. Original specification and evidence hold retained.
+- These references are not additional approved production inputs. Verify that the latest resolver and snapshot source scoping leave them non-default and do not regress the 89 successful vehicles. No new live engine runs were performed. The nine kerb-weight failures and two conditional FCEVs remain as previously recorded.
 
 ## 3. Rollback Procedure
 
