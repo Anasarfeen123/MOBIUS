@@ -1,209 +1,164 @@
 <h1 align="center"><img src="web/public/brand/mark.svg" alt="" width="72" height="72"><br>MOBIUS</h1>
 
-<h3 align="center">Every kilometre has a footprint. Every number has a source.</h3>
+<p align="center"><strong>Compare the lifecycle emissions of Indian vehicles and trace the inputs behind the result.</strong></p>
 
 <p align="center">
-A provenance-first, India-specific automotive Life Cycle Assessment (LCA) database and assessment platform.<br>
-Compare Indian vehicles cradle to grave, see every assumption, and open every input at its source.
+<a href="https://mobius-web-726v.onrender.com/">Project site</a> ·
+<a href="https://mobius-web-726v.onrender.com/app/database?view=processes">Public catalogue</a> ·
+<a href="#run-the-nexon-example">Run the Nexon example</a> ·
+<a href="#release-status">Release status</a> ·
+<a href="#documentation">Documentation</a>
 </p>
 
-<p align="center">
-<a href="https://github.com/Anasarfeen123/MOBIUS/actions/workflows/ci.yml"><img src="https://github.com/Anasarfeen123/MOBIUS/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-<img src="https://img.shields.io/badge/code-Apache%202.0-284A7E" alt="Code licence: Apache 2.0">
-<img src="https://img.shields.io/badge/method-ISO%2014040%2F14044%20structure-e9a61a" alt="ISO 14040/14044 phase structure">
-<img src="https://img.shields.io/badge/indicator-GWP100-1d1a14" alt="GWP100">
-</p>
+<p align="center"><sub>Team KillCode (TM-E2A8A7A3CD8) · VIT Chennai · Techfest 2026–27 Grand Finale, 16–18 December 2026 · EV Infra and Green Mobility AI Challenge · Challenge 2 (Green Auto India)</sub></p>
 
-<p align="center">
-<a href="#see-it">See it</a> ·
-<a href="#how-a-number-is-traced">How a number is traced</a> ·
-<a href="#quick-start">Quick start</a> ·
-<a href="#architecture">Architecture</a> ·
-<a href="#documentation">Docs</a> ·
-<a href="#status">Status</a> ·
-<a href="#team">Team</a> ·
-<a href="#ai-disclosure">AI disclosure</a>
-</p>
+<p align="center"><img src="docs/readme/home.webp" alt="MOBIUS homepage showing a Tata Nexon drawing, lifecycle stages, and example source records" width="100%"></p>
 
-<p align="center"><b>Live site: <a href="https://mobius-web-726v.onrender.com">mobius-web-726v.onrender.com</a></b><br><sub>Free hosting: the first visit after a quiet spell can take about a minute while the API wakes.</sub></p>
+MOBIUS is a lifecycle assessment (LCA) platform and source catalogue for Indian vehicles. Its demonstration case compares a **Tata Nexon petrol** and a **Tata Nexon.ev 45 kWh (LFP)** over **150,000 km**. The workflow shows how vehicle materials, fuel and electricity assumptions affect the comparison, and gives reviewers a way to check the evidence.
 
-<p align="center"><img src="docs/readme/home.webp" alt="The MOBIUS homepage: a drawing of the Tata Nexon with numbered callouts, the seven lifecycle stages and three example inputs with their sources" width="100%"></p>
+## Try MOBIUS
 
-<p align="center"><sub>Techfest 2026-27 · EV Infra and Green Mobility AI Challenge · Challenge 2 (Green Auto India) · Team <b>KillCode</b> (TM-E2A8A7A3CD8) · VIT Chennai</sub></p>
+| What you want to do | Where to start |
+|---|---|
+| **Inspect a real record** | Open the [hosted catalogue](https://mobius-web-726v.onrender.com/app/database?view=processes). In **Processes & observations**, search for **CEA**, open **View observations**, then **Inspect** on a cited observation. The process table shows the boundary. The drawer shows the citation locator, verification and available licence information. |
+| **Run the Nexon comparison workflow** | Use the [local illustrative example](#run-the-nexon-example) to select the vehicles, run a scenario and explore the results. |
+| **Present without Wi-Fi** | Use the [offline demo runbook](docs/runbook-demo.md) and the [judge walkthrough](docs/tracks/track-4/JUDGE_DEMO.md) with screenshots. |
 
----
+The hosted catalogue may take about a minute to load after the API has been idle. The public site serves evidence records. **Production comparisons are currently blocked.** [API health and blockers](https://mobius-web-726v.onrender.com/health)
 
-## Why MOBIUS
+### Run the Nexon example
 
-Indian vehicle lifecycle studies disagree, and usually for reasons the reader cannot see: different grid factors, efficiency assumptions, battery inventories and system boundaries. A single headline number hides all of that.
+With **Node.js 22** and npm installed, run the following from the repository root.
 
-MOBIUS shows the choices instead of hiding them:
+```bash
+cd web
+npm ci
+npm run dev:mock
+```
 
-- **Every input carries its evidence.** Source locator, licence permissions, dataset version and six independent quality fields, shown as eight labels that are never hidden.
-- **Missing stays missing.** An input without a source is marked **SOURCE REQUIRED** and blocks an official run. It can be filled only with an explicit, labelled user assumption.
-- **Every result is reproducible.** A calculated result links to a SHA-256-hashed run snapshot of exactly the inputs it used.
-- **The analyst can vary what is supported:** grid assumptions, fuel boundaries, material proxies. Sensitivity and break-even show what actually moves the answer. Retirement credits are reported separately, never netted into the total.
+Open [Simulation at localhost:5173](http://localhost:5173/app). Select **Load example**, review **Scenario** and **Missing data**, then click **Run scenario**. Use **Lifecycle** to inspect stage totals, **Sensitivity** to see which assumptions move the comparison, and **Data & sources** to inspect inputs. The browser runs this example with bundled fixtures, so it needs no API or database. Keep the **Illustrative · do not quote** label visible when presenting the example.
 
 ## See it
 
-> Screenshots from the **ILLUSTRATIVE** build: in-browser fixtures and an illustrative model, labelled *Not MOBIUS results · do not quote* on screen. They show the interface, not findings.
+These screenshots show the **illustrative workflow** and its example values.
 
 <table>
 <tr>
-<td width="50%"><img src="docs/readme/stages.webp" alt="Stages page: the lifecycle ribbon for Nexon petrol and Nexon.ev with the Use stage selected"><br><b>Seven stages, one loop.</b> Cradle to grave on the simulation's own ribbon; pick a stage to see what it counts.</td>
-<td width="50%"><img src="docs/readme/provenance.webp" alt="Provenance page: one value shown as published, interpreted and calculated"><br><b>One number, traced end to end.</b> What a source published, what the team interpreted and what the engine calculated.</td>
+<td width="50%"><img src="docs/readme/vehicles.webp" alt="Vehicle selection with Tata Nexon petrol and Tata Nexon.ev selected"><br><b>Simulation.</b> Choose two vehicles and review the evidence and assumptions used in the scenario.</td>
+<td width="50%"><img src="docs/readme/results.webp" alt="Illustrative Nexon assessment results with lifecycle totals and a break-even view"><br><b>Results.</b> Read the comparison, then examine lifecycle stages, sensitivity and sources.</td>
 </tr>
 <tr>
-<td><img src="docs/readme/vehicles.webp" alt="Simulation, vehicle step: Passenger cars, Compact SUV, Tata Nexon petrol and Nexon.ev selected"><br><b>Simulation.</b> Pick a segment, a body type and the vehicles to compare. Coverage shows what is sourced, assumed or still open.</td>
-<td><img src="docs/readme/results.webp" alt="Simulation results: the answer first, then lifecycle totals, difference and break-even, all labelled illustrative"><br><b>Answer first.</b> Totals, difference and break-even, each with its snapshot hash; then lifecycle, sensitivity, data and assumptions.</td>
+<td><img src="docs/tracks/track-4/judge/04-inspector.webp" alt="Source Inspector alongside an illustrative comparison"><br><b>Source Inspector.</b> Open an input to see the supporting evidence and how it was interpreted.</td>
+<td><img src="docs/readme/database.webp" alt="Lifecycle database showing parameter quality, ranges, and publishers"><br><b>Lifecycle database.</b> Browse dataset coverage, processes and evidence quality. Export eligible values to CSV.</td>
 </tr>
 <tr>
-<td><img src="docs/readme/database.webp" alt="Lifecycle database: parameters by quality label, widest sourced ranges and publishers"><br><b>Lifecycle database.</b> Parameters by quality label, the widest sourced ranges and who supplies the data. Filterable, shareable, exportable to CSV.</td>
-<td><img src="docs/readme/fleet.webp" alt="Fleet wall: photographs of named Indian models and line drawings of representative body types"><br><b>Every vehicle on file.</b> Named models show a credited model-family photo; representative entries show a drawing of their body type.</td>
+<td><img src="docs/readme/stages.webp" alt="Seven lifecycle stages with the use stage selected"><br><b>Lifecycle stages.</b> See which activities belong to each stage, from materials through end of life.</td>
+<td><img src="docs/readme/fleet.webp" alt="Fleet wall with model-family photos and drawings of representative body types"><br><b>Vehicle catalogue.</b> Browse named models with credited photos and representative profiles with body-type drawings.</td>
 </tr>
 </table>
 
-<p align="center"><img src="docs/readme/themes.webp" alt="The homepage in light and dark themes, side by side" width="100%"><br><sub>Light and dark, one drafting-sheet world. A drafting cursor (guides, snap brackets, context labels) can be switched off beside the theme control.</sub></p>
+[Provenance walkthrough screenshot](docs/readme/provenance.webp) · [Light and dark themes](docs/readme/themes.webp) · [Judge walkthrough and screenshots](docs/tracks/track-4/JUDGE_DEMO.md)
 
-## How a number is traced
+## Method and evidence
 
-Each value in MOBIUS is recorded in three states, so a reader can check every step from the source document to the result.
+The assessment covers materials, components and battery, assembly, distribution, use, maintenance, and end of life. It follows the ISO 14040/14044 phase structure and uses the 100-year global warming potential indicator (GWP100) to express impacts in CO₂e. The framework covers valid combinations across six vehicle segments and nine powertrain categories. The Nexon pair is the lead research case, with an electric-versus-petrol scooter comparison as a stretch case. [Methodology](docs/methodology.md) · [Vehicle taxonomy](docs/taxonomy.md)
+
+### How a number is traced
 
 ```mermaid
 flowchart LR
-    A["<b>Published</b><br>what the source says<br><i>locator · licence · quality fields</i>"] --> B["<b>Interpreted</b><br>what the team took from it<br><i>unit · boundary · transformation</i>"]
-    B --> C["<b>Calculated</b><br>what the engine did with it<br><i>run snapshot · SHA-256</i>"]
-    C --> D["<b>Result</b><br>stage totals, sensitivity,<br>break-even, report"]
-    D -. "Source Inspector opens any input" .-> A
+    A["Published observation<br/>Source, locator and licence"] --> B["Interpreted input<br/>Unit, boundary and quality"]
+    B --> C["Calculation snapshot<br/>Dataset version, inputs and SHA-256"]
+    C --> D["Assessment<br/>Lifecycle, sensitivity and report"]
+    D -. "Inspect evidence" .-> A
 ```
 
-- A record becomes **VERIFIED** only after its curator has read it from the primary source.
-- Values whose licence does not allow redistribution are withheld everywhere: on screen, in CSV and in reports.
-- Published dataset versions are immutable; results are append-only.
+- A curator checks an observation against the primary source before it is marked **VERIFIED**. Missing evidence stays visible. Supported scenarios can record explicit, labelled assumptions.
+- Source licences govern which values can be redistributed. Restricted values are withheld from public views and exports. Published dataset versions are immutable. Corrections are recorded in later versions.
+- Assessments can show one-at-a-time sensitivity, break-even when supported, and lifecycle contributions. Retirement credits appear separately from the lifecycle total. Shareable reports include run IDs, snapshot hashes, the scenario, sources and limitations. [Evidence rules](docs/data-quality.md) · [Licensing](docs/data-strategy.md#licensing-and-redistribution)
 
-## What MOBIUS does
+## Release status
 
-| | |
+| Mode | Available for the finale |
 |---|---|
-| **Method** | Seven cradle-to-grave stages (materials, components and battery, assembly, distribution, use, maintenance, end of life) on the ISO 14040/14044 phase structure with a GWP100 indicator. The selected CO2e basis is `IPCC-AR6-GWP100-ERRATA-2025`, for research use ([methodology §3.1](docs/methodology.md)). |
-| **Evidence** | Provenance, licence permissions, boundaries, dataset versions and immutable run snapshots in PostgreSQL. A corrections register records known source errors. |
-| **Engine** | A hybrid workflow: NumPy calculations, and openLCA IPC where the pinned plan routes inputs to it. The dashboard names the engine, method and evidence limits for every run. |
-| **Analysis** | One-at-a-time sensitivity (tornado), break-even distance, stage hotspots, India-specific scenario switches (grid, E20 and full fuel chain). |
-| **Interface** | A public story site (Stages, Provenance, Study) and a working app: Simulation, Database, Methodology, Reports, Data review. LIVE, CACHED and ILLUSTRATIVE data modes, each labelled on screen. |
-| **Reports** | An assessment report with run IDs, snapshot hashes, sources, scenario and limitations. Restricted research results are excluded from PDF and CSV exports. |
+| **LIVE** | The web app reads an API and database, either hosted or on the offline demo laptop. Signed-out users can browse the published catalogue. |
+| **ILLUSTRATIVE** | Bundled example data supports the complete comparison workflow and is labelled for demonstration use. |
+| **CACHED** | The app can replay eligible snapshots when packaged. There are no approved public snapshots in this release. |
 
-## Scope
+**Research results.** The team has stored restricted Nexon scenarios with mixed GWP bases, proxy inputs and unresolved inventory cut-offs. Their results can be replayed by authorised team members in **Reports**. New research runs depend on the API configuration and dataset readiness. The app withholds a definitive ranking and break-even for the restricted mixed-basis results and blocks their PDF and CSV export. [Research accounting notes](docs/NEXON_RESEARCH_SCENARIO_NOTES.md)
 
-- **Framework:** 6 vehicle segments × 9 powertrain categories, valid combinations only ([taxonomy](docs/taxonomy.md)).
-- **Tier A (research case):** Tata Nexon petrol vs Tata Nexon.ev 45 kWh (LFP) over 150,000 km.
-- **Tier B (stretch):** petrol vs battery-electric scooter, attempted only after Tier A passes its gate.
-- **Tier C:** every other valid segment–powertrain pair: framework ready, data pending.
+**Production readiness.** Track 1 and Track 2 selected `IPCC-AR6-GWP100-ERRATA-2025` for research use. A public production comparison still requires an approved characterisation method and valid pinned product systems in a published dataset. Exact-variant evidence, inventory completeness and source permissions also affect eligibility. [Methodology](docs/methodology.md) · [GWP review and deferred corrections](docs/integration/gwp-review-2026-12-13/) · [API health](https://mobius-web-726v.onrender.com/health)
 
-## Quick start
+**Verification on 14 December 2026.** The code merged in #160 passed 994 API tests with disposable PostgreSQL, 242 web unit tests, and 69 browser tests locally. Seventeen of eighteen acceptance checks passed. V6 still requires a live openLCA IPC check. GitHub Actions could not start for that PR because of the account’s billing limit. [Local verification results](https://github.com/Anasarfeen123/MOBIUS/pull/160#issuecomment-7706921515) · [CI workflow](.github/workflows/ci.yml)
 
-**Prerequisites:** Docker with Compose v2 and GNU Make. Without Docker: Python 3.12+ with [uv](https://docs.astral.sh/uv/), and Node 22+.
+## Development
+
+### Fresh Docker stack
+
+With Docker Compose v2 and GNU Make installed, run the following from the repository root on a fresh database.
 
 ```bash
-cp .env.example .env
-make up          # postgres, api, web (openLCA is behind the "engine" profile)
-make migrate     # apply db/migrations
-make seed        # load taxonomy reference rows
-open http://localhost:5173        # dashboard
-open http://localhost:8000/docs   # API docs
+test -f .env || cp .env.example .env
+make up
+make migrate
+make seed
 ```
 
-**Just the interface, no API or database** (illustrative fixtures, labelled on screen):
+Open the [local web app](http://localhost:5173) or the [FastAPI docs](http://localhost:8000/docs). The seeds initialise taxonomy and production profiles. Use `make load-records` to load bundled records into a draft. For an existing database, confirm its last applied migration before using the `migrate-after` target. [Makefile](Makefile)
 
-```bash
-cd web && npm install && npm run dev:mock    # http://localhost:5173
-```
+For manual development with a provisioned PostgreSQL instance, use Python 3.12 with [uv](https://docs.astral.sh/uv/) and Node.js 22. Run `uv sync --extra engine` in `api/` and `npm ci` in `web/`, then use `make api-dev` and `make web-dev` from the repository root in separate terminals. [API setup](api/README.md) · [Web setup](web/README.md)
 
-**Development without Docker:**
-
-```bash
-make api-dev     # uvicorn with reload on :8000
-make web-dev     # vite on :5173
-make test        # backend + frontend tests
-make validate    # run the V1–V18 acceptance suite and print its status
-```
-
-`make demo` boots the whole stack offline for the finale ([demo runbook](docs/runbook-demo.md)). The [Nexon dataset handoff](docs/integration/nexon-research-local.md) covers the authorised backup and build inputs. To browse the research datasets locally without changing them, run the API and site against a read-only connection: [docs/integration/supabase-local.md](docs/integration/supabase-local.md).
+For the frozen offline demo, `make demo` starts the saved images against an already provisioned database. Prepare the release bundle online before rehearsing. [Offline runbook](docs/runbook-demo.md) · [Nexon dataset handoff](docs/integration/nexon-research-local.md) · [Read-only hosted research setup](docs/integration/supabase-local.md)
 
 ### Checks
 
 | Where | Commands |
 |---|---|
-| `api/` | `uv sync --extra engine` · `uv run ruff check .` · `uv run ruff format --check .` · `uv run mypy app` · `uv run pytest` |
-| `web/` | `npm run lint` · `npm run typecheck` · `npm test` · `npm run build` · `npm run e2e` |
+| `api/` | `uv run ruff check .` · `uv run ruff format --check .` · `uv run mypy app` · `uv run pytest` |
+| `web/` | `npm run lint` · `npm run typecheck` · `npm test` · `npm run build` |
+| Browser | From `web/`, run `npx playwright install chromium` and `npm run e2e`. |
+| Acceptance | From the repository root, run `make validate` with a dedicated test database. |
 
-Database tests need `MOBIUS_TEST_DATABASE_URL` pointing at a throwaway PostgreSQL with every `db/migrations/*.sql`, then `db/seeds/*.sql`, applied. The exact order, including the security bootstrap and least-privilege roles, is in [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+Database integration tests use a disposable PostgreSQL database through `MOBIUS_TEST_DATABASE_URL`. Follow the CI workflow for the migration order, fixtures, and least-privilege runtime role. [.github/workflows/ci.yml](.github/workflows/ci.yml)
 
 ## Architecture
 
 ```mermaid
-flowchart TB
-    R["Curated records<br><sub>data/records · licence + quality fields</sub>"] --> DB[("PostgreSQL<br><sub>versions · provenance · snapshots</sub>")]
-    DB --> API["FastAPI<br><sub>resolves inputs, hashes the run snapshot</sub>"]
+flowchart LR
+    R["Curated records<br/>data/records"] --> DB[("PostgreSQL<br/>Evidence, versions and snapshots")]
+    DB --> API["FastAPI<br/>Input resolution and readiness checks"]
     API --> PLAN["Pinned execution plan"]
-    PLAN --> NP["NumPy solver"]
-    PLAN --> OLCA["openLCA IPC<br><sub>where configured</sub>"]
-    NP --> RES[("Stored results<br><sub>append-only</sub>")]
-    OLCA --> RES
-    RES --> WEB["React dashboard<br><sub>simulation · database · Source Inspector · reports</sub>"]
+    PLAN --> NP["NumPy"]
+    PLAN --> OL["openLCA IPC<br/>Where configured"]
+    NP --> RES["Stored assessments"]
+    OL --> RES
+    API --> WEB["React and Vite<br/>Catalogue and Source Inspector"]
+    RES --> WEB
 ```
 
-Read next: [hybrid queue integration](api/app/engine/hybrid_runtime.py) · [method equivalence requirements](docs/hybrid-equivalence-config.md) · [Nexon dataset handoff](docs/integration/nexon-research-local.md) · [production run path](docs/integration/production-run-path.md).
+| Path | Contains |
+|---|---|
+| [`db/`](db/) | PostgreSQL migrations, seeds, policy and provenance constraints |
+| [`api/`](api/) · [`api/app/engine/`](api/app/engine/) | FastAPI resources, snapshots, NumPy solver, hybrid planner and openLCA integration |
+| [`web/`](web/) | Public site, Simulation, Database, Source Inspector and Reports |
+| [`data/records/`](data/records/) | Curated records, source references and licence metadata |
+| [`tools/extraction/`](tools/extraction/) · [`infra/`](infra/) | Source extraction, benchmarks and engine deployment assets |
 
-### Repository layout
-
-| Path | Contents | Track |
-|---|---|---|
-| [`db/`](db/) | PostgreSQL 15+ migrations, triggers, seeds | 1 · Data Core & Provenance |
-| [`api/app/engine/`](api/app/engine/) | Hybrid planner, openLCA IPC client, JSON-LD exporter, NumPy solver | 2 · LCA Engine & Exporter |
-| [`api/`](api/) | FastAPI service, snapshots, sensitivity, break-even | 3 · Backend API & Sensitivity |
-| [`web/`](web/) | React + TypeScript site and dashboard ([web/README](web/README.md), [DESIGN.md](DESIGN.md)) | 4 · Analytics & Simulation UI |
-| [`tools/extraction/`](tools/extraction/), `docker-compose.yml`, `Makefile` | AI-assisted extraction, packaging | 5 · Source Inspector, AI & DevOps |
-| [`docs/`](docs/) | Methodology, data model, validation plan, ADRs, roadmap | Everyone |
-| [`data/`](data/) | Seed records, preserved sources (git-ignored), exports and validation evidence | Everyone (curation) |
+[Production run path](docs/integration/production-run-path.md) · [Hybrid runtime](api/app/engine/hybrid_runtime.py) · [Method equivalence](docs/hybrid-equivalence-config.md)
 
 ## Documentation
 
-| Doc | What it covers |
+| Topic | Documents |
 |---|---|
-| [Methodology](docs/methodology.md) | Goal & scope, equations (1)–(4), method choices, double-counting safeguards |
-| [Data model](docs/data-model.md) | Tables and the constraints that carry the method |
-| [Data quality & provenance](docs/data-quality.md) | Six independent fields, eight user-facing labels |
-| [Data strategy & licensing](docs/data-strategy.md) | Source priority, conflict resolution, licence fields, versioning |
-| [Vehicle taxonomy](docs/taxonomy.md) | Segments, powertrains, category profiles, tiers |
-| [Validation plan](docs/validation.md) | V1–V18 acceptance checks, criteria and owners |
-| [Team charter](docs/team-charter.md) | Five equal tracks, review ring, coordination rules |
-| [Roadmap](docs/roadmap.md) | 16-day sprint (30 Nov – 16 Dec 2026) and exit gates |
-| [API contract](docs/api-contract.md) | `/api/v1` resources, frozen on Day 1 |
-| [UI/UX blueprint](docs/design/) · [DESIGN.md](DESIGN.md) | Design direction, flows, design system, brand assets |
-| [Architecture decisions](docs/adr/) | ADRs |
-| [Corrections register](docs/corrections-register.md) | Known source errors and their resolution |
-| [Disclosures](docs/disclosures.md) | AI use, AI-extracted data, software, synthetic data |
-| [Demo runbook](docs/runbook-demo.md) · [Judge walkthrough](docs/tracks/track-4/JUDGE_DEMO.md) | Offline finale start, data modes, failure table, three-minute demo |
-| [Hosted Nexon status](docs/integration/hosted-nexon-integration-2026-12-13.md) | Hosted research data, blockers, method decisions |
-| [GWP review, 13 Dec](docs/integration/gwp-review-2026-12-13/) | AR4 and untagged CO2 records, Track 1 decisions |
-
-## Status
-
-Round 1 submitted. Build window: **30 November – 16 December 2026**. Feature freeze 13 Dec, code freeze **15 Dec 12:00 IST**, Grand Finale 16–18 December 2026.
-
-State on 14 Dec 2026:
-
-- **Method.** CO2e basis `IPCC-AR6-GWP100-ERRATA-2025`, selected 11 Dec and signed off by Track 1 and Track 2 on 13 Dec ([#138](https://github.com/Anasarfeen123/MOBIUS/pull/138)). It is for research use: no method in `api/app/engine/characterisation.toml` is approved for production, so production runs stay refused (`GET /health` lists the blockers).
-- **Results.** The team has calculated and stored internal Nexon petrol and Nexon.ev research scenarios. They are **mixed-basis research results**, not harmonised AR6 results: some source records carry other GWP bases, the inventory has unresolved cut-offs, and many inputs are proxies. The site labels them, withholds a definitive ranking and break-even, and refuses to print or export them. [Research accounting notes](docs/NEXON_RESEARCH_SCENARIO_NOTES.md)
-- **Corrections.** Track 1's CR-15/16/17 were reviewed against the hosted data and declined for this release, with Track 1's agreement; they go into the next model version ([GWP review](docs/integration/gwp-review-2026-12-13/)).
-
-Published production comparison remains gated on method approval, exact variant evidence, modelling completeness and redistribution rights. No public cached snapshot exists yet: every stored run is restricted research data. The finale demo runs from the offline laptop build ([runbook](docs/runbook-demo.md)); the live site needs the API. [Judge walkthrough](docs/tracks/track-4/JUDGE_DEMO.md) · [Demo runbook](docs/runbook-demo.md)
+| Demo | [Offline runbook](docs/runbook-demo.md) · [Judge walkthrough](docs/tracks/track-4/JUDGE_DEMO.md) · [Release notes](CHANGELOG.md) |
+| Science | [Methodology](docs/methodology.md) · [Vehicle taxonomy](docs/taxonomy.md) · [Validation plan](docs/validation.md) |
+| Evidence | [Data model](docs/data-model.md) · [Quality and provenance](docs/data-quality.md) · [Data strategy and licensing](docs/data-strategy.md) · [Corrections register](docs/corrections-register.md) |
+| Engineering | [API contract](docs/api-contract.md) · [Architecture decisions](docs/adr/) · [UI blueprint](docs/design/) · [Design system](DESIGN.md) |
+| Project | [Team charter](docs/team-charter.md) · [Roadmap](docs/roadmap.md) · [Disclosures](docs/disclosures.md) |
 
 ## Team
 
-Five equal tracks with a review ring (Track 1 → 2 → 3 → 4 → 5 → 1); details in the [team charter](docs/team-charter.md).
-
-| Track | Member | GitHub |
+| Track | Team member | GitHub |
 |---|---|---|
 | 1 · Data Core & Provenance | Susnata Mandal | [Susnata-Mandal](https://github.com/Susnata-Mandal) |
 | 2 · LCA Engine & Exporter | Shaikh Adnan Ahmad | [Hydraa-16](https://github.com/Hydraa-16) |
@@ -213,20 +168,16 @@ Five equal tracks with a review ring (Track 1 → 2 → 3 → 4 → 5 → 1); de
 
 ## AI disclosure
 
-We used OpenAI Codex and Claude as coding assistants, with additional help on testing, source research and documentation. Team KillCode developed the project concept, lifecycle assessment methodology and calculation logic. The team made the modelling decisions and led source review and validation. The lifecycle engine computes CO₂e using rule-based calculations.
+Team KillCode developed the project concept, methodology and calculation logic, and led source review and validation. OpenAI Codex and Claude assisted with development, testing, source research and documentation. The lifecycle engine uses explicit calculation rules.
 
-The extraction tool can use Google Gemini to propose values, units, system boundaries and page references from preserved source documents. A Track 1 curator checks each proposed value against its primary source before the record can be marked **VERIFIED**. [Full disclosures](docs/disclosures.md) · [Extraction benchmark](tools/extraction/benchmark/results/README.md)
+The extraction tool can use Google Gemini to propose values, units, boundaries and page locators. A Track 1 curator checks each proposed value against the primary source before it can be marked **VERIFIED**. [Full disclosures](docs/disclosures.md) · [Extraction benchmark](tools/extraction/benchmark/results/README.md)
 
 ## Contributing
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a PR. Data records need a licence record and a curator's primary-source review before they can be marked VERIFIED.
+Read the [contribution guide](CONTRIBUTING.md) before opening a pull request. Data records need source and licence metadata and primary-source review. Keep preserved source documents outside Git.
 
 ## Licence and credits
 
-Code is licensed under the [Apache License 2.0](LICENSE). **Data is not covered by that licence:** each source carries its own licence record in the database, and preserved source documents are never committed. See [docs/data-strategy.md](docs/data-strategy.md#licensing-and-redistribution).
+The code is licensed under [Apache License 2.0](LICENSE). Data redistribution is governed by each source’s licence. [Licensing policy](docs/data-strategy.md#licensing-and-redistribution) · [Software notices](NOTICE)
 
-Vehicle catalogue photo sources include CarWale (including the two Tata Nexon models), BikeWale, manufacturers and other automotive catalogues. [CarWale · Nexon](https://www.carwale.com/tata-cars/nexon/) · [CarWale · Nexon.ev](https://www.carwale.com/tata-cars/nexon-ev/) · [BikeWale](https://www.bikewale.com/) · [Per-model photo credits](web/public/vehicles/SOURCES.md)
-
-Lifecycle stage photographs come from Wikimedia Commons under Creative Commons or public-domain terms. [Stage photo credits and licences](web/public/drive/ATTRIBUTION.md)
-
-Built on [openLCA](https://www.openlca.org/), [olca-ipc](https://github.com/GreenDelta/olca-ipc.py), [olca-schema](https://github.com/GreenDelta/olca-schema), PostgreSQL, FastAPI, React and Docker.
+Vehicle photographs are credited per model, including the Nexon and Nexon.ev images from CarWale. Lifecycle-stage photographs come from Wikimedia Commons under Creative Commons or public-domain terms. [Vehicle photo credits](web/public/vehicles/SOURCES.md) · [Lifecycle photo credits](web/public/drive/ATTRIBUTION.md)
