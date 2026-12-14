@@ -35,6 +35,24 @@ describe("dataset-aware catalogue loading", () => {
     await new LiveSource("/api").variants("CAR_COMPACT_SUV", "draft & history");
   });
 
+  it("reports a stalled live catalogue request as a timeout", async () => {
+    const controller = new AbortController();
+    const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValueOnce(controller.signal);
+    vi.stubGlobal("fetch", vi.fn((_input: RequestInfo | URL, init?: RequestInit) =>
+      new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => reject(init.signal?.reason), { once: true });
+      }),
+    ));
+    try {
+      const pending = new LiveSource().datasetVersions();
+      expect(timeout).toHaveBeenCalledWith(15_000);
+      controller.abort();
+      await expect(pending).rejects.toMatchObject({ code: "REQUEST_TIMEOUT" });
+    } finally {
+      timeout.mockRestore();
+    }
+  });
+
   it("submits internal token through HttpOnly session login without long-lived headers", async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       expect(input).toBe("/api/api/v1/internal/session");
@@ -53,6 +71,8 @@ describe("dataset-aware catalogue loading", () => {
 
   it("resolves versions before requesting matching vehicles and parameters", async () => {
     const order: string[] = [];
+    let finishVehicles!: (variants: []) => void;
+    const pendingVehicles = new Promise<[]>((resolve) => { finishVehicles = resolve; });
     const source = {
       mode: "live",
       datasetVersions: vi.fn(async () => {
@@ -67,7 +87,7 @@ describe("dataset-aware catalogue loading", () => {
       pairs: async () => [],
       variants: vi.fn(async (_subcategory?: string, version?: string) => {
         order.push(`variants:${version}`);
-        return [];
+        return pendingVehicles;
       }),
       parameters: vi.fn(async (version?: string) => {
         order.push(`parameters:${version}`);
@@ -76,7 +96,10 @@ describe("dataset-aware catalogue loading", () => {
       coverage: async () => ({ variant_id: "", complete: true, gaps: [] }),
     } as unknown as DataSource;
     render(<DataProvider source={source}><CatalogProvider><Probe /></CatalogProvider></DataProvider>);
-    await waitFor(() => expect(screen.getByText("authorized-research-fixture")).toBeInTheDocument());
+    await waitFor(() => expect(source.parameters).toHaveBeenCalledWith("authorized-research-fixture"));
+    expect(screen.getByText("loading")).toBeInTheDocument();
+    finishVehicles([]);
+    await screen.findByText("authorized-research-fixture");
     expect(order[0]).toBe("versions");
     expect(order).toContain("variants:authorized-research-fixture");
     expect(order).toContain("parameters:authorized-research-fixture");

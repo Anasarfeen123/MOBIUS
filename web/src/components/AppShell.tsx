@@ -291,7 +291,10 @@ export function AppShell() {
             </Suspense>
           </ErrorBoundary>
         ) : (
-          <AppRouteSkeleton pathname={pathname} label="Connecting to MOBIUS" />
+          <>
+            <p className="mode-strip" role="status">Connecting to the MOBIUS API…</p>
+            <AppRouteSkeleton pathname={pathname} label="Connecting to MOBIUS" />
+          </>
         )}
       </div>
       <SourceInspector />

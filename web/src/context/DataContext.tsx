@@ -138,7 +138,7 @@ function summarizeHealth(h: Health) {
  */
 export async function probeDemo(base = DEMO_BASE): Promise<boolean> {
   try {
-    const h = await new LiveSource(base, true).health();
+    const h = await new LiveSource(base, true).health(4_000);
     return h.status === "ok" && h.synthetic_executable === true && h.production_executable !== true;
   } catch {
     return false;
@@ -169,7 +169,7 @@ async function healthWhileWaking(live: LiveSource, wakeMs: number) {
   const until = Date.now() + wakeMs;
   for (let wait = 2_000; ; wait = Math.min(wait * 1.5, 8_000)) {
     try {
-      return await live.health();
+      return await live.health(wakeMs ? Math.max(1, Math.min(12_000, until - Date.now())) : undefined);
     } catch (e) {
       const status = (e as { status?: number }).status;
       const starting = status === undefined || status === 0 || status >= 500;
@@ -257,11 +257,13 @@ export function DataProvider({ children, source }: { children: ReactNode; source
     };
   }, [switchable]);
 
-  // Demo only while a demo API answers; otherwise the real dataset, whatever was stored.
+  // The real catalogue can start while the optional demo API is being checked.
   const dataset: DatasetChoice = choice === "demo" && demoAvailable ? "demo" : "real";
 
+  const checkingSelectedDemo = choice === "demo" && !probed;
+
   useEffect(() => {
-    if (source || !probed) return;
+    if (source || checkingSelectedDemo) return;
     let alive = true;
     setState({
       source: null,
@@ -284,7 +286,7 @@ export function DataProvider({ children, source }: { children: ReactNode; source
     return () => {
       alive = false;
     };
-  }, [source, probed, dataset, requested]);
+  }, [source, checkingSelectedDemo, dataset, requested]);
 
   const refreshReadiness = useCallback(async () => {
     if (!state.source || state.source.mode !== "live") return false;
