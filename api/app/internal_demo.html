@@ -4,6 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MOBIUS · Internal screening viewer</title>
 <style>
+[hidden]{display:none!important}
 body{font:16px system-ui,sans-serif;background:#111827;color:#e5e7eb;margin:0}
 main{max-width:960px;margin:auto;padding:28px}h1{margin-bottom:8px}
 .note{color:#fbbf24;line-height:1.5}label{display:block;margin:12px 0}
@@ -57,7 +58,7 @@ request('/api/catalogue').then(rows => {
   $('vehicle').disabled = false; $('run').disabled = false; pathway();
 }).catch(e => $('status').textContent = e.message);
 $('run').addEventListener('click', async () => {
-  $('run').disabled = true; $('result').hidden = true; $('status').textContent = 'Calculating…';
+  $('run').disabled = true; $('vehicle').disabled = true; $('result').hidden = true; $('status').textContent = 'Calculating…';
   try {
     const v = vehicles.find(v => v.id === $('vehicle').value);
     const body = {variant_id:v.id,lifetime_km:Number($('distance').value),years:Number($('years').value),hydrogen_pathway:v.powertrain_code === 'FCEV' ? $('hydrogen').value || null : null};
@@ -69,6 +70,6 @@ $('run').addEventListener('click', async () => {
     }));
     $('details').textContent = JSON.stringify({engine:r.engine,functional_unit:r.functional_unit,lifetime_km:r.lifetime_km,eol_credit_kg_co2e:r.eol_credit_kg_co2e,limitations:r.limitations,validation_warnings:r.validation_warnings,fuel_boundary:r.fuel_boundary,scientific_suitability:r.scientific_suitability,snapshot_hash:r.snapshot_hash},null,2);
     $('result').hidden = false; $('status').textContent = 'Completed · not persisted';
-  } catch(e) { $('status').textContent = e.message; } finally { $('run').disabled = false; }
+  } catch(e) { $('status').textContent = e.message; } finally { $('run').disabled = false; $('vehicle').disabled = false; }
 });
 </script>

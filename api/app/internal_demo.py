@@ -12,7 +12,7 @@ import uvicorn
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import HTMLResponse
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import Connection, text
 from starlette.middleware.base import RequestResponseEndpoint
 
@@ -32,6 +32,8 @@ ACCEPTED_FINGERPRINT = "4edabd0f74ed92f11b9e3a57a8d2341e49eeb76cc1c5ed73f6099fc6
 
 
 class DemoRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     variant_id: UUID
     lifetime_km: float = Field(default=150000, gt=0, le=1000000, allow_inf_nan=False)
     years: int = Field(default=15, ge=1, le=50)
@@ -43,22 +45,25 @@ def read_only_connection(service: ExecutionService) -> Iterator[Connection]:
     """Require the existing low-privilege research login and read-only session."""
     with service.db() as db:
         db.execute(text("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY"))
-        authorized = db.execute(text("""
+        authorized = db.execute(
+            text("""
             SELECT current_user = session_user
                 AND NOT rolsuper AND NOT rolbypassrls
                 AND pg_has_role(current_user, 'mobius_team_researcher', 'MEMBER')
                 AND current_setting('default_transaction_read_only') = 'on'
                 AND current_setting('transaction_read_only') = 'on'
             FROM pg_roles WHERE rolname = current_user
-        """)).scalar_one_or_none()
+            """)
+        ).scalar_one_or_none()
         if authorized is not True:
             raise HTTPException(403, "Authorized read-only research login required")
         yield db
 
 
 def catalogue(db: Connection) -> list[dict[str, Any]]:
-    rows = db.execute(
-        text("""
+    rows = (
+        db.execute(
+            text("""
             SELECT v.id, v.make, v.model, v.variant, v.powertrain_code, v.subcategory_code
             FROM mobius.vehicle_variant v
             JOIN mobius.dataset_version d ON d.id = v.dataset_version_id
@@ -68,8 +73,11 @@ def catalogue(db: Connection) -> list[dict[str, Any]]:
               AND ps.model_content_sha256 ~ '^[0-9a-f]{64}$'
             ORDER BY v.powertrain_code, v.make, v.model, v.variant, v.id
         """),
-        {"id": DATASET_ID, "label": DATASET},
-    ).mappings().all()
+            {"id": DATASET_ID, "label": DATASET},
+        )
+        .mappings()
+        .all()
+    )
     if len(rows) != 100:
         raise HTTPException(409, "Expected exactly 100 pinned draft vehicles")
     return [dict(row) for row in rows]
@@ -86,8 +94,9 @@ def create_demo(service: ExecutionService, password: str) -> FastAPI:
         if credentials.username != "mobius" or not hmac.compare_digest(
             credentials.password.encode(), password.encode()
         ):
-            raise HTTPException(401, "Internal demo login required",
-                                headers={"WWW-Authenticate": "Basic"})
+            raise HTTPException(
+                401, "Internal demo login required", headers={"WWW-Authenticate": "Basic"}
+            )
 
     @app.middleware("http")
     async def local_only(request: Request, call_next: RequestResponseEndpoint) -> Response:
@@ -137,21 +146,26 @@ def create_demo(service: ExecutionService, password: str) -> FastAPI:
                         raise HTTPException(422, "Blue hydrogen is not supported for this category")
                 elif body.hydrogen_pathway is not None:
                     raise HTTPException(422, "Hydrogen pathway applies only to FCEVs")
-                scenario = Scenario.model_validate({
-                    "dataset_version": DATASET,
-                    "lifetime_km": body.lifetime_km,
-                    "years": body.years,
-                    "grid_scenario": "constant",
-                    "blend": "E0",
-                    "full_chain": False,
-                    "occupancy": 1,
-                    "battery_replacement": 0,
-                    "cell_country": "IN",
-                    "validation_mode": "HACKATHON",
-                    "hydrogen_pathway": body.hydrogen_pathway,
-                })
+                scenario = Scenario.model_validate(
+                    {
+                        "dataset_version": DATASET,
+                        "lifetime_km": body.lifetime_km,
+                        "years": body.years,
+                        "grid_scenario": "constant",
+                        "blend": "E0",
+                        "full_chain": False,
+                        "occupancy": 1,
+                        "battery_replacement": 0,
+                        "cell_country": "IN",
+                        "validation_mode": "HACKATHON",
+                        "hydrogen_pathway": body.hydrogen_pathway,
+                    }
+                )
                 version, snapshot = resolve_snapshot(
-                    db, body.variant_id, scenario, service.adapter,
+                    db,
+                    body.variant_id,
+                    scenario,
+                    service.adapter,
                     allow_internal_educational_use=True,
                     allow_research_characterisation=True,
                 )
@@ -165,10 +179,19 @@ def create_demo(service: ExecutionService, password: str) -> FastAPI:
             return {
                 key: payload[key]
                 for key in (
-                    "total_kg_co2e", "stages", "eol_credit_kg_co2e", "functional_unit",
-                    "lifetime_km", "engine", "limitations", "limitation_codes",
-                    "validation_warnings", "research_scenario", "scientific_suitability",
-                    "fuel_boundary", "snapshot_hash",
+                    "total_kg_co2e",
+                    "stages",
+                    "eol_credit_kg_co2e",
+                    "functional_unit",
+                    "lifetime_km",
+                    "engine",
+                    "limitations",
+                    "limitation_codes",
+                    "validation_warnings",
+                    "research_scenario",
+                    "scientific_suitability",
+                    "fuel_boundary",
+                    "snapshot_hash",
                 )
                 if key in payload
             }
@@ -200,8 +223,13 @@ def main() -> None:
         print(f"One-process viewer password: {password}", flush=True)
         print(f"Last accepted fingerprint (reference only): {ACCEPTED_FINGERPRINT}", flush=True)
         uvicorn.run(
-            create_demo(service, password), host=HOST, port=PORT,
-            proxy_headers=False, access_log=False, log_level="warning", limit_concurrency=8,
+            create_demo(service, password),
+            host=HOST,
+            port=PORT,
+            proxy_headers=False,
+            access_log=False,
+            log_level="warning",
+            limit_concurrency=8,
         )
     finally:
         service.engine.dispose()
