@@ -211,7 +211,9 @@ Five equal tracks with a review ring (Track 1 → 2 → 3 → 4 → 5 → 1); de
 
 ## AI disclosure
 
-The team used Claude and OpenAI Codex to assist with development, testing, source research and documentation. The extraction tool can use Google Gemini to propose values, units, system boundaries and page references from preserved source documents. A Track 1 curator checks each proposed value against its primary source before the record can be marked **VERIFIED**. The lifecycle engine computes CO₂e using rule-based calculations. [Full disclosures](docs/disclosures.md) · [Extraction benchmark](tools/extraction/benchmark/results/README.md)
+We used OpenAI Codex and Claude as coding assistants, with additional help on testing, source research and documentation. Team KillCode developed the project concept, lifecycle assessment methodology and calculation logic. The team made the modelling decisions and led source review and validation. The lifecycle engine computes CO₂e using rule-based calculations.
+
+The extraction tool can use Google Gemini to propose values, units, system boundaries and page references from preserved source documents. A Track 1 curator checks each proposed value against its primary source before the record can be marked **VERIFIED**. [Full disclosures](docs/disclosures.md) · [Extraction benchmark](tools/extraction/benchmark/results/README.md)
 
 ## Contributing
 
@@ -221,7 +223,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a PR. Data records need a
 
 Code is licensed under the [Apache License 2.0](LICENSE). **Data is not covered by that licence:** each source carries its own licence record in the database, and preserved source documents are never committed. See [docs/data-strategy.md](docs/data-strategy.md#licensing-and-redistribution).
 
-Vehicle catalogue photos include images from CarWale (including both Tata Nexon models), BikeWale, manufacturers and other automotive catalogues. [Per-model photo credits](web/public/vehicles/SOURCES.md)
+Vehicle catalogue photo sources include CarWale (including the two Tata Nexon models), BikeWale, manufacturers and other automotive catalogues. [CarWale · Nexon](https://www.carwale.com/tata-cars/nexon/) · [CarWale · Nexon.ev](https://www.carwale.com/tata-cars/nexon-ev/) · [BikeWale](https://www.bikewale.com/) · [Per-model photo credits](web/public/vehicles/SOURCES.md)
 
 Lifecycle stage photographs come from Wikimedia Commons under Creative Commons or public-domain terms. [Stage photo credits and licences](web/public/drive/ATTRIBUTION.md)
 
