@@ -70,7 +70,7 @@ export function pickDefaultDatasetVersion(versions: DatasetVersion[]): string | 
 
 export function CatalogProvider({ children }: { children: ReactNode }) {
   const { source, mode, internalConfigured, internalAuthorized, refreshReadiness, lockResearch } = useData();
-  const versionsState = useAsync(async () => (source?.datasetVersions ? source.datasetVersions() : []), [source]);
+  const versionsState = useAsync(async () => source?.datasetVersions?.(), [source]);
   const versions = useMemo(() => (versionsState.data ?? []).filter((version) =>
     internalAuthorized || !(source instanceof LiveSource) ||
     (!version.research_reference_only && (version.is_synthetic || version.status !== "draft")),
@@ -100,28 +100,14 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
   const state = useAsync<Catalog>(async () => {
     // The data source resolves after /health; until then stay loading rather than failing.
     if (!source) return new Promise<Catalog>(() => {});
-    if (source.datasetVersions && versionsState.loading) return new Promise<Catalog>(() => {});
-    if (versionsState.error) {
-      return {
-        segments: [],
-        powertrains: [],
-        pairs: [],
-        variants: [],
-        parameters: [],
-        datasetVersion: null,
-        versions: [],
-        selectVersion,
-        missing: ["dataset versions"],
-        catalogueError: errorText(versionsState.error),
-      };
+    if (source.datasetVersions && (versionsState.loading || (!versionsState.data && !versionsState.error))) {
+      return new Promise<Catalog>(() => {});
     }
+    if (versionsState.error) throw new Error(errorText(versionsState.error));
     const version = source.datasetVersions ? selectedVersion : undefined;
-    const [segments, powertrains, pairs] = await Promise.all([
-      source.segments(),
-      source.powertrains(),
-      source.pairs(),
-    ]);
+    const taxonomy = Promise.all([source.segments(), source.powertrains(), source.pairs()]);
     if (source.datasetVersions && !version) {
+      const [segments, powertrains, pairs] = await taxonomy;
       return {
         segments,
         powertrains,
@@ -136,29 +122,38 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
       };
     }
     const missing: string[] = [];
-    let variants: Variant[] = [];
-    let parameters: ParameterDef[] = [];
     let catalogueError: string | null = null;
     const reqVersion = mode === "live" || source.datasetVersions ? (version ?? undefined) : undefined;
-    try {
-      variants = await source.variants(undefined, reqVersion);
-      if (reqVersion) variants = variants.filter((variant) => variant.dataset_version === reqVersion);
-    } catch (error) {
-      missing.push("variants");
-      catalogueError = errorText(error);
-    }
-    const fromVariants =
-      !version &&
-      variants.length > 0 &&
-      variants.every((v) => v.dataset_version === variants[0].dataset_version)
-        ? variants[0].dataset_version
+    const variantsRequest = source.variants(undefined, reqVersion);
+    // Versioned sources can request both lists together. Other sources may infer the
+    // parameter version from the returned vehicles.
+    const loadVersionedLists = async () => {
+      if (version) {
+        const [variants, parameters] = await Promise.allSettled([variantsRequest, source.parameters(version)]);
+        return { variants, parameters, effectiveVersion: version };
+      }
+      const [variants] = await Promise.allSettled([variantsRequest]);
+      const vehicles = variants.status === "fulfilled" ? variants.value : [];
+      const effectiveVersion = vehicles.length > 0 && vehicles.every((v) => v.dataset_version === vehicles[0].dataset_version)
+        ? vehicles[0].dataset_version
         : undefined;
-    const effectiveVersion = version ?? fromVariants;
-    try {
-      parameters = await source.parameters(effectiveVersion);
-    } catch (error) {
+      const [parameters] = await Promise.allSettled([source.parameters(effectiveVersion)]);
+      return { variants, parameters, effectiveVersion };
+    };
+    const [[segments, powertrains, pairs], lists] = await Promise.all([taxonomy, loadVersionedLists()]);
+    let variants: Variant[] = [];
+    if (lists.variants.status === "fulfilled") {
+      variants = reqVersion ? lists.variants.value.filter((variant) => variant.dataset_version === reqVersion) : lists.variants.value;
+    } else {
+      missing.push("variants");
+      catalogueError = errorText(lists.variants.reason);
+    }
+    let parameters: ParameterDef[] = [];
+    if (lists.parameters.status === "fulfilled") {
+      parameters = lists.parameters.value;
+    } else {
       missing.push("parameters");
-      catalogueError ??= errorText(error);
+      catalogueError ??= errorText(lists.parameters.reason);
     }
     return {
       segments,
@@ -166,7 +161,7 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
       pairs,
       variants,
       parameters,
-      datasetVersion: effectiveVersion ?? null,
+      datasetVersion: lists.effectiveVersion ?? null,
       versions,
       selectVersion,
       missing,
@@ -211,6 +206,7 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
         selectedVersion,
         selectVersion,
         versionsError: versionsState.error ? errorText(versionsState.error) : null,
+        reload: versionsState.error ? versionsState.reload : state.reload,
         internalConfigured,
         internalAuthorized,
         authorizeInternal,

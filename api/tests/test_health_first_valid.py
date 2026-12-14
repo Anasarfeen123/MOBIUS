@@ -106,3 +106,18 @@ def test_health_loads_no_draft_when_no_method_is_enabled(loads: list[str]) -> No
     assert loads == ["pub-ok"]
     assert out["valid_internal"] == 0
     assert "No enabled characterisation method matches m" in out["int_validation_errors"]
+
+
+def test_catalogue_checks_only_until_first_valid_variant_in_each_draft(loads: list[str]) -> None:
+    unmatched, stale, first, duplicate, second = [
+        _row(ref) for ref in ("unmatched", "stale", "first", "duplicate", "second")
+    ]
+    unmatched["characterisation"] = "unavailable"
+    for row in (unmatched, stale, duplicate):
+        row["dataset_version_id"] = first["dataset_version_id"]
+    out = _run([unmatched, stale, first, second, duplicate], first_valid_draft_per_dataset=True)
+    assert loads == ["stale", "first", "second"]
+    assert out["valid_internal_datasets"] == {
+        first["dataset_version_id"],
+        second["dataset_version_id"],
+    }

@@ -342,6 +342,7 @@ def dataset_versions(
                 approved_sets=approved_sets,
                 research_sets=research_sets,
                 include_internal=allowed_internal,
+                first_valid_draft_per_dataset=True,
             )
             if not execution.adapter.synthetic and (approved_sets or research_sets)
             else {"valid_published_datasets": set(), "valid_internal_datasets": set()}
