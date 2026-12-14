@@ -18,7 +18,20 @@ from app.internal_demo import DATASET_ID, HOST, ORIGIN, create_demo, read_only_c
     os.environ.get("MOBIUS_INTERNAL_DEMO_LIVE") != "1",
     reason="Requires explicit opt-in and authorized read-only research connection",
 )
-def test_live_internal_demo_all_vehicles() -> None:
+@pytest.mark.parametrize(
+    ("powertrain", "vehicle_count", "scenario_count"),
+    [
+        ("BEV", 39, 39),
+        ("ICE_PETROL", 33, 33),
+        ("ICE_DIESEL", 12, 12),
+        ("CNG", 8, 8),
+        ("HEV", 6, 6),
+        ("FCEV", 2, 5),
+    ],
+)
+def test_live_internal_demo_all_vehicles(
+    powertrain: str, vehicle_count: int, scenario_count: int
+) -> None:
     settings = get_settings()
     assert not settings.canonical_release_enabled
     assert settings.engine == "numpy"
@@ -46,8 +59,10 @@ def test_live_internal_demo_all_vehicles() -> None:
             assert response.status_code == 200, response.text
             rows = response.json()
             assert len(rows) == len({row["id"] for row in rows}) == 100
+            cohort = [row for row in rows if row["powertrain_code"] == powertrain]
+            assert len(cohort) == vehicle_count
             scenarios = 0
-            for row in rows:
+            for row in cohort:
                 body = {
                     "variant_id": row["id"],
                     "lifetime_km": 150000,
@@ -87,7 +102,7 @@ def test_live_internal_demo_all_vehicles() -> None:
                     assert payload["engine"] == "numpy-fallback"
                     assert len(payload["snapshot_hash"]) == 64
                     scenarios += 1
-            assert scenarios == 103
+            assert scenarios == scenario_count
         with read_only_connection(service) as db:
             after = db.execute(query, {"id": DATASET_ID}).scalar_one()
         assert before == after == 0
