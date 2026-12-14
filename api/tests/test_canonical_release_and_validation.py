@@ -538,3 +538,129 @@ def test_scientific_process_conflict_preservation_and_approval_block() -> None:
                 )
     finally:
         engine.dispose()
+
+
+@pytest.mark.skipif(
+    os.environ.get("MOBIUS_TEST_DATABASE") != "1",
+    reason="Requires isolated disposable PostgreSQL (MOBIUS_TEST_DATABASE=1)",
+)
+def test_canonical_release_content_hash_covers_all_domains() -> None:
+    """Verify release-level SHA-256 covers parameters, rights, applicability, and specs."""
+    dsn = os.environ["MOBIUS_TEST_DATABASE_URL"]
+    sa_url = (
+        "postgresql+psycopg://" + dsn[len("postgresql://") :]
+        if dsn.startswith("postgresql://")
+        else dsn
+    )
+    engine = create_engine(sa_url)
+    uid_hex = uuid.uuid4().hex[:6]
+    rel_key = f"hash-rel-{uid_hex}"
+    dv_id = uuid.uuid4()
+    rel_id = uuid.uuid4()
+    lic_id = uuid.uuid4()
+    src_id = uuid.uuid4()
+    vid = uuid.uuid4()
+    pid = uuid.uuid4()
+    try:
+        with engine.begin() as conn:
+            conn.execute(
+                text(
+                    "INSERT INTO mobius.licence("
+                    "id, code, original_licence, may_store_values, may_transform_values, "
+                    "may_redistribute_values, may_redistribute_documents, attribution, reviewed_on"
+                    ") VALUES (:id, :c, 'CC-BY-4.0', true, true, true, true, 'Test', CURRENT_DATE)"
+                ),
+                {"id": lic_id, "c": f"LIC-{uid_hex}"},
+            )
+            conn.execute(
+                text(
+                    "INSERT INTO mobius.source(id, citation_key, title, publisher, source_type, "
+                    "licence_id) VALUES (:id, :ck, 'Title', 'Pub', 'peer_reviewed', :lid)"
+                ),
+                {"id": src_id, "ck": f"src-{uid_hex}", "lid": lic_id},
+            )
+            conn.execute(
+                text(
+                    "INSERT INTO mobius.dataset_version("
+                    "id, label, status, is_synthetic, research_reference_only) "
+                    "VALUES (:id, :lbl, 'draft', false, false)"
+                ),
+                {"id": dv_id, "lbl": f"hash-dv-{uid_hex}"},
+            )
+            conn.execute(
+                text(
+                    "INSERT INTO mobius.canonical_release("
+                    "id, release_key, label, release_role, dataset_version_id, is_active) "
+                    "VALUES (:id, :rk, 'Hash Test', 'candidate', :dv, false)"
+                ),
+                {"id": rel_id, "rk": rel_key, "dv": dv_id},
+            )
+            conn.execute(
+                text(
+                    "INSERT INTO mobius.canonical_release_category("
+                    "release_id, segment_code, dataset_version_id) VALUES (:rid, 'CAR', :dv)"
+                ),
+                {"rid": rel_id, "dv": dv_id},
+            )
+            conn.execute(
+                text("""
+                    INSERT INTO mobius.vehicle_variant(
+                        id, dataset_version_id, subcategory_code, powertrain_code,
+                        make, model, variant, model_year, kerb_weight_kg, source_id
+                    ) VALUES (
+                        :id, :dv, 'CAR_HATCHBACK', 'BEV', 'Test', 'HashCar', 'Base',
+                        2025, 1200.0, :sid
+                    )
+                """),
+                {"id": vid, "dv": dv_id, "sid": src_id},
+            )
+            conn.execute(
+                text("""
+                    INSERT INTO mobius.parameter(
+                        id, dataset_version_id, code, description, unit_symbol,
+                        base_value, low_value, high_value, source_id, locator,
+                        publication_status, verification
+                    ) VALUES (
+                        :id, :dv, 'grid_ef', 'Grid EF', 'kg CO2/kWh',
+                        0.675, 0.5, 0.8, :sid, 'p. 1', 'draft', 'verified'
+                    )
+                """),
+                {"id": pid, "dv": dv_id, "sid": src_id},
+            )
+            h0 = conn.execute(
+                text("SELECT mobius.canonical_release_content_sha256(:rid)"), {"rid": rel_id}
+            ).scalar_one()
+            assert len(h0) == 64
+
+            # Mutate numerical parameter -> hash must change
+            conn.execute(
+                text("UPDATE mobius.parameter SET base_value = 0.700 WHERE id = :id"),
+                {"id": pid},
+            )
+            h1 = conn.execute(
+                text("SELECT mobius.canonical_release_content_sha256(:rid)"), {"rid": rel_id}
+            ).scalar_one()
+            assert h1 != h0
+
+            # Mutate source licence rights -> hash must change
+            conn.execute(
+                text("UPDATE mobius.licence SET may_redistribute_values = false WHERE id = :id"),
+                {"id": lic_id},
+            )
+            h2 = conn.execute(
+                text("SELECT mobius.canonical_release_content_sha256(:rid)"), {"rid": rel_id}
+            ).scalar_one()
+            assert h2 != h1
+
+            # Mutate vehicle identity -> hash must change
+            conn.execute(
+                text("UPDATE mobius.vehicle_variant SET model = 'HashCarV2' WHERE id = :id"),
+                {"id": vid},
+            )
+            h3 = conn.execute(
+                text("SELECT mobius.canonical_release_content_sha256(:rid)"), {"rid": rel_id}
+            ).scalar_one()
+            assert h3 != h2
+            conn.rollback()
+    finally:
+        engine.dispose()

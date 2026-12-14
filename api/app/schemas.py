@@ -47,6 +47,7 @@ class Scenario(BaseModel):
         Literal["full_overlap_disclosed", "exclude_unverified_grid_ch4"] | None
     ) = None
     e20_fe_penalty_basis: Literal["e20_calibrated", "e10_uncalibrated"] | None = None
+    hydrogen_pathway: Literal["grey", "blue", "green"] | None = None
     overrides: dict[str, float] = Field(default_factory=dict)
     user_assumptions: list[str] = Field(default_factory=list)
     validation_mode: Literal["HACKATHON", "RESEARCH", "PUBLICATION"] | None = None
@@ -59,6 +60,10 @@ class Scenario(BaseModel):
             raise ValueError("user_assumptions contains duplicate codes")
         if set(self.user_assumptions) - self.overrides.keys():
             raise ValueError("each user_assumption needs an override")
+        if self.hydrogen_pathway is not None and "h2_wtt_kg_co2e_per_kg" in self.user_assumptions:
+            raise ValueError(
+                "hydrogen_pathway cannot be combined with h2_wtt_kg_co2e_per_kg user_assumption"
+            )
         if self.grid_scenario == GridScenario.USER_DEFINED and "grid_ef" not in self.overrides:
             raise ValueError("user_defined grid scenario requires grid_ef override")
         for code, value in self.overrides.items():

@@ -119,7 +119,31 @@ def cohort_for_variant(subcategory_code: str, powertrain_code: str) -> str | Non
     return None
 
 
-def _is_permitted_param(row: Mapping[str, Any], *, allow_internal: bool) -> bool:
+_H2_PATHWAY_CODES: dict[str, dict[str, str]] = {
+    "passenger": {
+        "blue": "research-canonical-h2-india-icct2021-passenger-blue",
+        "green": "research-canonical-h2-india-icct2021-passenger-green",
+        "grey": "research-canonical-h2-india-icct2021-passenger-grey",
+    },
+    "hdv": {
+        "green": "research-canonical-h2-india-icct2024-hdv-green",
+        "grey": "research-canonical-h2-india-icct2024-hdv-grey",
+    },
+}
+
+
+def hydrogen_segment_for_subcategory(subcategory_code: str) -> str | None:
+    """Map vehicle subcategory to registered India hydrogen WTT pathway segment."""
+    if subcategory_code.startswith("CAR_"):
+        return "passenger"
+    if subcategory_code.startswith(("BUS_", "MHGV_")):
+        return "hdv"
+    return None
+
+
+def _is_permitted_param(
+    row: Mapping[str, Any], *, allow_internal: bool, allow_zero: bool = False
+) -> bool:
     if row.get("source_id") is None:
         return False
     if row.get("may_store_values") is not True or row.get("may_transform_values") is not True:
@@ -127,7 +151,9 @@ def _is_permitted_param(row: Mapping[str, Any], *, allow_internal: bool) -> bool
     if not allow_internal and row.get("may_redistribute_values") is not True:
         return False
     val = row.get("base_value")
-    return val is not None and isfinite(float(val)) and float(val) > 0
+    if val is None or not isfinite(float(val)):
+        return False
+    return float(val) >= 0 if allow_zero else float(val) > 0
 
 
 def _spec_eligible(
@@ -188,6 +214,7 @@ def resolve_scoped_parameters(
     validation_mode: str,
     allow_internal_educational_use: bool,
     user_assumptions: Collection[str] | Mapping[str, Any],
+    hydrogen_pathway: str | None = None,
 ) -> tuple[dict[str, dict[str, Any]], list[dict[str, Any]], dict[str, dict[str, Any]]]:
     """Resolve vehicle-specific and fuel-specific parameters deterministically."""
     by_code: dict[str, dict[str, Any]] = {str(r["code"]): dict(r) for r in raw_parameters}
@@ -277,17 +304,79 @@ def resolve_scoped_parameters(
             if src_code in by_code:
                 _bind(eff, by_code[src_code], tier="fuel_specific_parameter", applicability="CNG")
 
-    # 3. Hydrogen WTT alias & missing-evidence guard
+    # 3. Hydrogen WTT explicit pathway selection & missing-evidence guard
     if powertrain_code == "FCEV":
-        for src_code in ("h2_wtt_kg_co2e_per_kg", "h2_ef"):
-            if src_code in by_code:
-                _bind(
-                    "h2_wtt_kg_co2e_per_kg",
-                    by_code[src_code],
-                    tier="fuel_specific_parameter",
-                    applicability="FCEV",
+        if hydrogen_pathway is not None:
+            if "h2_wtt_kg_co2e_per_kg" in user_assumptions:
+                raise ValueError(
+                    "hydrogen_pathway cannot be combined with h2_wtt_kg_co2e_per_kg user_assumption"
                 )
-                break
+            segment = hydrogen_segment_for_subcategory(subcategory_code)
+            segment_pathways = _H2_PATHWAY_CODES.get(segment or "", {})
+            param_code = segment_pathways.get(hydrogen_pathway)
+            if param_code is None:
+                available = ", ".join(sorted(segment_pathways)) or "none"
+                raise ValueError(
+                    f"Hydrogen pathway '{hydrogen_pathway}' is not available for "
+                    f"{subcategory_code} FCEV (available: {available})."
+                )
+            h2_row = by_code.get(param_code)
+            if h2_row is None:
+                raise ValueError(
+                    f"Hydrogen pathway parameter '{param_code}' is not registered in this dataset."
+                )
+            if (
+                not str(h2_row.get("locator") or "").strip()
+                or str(h2_row.get("verification") or "") != "verified"
+                or not _is_permitted_param(
+                    h2_row,
+                    allow_internal=(
+                        allow_internal_educational_use and validation_mode != "PUBLICATION"
+                    ),
+                    allow_zero=True,
+                )
+            ):
+                raise ValueError(
+                    f"Hydrogen pathway '{param_code}' failed source-rights, locator, or "
+                    "verification gate."
+                )
+            _bind(
+                "h2_wtt_kg_co2e_per_kg",
+                h2_row,
+                tier="explicit_hydrogen_pathway",
+                applicability=f"{subcategory_code}:FCEV:{hydrogen_pathway}",
+                extra_note=(
+                    f"Explicit modeled India hydrogen WTT pathway '{hydrogen_pathway}' "
+                    f"({param_code}); modeled scenario only, not an actual pilot fuel measurement."
+                ),
+            )
+            provenance["h2_wtt_kg_co2e_per_kg"]["hydrogen_pathway"] = hydrogen_pathway
+            provenance["h2_wtt_kg_co2e_per_kg"]["citation_key"] = h2_row.get("citation_key")
+            provenance["h2_wtt_kg_co2e_per_kg"]["locator"] = h2_row.get("locator")
+            warnings.append(
+                {
+                    "rule_code": "HYDROGEN_PATHWAY_SCENARIO_DISCLOSURE",
+                    "severity": "WARNING",
+                    "field": "h2_wtt_kg_co2e_per_kg",
+                    "message": (
+                        f"Using explicit modeled hydrogen pathway '{hydrogen_pathway}' via "
+                        f"{param_code} ({indexed['h2_wtt_kg_co2e_per_kg']['base_value']} "
+                        f"kg CO2e/kg H2; source: {h2_row.get('citation_key') or 'unknown'} "
+                        f"{h2_row.get('locator')}); modeled scenario only, not an actual pilot "
+                        "fuel measurement."
+                    ),
+                }
+            )
+        else:
+            for src_code in ("h2_wtt_kg_co2e_per_kg", "h2_ef"):
+                if src_code in by_code:
+                    _bind(
+                        "h2_wtt_kg_co2e_per_kg",
+                        by_code[src_code],
+                        tier="fuel_specific_parameter",
+                        applicability="FCEV",
+                    )
+                    break
 
     # 4. Vehicle-specific economy vs conditional segment-average cohort resolution
     cohort = cohort_for_variant(subcategory_code, powertrain_code)

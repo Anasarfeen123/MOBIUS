@@ -1340,12 +1340,13 @@ def resolve_snapshot(
         canonical_enabled=is_canonical_release_enabled(),
         synthetic=synthetic,
     )
+    scoped_provenance: dict[str, dict[str, Any]] = {}
     if use_scoped:
         pre_specs = fetch_variant_specifications(
             db, variant_id=variant_id, dataset_status=str(row["status"])
         )
         try:
-            indexed, scoped_warnings, _ = resolve_scoped_parameters(
+            indexed, scoped_warnings, scoped_provenance = resolve_scoped_parameters(
                 raw_parameters=param_rows,
                 variant_specs=pre_specs,
                 powertrain_code=str(row["powertrain_code"]),
@@ -1353,6 +1354,7 @@ def resolve_snapshot(
                 validation_mode=scenario.validation_mode or "HACKATHON",
                 allow_internal_educational_use=bool(allow_internal_educational_use),
                 user_assumptions=scenario.user_assumptions,
+                hydrogen_pathway=scenario.hydrogen_pathway,
             )
         except ValueError as exc:
             raise MobiusError("SOURCE_REQUIRED", str(exc), 409) from exc
@@ -1362,21 +1364,33 @@ def resolve_snapshot(
             if (
                 hydrogen is None or hydrogen.get("locator") in {None, "", "research_99_coverage"}
             ) and "h2_wtt_kg_co2e_per_kg" not in scenario.user_assumptions:
+                india_h2 = sorted(
+                    str(r["code"])
+                    for r in param_rows
+                    if str(r["code"]).startswith("research-canonical-h2-india-")
+                )
                 partial_h2 = sorted(
                     str(r["code"])
                     for r in param_rows
-                    if str(r["code"]).startswith("research-canonical-h2-")
+                    if str(r["code"]).startswith("research-canonical-h2-us-")
                 )
-                extra = (
-                    f" Only partial US WTG/delivery references exist ({', '.join(partial_h2)}); "
-                    "WTG factors are not complete WTT pathways and are never summed automatically."
-                    if partial_h2
-                    else ""
-                )
+                extra_parts = []
+                if india_h2:
+                    extra_parts.append(
+                        " Select an explicit hydrogen_pathway ('grey', 'blue', or 'green' "
+                        "where supported) or supply h2_wtt_kg_co2e_per_kg via user_assumptions."
+                    )
+                if partial_h2:
+                    extra_parts.append(
+                        f" Only partial US WTG/delivery references exist "
+                        f"({', '.join(partial_h2)}); WTG factors are not complete WTT pathways "
+                        "and are never summed automatically."
+                    )
                 raise MobiusError(
                     "SOURCE_REQUIRED",
                     "Hydrogen WTT pathway evidence is missing for a fresh FCEV calculation; "
-                    "India green hydrogen threshold is not a full WTT factor." + extra,
+                    "India green hydrogen threshold is not a full WTT factor."
+                    + "".join(extra_parts),
                     409,
                 )
     else:
@@ -1926,6 +1940,15 @@ def resolve_snapshot(
             "quality_attribution": QUALITY_ATTRIBUTION_VERSION,
         },
     }
+    if row["powertrain_code"] == "FCEV":
+        if "h2_wtt_kg_co2e_per_kg" in scoped_provenance:
+            snapshot["hydrogen_pathway_provenance"] = scoped_provenance["h2_wtt_kg_co2e_per_kg"]
+        elif "h2_wtt_kg_co2e_per_kg" in scenario.user_assumptions:
+            snapshot["hydrogen_pathway_provenance"] = {
+                "hydrogen_pathway": "user_assumed",
+                "effective_code": "h2_wtt_kg_co2e_per_kg",
+                "resolution_tier": "user_assumption",
+            }
     if product_system is not None:
         if "cast_al_recycled_share" in parameters:
             wrought_al_kg = sum(
@@ -2266,6 +2289,26 @@ def scenario_limitations_with_codes(
                 "Petrol use phase is evaluated at E0 fossil gasoline benchmark pending verified "
                 "Indian sugarcane/grain ethanol WTT and ILUC lifecycle factors for E20.",
             )
+        if powertrain == "FCEV":
+            h2_prov = snapshot.get("hydrogen_pathway_provenance") or {}
+            h2_val = params.get("h2_wtt_kg_co2e_per_kg")
+            if h2_prov.get("resolution_tier") == "explicit_hydrogen_pathway":
+                add_lim(
+                    "HYDROGEN_PATHWAY_SCENARIO",
+                    f"Evaluated using explicit modeled hydrogen WTT pathway "
+                    f"'{h2_prov.get('hydrogen_pathway')}' ({h2_prov.get('original_code')} = "
+                    f"{h2_val} kg CO2e/kg H2; source: {h2_prov.get('citation_key') or 'unknown'} "
+                    f"{h2_prov.get('locator') or ''}; zero tailpipe CO2). Modeled scenario only; "
+                    "does not represent actual pilot fuel supply measurements.",
+                )
+            elif "h2_wtt_kg_co2e_per_kg" in scenario.get("user_assumptions", []):
+                add_lim(
+                    "USER_ASSUMED_HYDROGEN_WTT",
+                    f"Evaluated using user-assumed hydrogen WTT factor "
+                    f"(h2_wtt_kg_co2e_per_kg = {h2_val} kg CO2e/kg H2; zero tailpipe CO2). "
+                    "Modeled assumption only; does not represent actual pilot fuel supply "
+                    "measurements.",
+                )
 
     is_research = bool(
         scope == "internal_educational"
@@ -2278,6 +2321,8 @@ def scenario_limitations_with_codes(
                 "KERB_MASS_MIDPOINT",
                 "HISTORICAL_FE_PROXY",
                 "ESTIMATED_BATTERY_MASS",
+                "HYDROGEN_PATHWAY_SCENARIO",
+                "USER_ASSUMED_HYDROGEN_WTT",
             )
         )
     )

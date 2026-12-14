@@ -874,6 +874,260 @@ def test_mixed_powertrain_scoped_resolution_and_api_execution(
             r_sens = client.post("/api/v1/sensitivity/tornado", json={"run_ids": [id_bev, id_pa]})
             assert r_sens.status_code == 200, r_sens.text
             assert len(r_sens.json()["bars"]) >= 1
+
+            # 8. Hydrogen pathway explicit scenarios (ICCT 2021 passenger & ICCT 2024 HDV)
+            with engine.begin() as conn:
+                for pcode, pval in (
+                    ("research-canonical-h2-india-icct2021-passenger-blue", 4.1),
+                    ("research-canonical-h2-india-icct2021-passenger-green", 0.8),
+                    ("research-canonical-h2-india-icct2021-passenger-grey", 11.4),
+                    ("research-canonical-h2-india-icct2024-hdv-green", 1.1),
+                    ("research-canonical-h2-india-icct2024-hdv-grey", 12.2),
+                ):
+                    conn.execute(
+                        text("""
+                            INSERT INTO mobius.parameter(
+                                id, dataset_version_id, code, description, unit_symbol,
+                                base_value, low_value, high_value, source_id, locator,
+                                publication_status, verification, estimation_basis
+                            ) VALUES (
+                                :id, :dv, :code, :code, 'kg CO2e/kg H2', :val, :val, :val,
+                                (
+                                    SELECT id FROM mobius.source
+                                    WHERE citation_key != 'no-trans-src' LIMIT 1
+                                ),
+                                'Table 2', 'draft', 'verified', 'estimated'
+                            )
+                        """),
+                        {"id": uuid.uuid4(), "dv": dv_id, "code": pcode, "val": pval},
+                    )
+
+            # Fail closed without explicit hydrogen_pathway
+            r_mirai_fail = client.post(
+                "/api/v1/runs", json={"variant_id": str(vids["fcev_mirai"]), "scenario": scen_json}
+            )
+            assert r_mirai_fail.status_code == 409
+
+            # Explicit Mirai green vs grey, and Starbus green vs grey
+            r_mirai_green = client.post(
+                "/api/v1/runs",
+                json={
+                    "variant_id": str(vids["fcev_mirai"]),
+                    "scenario": {**scen_json, "hydrogen_pathway": "green"},
+                },
+            )
+            r_mirai_grey = client.post(
+                "/api/v1/runs",
+                json={
+                    "variant_id": str(vids["fcev_mirai"]),
+                    "scenario": {**scen_json, "hydrogen_pathway": "grey"},
+                },
+            )
+            r_starbus_green = client.post(
+                "/api/v1/runs",
+                json={
+                    "variant_id": str(vids["fcev_starbus"]),
+                    "scenario": {**scen_json, "hydrogen_pathway": "green"},
+                },
+            )
+            r_starbus_blue = client.post(
+                "/api/v1/runs",
+                json={
+                    "variant_id": str(vids["fcev_starbus"]),
+                    "scenario": {**scen_json, "hydrogen_pathway": "blue"},
+                },
+            )
+            assert r_mirai_green.status_code == 202
+            assert r_mirai_grey.status_code == 202
+            assert r_starbus_green.status_code == 202
+            assert r_starbus_blue.status_code == 409  # no HDV blue pathway
+
+            h2_ids = [
+                r_mirai_green.json()["id"],
+                r_mirai_grey.json()["id"],
+                r_starbus_green.json()["id"],
+            ]
+            for _ in range(40):
+                client.app.state.execution.process_once()  # type: ignore[attr-defined]
+                h2_statuses = [client.get(f"/api/v1/runs/{rid}").json()["status"] for rid in h2_ids]
+                if all(s in {"succeeded", "failed"} for s in h2_statuses):
+                    break
+                time.sleep(0.1)
+            assert h2_statuses == ["succeeded", "succeeded", "succeeded"]
+
+            res_mg = client.get(f"/api/v1/runs/{h2_ids[0]}/results").json()
+            res_mgr = client.get(f"/api/v1/runs/{h2_ids[1]}/results").json()
+            res_sg = client.get(f"/api/v1/runs/{h2_ids[2]}/results").json()
+            assert res_mgr["total_kg_co2e"] > res_mg["total_kg_co2e"]
+            assert "HYDROGEN_PATHWAY_SCENARIO" in res_mg["limitation_codes"]
+            assert any(
+                "not represent actual pilot fuel supply measurements" in lim
+                for lim in res_mg["limitations"]
+            )
+            assert "HYDROGEN_PATHWAY_SCENARIO" in res_sg["limitation_codes"]
+            assert sum(s["kg_co2e"] for s in res_mg["stages"]) == pytest.approx(
+                res_mg["total_kg_co2e"], rel=1e-6
+            )
+            assert sum(s["kg_co2e"] for s in res_sg["stages"]) == pytest.approx(
+                res_sg["total_kg_co2e"], rel=1e-6
+            )
     finally:
         get_settings.cache_clear()
         engine.dispose()
+
+
+def test_hydrogen_pathway_explicit_selection_and_rights() -> None:
+    """Explicit hydrogen pathway selection enforces segment, rights, provenance, and disclosures."""
+    from app.parameter_resolution import resolve_scoped_parameters
+
+    base_params = [
+        {
+            "code": "research-canonical-h2-india-icct2021-passenger-blue",
+            "description": "ICCT 2021 passenger blue H2",
+            "unit_symbol": "kg CO2e/kg H2",
+            "base_value": 4.1,
+            "low_value": 3.5,
+            "high_value": 5.0,
+            "source_id": "src-icct-2021",
+            "citation_key": "icct-india-h2-2021",
+            "locator": "Table 2",
+            "verification": "verified",
+            "may_store_values": True,
+            "may_transform_values": True,
+            "may_redistribute_values": True,
+        },
+        {
+            "code": "research-canonical-h2-india-icct2021-passenger-green",
+            "description": "ICCT 2021 passenger green H2",
+            "unit_symbol": "kg CO2e/kg H2",
+            "base_value": 0.8,
+            "low_value": 0.5,
+            "high_value": 1.2,
+            "source_id": "src-icct-2021",
+            "citation_key": "icct-india-h2-2021",
+            "locator": "Table 2",
+            "verification": "verified",
+            "may_store_values": True,
+            "may_transform_values": True,
+            "may_redistribute_values": False,
+        },
+        {
+            "code": "research-canonical-h2-india-icct2021-passenger-grey",
+            "description": "ICCT 2021 passenger grey H2",
+            "unit_symbol": "kg CO2e/kg H2",
+            "base_value": 11.4,
+            "low_value": 10.0,
+            "high_value": 13.0,
+            "source_id": "src-icct-2021",
+            "citation_key": "icct-india-h2-2021",
+            "locator": "Table 2",
+            "verification": "verified",
+            "may_store_values": True,
+            "may_transform_values": True,
+            "may_redistribute_values": True,
+        },
+        {
+            "code": "research-canonical-h2-india-icct2024-hdv-green",
+            "description": "ICCT 2024 HDV green H2",
+            "unit_symbol": "kg CO2e/kg H2",
+            "base_value": 1.1,
+            "low_value": 0.8,
+            "high_value": 1.5,
+            "source_id": "src-icct-2024",
+            "citation_key": "icct-india-hdv-2024",
+            "locator": "Table 4",
+            "verification": "verified",
+            "may_store_values": True,
+            "may_transform_values": True,
+            "may_redistribute_values": True,
+        },
+        {
+            "code": "research-canonical-h2-india-icct2024-hdv-grey",
+            "description": "ICCT 2024 HDV grey H2",
+            "unit_symbol": "kg CO2e/kg H2",
+            "base_value": 12.2,
+            "low_value": 11.0,
+            "high_value": 13.5,
+            "source_id": "src-icct-2024",
+            "citation_key": "icct-india-hdv-2024",
+            "locator": "Table 4",
+            "verification": "verified",
+            "may_store_values": True,
+            "may_transform_values": True,
+            "may_redistribute_values": True,
+        },
+    ]
+
+    # Never silently choose a pathway when hydrogen_pathway is None
+    idx_none, _, _ = resolve_scoped_parameters(
+        raw_parameters=base_params,
+        variant_specs=[],
+        powertrain_code="FCEV",
+        subcategory_code="CAR_SEDAN",
+        validation_mode="HACKATHON",
+        allow_internal_educational_use=True,
+        user_assumptions=[],
+        hydrogen_pathway=None,
+    )
+    assert "h2_wtt_kg_co2e_per_kg" not in idx_none
+
+    # Explicit passenger pathways
+    for pw, expected_code, expected_val in (
+        ("blue", "research-canonical-h2-india-icct2021-passenger-blue", 4.1),
+        ("green", "research-canonical-h2-india-icct2021-passenger-green", 0.8),
+        ("grey", "research-canonical-h2-india-icct2021-passenger-grey", 11.4),
+    ):
+        idx, warn, prov = resolve_scoped_parameters(
+            raw_parameters=base_params,
+            variant_specs=[],
+            powertrain_code="FCEV",
+            subcategory_code="CAR_SEDAN",
+            validation_mode="HACKATHON",
+            allow_internal_educational_use=True,
+            user_assumptions=[],
+            hydrogen_pathway=pw,
+        )
+        assert idx["h2_wtt_kg_co2e_per_kg"]["base_value"] == pytest.approx(expected_val)
+        assert prov["h2_wtt_kg_co2e_per_kg"]["original_code"] == expected_code
+        assert prov["h2_wtt_kg_co2e_per_kg"]["hydrogen_pathway"] == pw
+        assert any(w["rule_code"] == "HYDROGEN_PATHWAY_SCENARIO_DISCLOSURE" for w in warn)
+
+    # Source rights enforcement: non-redistributable green pathway rejected in PUBLICATION mode
+    with pytest.raises(ValueError, match="source-rights"):
+        resolve_scoped_parameters(
+            raw_parameters=base_params,
+            variant_specs=[],
+            powertrain_code="FCEV",
+            subcategory_code="CAR_SEDAN",
+            validation_mode="PUBLICATION",
+            allow_internal_educational_use=True,
+            user_assumptions=[],
+            hydrogen_pathway="green",
+        )
+
+    # HDV green/grey work; HDV blue fails closed
+    idx_hdv, _, prov_hdv = resolve_scoped_parameters(
+        raw_parameters=base_params,
+        variant_specs=[],
+        powertrain_code="FCEV",
+        subcategory_code="BUS_CITY",
+        validation_mode="HACKATHON",
+        allow_internal_educational_use=True,
+        user_assumptions=[],
+        hydrogen_pathway="green",
+    )
+    assert idx_hdv["h2_wtt_kg_co2e_per_kg"]["base_value"] == pytest.approx(1.1)
+    assert prov_hdv["h2_wtt_kg_co2e_per_kg"]["original_code"] == (
+        "research-canonical-h2-india-icct2024-hdv-green"
+    )
+    with pytest.raises(ValueError, match="not available"):
+        resolve_scoped_parameters(
+            raw_parameters=base_params,
+            variant_specs=[],
+            powertrain_code="FCEV",
+            subcategory_code="BUS_CITY",
+            validation_mode="HACKATHON",
+            allow_internal_educational_use=True,
+            user_assumptions=[],
+            hydrogen_pathway="blue",
+        )
