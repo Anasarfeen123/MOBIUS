@@ -75,7 +75,7 @@ def kind_of(px: np.ndarray) -> str:
     return "scene"
 
 
-def remove_backdrop(px: np.ndarray) -> np.ndarray | None:
+def remove_backdrop(px: np.ndarray, see_through: bool = False, fix_floor: bool = True) -> np.ndarray | None:
     """Clear a flat studio backdrop. Light grey floor shadow under the vehicle becomes a soft dark shadow,
     so it reads on both the light and the dark theme. None when the backdrop is not really separable."""
     h, w = px.shape[:2]
@@ -122,6 +122,38 @@ def remove_backdrop(px: np.ndarray) -> np.ndarray | None:
     dark = np.clip((bg.mean() - lum) / max(bg.mean(), 1) * 2.4, 0, 0.55)
     out[shadow, :3] = 0
     out[shadow, 3] = dark[shadow] * 255
+    if see_through:
+        # A two- or three-wheeler's frame encloses gaps that show the backdrop: clear them. Not for cars,
+        # whose white panels can be as light as the backdrop.
+        lab, _ = ndimage.label((dist < 10) & (out[..., 3] > 200))
+        sizes = np.bincount(lab.ravel())
+        holes = np.isin(lab, np.where(sizes >= 60)[0][1:])
+        out[holes, 3] = 0
+    return floor_pass(rgb, out) if fix_floor else out
+
+
+def floor_pass(rgb: np.ndarray, out: np.ndarray) -> np.ndarray:
+    """Floor the first pass kept as vehicle: a smooth, neutral, light region in the lower part of the picture
+    that joins the cleared backdrop. Silver paint is left alone: it is not smooth where it meets the floor."""
+    lum = rgb.mean(axis=2)
+    opaque = out[..., 3] > 200
+    rows = np.where(opaque.any(axis=1))[0]
+    if not len(rows):
+        return out
+    top, bottom = rows[0], rows[-1]
+    neutral = (rgb.max(axis=2) - rgb.min(axis=2)) < 14
+    mean = ndimage.uniform_filter(lum, 5)
+    spread = np.sqrt(np.maximum(ndimage.uniform_filter(lum**2, 5) - mean**2, 0))
+    lower = np.zeros_like(opaque)
+    lower[int(top + 0.62 * (bottom - top)):, :] = True
+    light = opaque & neutral & (lum > 120) & lower
+    lab, _ = ndimage.label(light & (spread < 5))
+    cleared = ndimage.binary_dilation(~opaque, iterations=6)
+    ids = np.unique(lab[cleared & (lab > 0)])
+    floor = ndimage.binary_dilation(np.isin(lab, ids), iterations=4, mask=light)
+    out = out.copy()
+    out[floor, :3] = 0
+    out[floor, 3] = np.clip((245 - lum[floor]) / 245 * 2.4, 0, 0.55) * 255
     return out
 
 
@@ -184,7 +216,8 @@ def main() -> None:
         dst = os.path.join(OUT, e["id"] + ".webp")
         px = load(src)
         k = kind_of(px)
-        cut = px if k == "alpha" else remove_backdrop(px) if k == "flat" else None
+        wheels = any(w in e["body"].lower() for w in ("scooter", "motorcycle", "auto", "three-wheeler"))
+        cut = px if k == "alpha" else remove_backdrop(px, see_through=wheels, fix_floor=not e.get("keep_floor")) if k == "flat" else None
         e["frame"] = "scene" if cut is None else "cutout"
         cutout(cut, dst) if cut is not None else scene(px, dst)
         print(f"{e['id']:24} {k:6} -> {e['frame']}", file=sys.stderr)

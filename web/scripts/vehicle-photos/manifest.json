@@ -192,6 +192,7 @@
  },
  {
   "id": "mahindra-bolero-pikup",
+  "keep_floor": true,
   "brand": "mahindra",
   "model": "^bolero pik-?up",
   "label": "Mahindra Bolero Pik-Up",
@@ -653,6 +654,7 @@
  },
  {
   "id": "mg-windsor",
+  "keep_floor": true,
   "brand": "mg",
   "model": "^windsor",
   "label": "MG Windsor EV",
@@ -780,6 +782,7 @@
  },
  {
   "id": "tata-starbus",
+  "keep_floor": true,
   "brand": "tata",
   "model": "^starbus",
   "label": "Tata Starbus EV",

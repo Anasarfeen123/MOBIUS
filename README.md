@@ -25,6 +25,8 @@ Compare Indian vehicles cradle to grave, see every assumption, and open every in
 <a href="#ai-disclosure">AI disclosure</a>
 </p>
 
+<p align="center"><b>Live site: <a href="https://mobius-web-726v.onrender.com">mobius-web-726v.onrender.com</a></b><br><sub>Free hosting: the first visit after a quiet spell can take about a minute while the API wakes.</sub></p>
+
 <p align="center"><img src="docs/readme/home.webp" alt="The MOBIUS homepage: a drawing of the Tata Nexon with numbered callouts, the seven lifecycle stages and three example inputs with their sources" width="100%"></p>
 
 <p align="center"><sub>Techfest 2026-27 · EV Infra and Green Mobility AI Challenge · Challenge 2 (Green Auto India) · Team <b>KillCode</b> (TM-E2A8A7A3CD8) · VIT Chennai</sub></p>
@@ -162,7 +164,7 @@ Read next: [hybrid queue integration](api/app/engine/hybrid_runtime.py) · [meth
 | [`web/`](web/) | React + TypeScript site and dashboard ([web/README](web/README.md), [DESIGN.md](DESIGN.md)) | 4 · Analytics & Simulation UI |
 | [`tools/extraction/`](tools/extraction/), `docker-compose.yml`, `Makefile` | AI-assisted extraction, packaging | 5 · Source Inspector, AI & DevOps |
 | [`docs/`](docs/) | Methodology, data model, validation plan, ADRs, roadmap | Everyone |
-| [`data/`](data/) | Seed records, preserved sources (git-ignored), cached demo runs | Everyone (curation) |
+| [`data/`](data/) | Seed records, preserved sources (git-ignored), exports and validation evidence | Everyone (curation) |
 
 ## Documentation
 
@@ -189,13 +191,13 @@ Read next: [hybrid queue integration](api/app/engine/hybrid_runtime.py) · [meth
 
 Round 1 submitted. Build window: **30 November – 16 December 2026**. Feature freeze 13 Dec, code freeze **15 Dec 12:00 IST**, Grand Finale 16–18 December 2026.
 
-State on 13 Dec 2026:
+State on 14 Dec 2026:
 
 - **Method.** CO2e basis `IPCC-AR6-GWP100-ERRATA-2025`, selected 11 Dec and signed off by Track 1 and Track 2 on 13 Dec ([#138](https://github.com/Anasarfeen123/MOBIUS/pull/138)). It is for research use: no method in `api/app/engine/characterisation.toml` is approved for production, so production runs stay refused (`GET /health` lists the blockers).
 - **Results.** The team has calculated and stored internal Nexon petrol and Nexon.ev research scenarios. They are **mixed-basis research results**, not harmonised AR6 results: some source records carry other GWP bases, the inventory has unresolved cut-offs, and many inputs are proxies. The site labels them, withholds a definitive ranking and break-even, and refuses to print or export them. [Research accounting notes](docs/NEXON_RESEARCH_SCENARIO_NOTES.md)
 - **Corrections.** Track 1's CR-15/16/17 were reviewed against the hosted data and declined for this release, with Track 1's agreement; they go into the next model version ([GWP review](docs/integration/gwp-review-2026-12-13/)).
 
-Published production comparison remains gated on method approval, exact variant evidence, modelling completeness and redistribution rights. Public demonstrations use labelled illustrative data or an approved public snapshot. [Judge walkthrough](docs/tracks/track-4/JUDGE_DEMO.md) · [Demo runbook](docs/runbook-demo.md)
+Published production comparison remains gated on method approval, exact variant evidence, modelling completeness and redistribution rights. No public cached snapshot exists yet: every stored run is restricted research data. The finale demo runs from the offline laptop build ([runbook](docs/runbook-demo.md)); the live site needs the API. [Judge walkthrough](docs/tracks/track-4/JUDGE_DEMO.md) · [Demo runbook](docs/runbook-demo.md)
 
 ## Team
 
