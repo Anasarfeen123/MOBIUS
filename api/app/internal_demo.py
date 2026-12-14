@@ -1,11 +1,12 @@
 """Loopback-only, non-persistent screening viewer. Never mount in the public API."""
 
 import hmac
+import json
 import secrets
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, cast
 from uuid import UUID, uuid4
 
 import uvicorn
@@ -60,11 +61,24 @@ def read_only_connection(service: ExecutionService) -> Iterator[Connection]:
         yield db
 
 
+def require_accepted_pins(pins: dict[str, str], row_count: int) -> None:
+    """Match accepted identities and graph pins; not a full release digest check."""
+    expected = cast(
+        dict[str, str],
+        json.loads(
+            Path(__file__).with_name("internal_demo_pins.json").read_text(encoding="utf-8")
+        ),
+    )
+    if row_count != 100 or len(expected) != 100 or pins != expected:
+        raise HTTPException(409, "Candidate vehicle identities or graph pins changed")
+
+
 def catalogue(db: Connection) -> list[dict[str, Any]]:
     rows = (
         db.execute(
             text("""
-            SELECT v.id, v.make, v.model, v.variant, v.powertrain_code, v.subcategory_code
+            SELECT v.id, v.make, v.model, v.variant, v.powertrain_code, v.subcategory_code,
+                   ps.model_content_sha256
             FROM mobius.vehicle_variant v
             JOIN mobius.dataset_version d ON d.id = v.dataset_version_id
             JOIN mobius.vehicle_product_system ps ON ps.variant_id = v.id
@@ -78,9 +92,14 @@ def catalogue(db: Connection) -> list[dict[str, Any]]:
         .mappings()
         .all()
     )
-    if len(rows) != 100:
-        raise HTTPException(409, "Expected exactly 100 pinned draft vehicles")
-    return [dict(row) for row in rows]
+    require_accepted_pins(
+        {str(row["id"]): row["model_content_sha256"] for row in rows},
+        len(rows),
+    )
+    return [
+        {key: value for key, value in row.items() if key != "model_content_sha256"}
+        for row in rows
+    ]
 
 
 def create_demo(service: ExecutionService, password: str) -> FastAPI:

@@ -1,14 +1,17 @@
 """Security checks for the separate local screening viewer (no database needed)."""
 
+import json
+from pathlib import Path
 from types import SimpleNamespace
 from typing import cast
 
 import pytest
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
 from app.execution import ExecutionService
-from app.internal_demo import HOST, ORIGIN, DemoRequest, create_demo
+from app.internal_demo import HOST, ORIGIN, DemoRequest, create_demo, require_accepted_pins
 
 
 def test_demo_requires_local_authentication() -> None:
@@ -59,3 +62,16 @@ def test_demo_rejects_invalid_or_extra_input() -> None:
     ):
         with pytest.raises(ValidationError):
             DemoRequest.model_validate({**body, **extra})
+
+
+def test_accepted_pins_reject_catalogue_drift() -> None:
+    manifest = Path(__file__).resolve().parents[1] / "app" / "internal_demo_pins.json"
+    pins = json.loads(manifest.read_text(encoding="utf-8"))
+    require_accepted_pins(pins, 100)
+    key = next(iter(pins))
+    with pytest.raises(HTTPException, match="Candidate vehicle identities or graph pins changed"):
+        require_accepted_pins({**pins, key: "0" * 64}, 100)
+    with pytest.raises(HTTPException):
+        require_accepted_pins(pins, 101)
+    with pytest.raises(HTTPException):
+        require_accepted_pins({k: v for k, v in pins.items() if k != key}, 99)
