@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import os
 from collections.abc import Sequence
 
@@ -20,7 +21,9 @@ def _resolve_remote_dsn(pgpass_path: str | None) -> str:
             f"postgresql://{u}:{pw}@{h}:{p}/{d}"
             "?sslmode=require&options=-c%20default_transaction_read_only%3Don"
         )
-    raise RuntimeError("Supply MOBIUS_REMOTE_DATABASE_URL or --pgpass-file / MOBIUS_PGPASS_FILE.")
+    raise RuntimeError(
+        "Supply MOBIUS_REMOTE_DATABASE_URL or --pgpass-file / MOBIUS_PGPASS_FILE."
+    )
 
 
 def _resolve_local_dsn(local_dsn: str | None) -> str:
@@ -33,7 +36,10 @@ def _resolve_local_dsn(local_dsn: str | None) -> str:
 def require_sync_write_auth(*, apply: bool, confirm_owner_authorized: bool) -> None:
     if not apply:
         return
-    if not confirm_owner_authorized or os.environ.get("MOBIUS_ALLOW_OPERATIONAL_WRITE") != "1":
+    if (
+        not confirm_owner_authorized
+        or os.environ.get("MOBIUS_ALLOW_OPERATIONAL_WRITE") != "1"
+    ):
         raise RuntimeError(
             "Local operational sync requires --apply, --confirm-owner-authorized, and "
             "MOBIUS_ALLOW_OPERATIONAL_WRITE=1."
@@ -42,7 +48,9 @@ def require_sync_write_auth(*, apply: bool, confirm_owner_authorized: bool) -> N
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--apply", action="store_true", help="Apply sync writes (default is dry-run).")
+    parser.add_argument(
+        "--apply", action="store_true", help="Apply sync writes (default is dry-run)."
+    )
     parser.add_argument(
         "--confirm-owner-authorized",
         action="store_true",
@@ -67,7 +75,9 @@ def main(argv: Sequence[str] | None = None) -> None:
     local_dsn = _resolve_local_dsn(args.local_dsn)
     if not args.apply:
         sep = "&" if "?" in local_dsn else "?"
-        with psycopg.connect(f"{local_dsn}{sep}options=-c%20default_transaction_read_only%3Don") as lconn:
+        with psycopg.connect(
+            f"{local_dsn}{sep}options=-c%20default_transaction_read_only%3Don"
+        ) as lconn:
             local_v3 = lconn.execute(
                 "SELECT id::text FROM mobius.dataset_version WHERE label='nexon-research-scenario-20261211-uslci-v3'"
             ).fetchone()
@@ -159,7 +169,8 @@ def main(argv: Sequence[str] | None = None) -> None:
         ).fetchall()
     }
     local_proc_by_code = {
-        c: pid for pid, c in lconn.execute("SELECT id, code FROM mobius.process").fetchall()
+        c: pid
+        for pid, c in lconn.execute("SELECT id, code FROM mobius.process").fetchall()
     }
 
     with lconn.transaction():
@@ -169,7 +180,17 @@ def main(argv: Sequence[str] | None = None) -> None:
                 INSERT INTO mobius.vehicle_variant (id, dataset_version_id, subcategory_code, powertrain_code, make, model, variant, model_year, source_id)
                 VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING
             """,
-                (vv[0], vv[1], vv[2], vv[3], vv[4], vv[5], vv[6], vv[7], local_src[vv[8]]),
+                (
+                    vv[0],
+                    vv[1],
+                    vv[2],
+                    vv[3],
+                    vv[4],
+                    vv[5],
+                    vv[6],
+                    vv[7],
+                    local_src[vv[8]],
+                ),
             )
 
         for sp in r_specs:
@@ -198,7 +219,10 @@ def main(argv: Sequence[str] | None = None) -> None:
             )
 
         for cp in r_comps:
-            mpid = local_proc_by_dv_code.get((str(cp[3]), cp[2])) or local_proc_by_code[cp[2]]
+            mpid = (
+                local_proc_by_dv_code.get((str(cp[3]), cp[2]))
+                or local_proc_by_code[cp[2]]
+            )
             sid = local_src.get(cp[11]) if cp[11] else None
             lconn.execute(
                 """
@@ -207,7 +231,20 @@ def main(argv: Sequence[str] | None = None) -> None:
                      basis, origin, method_note, source_id, locator)
                 VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING
             """,
-                (cp[0], cp[1], mpid, cp[4], cp[5], cp[6], cp[7], cp[8], cp[9], cp[10], sid, cp[12]),
+                (
+                    cp[0],
+                    cp[1],
+                    mpid,
+                    cp[4],
+                    cp[5],
+                    cp[6],
+                    cp[7],
+                    cp[8],
+                    cp[9],
+                    cp[10],
+                    sid,
+                    cp[12],
+                ),
             )
 
         for ps in r_ps:
@@ -234,7 +271,9 @@ def main(argv: Sequence[str] | None = None) -> None:
         JOIN mobius.dataset_version dv ON dv.id = vv.dataset_version_id
         WHERE NOT dv.is_synthetic
     """).fetchone()[0]
-    assert l_covered == r_covered == 99, f"Coverage mismatch: local={l_covered}, remote={r_covered}"
+    assert l_covered == r_covered == 99, (
+        f"Coverage mismatch: local={l_covered}, remote={r_covered}"
+    )
 
     # Verify exact SHA-256 parity on uslci-v3 + 18 candidate compositions
     l_comp_fp = lconn.execute(

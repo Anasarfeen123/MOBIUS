@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from "react";
+import { Link } from "react-router-dom";
 import type { CoverageGap, ParameterDef } from "../../api/types";
 import { InfoTip } from "../../components/Tip";
 import { ParamStatusBadge, QualityBadges, Range } from "../../components/ui";
@@ -140,6 +141,9 @@ export function GapRow({ g, variant }: { g: CoverageGap; variant: string }) {
   // VERSION_MISMATCH is an integrity check on the dataset (for example a product system edited after
   // it was pinned), not missing evidence: label it as out of date and offer a dataset that runs.
   const stale = g.code === "VERSION_MISMATCH";
+  // The API has no enabled method for this dataset's characterisation: a setting of the deployment, not
+  // missing evidence. No assumption changes it, so say so and point to the stored runs instead.
+  const noMethod = !stale && /is not approved for production runs|No enabled characterisation method/i.test(g.reason ?? "");
   // Unique per row: two vehicles can lack the same input, and every refused scenario setting shares one code.
   const id = `g-${g.code}-${useId().replace(/[^A-Za-z0-9_-]/g, "")}`;
   const [draft, setDraft] = useState(v === undefined ? "" : String(v));
@@ -156,7 +160,7 @@ export function GapRow({ g, variant }: { g: CoverageGap; variant: string }) {
     <div className="prow" data-required="true" data-filled={filled}>
       <div className="prow-top">
         <label htmlFor={id}>
-          {stale ? "Dataset version" : fix ? `Scenario: ${fix.label}` : g.label} <span className="ink-3" style={{ fontWeight: 500 }}>· {variant}</span>
+          {stale ? "Dataset version" : noMethod ? "Calculation method" : fix ? `Scenario: ${fix.label}` : g.label} <span className="ink-3" style={{ fontWeight: 500 }}>· {variant}</span>
         </label>
         {g.assumable ? (
           <input
@@ -178,6 +182,10 @@ export function GapRow({ g, variant }: { g: CoverageGap; variant: string }) {
           />
         ) : stale ? (
           <DemoPairFix describedBy={`${id}-why`} />
+        ) : noMethod ? (
+          <Link className="btn btn-glass btn-sm prow-fix" to="/app/reports" aria-describedby={`${id}-why`}>
+            Open stored runs
+          </Link>
         ) : fix ? (
           <button type="button" className="btn btn-glass btn-sm prow-fix" aria-describedby={`${id}-why`} onClick={() => updateScenario(fix.patch)}>
             {fix.action}
@@ -199,6 +207,10 @@ export function GapRow({ g, variant }: { g: CoverageGap; variant: string }) {
           <span className="badge badge-stale">
             <i /> OUT OF DATE
           </span>
+        ) : noMethod ? (
+          <span className="badge badge-stale">
+            <i /> NOT ENABLED HERE
+          </span>
         ) : (
           <span className="badge badge-source_required">
             <i /> SOURCE REQUIRED
@@ -218,6 +230,8 @@ export function GapRow({ g, variant }: { g: CoverageGap; variant: string }) {
           </>
         ) : stale ? (
           `${sentence(g.reason)} This dataset version failed its integrity check, so it can't be calculated until Track 3 re-pins it. Choose another dataset version.`
+        ) : noMethod ? (
+          `${sentence(g.reason)} This deployment doesn't have that method switched on, so it can't calculate this dataset, and no value entered here changes that. The stored runs for this pair are in Reports.`
         ) : fix ? (
           `${sentence(g.reason)} Calculations can't use this setting until its data is sourced.`
         ) : (

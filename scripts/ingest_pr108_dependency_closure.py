@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import os
 import uuid
 from collections.abc import Sequence
@@ -35,10 +36,15 @@ def _resolve_dsn(pgpass_path: str | None) -> str:
     )
 
 
-def require_operational_write_auth(*, apply: bool, confirm_owner_authorized: bool) -> None:
+def require_operational_write_auth(
+    *, apply: bool, confirm_owner_authorized: bool
+) -> None:
     if not apply:
         return
-    if not confirm_owner_authorized or os.environ.get("MOBIUS_ALLOW_OPERATIONAL_WRITE") != "1":
+    if (
+        not confirm_owner_authorized
+        or os.environ.get("MOBIUS_ALLOW_OPERATIONAL_WRITE") != "1"
+    ):
         raise RuntimeError(
             "Operational writes require --apply, --confirm-owner-authorized, and "
             "MOBIUS_ALLOW_OPERATIONAL_WRITE=1."
@@ -81,27 +87,48 @@ def main(argv: Sequence[str] | None = None) -> None:
         ro_dsn = f"{dsn}{sep}options=-c%20default_transaction_read_only%3Don"
         with psycopg.connect(ro_dsn) as conn:
             counts = {
-                "variants": conn.execute("SELECT count(*) FROM mobius.vehicle_variant").fetchone()[0],
-                "specs": conn.execute("SELECT count(*) FROM mobius.vehicle_specification").fetchone()[0],
-                "comps": conn.execute("SELECT count(*) FROM mobius.vehicle_composition").fetchone()[0],
-                "ps": conn.execute("SELECT count(*) FROM mobius.vehicle_product_system").fetchone()[0],
+                "variants": conn.execute(
+                    "SELECT count(*) FROM mobius.vehicle_variant"
+                ).fetchone()[0],
+                "specs": conn.execute(
+                    "SELECT count(*) FROM mobius.vehicle_specification"
+                ).fetchone()[0],
+                "comps": conn.execute(
+                    "SELECT count(*) FROM mobius.vehicle_composition"
+                ).fetchone()[0],
+                "ps": conn.execute(
+                    "SELECT count(*) FROM mobius.vehicle_product_system"
+                ).fetchone()[0],
             }
             comp_rows = list(csv.DictReader(open(comp_csv_path, encoding="utf-8")))
-            print("DRY-RUN (read-only) operational state:", counts, "csv_rows:", len(comp_rows))
+            print(
+                "DRY-RUN (read-only) operational state:",
+                counts,
+                "csv_rows:",
+                len(comp_rows),
+            )
         return
 
     conn = psycopg.connect(dsn, autocommit=True)
 
     before = {
-        "variants": conn.execute("SELECT count(*) FROM mobius.vehicle_variant").fetchone()[0],
-        "specs": conn.execute("SELECT count(*) FROM mobius.vehicle_specification").fetchone()[0],
-        "comps": conn.execute("SELECT count(*) FROM mobius.vehicle_composition").fetchone()[0],
-        "ps": conn.execute("SELECT count(*) FROM mobius.vehicle_product_system").fetchone()[0],
+        "variants": conn.execute(
+            "SELECT count(*) FROM mobius.vehicle_variant"
+        ).fetchone()[0],
+        "specs": conn.execute(
+            "SELECT count(*) FROM mobius.vehicle_specification"
+        ).fetchone()[0],
+        "comps": conn.execute(
+            "SELECT count(*) FROM mobius.vehicle_composition"
+        ).fetchone()[0],
+        "ps": conn.execute(
+            "SELECT count(*) FROM mobius.vehicle_product_system"
+        ).fetchone()[0],
         "calc_runs": conn.execute("SELECT count(*) FROM mobius.calc_run").fetchone()[0],
         "results": conn.execute("SELECT count(*) FROM mobius.result").fetchone()[0],
-        "obs": conn.execute("SELECT count(*) FROM mobius_private.evidence_observation").fetchone()[
-            0
-        ],
+        "obs": conn.execute(
+            "SELECT count(*) FROM mobius_private.evidence_observation"
+        ).fetchone()[0],
         "ledger": conn.execute(
             "SELECT count(*) FROM mobius_private.evidence_qualification_ledger"
         ).fetchone()[0],
@@ -216,15 +243,23 @@ def main(argv: Sequence[str] | None = None) -> None:
         ).rowcount
 
     after = {
-        "variants": conn.execute("SELECT count(*) FROM mobius.vehicle_variant").fetchone()[0],
-        "specs": conn.execute("SELECT count(*) FROM mobius.vehicle_specification").fetchone()[0],
-        "comps": conn.execute("SELECT count(*) FROM mobius.vehicle_composition").fetchone()[0],
-        "ps": conn.execute("SELECT count(*) FROM mobius.vehicle_product_system").fetchone()[0],
+        "variants": conn.execute(
+            "SELECT count(*) FROM mobius.vehicle_variant"
+        ).fetchone()[0],
+        "specs": conn.execute(
+            "SELECT count(*) FROM mobius.vehicle_specification"
+        ).fetchone()[0],
+        "comps": conn.execute(
+            "SELECT count(*) FROM mobius.vehicle_composition"
+        ).fetchone()[0],
+        "ps": conn.execute(
+            "SELECT count(*) FROM mobius.vehicle_product_system"
+        ).fetchone()[0],
         "calc_runs": conn.execute("SELECT count(*) FROM mobius.calc_run").fetchone()[0],
         "results": conn.execute("SELECT count(*) FROM mobius.result").fetchone()[0],
-        "obs": conn.execute("SELECT count(*) FROM mobius_private.evidence_observation").fetchone()[
-            0
-        ],
+        "obs": conn.execute(
+            "SELECT count(*) FROM mobius_private.evidence_observation"
+        ).fetchone()[0],
         "ledger": conn.execute(
             "SELECT count(*) FROM mobius_private.evidence_qualification_ledger"
         ).fetchone()[0],

@@ -50,6 +50,18 @@ describe("a dataset that failed its pin check", () => {
   });
 });
 
+describe("a dataset whose method is not enabled on this deployment", () => {
+  const noMethod = { code: "SOURCE_REQUIRED", label: "Scenario", stage: "scenario", reason: "Characterisation method RESEARCH-SCENARIO-MIXED-GWP100 is not approved for production runs", assumable: false } as CoverageGap;
+  it("says the method is not enabled and links to the stored runs, not to sourcing data", async () => {
+    const { MemoryRouter } = await import("react-router-dom");
+    wrap(<MemoryRouter><GapRow g={noMethod} variant="Both vehicles" /></MemoryRouter>);
+    expect(screen.getByText("NOT ENABLED HERE")).toBeInTheDocument();
+    expect(screen.queryByText("SOURCE REQUIRED")).toBeNull();
+    expect(screen.queryByText("Cannot be assumed")).toBeNull();
+    expect(screen.getByRole("link", { name: "Open stored runs" })).toHaveAttribute("href", "/app/reports");
+  });
+});
+
 describe("research sign-in", () => {
   const open = () => {
     render(<><SignInButton /><SignInDialog /></>);

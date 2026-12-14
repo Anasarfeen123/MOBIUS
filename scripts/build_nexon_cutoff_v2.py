@@ -112,7 +112,9 @@ def _ensure_scientific_sources(db: Connection) -> dict[str, uuid.UUID]:
             {"id": sid, "lic": ipcc_lic},
         )
         src_by_key["ipcc-ar6-wg1-errata-2025"] = db.execute(
-            text("SELECT id FROM mobius.source WHERE citation_key = 'ipcc-ar6-wg1-errata-2025'")
+            text(
+                "SELECT id FROM mobius.source WHERE citation_key = 'ipcc-ar6-wg1-errata-2025'"
+            )
         ).scalar_one()
 
     errata_sid = src_by_key["ipcc-ar6-wg1-errata-2025"]
@@ -161,7 +163,9 @@ def _ensure_scientific_sources(db: Connection) -> dict[str, uuid.UUID]:
             {"id": sid, "lic": restricted_lic},
         )
         src_by_key["shet-moholkar-2025-rser"] = db.execute(
-            text("SELECT id FROM mobius.source WHERE citation_key = 'shet-moholkar-2025-rser'")
+            text(
+                "SELECT id FROM mobius.source WHERE citation_key = 'shet-moholkar-2025-rser'"
+            )
         ).scalar_one()
 
     # 3. Link existing or register SFC India v1.0 document hash (8d814b6b...) to sfc-india-freight-2025
@@ -290,7 +294,9 @@ def apply_cutoff_v2_on_conn(
     # Clone unit_family & unit
     uf_map: dict[Any, uuid.UUID] = {}
     for r in db.execute(
-        text("SELECT * FROM mobius.unit_family WHERE dataset_version_id = :v ORDER BY code"),
+        text(
+            "SELECT * FROM mobius.unit_family WHERE dataset_version_id = :v ORDER BY code"
+        ),
         {"v": src_vid},
     ).mappings():
         nid = _uid("unit_family", str(r["id"]))
@@ -328,7 +334,9 @@ def apply_cutoff_v2_on_conn(
     proc_map: dict[Any, uuid.UUID] = {}
     proc_by_code: dict[str, uuid.UUID] = {}
     for r in db.execute(
-        text("SELECT * FROM mobius.process WHERE dataset_version_id = :v ORDER BY code"),
+        text(
+            "SELECT * FROM mobius.process WHERE dataset_version_id = :v ORDER BY code"
+        ),
         {"v": src_vid},
     ).mappings():
         nid = _uid("process", str(r["id"]))
@@ -403,7 +411,9 @@ def apply_cutoff_v2_on_conn(
                 "tnote": tnote,
                 "ebas": r["estimation_basis"],
                 "emeth": r["estimation_method"],
-                "alloc": json.dumps(r["allocation"]) if r["allocation"] is not None else None,
+                "alloc": json.dumps(r["allocation"])
+                if r["allocation"] is not None
+                else None,
                 "rper": r["reference_period"],
                 "imp": r["import_basis"],
             },
@@ -487,7 +497,9 @@ def apply_cutoff_v2_on_conn(
 
     # 3. Clone parameters with updated grid_coal_share, cast_al wording, grid CH4/E20 disclosures
     for r in db.execute(
-        text("SELECT * FROM mobius.parameter WHERE dataset_version_id = :v ORDER BY code"),
+        text(
+            "SELECT * FROM mobius.parameter WHERE dataset_version_id = :v ORDER BY code"
+        ),
         {"v": src_vid},
     ).mappings():
         pcode = str(r["code"])
@@ -591,7 +603,9 @@ def apply_cutoff_v2_on_conn(
     var_map: dict[Any, uuid.UUID] = {}
     var_by_pt: dict[str, uuid.UUID] = {}
     for r in db.execute(
-        text("SELECT * FROM mobius.vehicle_variant WHERE dataset_version_id = :v ORDER BY variant"),
+        text(
+            "SELECT * FROM mobius.vehicle_variant WHERE dataset_version_id = :v ORDER BY variant"
+        ),
         {"v": src_vid},
     ).mappings():
         nid = _uid("variant", str(r["id"]))
@@ -851,7 +865,11 @@ def apply_cutoff_v2_on_conn(
                     "150 mL AC oil T1-OM-15); densities SOURCE_REQUIRED."
                 )
         elif comp == "auxiliary_battery":
-            om_ref = "T1-OM-08 (12V DIN 52)" if pt == "ICE_PETROL" else "T1-OM-17 (12V DIN 40 Ah)"
+            om_ref = (
+                "T1-OM-08 (12V DIN 52)"
+                if pt == "ICE_PETROL"
+                else "T1-OM-17 (12V DIN 40 Ah)"
+            )
             mnote = (
                 f"{mnote} {om_ref} type verified in manual; Sphera V6.0 (IPCC AR5 GWP100) PCF used; "
                 "battery mass itself remains unsupported pending OEM maker datasheet."
@@ -927,18 +945,26 @@ def apply_cutoff_v2_on_conn(
     if verify_calc:
         # Check ev_full_chain_gen_breakdown at updated coal-only share (both overlap modes & AR6 editions)
         param_rows = db.execute(
-            text("SELECT code, base_value FROM mobius.parameter WHERE dataset_version_id = :v"),
+            text(
+                "SELECT code, base_value FROM mobius.parameter WHERE dataset_version_id = :v"
+            ),
             {"v": dst_vid},
         ).fetchall()
         pmap = {row[0]: float(row[1]) for row in param_rows}
         pmap["grid_ef"] = 0.675
         calc_summary = {
             "grid_coal_share_base": pmap["grid_coal_share"],
-            "ev_gen_2021_overlap_disclosed": ev_full_chain_gen_breakdown(pmap, ar6_edition="2021"),
-            "ev_gen_2021_excl_grid_ch4": ev_full_chain_gen_breakdown(
-                pmap, ar6_edition="2021", grid_ch4_boundary_mode="exclude_unverified_grid_ch4"
+            "ev_gen_2021_overlap_disclosed": ev_full_chain_gen_breakdown(
+                pmap, ar6_edition="2021"
             ),
-            "ev_gen_errata_2025": ev_full_chain_gen_breakdown(pmap, ar6_edition="errata_2025"),
+            "ev_gen_2021_excl_grid_ch4": ev_full_chain_gen_breakdown(
+                pmap,
+                ar6_edition="2021",
+                grid_ch4_boundary_mode="exclude_unverified_grid_ch4",
+            ),
+            "ev_gen_errata_2025": ev_full_chain_gen_breakdown(
+                pmap, ar6_edition="errata_2025"
+            ),
         }
 
     return {
@@ -974,7 +1000,9 @@ def build_cutoff_v2(
     if parsed.database and parsed.database in SYSTEM_DATABASES:
         raise RuntimeError(f"Refusing system database {parsed.database!r}")
 
-    engine = create_engine(database_url, future=True, connect_args={"connect_timeout": 5})
+    engine = create_engine(
+        database_url, future=True, connect_args={"connect_timeout": 5}
+    )
     with engine.connect() as db:
         trans = db.begin()
         try:
@@ -986,7 +1014,9 @@ def build_cutoff_v2(
             )
             if apply:
                 trans.commit()
-                res["action"] = "applied" if res["status"] == "created" else "no_op_verified"
+                res["action"] = (
+                    "applied" if res["status"] == "created" else "no_op_verified"
+                )
             else:
                 trans.rollback()
                 res["action"] = "dry_run_rolled_back"

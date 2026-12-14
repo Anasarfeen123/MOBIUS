@@ -133,7 +133,9 @@ def builder_signature(private_dir: Path | None = None) -> str:
     return h.hexdigest()[:16]
 
 
-def source_dataset_signature(cur: psycopg.Cursor[Any], src_label: str = SRC_LABEL) -> str:
+def source_dataset_signature(
+    cur: psycopg.Cursor[Any], src_label: str = SRC_LABEL
+) -> str:
     """Deterministic fingerprint of source dataset processes, exchanges, parameters & variants."""
     cur.execute("SELECT id FROM mobius.dataset_version WHERE label = %s", (src_label,))
     row = cur.fetchone()
@@ -424,7 +426,9 @@ def ensure_licence_and_sources(
         if ckey in source_files:
             pdf_path, expected_sha = source_files[ckey]
             if not pdf_path.is_file():
-                raise FileNotFoundError(f"Missing pinned source PDF for {ckey}: {pdf_path}")
+                raise FileNotFoundError(
+                    f"Missing pinned source PDF for {ckey}: {pdf_path}"
+                )
             actual_sha = sha256_file(pdf_path)
             if actual_sha != expected_sha:
                 raise ValueError(
@@ -560,11 +564,15 @@ def resolve_build_target(
 
 def clone_dataset_version(
     cur: psycopg.Cursor[Any], target_label: str, *, private_dir: Path | None = None
-) -> tuple[UUID, UUID, dict[UUID, UUID], dict[UUID, UUID], dict[UUID, UUID], dict[str, UUID]]:
+) -> tuple[
+    UUID, UUID, dict[UUID, UUID], dict[UUID, UUID], dict[UUID, UUID], dict[str, UUID]
+]:
     cur.execute("SELECT id FROM mobius.dataset_version WHERE label = %s", (SRC_LABEL,))
     src_vid = cur.fetchone()[0]
 
-    cur.execute("SELECT 1 FROM mobius.dataset_version WHERE label = %s", (target_label,))
+    cur.execute(
+        "SELECT 1 FROM mobius.dataset_version WHERE label = %s", (target_label,)
+    )
     if cur.fetchone() is not None:
         raise RuntimeError(
             f"Refusing to mutate or delete existing dataset_version {target_label!r}; "
@@ -905,7 +913,9 @@ def add_process(
     ref_flow: str,
     ref_amount: float,
     ref_unit: str,
-    inputs: list[tuple[str, float, str, UUID | None, str | None, bool, str | None, UUID, str]],
+    inputs: list[
+        tuple[str, float, str, UUID | None, str | None, bool, str | None, UUID, str]
+    ],
     elementary: list[tuple[str, float, str, UUID, str, str | None, str | None]],
 ) -> UUID:
     ns = _ns_label(dst_vid)
@@ -1070,7 +1080,9 @@ def populate_nexon_research_scenario(
                 print(json.dumps(msg))
                 return msg
 
-            src_map = ensure_licence_and_sources(cur, resolved_label, private_dir=private_dir)
+            src_map = ensure_licence_and_sources(
+                cur, resolved_label, private_dir=private_dir
+            )
             _src_vid, dst_vid, _var_map, _proc_map, unit_by_sym, proc_by_code = (
                 clone_dataset_version(cur, resolved_label, private_dir=private_dir)
             )
@@ -1105,7 +1117,9 @@ def populate_nexon_research_scenario(
                 (src_map["research-scenario-nexon-20261208"], ice_vid),
             )
 
-            audited_specs = load_oem_audit(_private_dir(private_dir) / "nexon-oem-audit.json")
+            audited_specs = load_oem_audit(
+                _private_dir(private_dir) / "nexon-oem-audit.json"
+            )
 
             cur.execute(
                 """
@@ -1156,7 +1170,11 @@ def populate_nexon_research_scenario(
                         and sp_qual.get("verification") == "verified"
                         and sp_qual.get("transformation", "none") == "none"
                     ):
-                        sha_note = f"sha256:{sp_sha[:12]}" if sp_sha else "pinned source_document"
+                        sha_note = (
+                            f"sha256:{sp_sha[:12]}"
+                            if sp_sha
+                            else "pinned source_document"
+                        )
                         note = (
                             f"Exact OEM declaration verified against primary Tata Motors PDF "
                             f"({exp_ckey}, {sha_note}; {pdf_obs}) Retaining quality.estimation_basis='estimated' "
@@ -1168,7 +1186,8 @@ def populate_nexon_research_scenario(
                             "source_type": "manufacturer",
                             "verification": "verified",
                             "transformation": "none",
-                            "estimation_basis": sp_qual.get("estimation_basis") or "estimated",
+                            "estimation_basis": sp_qual.get("estimation_basis")
+                            or "estimated",
                             "publication_status": "draft",
                             "source_observation_status": "source_observation_verified",
                             "derivation_status": "not_derived",
@@ -1189,7 +1208,9 @@ def populate_nexon_research_scenario(
                             (json.dumps(new_q), note, spec_id),
                         )
                 elif sp_ev_cls == "model_family_range" and isinstance(sp_qual, dict):
-                    sha_note = f"sha256:{sp_sha[:12]}" if sp_sha else "pinned source_document"
+                    sha_note = (
+                        f"sha256:{sp_sha[:12]}" if sp_sha else "pinned source_document"
+                    )
                     note = (
                         f"Non-exact OEM model-family range bound verified against primary Tata Motors PDF "
                         f"({exp_ckey}, {sha_note}; {pdf_obs}); spans multiple Petrol trims rather than Pure+ 6MT alone."
@@ -1494,7 +1515,9 @@ def populate_nexon_research_scenario(
 
             # New research-scenario processes (preserving true GWP sets!)
             def reg(code: str, **kwargs: Any) -> UUID:
-                pid = add_process(cur, dst_vid, unit_by_sym, doc_by_source, code=code, **kwargs)
+                pid = add_process(
+                    cur, dst_vid, unit_by_sym, doc_by_source, code=code, **kwargs
+                )
                 proc_by_code[code] = pid
                 proc_boundary[code] = kwargs["boundary"]
                 return pid
@@ -1992,7 +2015,9 @@ def populate_nexon_research_scenario(
             # Steel credit: -1.2 kg CO2e/kg * 85% * 90% recovery = -0.918 kg/kg steel;
             # Aluminium credit: -8.0 * 85% * 90% = -6.12 kg/kg Al;
             # Copper credit: -2.5 * 85% * 90% = -1.9125 kg/kg Cu.
-            ice_credit = -(690.00441 * 0.918 + (58.47495 + 70.16994) * 6.12 + 35.08497 * 1.9125)
+            ice_credit = -(
+                690.00441 * 0.918 + (58.47495 + 70.16994) * 6.12 + 35.08497 * 1.9125
+            )
             bev_credit = -(
                 792.6893018865 * 0.918
                 + (38.35593396225 + 76.7118679245) * 6.12
@@ -2846,12 +2871,16 @@ def populate_nexon_research_scenario(
 
             cur.execute("SELECT * FROM mobius.boundary_violations(%s)", (dst_vid,))
             b_viol = cur.fetchall()
-            cur.execute("SELECT * FROM mobius.internal_calculation_blockers(%s)", (dst_vid,))
+            cur.execute(
+                "SELECT * FROM mobius.internal_calculation_blockers(%s)", (dst_vid,)
+            )
             i_block = cur.fetchall()
             if b_viol:
                 raise RuntimeError(f"Boundary violations in {resolved_label}: {b_viol}")
             if i_block:
-                raise RuntimeError(f"Internal calculation blockers in {resolved_label}: {i_block}")
+                raise RuntimeError(
+                    f"Internal calculation blockers in {resolved_label}: {i_block}"
+                )
 
             if apply:
                 sdb.commit()
@@ -2873,7 +2902,9 @@ def populate_nexon_research_scenario(
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--database-url", default=os.environ.get("MOBIUS_DATABASE_URL", ""))
+    parser.add_argument(
+        "--database-url", default=os.environ.get("MOBIUS_DATABASE_URL", "")
+    )
     parser.add_argument("--apply", action="store_true")
     parser.add_argument("--confirm-db", action="store_true")
     parser.add_argument("--target-label", default=DST_LABEL)

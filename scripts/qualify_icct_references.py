@@ -5,6 +5,7 @@ The verified flag here means source transcription, not current-year applicabilit
 GWP compatibility, production readiness, or public reuse permission. No values,
 source identities, public licences or original immutable evidence are changed.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -75,6 +76,7 @@ def qualify(pdf: Path, url: str, apply: bool) -> dict[str, int]:
         if engine.dialect.name != "postgresql":
             raise ValueError("PostgreSQL required")
         with engine.begin() as db:
+
             def q(sql, **params):
                 return db.execute(text(sql), params)
 
@@ -86,9 +88,12 @@ def qualify(pdf: Path, url: str, apply: bool) -> dict[str, int]:
             ).scalar_one()
             if doc != "icct-bieker-2021-global-lca":
                 raise ValueError("Registered original source pin differs")
-            for (identifier, field, boundary), expected in zip(COLUMNS, values, strict=True):
-                r = q(
-                    """SELECT p.id, p.base_value, p.unit_symbol, p.locator, p.verification,
+            for (identifier, field, boundary), expected in zip(
+                COLUMNS, values, strict=True
+            ):
+                r = (
+                    q(
+                        """SELECT p.id, p.base_value, p.unit_symbol, p.locator, p.verification,
                               p.assumption_note, p.publication_status, d.status,
                               d.research_reference_only, d.is_synthetic,
                               o.value AS original_value, o.unit AS original_unit,
@@ -110,11 +115,14 @@ def qualify(pdf: Path, url: str, apply: bool) -> dict[str, int]:
                        JOIN mobius.licence lic ON lic.id=s.licence_id
                        WHERE l.bundle_id=:bundle AND l.record_id=:record AND d.label=:version
                        FOR UPDATE OF p,l""",
-                    source_key=SOURCE_KEY,
-                    bundle=BUNDLE,
-                    record=PREFIX + identifier,
-                    version=VERSION,
-                ).mappings().one()
+                        source_key=SOURCE_KEY,
+                        bundle=BUNDLE,
+                        record=PREFIX + identifier,
+                        version=VERSION,
+                    )
+                    .mappings()
+                    .one()
+                )
                 if (
                     Decimal(str(r["base_value"])) != expected
                     or Decimal(str(r["original_value"])) != expected
@@ -136,8 +144,12 @@ def qualify(pdf: Path, url: str, apply: bool) -> dict[str, int]:
                 ):
                     raise ValueError(f"Reference evidence mismatch: {identifier}")
                 if r["verification"] == "verified":
-                    if r["source_check"] != MARKER or MARKER not in (r["assumption_note"] or ""):
-                        raise ValueError("Unexpected earlier verification; preserve for review")
+                    if r["source_check"] != MARKER or MARKER not in (
+                        r["assumption_note"] or ""
+                    ):
+                        raise ValueError(
+                            "Unexpected earlier verification; preserve for review"
+                        )
                     continue
                 if r["verification"] != "unverified":
                     raise ValueError("Unsupported verification state")
@@ -147,16 +159,23 @@ def qualify(pdf: Path, url: str, apply: bool) -> dict[str, int]:
                         """UPDATE mobius.parameter SET verification='verified',
                            assumption_note=concat_ws(' | ', assumption_note, CAST(:note AS text))
                            WHERE id=:id""",
-                        note=MARKER, id=r["id"],
+                        note=MARKER,
+                        id=r["id"],
                     )
                     q(
                         """UPDATE mobius_private.reference_parameter_link SET source_check=:note
                            WHERE bundle_id=:bundle AND record_id=:record""",
-                        note=MARKER, bundle=BUNDLE, record=PREFIX + identifier,
+                        note=MARKER,
+                        bundle=BUNDLE,
+                        record=PREFIX + identifier,
                     )
     finally:
         engine.dispose()
-    return {"checked": 4, "changed" if apply else "eligible": changed, "production_eligible": 0}
+    return {
+        "checked": 4,
+        "changed" if apply else "eligible": changed,
+        "production_eligible": 0,
+    }
 
 
 def main() -> None:

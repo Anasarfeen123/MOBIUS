@@ -59,21 +59,34 @@ ABDUL_MANAN_SHA = "83d7f69a72e0354c03a71822fc47d14db009197981bc6a091f6c941a38672
 
 def _pdftotext_pages(pdf_path: Path, *, layout: bool = True) -> list[str]:
     cmd = ["pdftotext"] + (["-layout"] if layout else []) + [str(pdf_path), "-"]
-    return subprocess.run(cmd, capture_output=True, text=True, check=True).stdout.split("\f")
+    return subprocess.run(cmd, capture_output=True, text=True, check=True).stdout.split(
+        "\f"
+    )
 
 
 def verify_five_process_pdfs(root: Path, abdul_pdf: Path) -> dict[str, float]:
     """Extract and pin exact numeric process factors from local source PDFs."""
     abdul_p10 = _pdftotext_pages(abdul_pdf, layout=False)[9]
-    hao_txt = "\n".join(_pdftotext_pages(root / "data" / "sources" / "hao-2017-lfp-china.pdf"))
-    verma_txt = "\n".join(_pdftotext_pages(root / "data" / "sources" / "india-lfp-nmc532-minerals-2026.pdf", layout=False))
+    hao_txt = "\n".join(
+        _pdftotext_pages(root / "data" / "sources" / "hao-2017-lfp-china.pdf")
+    )
+    verma_txt = "\n".join(
+        _pdftotext_pages(
+            root / "data" / "sources" / "india-lfp-nmc532-minerals-2026.pdf",
+            layout=False,
+        )
+    )
 
     if "16.4" not in abdul_p10 or "17.3" not in abdul_p10:
-        raise ValueError("Abdul-Manan p.10 WTT factors (16.4 / 17.3 gCO2eq/MJ) not found")
+        raise ValueError(
+            "Abdul-Manan p.10 WTT factors (16.4 / 17.3 gCO2eq/MJ) not found"
+        )
     if not re.search(r"109\.3", hao_txt):
         raise ValueError("Hao 2017 Table 6 p.9 (109.3 kg CO2e/kWh) not found")
     if not re.search(r"56\.2", verma_txt) or not re.search(r"72\.22", verma_txt):
-        raise ValueError("Verma 2026 Section 3.3 factors (56.2 / 72.22 kg CO2e/kWh) not found")
+        raise ValueError(
+            "Verma 2026 Section 3.3 factors (56.2 / 72.22 kg CO2e/kWh) not found"
+        )
     return {
         "abdul-manan-india-diesel-wtt": 16400.0,
         "abdul-manan-india-gasoline-wtt": 17300.0,
@@ -89,20 +102,80 @@ def extract_s41467_table1(abdul_pdf: Path) -> dict[tuple[str, str, str, str], De
     if "Table 1 Summary of key vehicle characteristics" not in p3:
         raise ValueError("Table 1 header missing on s41467-022-29620-x.pdf p.3")
     row_specs = [
-        ("Tata Motors", "Nexon", "BEV", r"Electric\s+(\d+)\s+(\d+)\s+([\d.]+)\s+(\d+)\s+(\d+)", "ev"),
-        ("Tata Motors", "Nexon", "ICE_PETROL", r"Gasoline 1\.2 L\s+(\d+)\s+(\d+)\s+(?:[–-]\s+){2,3}([\d.]+)", "ice"),
-        ("Tata Motors", "Nexon", "ICE_DIESEL", r"Diesel 1\.5 L\s+(\d+)\s+(\d+)\s+(?:[–-]\s+){2,3}([\d.]+)", "ice"),
-        ("Mahindra", "Verito", "BEV", r"Electric\s+(\d+)\s+(\d+)\s+([\d.]+)\s+(\d+)\s+(\d+)", "ev"),
-        ("Mahindra", "Verito", "ICE_PETROL", r"Gasoline 1\.4 L\s+(\d+)\s+(\d+)\s+(?:[–-]\s+){2,3}([\d.]+)", "ice"),
-        ("Mahindra", "Verito", "ICE_DIESEL", r"Diesel 1\.5 L\s+(\d+)\s+(\d+)\s+(?:[–-]\s+){2,3}([\d.]+)", "ice"),
-        ("Tata Motors", "Tigor", "BEV", r"Electric\s+(\d+)\s+(\d+)\s+([\d.]+)\s+(\d+)\s+(\d+)", "ev"),
-        ("Tata Motors", "Tigor", "ICE_PETROL", r"Gasoline 1\.2 L\s+(\d+)\s+(\d+)\s+(?:[–-]\s+){2,3}([\d.]+)", "ice"),
-        ("Tata Motors", "Tigor", "ICE_DIESEL", r"Diesel 1\.05 L\s+(\d+)\s+(\d+)\s+(?:[–-]\s+){2,3}([\d.]+)", "ice"),
+        (
+            "Tata Motors",
+            "Nexon",
+            "BEV",
+            r"Electric\s+(\d+)\s+(\d+)\s+([\d.]+)\s+(\d+)\s+(\d+)",
+            "ev",
+        ),
+        (
+            "Tata Motors",
+            "Nexon",
+            "ICE_PETROL",
+            r"Gasoline 1\.2 L\s+(\d+)\s+(\d+)\s+(?:[–-]\s+){2,3}([\d.]+)",
+            "ice",
+        ),
+        (
+            "Tata Motors",
+            "Nexon",
+            "ICE_DIESEL",
+            r"Diesel 1\.5 L\s+(\d+)\s+(\d+)\s+(?:[–-]\s+){2,3}([\d.]+)",
+            "ice",
+        ),
+        (
+            "Mahindra",
+            "Verito",
+            "BEV",
+            r"Electric\s+(\d+)\s+(\d+)\s+([\d.]+)\s+(\d+)\s+(\d+)",
+            "ev",
+        ),
+        (
+            "Mahindra",
+            "Verito",
+            "ICE_PETROL",
+            r"Gasoline 1\.4 L\s+(\d+)\s+(\d+)\s+(?:[–-]\s+){2,3}([\d.]+)",
+            "ice",
+        ),
+        (
+            "Mahindra",
+            "Verito",
+            "ICE_DIESEL",
+            r"Diesel 1\.5 L\s+(\d+)\s+(\d+)\s+(?:[–-]\s+){2,3}([\d.]+)",
+            "ice",
+        ),
+        (
+            "Tata Motors",
+            "Tigor",
+            "BEV",
+            r"Electric\s+(\d+)\s+(\d+)\s+([\d.]+)\s+(\d+)\s+(\d+)",
+            "ev",
+        ),
+        (
+            "Tata Motors",
+            "Tigor",
+            "ICE_PETROL",
+            r"Gasoline 1\.2 L\s+(\d+)\s+(\d+)\s+(?:[–-]\s+){2,3}([\d.]+)",
+            "ice",
+        ),
+        (
+            "Tata Motors",
+            "Tigor",
+            "ICE_DIESEL",
+            r"Diesel 1\.05 L\s+(\d+)\s+(\d+)\s+(?:[–-]\s+){2,3}([\d.]+)",
+            "ice",
+        ),
     ]
     blocks = {
-        ("Tata Motors", "Nexon"): re.search(r"Tata Nexon(.*?)Mahindra Verito", p3, re.S),
-        ("Mahindra", "Verito"): re.search(r"Mahindra Verito(.*?)Tata Tigor", p3, re.S),
-        ("Tata Motors", "Tigor"): re.search(r"Tata Tigor(.*?)2-wheelers", p3, re.S),
+        ("Tata Motors", "Nexon"): re.search(
+            r"Tata Nexon(.*?)Mahindra Verito", p3, re.DOTALL
+        ),
+        ("Mahindra", "Verito"): re.search(
+            r"Mahindra Verito(.*?)Tata Tigor", p3, re.DOTALL
+        ),
+        ("Tata Motors", "Tigor"): re.search(
+            r"Tata Tigor(.*?)2-wheelers", p3, re.DOTALL
+        ),
     }
     expected: dict[tuple[str, str, str, str], Decimal] = {}
     for make, model, pt, pat, kind in row_specs:
@@ -117,11 +190,13 @@ def extract_s41467_table1(abdul_pdf: Path) -> dict[tuple[str, str, str, str], De
         if kind == "ev":
             expected[(make, model, pt, "battery_capacity_kwh")] = Decimal(m.group(3))
             expected[(make, model, pt, "midc_range_km")] = Decimal(m.group(4))
-            expected[(make, model, pt, "certified_energy_consumption_wh_per_km")] = Decimal(m.group(5))
+            expected[(make, model, pt, "certified_energy_consumption_wh_per_km")] = (
+                Decimal(m.group(5))
+            )
         else:
             l_per_100 = Decimal(m.group(3))
             expected[(make, model, pt, "arai_fuel_efficiency_kmpl")] = (
-                Decimal("100") / l_per_100
+                Decimal(100) / l_per_100
             ).quantize(Decimal("0.000000000001"))
     return expected
 
@@ -310,7 +385,9 @@ def run_reconcile(db, source_root: Path, apply: bool) -> dict:
         report["ice_brochure"] = f"held:{src_row['licence_code']}"
 
     # 3. Verify the 5 processes individually against PDF values + exchange outputs (PR #54 reconciled)
-    abdul_pdf = ROOT / "data" / "private" / "recovery-delta-20261207" / "s41467-022-29620-x.pdf"
+    abdul_pdf = (
+        ROOT / "data" / "private" / "recovery-delta-20261207" / "s41467-022-29620-x.pdf"
+    )
     expected_proc_vals = verify_five_process_pdfs(ROOT, abdul_pdf)
     for pcode, note in VERIFIED_PROCESS_NOTES.items():
         rows = (

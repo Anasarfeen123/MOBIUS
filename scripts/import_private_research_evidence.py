@@ -271,7 +271,10 @@ def cea_match(
                 WHERE p.code=:code
                   AND (CAST(:version AS uuid) IS NULL OR p.dataset_version_id=CAST(:version AS uuid))
             """),
-                {"code": f"grid-cea-v22-fy{row['scope']}", "version": dataset_version_id},
+                {
+                    "code": f"grid-cea-v22-fy{row['scope']}",
+                    "version": dataset_version_id,
+                },
             )
             .mappings()
             .all()
@@ -716,7 +719,9 @@ if __name__ == "__main__":
     parser.add_argument("--reference-sqlite", type=Path, required=True)
     parser.add_argument("--source-register", type=Path, action="append", default=[])
     parser.add_argument("--report-out", type=Path, required=True)
-    parser.add_argument("--scientific-version", help="Exact dataset label for CEA cross-checks")
+    parser.add_argument(
+        "--scientific-version", help="Exact dataset label for CEA cross-checks"
+    )
     args = parser.parse_args()
     print(
         json.dumps(

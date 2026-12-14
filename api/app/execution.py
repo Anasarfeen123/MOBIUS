@@ -707,8 +707,14 @@ def evaluate_pinned_variants(
     research_sets: dict[str, dict[str, Any]],
     include_internal: bool,
     dataset_version_id: UUID | None = None,
+    first_valid_only: bool = False,
 ) -> dict[str, Any]:
-    """Validate pinned product systems and variant spec/source/mass readiness."""
+    """Validate pinned product systems and variant spec/source/mass readiness.
+
+    ``first_valid_only`` is for callers that only need to know whether any vehicle is ready
+    (``/health``): every published row is still checked, but internal drafts stop at the first
+    valid one. Loading and hashing each product system is slow, and a signed-in session can see
+    hundreds of drafts. The per-dataset sets are then incomplete, so do not use them."""
     rows = (
         db.execute(
             text("""
@@ -750,7 +756,19 @@ def evaluate_pinned_variants(
     valid_internal = 0
     pub_validation_errors: list[str] = []
     int_validation_errors: list[str] = []
+    if first_valid_only:
+        rows = sorted(rows, key=lambda r: r["dataset_status"] != "published")
+    # With no enabled method no draft can pass, so /health need not load any of them to say so.
+    no_internal_method = not {**research_sets, **approved_sets}
     for row in rows:
+        if first_valid_only and row["dataset_status"] != "published":
+            if not include_internal or valid_internal:
+                break
+            if no_internal_method:
+                int_validation_errors.append(
+                    f"No enabled characterisation method matches {row['characterisation']}"
+                )
+                break
         try:
             loaded = load_product_system(db, row["dataset_version_id"], row["model_ref"])
             if model_content_hash(loaded) != row["model_content_sha256"]:

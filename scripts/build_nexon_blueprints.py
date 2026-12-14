@@ -1,4 +1,4 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
 import json
 from pathlib import Path
@@ -26,7 +26,12 @@ VEHICLES = [
         "use_phase": {
             "calculation": "separate_from_linked_process_graph",
             "required_parameters": [
-                "fe_test", "k_rw", "ef_fuel", "ncv", "density", "lifetime_km"
+                "fe_test",
+                "k_rw",
+                "ef_fuel",
+                "ncv",
+                "density",
+                "lifetime_km",
             ],
             "formula_reference": "docs/methodology.md equations (2)-(3)",
         },
@@ -73,7 +78,11 @@ VEHICLES = [
         "use_phase": {
             "calculation": "separate_from_linked_process_graph",
             "required_parameters": [
-                "grid_ef", "eta_batt", "eta_chg", "lambda_td", "lifetime_km"
+                "grid_ef",
+                "eta_batt",
+                "eta_chg",
+                "lambda_td",
+                "lifetime_km",
             ],
             "formula_reference": "docs/methodology.md equations (2)-(3)",
         },
@@ -118,8 +127,7 @@ def load_variant_metadata(path: Path) -> dict:
         import yaml
     except ImportError as exc:
         raise SystemExit(
-            "PyYAML is required. Install it with: "
-            "python -m pip install pyyaml"
+            "PyYAML is required. Install it with: python -m pip install pyyaml"
         ) from exc
 
     with path.open("r", encoding="utf-8") as handle:
@@ -145,13 +153,15 @@ def build_blueprint(spec: dict) -> dict:
 
     stages = []
     for stage in LINKED_STAGES:
-        stages.append({
-            "stage": stage,
-            "status": "awaiting_verified_inventory",
-            "process_codes": [],
-            "provider_links": [],
-            "required_inputs": spec["stage_requirements"][stage],
-        })
+        stages.append(
+            {
+                "stage": stage,
+                "status": "awaiting_verified_inventory",
+                "process_codes": [],
+                "provider_links": [],
+                "required_inputs": spec["stage_requirements"][stage],
+            }
+        )
 
     return {
         "schema_version": 1,
@@ -250,8 +260,7 @@ def main() -> None:
         errors = validate_blueprint(blueprint)
         if errors:
             raise SystemExit(
-                f"Validation failed for {spec['system_id']}: "
-                + "; ".join(errors)
+                f"Validation failed for {spec['system_id']}: " + "; ".join(errors)
             )
 
         path = OUT / f"{spec['system_id']}.json"
@@ -259,13 +268,15 @@ def main() -> None:
             json.dumps(blueprint, indent=2, ensure_ascii=False) + "\n",
             encoding="utf-8",
         )
-        outputs.append({
-            "system_id": spec["system_id"],
-            "file": path.name,
-            "variant_code": blueprint["vehicle"]["variant_code"],
-            "linked_stages": len(blueprint["linked_process_graph"]["stages"]),
-            "status": blueprint["readiness"]["status"],
-        })
+        outputs.append(
+            {
+                "system_id": spec["system_id"],
+                "file": path.name,
+                "variant_code": blueprint["vehicle"]["variant_code"],
+                "linked_stages": len(blueprint["linked_process_graph"]["stages"]),
+                "status": blueprint["readiness"]["status"],
+            }
+        )
         print(f"BUILT: {path.relative_to(ROOT)}")
         print(f"VALIDATION: PASS ({len(LINKED_STAGES)} linked stages)")
         print(f"READINESS: {blueprint['readiness']['status']}")

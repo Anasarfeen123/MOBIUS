@@ -542,7 +542,11 @@ def _copy_dataset_records(
                 "id": new_id,
                 "dataset_version_id": dst_dv_id,
                 "publication_status": (
-                    ("reviewed" if p["publication_status"] == "published" else p["publication_status"])
+                    (
+                        "reviewed"
+                        if p["publication_status"] == "published"
+                        else p["publication_status"]
+                    )
                     if src_dv_id == dst_dv_id
                     else "draft"
                 ),
@@ -684,8 +688,12 @@ def _copy_dataset_records(
             else _det_uuid("param", str(dst_dv_id), code)
         )
         exception = pm.get("synthetic_range_exception")
-        exception_column = ", synthetic_range_exception" if exception is not None else ""
-        exception_value = ", %(synthetic_range_exception)s" if exception is not None else ""
+        exception_column = (
+            ", synthetic_range_exception" if exception is not None else ""
+        )
+        exception_value = (
+            ", %(synthetic_range_exception)s" if exception is not None else ""
+        )
         dst_conn.execute(
             f"""
             INSERT INTO mobius.parameter (
@@ -709,7 +717,11 @@ def _copy_dataset_records(
                 "dataset_version_id": dst_dv_id,
                 "source_id": src_map[pm["source_id"]] if pm["source_id"] else None,
                 "publication_status": (
-                    ("reviewed" if pm["publication_status"] == "published" else pm["publication_status"])
+                    (
+                        "reviewed"
+                        if pm["publication_status"] == "published"
+                        else pm["publication_status"]
+                    )
                     if src_dv_id == dst_dv_id
                     else "draft"
                 ),

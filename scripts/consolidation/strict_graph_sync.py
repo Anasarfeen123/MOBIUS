@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from psycopg import Connection, sql
+
 from scripts.consolidation.db_utils import (
     LocalPgConfig,
     RemotePgConfig,
@@ -1098,7 +1099,8 @@ def main() -> None:
                     )
                 if (
                     receipt_binding is not None
-                    and committed_fp != receipt_binding["rehearsal_post_target_fingerprint"]
+                    and committed_fp
+                    != receipt_binding["rehearsal_post_target_fingerprint"]
                 ):
                     raise RuntimeError(
                         "Post-commit provenance fingerprint differs from rehearsal receipt"
