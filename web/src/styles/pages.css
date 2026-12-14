@@ -95,6 +95,7 @@
 .method-frame {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
   overflow: hidden;
   gap: 1px;
   border: 1px solid var(--edge);
@@ -108,6 +109,12 @@
   min-height: 92px;
   padding: 14px 16px;
   background: var(--panel-raised);
+}
+@media (max-width: 640px) {
+  .method-frame-item {
+    min-height: 0;
+    padding: var(--s-3);
+  }
 }
 .method-frame-item dt {
   color: var(--accent);
@@ -597,6 +604,25 @@
 /* Database: seed records (data/records), grouped and expandable. */
 .db-views {
   display: flex;
+}
+@media (max-width: 640px) {
+  .db-views .tabs {
+    flex-wrap: wrap;
+    width: 100%;
+    gap: var(--s-1);
+    overflow: visible;
+    padding-bottom: var(--s-1);
+  }
+  .db-views .tab {
+    min-height: 36px;
+    max-width: 100%;
+    padding: var(--s-2) var(--s-3);
+    text-align: start;
+    white-space: normal;
+  }
+  .db-views .tab-ink {
+    bottom: 1px;
+  }
 }
 .seed {
   display: grid;

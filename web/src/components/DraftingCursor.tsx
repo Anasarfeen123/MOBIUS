@@ -11,8 +11,8 @@ import { Icon } from "./Icon";
   - Tag: beside the crossing, what is under the pointer. "Open" on a link, "Open source ↗" on an
     outside link, "Select" on a control, "Drag to turn" on the 3D car, a vehicle's name on a plate
     or card, a [data-cursor] hint where a page sets one; elsewhere on the site, the grid reference
-    of the cell (A1, B2… on the 120 px major grid). In the app the tag shows only hints, and stays
-    away from anything that already has a tooltip ([data-tip], [title]).
+    of the cell (A1, B2… on the 120 px major grid). In the app the tag shows explicit hints and
+    vehicle names. The overlay stays clear of controls with tooltips ([data-tip], [title]).
   - Snap: over a card, plate, photo, stage tile or table row, four marigold corner brackets lock
     onto its edges, the way drafting software snaps to an object.
   - Target: over anything clickable, a ring trails the pointer and the hairlines step back. A click
@@ -51,22 +51,22 @@ const SNAP: Record<CursorVariant, string> = {
     ".vcard",
     ".seg-row",
     ".step-tab",
-    ".summary-row",
     ".choice-card",
-    ".be-card",
-    ".statemap-card",
     ".pill-option",
     ".nav-link",
-    ".scenario-card",
-    ".catalog-record-picture",
-    "table tbody tr",
+    "table tbody tr.clickable",
   ].join(", "),
 };
 const CLICKABLE =
-  "a[href], button, [role='radio'], [role='tab'], [role='button'], select, summary, label[for], input[type='checkbox'], input[type='radio']";
-const TEXT =
-  "input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='button']), textarea, [contenteditable='true']";
+  "a[href], button, [role='radio'], [role='tab'], [role='button'], [role='switch'], select, summary, label[for], input[type='checkbox'], input[type='radio'], input[type='range'], tr.clickable";
+const QUIET =
+  "input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='button']), textarea, [contenteditable]:not([contenteditable='false']), :disabled, [aria-disabled='true'], [data-tip], [title], [role='tooltip']";
 
+function cursorMode(element: Element | null, variant: CursorVariant) {
+  if (element?.closest(QUIET)) return "quiet";
+  if (element?.closest(CLICKABLE) || element?.closest("canvas")) return "target";
+  return variant === "site" || element?.closest("[data-cursor]") ? "free" : "quiet";
+}
 export function readCursorOn(): boolean {
   try {
     return window.localStorage.getItem(KEY) !== "off";
@@ -123,9 +123,8 @@ function describe(
   const plate = t.closest(".fleet-plate, .pv-vehicle, .vcard");
   const name = plate?.querySelector("strong, .vcard-name")?.textContent?.trim();
   if (name) return { text: name, kind: "name" };
-  // The app already explains its controls with tooltips: don't talk over them.
-  if (variant === "app" && t.closest("[data-tip], [title]"))
-    return { text: "", kind: "ref" };
+  // In the workspace the controls already carry visible labels.
+  if (variant === "app") return none;
   const link = t.closest("a[href]");
   if (link) {
     const href = link.getAttribute("href") ?? "";
@@ -156,7 +155,7 @@ export function DraftingCursor({ variant }: { variant: CursorVariant }) {
     const target = ring.current;
     const frameEl = snap.current;
     if (!on || !g || !label || !target || !frameEl) return;
-    const fine = window.matchMedia?.("(pointer: fine)").matches;
+    const fine = window.matchMedia?.("(pointer: fine) and (min-width: 761px)").matches;
     if (!fine) return;
     const still =
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
@@ -172,7 +171,7 @@ export function DraftingCursor({ variant }: { variant: CursorVariant }) {
     let lastText = "";
 
     const placeSnap = () => {
-      if (!snapped || !snapped.isConnected || g.dataset.mode === "text") {
+      if (!snapped || !snapped.isConnected || g.dataset.mode === "quiet" || g.dataset.on !== "true") {
         frameEl.dataset.on = "false";
         return;
       }
@@ -220,11 +219,7 @@ export function DraftingCursor({ variant }: { variant: CursorVariant }) {
         lastText = d.text;
       }
       label.dataset.kind = d.text ? d.kind : "none";
-      g.dataset.mode = over?.closest(TEXT)
-        ? "text"
-        : over?.closest(CLICKABLE) || over?.closest("canvas")
-          ? "target"
-          : "free";
+      g.dataset.mode = cursorMode(over, variant);
       placeSnap();
       if (Math.abs(x - rx) > 0.3 || Math.abs(y - ry) > 0.3)
         raf = requestAnimationFrame(tick);
@@ -238,7 +233,10 @@ export function DraftingCursor({ variant }: { variant: CursorVariant }) {
       if (!yes) frameEl.dataset.on = "false";
     };
     const move = (e: PointerEvent) => {
-      if (e.pointerType !== "mouse") return;
+      if (e.pointerType !== "mouse") {
+        show(false);
+        return;
+      }
       x = e.clientX;
       y = e.clientY;
       if (g.dataset.on !== "true") {
@@ -266,7 +264,7 @@ export function DraftingCursor({ variant }: { variant: CursorVariant }) {
         still ||
         e.pointerType !== "mouse" ||
         e.button !== 0 ||
-        g.dataset.mode === "text"
+        cursorMode(e.target instanceof Element ? e.target : null, variant) === "quiet"
       )
         return;
       const mark = document.createElement("i");

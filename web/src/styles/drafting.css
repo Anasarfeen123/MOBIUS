@@ -778,11 +778,11 @@ html[data-theme="dark"]:has(.site) body::before {
   }
 }
 
-/* Off, over a text field (the caret needs the room), or no tag to show. */
+/* Let typing, reading and native tooltips have the pointer to themselves. */
 .drafting-table[data-enabled="false"] {
   display: none;
 }
-.drafting-guides[data-mode="text"] {
+.drafting-guides[data-mode="quiet"] {
   opacity: 0 !important;
 }
 .drafting-ref[data-kind="none"] {

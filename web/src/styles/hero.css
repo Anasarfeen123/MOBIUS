@@ -417,11 +417,26 @@
 }
 @media (max-width: 700px) {
   .hsheet {
-    padding: 84px 10px 10px;
+    padding: 84px var(--s-3) var(--s-3);
+  }
+  .hsheet-frame {
+    outline-offset: 3px;
+  }
+  .hsheet-frame::before {
+    top: calc(-1 * var(--s-2));
+    left: calc(-1 * var(--s-2));
+  }
+  .hsheet-frame::after {
+    right: calc(-1 * var(--s-2));
+    bottom: calc(-1 * var(--s-2));
   }
   .hsheet-copy {
-    gap: 20px;
-    padding: 26px 18px 24px;
+    gap: var(--s-4);
+    padding: var(--s-6) var(--s-4);
+  }
+  .hsheet-copy h1 {
+    font-size: clamp(2.1rem, 10vw, 2.75rem);
+    line-height: 1.02;
   }
   .hsheet-copy > p {
     font-size: var(--t-16);

@@ -28,6 +28,7 @@
 
 /* ------------------------------------------------------------------ panels */
 .panel {
+  --panel-padding: var(--s-5);
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -38,7 +39,7 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: var(--s-3);
-  padding: var(--s-4) var(--s-5) 0;
+  padding: var(--s-4) var(--panel-padding) 0;
   min-height: 48px;
 }
 .panel-head > div:first-child {
@@ -66,14 +67,19 @@
   max-width: 100%;
 }
 .panel-body {
-  padding: var(--s-4) var(--s-5) var(--s-5);
+  padding: var(--s-4) var(--panel-padding) var(--panel-padding);
   min-width: 0;
 }
 .panel-foot {
-  padding: var(--s-3) var(--s-5);
+  padding: var(--s-3) var(--panel-padding);
   border-top: 1px solid var(--edge);
   color: var(--ink-3);
   font-size: var(--t-12);
+}
+@media (max-width: 640px) {
+  .panel {
+    --panel-padding: var(--s-4);
+  }
 }
 
 /* ------------------------------------------------------------------ buttons */
@@ -934,6 +940,9 @@ input[type="range"]:focus-visible::-webkit-slider-thumb {
 .table tr.clickable:focus-visible {
   background: var(--row-hover);
 }
+.table tr.clickable:focus-visible {
+  outline-offset: -2px;
+}
 .table tr.lit {
   background: var(--accent-wash);
 }
@@ -966,6 +975,7 @@ input[type="range"]:focus-visible::-webkit-slider-thumb {
   animation: fade var(--med) var(--ease);
 }
 .drawer {
+  --drawer-padding: var(--s-5);
   position: fixed;
   top: 12px;
   right: 12px;
@@ -980,15 +990,29 @@ input[type="range"]:focus-visible::-webkit-slider-thumb {
   display: flex;
   justify-content: space-between;
   gap: var(--s-3);
-  padding: var(--s-5);
+  padding: var(--drawer-padding);
   border-bottom: 1px solid var(--edge);
 }
+.drawer > header > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.drawer > header > button {
+  flex: none;
+}
 .drawer-body {
+  min-height: 0;
+  overscroll-behavior: contain;
   overflow-y: auto;
-  padding: var(--s-5);
+  padding: var(--drawer-padding);
   display: grid;
   gap: var(--s-6);
   align-content: start;
+}
+@media (max-width: 640px) {
+  .drawer {
+    --drawer-padding: var(--s-4);
+  }
 }
 .popover {
   position: fixed;
