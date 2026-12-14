@@ -90,3 +90,68 @@ def test_reference_benchmarks_do_not_change_scoped_inputs(
     with_benchmark = resolve_scoped_parameters(raw_parameters=[common, benchmark], **kwargs)
     assert with_benchmark == baseline
     assert "grid_ef" in with_benchmark[0]
+
+
+@pytest.mark.parametrize(
+    ("source_code", "effective_code", "unit", "value"),
+    [
+        ("h2_ef", "h2_wtt_kg_co2e_per_kg", "kg CO2e/kg H2", 4.2),
+        ("h2_fe", "fe_test", "km/kg", 115.872768),
+    ],
+)
+def test_legacy_hydrogen_alias_preserves_the_quantity(
+    source_code: str, effective_code: str, unit: str, value: float
+) -> None:
+    row = canonical_parameter({"code": source_code, "unit_symbol": unit, "base_value": value})
+    assert (row["code"], row["unit_symbol"], row["base_value"]) == (effective_code, unit, value)
+
+
+@pytest.mark.parametrize(
+    ("identity", "powertrain", "subcategory", "mode", "uses_proxy"),
+    [
+        (
+            ("Toyota", "Mirai", "Hydrogen FCEV (India Pilot)"),
+            "FCEV",
+            "CAR_SEDAN",
+            "HACKATHON",
+            True,
+        ),
+        (("Other manufacturer", "Other sedan", "Base"), "FCEV", "CAR_SEDAN", "HACKATHON", False),
+        (("Tata", "Starbus", "H2"), "FCEV", "BUS_CITY", "HACKATHON", False),
+        (("Tata", "Nexon", "Petrol"), "ICE_PETROL", "CAR_SEDAN", "HACKATHON", False),
+        (
+            ("Toyota", "Mirai", "Hydrogen FCEV (India Pilot)"),
+            "FCEV",
+            "CAR_SEDAN",
+            "PUBLICATION",
+            False,
+        ),
+    ],
+)
+def test_mirai_foreign_economy_is_scoped_to_the_screening_variant(
+    identity: tuple[str, str, str], powertrain: str, subcategory: str, mode: str, uses_proxy: bool
+) -> None:
+    indexed, warnings, provenance = resolve_scoped_parameters(
+        raw_parameters=[
+            {
+                "code": "research-canonical-mirai-2024-us-xle-economy",
+                "unit_symbol": "km/kg",
+                "base_value": 115.872768,
+                "source_id": "epa-doe",
+                "may_store_values": True,
+                "may_transform_values": True,
+                "may_redistribute_values": True,
+            }
+        ],
+        variant_specs=[],
+        vehicle_identity=identity,
+        powertrain_code=powertrain,
+        subcategory_code=subcategory,
+        validation_mode=mode,
+        allow_internal_educational_use=True,
+        user_assumptions=(),
+    )
+    assert ("fe_test" in indexed) is uses_proxy
+    if uses_proxy:
+        assert provenance["fe_test"]["resolution_tier"] == "conditional_foreign_reference"
+        assert warnings[0]["rule_code"] == "FOREIGN_MARKET_ECONOMY_PROXY"

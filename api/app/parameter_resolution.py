@@ -6,6 +6,13 @@ from collections.abc import Collection, Mapping, Sequence
 from math import floor, isfinite, log10
 from typing import Any
 
+# The published economy is for the XLE. The canonical India pilot uses it
+# conditionally because an India-specific measurement is unavailable.
+_MIRAI_PROXY_IDENTITIES = {
+    ("Toyota", "Mirai", "XLE"),
+    ("Toyota", "Mirai", "Hydrogen FCEV (India Pilot)"),
+}
+
 ALIASES = {
     "charging_efficiency": "eta_chg",
     "td_loss_share": "lambda_td",
@@ -215,6 +222,7 @@ def resolve_scoped_parameters(
     allow_internal_educational_use: bool,
     user_assumptions: Collection[str] | Mapping[str, Any],
     hydrogen_pathway: str | None = None,
+    vehicle_identity: tuple[str, str, str] | None = None,
 ) -> tuple[dict[str, dict[str, Any]], list[dict[str, Any]], dict[str, dict[str, Any]]]:
     """Resolve vehicle-specific and fuel-specific parameters deterministically."""
     by_code: dict[str, dict[str, Any]] = {str(r["code"]): dict(r) for r in raw_parameters}
@@ -561,6 +569,7 @@ def resolve_scoped_parameters(
             validation_mode == "HACKATHON"
             and allow_internal_educational_use
             and powertrain_code == "FCEV"
+            and vehicle_identity in _MIRAI_PROXY_IDENTITIES
             and subcategory_code.startswith("CAR_")
             and "research-canonical-mirai-2024-us-xle-economy" in by_code
             and _is_permitted_param(

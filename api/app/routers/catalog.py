@@ -21,6 +21,7 @@ from app.canonical_release import (
     resolve_canonical_release,
     resolve_category_dataset_label,
 )
+from app.config import get_settings
 from app.dataset_audit import build_canonical_audit_report
 from app.errors import MobiusError
 from app.execution import (
@@ -1430,6 +1431,7 @@ def coverage_for(
         db.execute(
             text("""
             SELECT v.id, v.subcategory_code, v.powertrain_code, v.kerb_weight_kg,
+                   v.make, v.model, v.variant,
                    v.dataset_version_id, d.label AS dataset_version,
                    d.status, d.is_synthetic, d.research_reference_only
             FROM mobius.vehicle_variant v
@@ -1566,6 +1568,11 @@ def coverage_for(
             try:
                 indexed_scoped, _, _ = resolve_scoped_parameters(
                     raw_parameters=parameter_rows,
+                    vehicle_identity=(
+                        str(variant["make"]),
+                        str(variant["model"]),
+                        str(variant["variant"]),
+                    ),
                     variant_specs=pre_specs,
                     powertrain_code=str(variant["powertrain_code"]),
                     subcategory_code=str(variant["subcategory_code"]),
@@ -2425,6 +2432,27 @@ def create_run(
             allow_research_characterisation=execution.allow_research_characterisation,
             internal_auth_denied=auth_denied,
         )
+        acceptance_batch = get_settings().canonical_acceptance_batch
+        if acceptance_batch:
+            if (
+                not allowed_internal
+                or not is_canonical_release_enabled()
+                or snapshot.get("validation_mode") != "HACKATHON"
+                or snapshot.get("disclosure_scope") != "internal_educational"
+            ):
+                raise MobiusError(
+                    "INTERNAL_ACCESS_DENIED",
+                    "This acceptance instance requires an authorized canonical screening run",
+                    403,
+                )
+            release = resolve_canonical_release(db, require_enabled=True)
+            if release is None or version_id != release.dataset_version_id:
+                raise MobiusError(
+                    "CANONICAL_RELEASE_UNAVAILABLE",
+                    "The acceptance instance only supports the configured canonical dataset",
+                    409,
+                )
+            snapshot["acceptance_batch"] = acceptance_batch
         run_id, _ = enqueue(db, version_id, body.variant_id, snapshot, execution.adapter.kind)
     with execution.db() as db:
         return _run_status(

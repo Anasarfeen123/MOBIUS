@@ -1512,6 +1512,7 @@ def resolve_snapshot(
         try:
             indexed, scoped_warnings, scoped_provenance = resolve_scoped_parameters(
                 raw_parameters=param_rows,
+                vehicle_identity=(str(row["make"]), str(row["model"]), str(row["variant"])),
                 variant_specs=pre_specs,
                 powertrain_code=str(row["powertrain_code"]),
                 subcategory_code=str(row["subcategory_code"]),

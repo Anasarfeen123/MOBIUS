@@ -167,7 +167,13 @@ function useCatalogueRequest<T>(key: object | null, load: () => Promise<T>): Asy
   };
 }
 
-export function CatalogProvider({ children }: { children: ReactNode }) {
+export function CatalogProvider({
+  children,
+  operationalOnly = false,
+}: {
+  children: ReactNode;
+  operationalOnly?: boolean;
+}) {
   const { source, internalConfigured, internalAuthorized, refreshReadiness, lockResearch } = useData();
   const session = useMemo(() => source ? { source, internalAuthorized } : null, [source, internalAuthorized]);
   const metadata = useCatalogueRequest(session, async () => {
@@ -195,10 +201,11 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
   const [choice, setChoice] = useState<{ session: typeof session; version: string } | null>(null);
   const storedVersion = useMemo(() => session ? readStoredVersion() : null, [session]);
 
+  const canonicalOperation = operationalOnly && canonicalStatus?.canonical_release_enabled;
   const selection = metadata.data && !versionsError
     ? resolveDatasetSelection({
         versions,
-        chosenVersion: choice?.session === session ? choice?.version ?? null : null,
+        chosenVersion: !canonicalOperation && choice?.session === session ? choice?.version ?? null : null,
         storedVersion,
         canonicalStatus,
         canonicalError: canonicalResult?.status === "rejected" ? errorText(canonicalResult.reason) : null,
@@ -207,10 +214,13 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
       })
     : { selectedVersion: null, error: null };
   const selectedVersion = selection.selectedVersion;
+  const offeredVersions = canonicalOperation
+    ? versions.filter((version) => version.label === selectedVersion)
+    : versions;
   const metadataError = versionsError ?? selection.error ?? metadata.error?.message;
 
   const selectVersion = (version: string) => {
-    const selected = versions.find((item) => item.label === version);
+    const selected = offeredVersions.find((item) => item.label === version);
     if (!selected) return;
     setChoice({ session, version });
     if (canonicalStatus?.canonical_release_enabled || internalAuthorized || selected.status === "draft") return;
@@ -331,7 +341,7 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
         ...state,
         error: metadataError ? new Error(metadataError) : state.error,
         loading: !source || metadata.loading || state.loading,
-        versions,
+        versions: offeredVersions,
         selectedVersion,
         selectVersion,
         versionsError,

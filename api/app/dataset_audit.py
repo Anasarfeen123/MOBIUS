@@ -276,6 +276,7 @@ def audit_dataset_version_operational(
 
         scoped_indexed, scoped_warn, scoped_prov = resolve_scoped_parameters(
             raw_parameters=param_rows,
+            vehicle_identity=(str(v["make"]), str(v["model"]), str(v["variant"])),
             variant_specs=v_specs,
             powertrain_code=str(v["powertrain_code"]),
             subcategory_code=str(v["subcategory_code"]),

@@ -196,4 +196,25 @@ describe("dataset-aware catalogue loading", () => {
     expect(source.parameters.mock.calls).toEqual([["canonical"], ["canonical"]]);
   });
 
+  it("offers only the canonical dataset in the operation and preserves historical browsing", async () => {
+    const source = catalogueSource();
+    const browse = (operationalOnly: boolean) => (
+      <DataProvider source={source}>
+        <CatalogProvider operationalOnly={operationalOnly}><RetryProbe /></CatalogProvider>
+      </DataProvider>
+    );
+    const { rerender } = render(browse(false));
+    await screen.findByText("canonical");
+    fireEvent.click(screen.getByRole("button", { name: "History" }));
+    await screen.findByText("history");
+
+    rerender(browse(true));
+    await screen.findByText("canonical");
+    fireEvent.click(screen.getByRole("button", { name: "History" }));
+    expect(screen.getByText("canonical")).toBeInTheDocument();
+
+    rerender(browse(false));
+    await screen.findByText("history");
+  });
+
 });

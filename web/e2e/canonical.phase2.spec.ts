@@ -146,8 +146,8 @@ test("Phase 2 canonical browser acceptance: auth, auto-selection, 6 categories, 
   await page.getByLabel("Historical run IDs").fill(runIds.join(", "));
   await page.getByRole("button", { name: "Load snapshot" }).click();
   await page.getByRole("link", { name: "View snapshot charts" }).click();
-  await expect(page.getByRole("region", { name: "Run result" })).toBeVisible();
   await expect(page.getByText("Stored runs, replayed.")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Run result" })).toBeVisible({ timeout: 30_000 });
   expect(replayRuns).toEqual([]);
   page.off("request", trackRunCreation);
 

@@ -1,0 +1,85 @@
+# Phase 5 canonical release handoff
+
+`canon-2026-v1` is an inactive, unapproved candidate. The dedicated authorized preview uses the 100-vehicle `mobius-canonical-candidate-v1` dataset. Six unresolved material holds still block activation.
+
+## Database changes
+
+| Git artifact | Supabase ledger or receipt |
+| --- | --- |
+| 0038 deterministic fingerprint | `20261214180707_mobius_0038_deterministic_canonical_fingerprint_v3`. Reconciled history after matching the actual function definition with a fresh PostgreSQL 17 migration run. |
+| 0039 bounded licence lookup | `20261214194633_mobius_0039_bound_licence_disclosure_lookup`. Reuses the existing live btree on `source(licence_id)`. The release fingerprint stayed constant through this change. |
+| Phase 5 evidence review | [Guarded transaction](../db/canonical/07_phase5_evidence_review.sql). It requires the verified pre- and post-review digests and the recorded review timestamp, `2026-12-14T19:51:26Z`. |
+| Preview runtime | `20261214200224_mobius_canonical_preview_runtime`, followed by `20261214200422_mobius_guard_canonical_preview_source_policy_calls`. The checked-in policy script contains the final combined definition. |
+
+The application schemas and migration ledger were backed up privately and restored into PostgreSQL 17 before live deployment. The restored release matched the pre-review digest `efb6e8c2e169379e25b4df6e8bc762324440dc76c4a69dcf8b8cae270d7ea441`. The revised restore and Supabase both produced `b89086619fbd9eecfcd0f2adafe5942ec749a6946ddff19cb953a33d58a0ce50`. Independent live graph verification matched 100 of 100 pins. Operational readiness reports the expected six categories and 100 composition-balanced vehicles with zero recorded boundary violations.
+
+Migration 0039 keeps both document licence predicates. In the Phase 4 accumulated test workload the lookups dropped from 4.6–5.7 seconds to 14–25 milliseconds. On the Phase 5 restored cloud schema a targeted public lookup changed from 21.0 to 18.0 milliseconds. The cloud already had an index supporting that lookup.
+
+## Material evidence decisions
+
+| Ledger ID prefix | Record | Disposition |
+| --- | --- | --- |
+| `8739a35b` | Mahindra XUV 3XO MX1 1.2L TCMPFi petrol 6MT | Closed. Official launch PDF pages 37 and 61 corroborate the recorded certified-cycle value for this trim and powertrain. Existing internal-use rights apply. [Mahindra launch PDF](https://www.mahindra.com/sites/default/files/2024-04/UpdatedPRandPresentationmadeattheLaunchEventofXUV3XOCompactSUV_0.pdf) |
+| `61d0044a` | Mahindra XUV 3XO AX5 1.5L CRDe diesel 6MT | Closed. Official launch trim material and the certified manual diesel test-cycle figure on page 61 corroborate the existing observation. Existing internal-use rights apply. [Mahindra launch and powertrain table](https://www.mahindra.com/news-room/press-release/en/mahindra-launches-the-xuv-3xo-the-new-disruptor-in-compact-suvs) |
+| `cfc5095c` | Volkswagen Virtus Topline 1.0L TSI petrol MT | Closed. The historical OEM brochure identifies the Topline manual and its CMVR rule 115 test figure on page 12. The later Chrome edition has a different figure. [Volkswagen India brochure](https://www.volkswagen.co.in/idhub/content/dam/onehub_pkw/importers/in/pdf/volkswagen-virtus-ebrochure.pdf#page=12) |
+| `0bf4da68` | Tata Nexon 1.2L Revotron petrol 6MT | Open. The OEM brochure identifies the powertrain. Secondary reporting corroborates a facelift certification figure, but the primary certification table and applicability to the recorded model year are outstanding. The existing historical literature proxy retains its estimate classification. [Tata Motors brochure](https://cars.tatamotors.com/content/dam/tml/pv/products/nexon/year-2023/mce2/promoting-vc/brochure/nexon-brochure-2023.pdf), [reported facelift rating](https://www.carwale.com/news/new-tata-nexon-arai-claimed-mileage-revealed/) |
+| `f046c4da` | Toyota Mirai pilot economy | Open. The US XLE rating remains a conditional proxy scoped to the Mirai XLE and the recorded India pilot model. Toyota's European WLTP observations support the order of magnitude. The Indian pilot configuration and vehicle-specific consumption measurement or accepted proxy qualification are outstanding. [Toyota Mirai European technical data](https://mediacontent.toyota.ee/brochures/Mirai_ENG_EE.pdf#page=31) |
+| `f1d7774d` | Tata Starbus H2 economy | Open. Tata identifies the 12-metre pilot bus. A bus-specific consumption result with duty cycle, geography, mass basis, and usable hydrogen measurement is outstanding. The urban-bus cohort estimate remains conditional. [Tata pilot release](https://www.tatamotors.com/press-releases/tata-motors-delivers-first-of-its-kind-hydrogen-fuel-cell-powered-buses-to-indian-oil/) |
+| `ed2a4cc1` | Missing `h2_ef` | Closed as a legacy profile alias. The solver normalizes it to `h2_wtt_kg_co2e_per_kg`, and canonical screening binds an explicit qualified cohort pathway. |
+| `9b49c346` | Missing `h2_fe` | Closed as a legacy profile alias. The solver normalizes it to `fe_test` in km/kg. The two vehicle-specific evidence holds remain open. |
+| `f25d3aa5` | Unverified upstream hydrogen intensity | Open. The five ICCT-derived scenarios retain their distinct passenger or heavy-duty model boundaries. Production, compression, and delivery scope still require operational qualification for the pilot supply and geography. Partial US component factors remain outside the default solver input set. |
+| `23be80e9` | Shared parameter applicability | Open. The private 125-row audit confirms identical original code, unit, values, ranges, and source IDs for each pair. Seventeen inputs have observed, conditionally applicable screening bindings. The other 108 require applicability or reference-only disposition before they can clear review. [Read-only audit query](../db/canonical/08_audit_shared_parameter_applicability.sql) |
+| `23348260` | Release evidence and usage rights | Open. Closure depends on the remaining operational evidence, model applicability, and rights assessments. Owner authorization is separately required before approval. |
+
+The evidence transaction preserved the three existing OEM values and pinned the corroborating PDFs to private, content-addressed records under the existing licence classes. The public rights flags were retained. The publication audit has 669 distinct findings. These comprise 235 missing required specifications, 215 source-required specifications, and 219 redistribution restrictions. The operational activation functions enforce the material-hold gate independently of this stricter publication audit.
+
+### Battery and kerb evidence
+
+Mahindra identifies 79 kWh LFP packs for BE 6 and XEV 9e. BYD identifies Blade LFP chemistry for the Seal, and MG identifies LFP for both Windsor battery options. The five existing NMC111 specific-energy estimates retain their disclosed chemistry mismatch and estimate status. A generic LFP pack from another design does not establish vehicle-specific mass. [Mahindra release](https://www.mahindraelectricsuv.com/press-releases/be6-and-xev9e-launched.html), [BYD Seal](https://www.byd.com/in/car/seal.html), [MG Windsor](https://www.mgmotor.co.in/vehicles/windsor-ev-electric-car-in-india.html)
+
+Honda's brochure specifies two 1.5 kWh swappable units, while its FAQ gives figures that use a different capacity basis. The measured or declared gross-to-usable mapping remains outstanding. The eight aggregate pack compositions lack a separately matching pack component label. The affected models are Curvv.ev 45/55, Nexon.ev, Punch.ev 30/40, Windsor/Windsor Pro, and XUV400. Pack-level bill of materials or allocation evidence is needed before splitting the aggregate graphs. Estimated kerb weights retain their proxy classifications and require variant-specific mass and measurement-condition evidence before promotion. No numerical battery or kerb models were changed. [Honda brochure](https://www.honda2wheelersindia.com/content/dam/e2w/apac/india/products/activa-e/Brochure_Activa_e.pdf.coredownload.pdf#page=13), [Honda FAQ](https://www.honda2wheelersindia.com/faqs/activa-e), [existing vehicle-level review matrix](canonical/BATTERY_PACK_LINEAGE_REVIEW.csv)
+
+## Runtime and archive
+
+The preview login inherits only `mobius_canonical_preview`. The role reads one canonical dataset and its six mappings, scoped graph and source metadata, and internal screening runs for that dataset. It may enqueue runs, update worker lease and status columns, and insert results and stages. It cannot update a snapshot, rewrite catalogue rows, delete runs, read document storage paths, use the private schema, or approve or activate releases. API authorization still gates candidate data and stored runs. The separate public runtime keeps its existing policies and eight-row allowlist. [Dataset classification and preflight dependencies](canonical/PHASE5_DATASET_CLASSIFICATION.csv)
+
+The React Simulation route offers the configured canonical dataset alone. Database browsing and Reports retain their independent archive access subject to the login's scope. Supabase still has 41 dataset versions, including 33 quarantined versions. The new preview allowlist consists of the one canonical dataset. The eight existing public entries and all historical records were retained.
+
+## Startup and rollback
+
+The prior demo remains on PostgreSQL `55497`, API `8798`, and frontend `5178`. The Phase 5 Supabase-backed rehearsal uses API `8810` and frontend `5191`. The private rehearsal environment file contains the scoped DSN and server-only token. Provision deployment secrets through the hosting platform secret store.
+
+```bash
+cd /home/udarsh/MOBIUS/api
+set -a
+. /secure/path/mobius-preview.env
+set +a
+uv run uvicorn app.main:app --host 127.0.0.1 --port 8810
+```
+
+```bash
+cd /home/udarsh/MOBIUS/web
+npm ci
+VITE_DATA_MODE=live VITE_API_PROXY=http://127.0.0.1:8810 \
+  npm run dev -- --host 127.0.0.1 --port 5191 --strictPort
+```
+
+Use `MOBIUS_ENGINE=numpy`, `MOBIUS_CANONICAL_RELEASE_ENABLED=true`, `MOBIUS_CANONICAL_RELEASE_KEY=canon-2026-v1`, `MOBIUS_ALLOW_INTERNAL_EDUCATIONAL_USE=true`, `MOBIUS_ALLOW_RESEARCH_CHARACTERISATION=true`, `MOBIUS_DEFAULT_VALIDATION_MODE=HACKATHON`, and a scoped `MOBIUS_DATABASE_URL` for the preview service. Set its authorized origin and keep the access token on the server. The acceptance instance sets `MOBIUS_CANONICAL_ACCEPTANCE_BATCH=phase5-remote-20261215` to label immutable screening snapshots. Omit this variable for ordinary preview operation. For a hosted deployment, run `VITE_DATA_MODE=live npm run build`, serve `web/dist`, and proxy `/health` and `/api/v1/` through the same HTTPS origin. The Phase 5 rehearsal exposes its UI and API on loopback.
+
+For runtime rollback, stop routing to the preview instance, drain its active queue, and disable its dedicated login. The existing public runtime remains available through its original configuration. Preserve acceptance runs and historical snapshots. For future release activation, the [owner transaction](../db/canonical/04_approve_and_activate.sql) requires the independently reviewed digest as `mobius.canon_expected_fingerprint` and invokes the existing owner functions. The current digest still fails the material-hold gate. The [reactivation rollback](../db/canonical/05_rollback.sql) requires a previously approved release key. This project currently has no such key, so the first activation requires an explicit owner-reviewed fallback to preview before execution.
+
+## Regression evidence
+
+| Check | Result |
+| --- | --- |
+| Backend on disposable PostgreSQL 17 | Ruff, formatting, and mypy passed. 1,039 pytest passes and zero failures. The six live cohorts ran separately. |
+| Scientific acceptance | 36 of 36 consolidated checks, including all V1–V18 and genuine openLCA 2.7.1 V6 IPC parity. |
+| Frontend | ESLint, TypeScript, and production build passed. 265 Vitest tests across 42 files and 69 standard Playwright tests passed. |
+| Restored canonical preview | 103 of 103 persistent scenarios on the scoped login, repeated on a fresh security rehearsal with acceptance tags. Actual local Playwright passed catalogue selection, authorization, sensitivity, report replay, and logout. |
+| Supabase persistent preview | The FastAPI queue and worker persisted 103 tagged snapshots, 103 results, and 721 verified lifecycle-stage rows for 100 vehicles. HTTP result and snapshot retrieval passed for eight powertrain/pathway cohorts, with replay and logout protection. |
+| Supabase-backed browser | 1 of 1 passed on the loopback web and API service connected to Supabase. Two additional tagged Nexon runs supported lifecycle comparison, scientific suitability and breakeven gating, exploratory tornado, archived replay, and logout protection. |
+| Supabase read-only | 9 of 9 cases, including all 103 supported scenarios. The test retained its zero-write check for every run outside the explicitly named concurrent acceptance batch. |
+
+The hosted smoke test uncovered a readiness bug that compared raw and rendered connection strings. Equivalent SQLAlchemy URLs now reuse the same pool. The hosted preview policy also preserves the existing research login's ability to evaluate RLS expressions. Its source-membership helper returns false to sessions outside the preview role.
+
+The security advisor reported four informational RLS notices for owner-controlled tables without policies. Those tables remained inaccessible to the preview login. The deployment records, graph audit, sealed backup checksum, per-run queue receipts, and shared-parameter matrix are stored in the operator's private Phase 5 backup directory.
