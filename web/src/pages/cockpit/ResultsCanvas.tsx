@@ -863,8 +863,8 @@ export function ResultsCanvas({ onRun, onRerun, canRun, canRerun, running, hasVe
             <SwapPanel id={tab} dir={TABS.findIndex((t) => t.value === tab) >= prevTab.current ? 1 : -1}>
               {tab === "overview" && <>
                 <Overview b={b} stale={stale} go={setTab} />
-                <Panel title="Calculation evidence">
-                  {b.results.map((run) => <details key={run.run_id} open={run.engine === "hybrid" || Boolean(run.validation_warnings?.length) || undefined}>
+                <Panel title="Calculation evidence" className="evidence-panel">
+                  {b.results.map((run) => <details key={run.run_id} className="evidence-item" open={run.engine === "hybrid" || Boolean(run.validation_warnings?.length) || undefined}>
                     <summary>
                       {b.names[run.variant_id]}
                       {run.validation_mode && <span className="badge" style={{ marginLeft: 8 }}>{run.validation_mode}</span>}
@@ -919,14 +919,22 @@ export function HeroScale({ r, max, order }: { r: RunResult; max: number; order:
  * No crossover distance is computed or drawn here.
  */
 export function BreakevenWithheld({ b, reasons }: { b: RunBundle; reasons: string[] }) {
+  const mainReasons = reasons.slice(0, 2);
+  const additionalReasons = reasons.slice(2);
   return (
     <div className="chart-grid">
       <div className="span-2">
         <Banner tone="warning" title="Definitive breakeven unavailable">
-          {reasons.length > 1 ? (
-            <ul className="be-reasons">{reasons.map((r) => <li key={r}>{r}</li>)}</ul>
+          {mainReasons.length > 1 ? (
+            <ul className="be-reasons">{mainReasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
           ) : (
-            reasons[0] || "The inventory or characterization method does not support a definitive crossover."
+            mainReasons[0] || "The inventory or characterization method does not support a definitive crossover."
+          )}
+          {additionalReasons.length > 0 && (
+            <details className="be-details">
+              <summary>More calculation details ({additionalReasons.length})</summary>
+              <ul className="be-reasons">{additionalReasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
+            </details>
           )}
         </Banner>
       </div>

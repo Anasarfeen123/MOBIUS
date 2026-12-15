@@ -143,6 +143,12 @@ textarea {
   color: inherit;
   caret-color: var(--accent);
 }
+:where(a[href], button, select, summary, input[type="checkbox"], input[type="radio"]) {
+  cursor: pointer;
+}
+:where(button:disabled, input:disabled, select:disabled, textarea:disabled, [aria-disabled="true"]) {
+  cursor: not-allowed;
+}
 
 .num,
 .table td.r {

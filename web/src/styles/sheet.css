@@ -108,6 +108,14 @@ body:has(.shell) {
   border-radius: 50%;
   background: var(--spark);
 }
+@media (min-width: 901px) {
+  .shell.is-nav-collapsed .nav-link.active::after {
+    position: absolute;
+    inset-inline-end: var(--s-1);
+    top: var(--s-1);
+    margin: 0;
+  }
+}
 
 /* ---------------------------------------------------------------- one selection rule */
 /* Ink outline on white, a marigold marker (the radio dot or check). Never a fill, never teal. */
@@ -524,7 +532,7 @@ body:has(.shell) {
 }
 .version-picker select {
   min-width: 15rem;
-  max-width: 100%;
+  max-width: min(100%, 36rem);
   letter-spacing: 0;
   text-transform: none;
   font-weight: 500;
@@ -536,13 +544,18 @@ body:has(.shell) {
   overflow: hidden;
   border: 1px solid var(--edge);
   border-radius: var(--r-md);
-  grid-template-columns: repeat(auto-fit, minmax(11.5rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
 }
 .shell .version-readiness > div {
   padding: 12px 16px 14px;
   box-shadow:
     -1px 0 0 0 var(--edge),
     0 -1px 0 0 var(--edge);
+}
+@media (max-width: 480px) {
+  .shell .version-readiness > div:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
 }
 .shell .version-readiness dt {
   font-size: 0.6875rem;
@@ -636,18 +649,119 @@ body:has(.shell) {
     right: calc(50% - 17px);
     margin: 0;
   }
-  /* The step tabs scroll sideways: their edges fade so the clip reads as "more", not as broken. */
   .shell .topbar-below {
-    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 14px, #000 calc(100% - 28px), transparent 100%);
-    mask-image: linear-gradient(to right, transparent 0, #000 14px, #000 calc(100% - 28px), transparent 100%);
+    padding: var(--s-2) var(--s-3);
+    border-top: 1px solid var(--edge);
+  }
+  .shell .topbar-below .step-tabs {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: stretch;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    overflow: visible;
+  }
+  .shell .topbar-below .step-tab {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    justify-items: center;
+    align-items: start;
+    gap: var(--s-1);
+    padding: var(--s-2) 2px;
+    border-radius: var(--r-sm);
+    font-size: var(--t-12);
+    line-height: 1.15;
+    text-align: center;
+    white-space: normal;
+  }
+  .shell .topbar-below .step-tab[aria-current="step"] {
+    box-shadow: inset 0 0 0 1px var(--edge-strong);
+  }
+  .shell .topbar-below .step-tab + .step-tab::before {
+    display: none;
+  }
+  .shell .topbar-below .step-tab-num {
+    width: 24px;
+    height: 24px;
+    font-size: var(--t-11);
+  }
+  .shell .topbar-below .step-tab[data-state="done"]:not([aria-current="step"]) .step-tab-num {
+    background: var(--action-bg);
+    border-color: var(--action-bg);
+    color: var(--action-ink);
+  }
+  .shell .topbar-below .step-tab-flag {
+    position: absolute;
+    top: 2px;
+    left: calc(50% + 7px);
+    min-width: 14px;
+    height: 14px;
+    padding-inline: 3px;
+    font-size: 0.625rem;
   }
 }
-@media (max-width: 420px) {
-  .shell .db-stats {
+@media (max-width: 640px) {
+  .shell .topbar {
     grid-template-columns: minmax(0, 1fr);
   }
+  .shell .topbar-row {
+    padding: var(--s-3) var(--s-4);
+  }
+  .shell .topbar .title h1 {
+    white-space: normal;
+  }
+  .shell .topbar .status-capsule {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 36px;
+    max-width: 100%;
+  }
+  .shell .topbar .status-capsule > :is(.dataset-chip, .run-status) {
+    height: auto;
+    min-height: 28px;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .shell .tab-panel {
+    padding: var(--s-5) var(--s-4);
+    gap: var(--s-5);
+  }
+  .shell .step-guide,
+  .shell .step-nav,
+  .shell .result-hero {
+    padding-inline: var(--s-4);
+  }
   .shell .db-stat {
-    padding: 12px 14px;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: "icon value" "label label" "note note";
+    column-gap: var(--s-2);
+    row-gap: var(--s-1);
+    padding: var(--s-3);
+  }
+  .shell .db-stat-icon {
+    margin-bottom: 0;
+  }
+  .shell .db-stat-label {
+    margin-top: 0;
+  }
+}
+@media (max-width: 360px) {
+  .shell .nav nav .nav-link {
+    flex-basis: max-content;
+    padding-inline: 0;
+    font-size: 0.625rem;
+  }
+  .shell .nav nav .nav-link span:not(.meta):not(.nav-badge) {
+    text-align: center;
+    white-space: normal;
+  }
+  .shell .topbar .status-capsule > .run-status {
+    border-left: 0 !important;
   }
 }
 @media (max-width: 640px) {

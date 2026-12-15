@@ -438,12 +438,16 @@ export function Reports() {
     window.print();
   };
   return <Page title="Reports" crumbs={[{ to: "/", label: "MOBIUS" }, { label: "Reports" }]}>
-    <Panel title="Lifecycle assessment report" sub="Print or save a PDF from a completed run.">
-      <div className="row">
-        <Link className={`btn ${ids.length ? "btn-glass" : "btn-primary"}`} to="/app?step=results">Open simulation results</Link>
-        {requested && b && !bundle.loading && !bundle.error && <Link className="btn btn-glass" to="/app/snapshot" state={{ snapshotRunIds: ids }}>View snapshot charts</Link>}
+    <Panel
+      className="report-controls"
+      title="Lifecycle assessment report"
+      sub="Open a completed assessment to view its report and save a PDF when the evidence can be shared."
+      actions={<div className="row report-controls-actions">
         {allowed && <button className="btn btn-primary" type="button" disabled={!printable} onClick={handlePrint}><Icon name="download" /> Print or save PDF</button>}
-      </div>
+        {requested && b && !bundle.loading && !bundle.error && <Link className="btn btn-glass" to="/app/snapshot" state={{ snapshotRunIds: ids }}>View snapshot charts</Link>}
+        <Link className={`btn ${ids.length ? "btn-glass" : "btn-primary"}`} to="/app?step=results">Open simulation results</Link>
+      </div>}
+    >
       {mode !== "illustrative" && <form className="report-lookup" onSubmit={(event) => {
         event.preventDefault();
         const entered = [...new Set(entry.trim().split(/[\s,]+/).filter(Boolean))];
@@ -455,19 +459,19 @@ export function Reports() {
         setRequested(entered);
       }}>
         <label htmlFor="report-run-ids">Historical run IDs</label>
-        <div className="row"><input id="report-run-ids" value={entry} onChange={(event) => { setEntry(event.target.value); setEntryError(null); }}
-          placeholder="One or two run IDs" aria-invalid={entryError ? true : undefined} aria-describedby={entryError ? "report-run-ids-error" : undefined} />
+        <div className="report-lookup-row"><input id="report-run-ids" className="input" value={entry} onChange={(event) => { setEntry(event.target.value); setEntryError(null); }}
+          placeholder="Paste one or two run IDs" aria-invalid={entryError ? true : undefined} aria-describedby={entryError ? "report-run-ids-error" : undefined} />
           <button className={`btn ${entry.trim() ? "btn-primary" : "btn-glass"}`} type="submit" disabled={!entry.trim()}>Load snapshot</button></div>
         {entryError && <p id="report-run-ids-error" className="field-error" role="alert">{entryError}</p>}
         {requested && state.runIds.length > 0 && <button type="button" className="link-btn" onClick={() => setRequested(null)}>Return to current runs</button>}
-        {!!history.data?.length && <label>{mode === "live" ? "Public run on this server" : "Public cached run"}
-          <select value="" onChange={(event) => addRun(event.target.value)}>
+        {!!history.data?.length && <label className="report-lookup-select">{mode === "live" ? "Public run on this server" : "Public cached run"}
+          <select className="input" value="" onChange={(event) => addRun(event.target.value)}>
             <option value="">{mode === "live" ? "Choose a stored run" : "Choose a cached snapshot"}</option>
             {history.data.map((run) => <option key={run.id} value={run.id}>{run.dataset_version} · {run.id}</option>)}
           </select>
         </label>}
-        <RecentRuns runs={recent} onAdd={addRun} onForget={() => { clearRecentRuns(source.mode); setForgotten((n) => n + 1); }} />
       </form>}
+      {mode !== "illustrative" && <RecentRuns runs={recent} onAdd={addRun} onForget={() => { clearRecentRuns(source.mode); setForgotten((n) => n + 1); }} />}
       {!ids.length && <ReportAnatomy />}
     </Panel>
     {ids.length > 0 && !b && !bundle.error && <p role="status">Loading assessment snapshot…</p>}
@@ -502,11 +506,11 @@ export function Reports() {
  * order. No figures are shown, because there are none yet.
  */
 const REPORT_PARTS: { title: string; what: string }[] = [
-  { title: "Header", what: "Vehicles compared, snapshot datasets and the run IDs that reproduce it. Synthetic or illustrative data is named here." },
+  { title: "Header", what: "Vehicles, dataset versions, run IDs and any synthetic or illustrative data labels." },
   { title: "Lifecycle comparison", what: "Totals and all seven stages per vehicle, with credits reported separately." },
   { title: "Breakeven analysis", what: "Where the lifecycle totals cross, when the evidence supports a definitive answer." },
-  { title: "Sensitivity analysis", what: "The parameters that move the EV − petrol difference most, low and high." },
-  { title: "Run record, per vehicle", what: "Specifications, scenario, provenance and limitations, the inputs used with their quality and citations (licence-restricted values withheld), and the snapshot SHA-256." },
+  { title: "Sensitivity analysis", what: "How each parameter’s low and high values change the EV–petrol gap." },
+  { title: "Run record, per vehicle", what: "Vehicle specs, scenario, evidence and limitations, input quality, citations, licence holds and the snapshot SHA-256." },
 ];
 
 /** Public runs this browser has opened, each with the dataset, engine and method it ran with. */
@@ -517,7 +521,7 @@ export function RecentRuns({ runs, onAdd, onForget }: { runs: RecentRun[]; onAdd
       <h3>Recent runs in this browser</h3>
       <button type="button" className="link-btn" onClick={onForget}>Forget list</button>
     </div>
-    <p className="small ink-3">Public runs opened here, newest first. A run keeps the dataset and engine it ran with. Add one or two to the lookup.</p>
+    <p className="small ink-3">Public runs you opened here, newest first. Add one or two to the lookup. Each run keeps its original dataset and engine.</p>
     <div className="table-wrap" role="region" aria-label="Recent runs" tabIndex={0}>
       <table className="table recent-runs-table">
         <thead><tr><th scope="col">Vehicle</th><th scope="col">Dataset</th><th scope="col">Engine</th><th scope="col">Method</th><th scope="col">Opened</th><th scope="col"><span className="sr-only">Add</span></th></tr></thead>
@@ -539,17 +543,13 @@ export function ReportAnatomy() {
     <div className="report-anatomy">
       <div className="report-anatomy-copy">
         <h3>No report yet</h3>
-        <p>Run a scenario or open a saved public snapshot to create a report. Each report is built from stored runs, so anyone with the run IDs gets the same pages.</p>
+        <p>Run a simulation or load a saved public run. The report uses the stored snapshots, so the same run IDs reproduce it.</p>
       </div>
       <ol className="report-anatomy-sheet" aria-label="Sections of a report">
-        {REPORT_PARTS.map((part, i) => (
-          <li key={part.title} style={{ ["--i" as string]: i }}>
-            <span className="report-anatomy-n" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
-            <span>
-              <strong>{part.title}</strong>
-              <span className="report-anatomy-what">{part.what}</span>
-            </span>
-            <span className="report-anatomy-lines" aria-hidden="true"><i /><i /><i /></span>
+        {REPORT_PARTS.map((part) => (
+          <li key={part.title}>
+            <strong>{part.title}</strong>
+            <span className="report-anatomy-what">{part.what}</span>
           </li>
         ))}
       </ol>

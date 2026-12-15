@@ -1,4 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { RunResult } from "../api/types";
 import { HeroScale } from "../pages/cockpit/ResultsCanvas";
@@ -53,8 +54,13 @@ describe("BreakevenWithheld", () => {
     const r = (id: string, fixed: number, perKm: number) =>
       ({ run_id: `run-${id}`, variant_id: id, fixed_kg_co2e: fixed, per_km_kg_co2e: perKm }) as unknown as RunResult;
     const b = { results: [r("ice", 4100, 0.112), r("ev", 5500, 0.088)], names: { ice: "Petrol", ev: "EV" }, colors: { ice: "red", ev: "blue" } } as never;
-    render(<BreakevenWithheld b={b} reasons={["Inventory is a research proxy", "Method not approved"]} />);
-    expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Inventory is a research proxy", "Method not approved"]);
+    render(<BreakevenWithheld b={b} reasons={["Inventory is a research proxy", "Method not approved", "Boundary mismatch"]} />);
+    const [mainReasons] = screen.getAllByRole("list");
+    expect(within(mainReasons).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Inventory is a research proxy", "Method not approved"]);
+    const more = screen.getByText("More calculation details (1)");
+    expect(screen.getByText("Boundary mismatch")).not.toBeVisible();
+    await userEvent.click(more);
+    expect(screen.getByText("Boundary mismatch")).toBeVisible();
     expect(screen.getByText("Petrol").closest(".be-card")).toHaveTextContent("4.1 t CO2e");
     expect(screen.getByText("EV").closest(".be-card")).toHaveTextContent("88 g CO2e/km");
     expect(screen.queryByText(/\d[\d,]* km\b/)).toBeNull();

@@ -54,6 +54,54 @@ test("homepage stays usable across the target viewport range", async ({ page }) 
   }
 });
 
+test("all five simulation steps and workspace labels fit on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 780 });
+  await fresh(page);
+  const steps = page.getByRole("navigation", { name: "Simulation steps" });
+  await expect(steps.getByRole("button")).toHaveCount(5);
+  for (const button of await steps.getByRole("button").all()) {
+    await expect(button).toBeInViewport({ ratio: 1 });
+  }
+  expect(await steps.evaluate((nav) => nav.scrollWidth)).toBe(await steps.evaluate((nav) => nav.clientWidth));
+  const workspaceLabels = page.locator(".nav-link > span:not(.meta):not(.nav-badge)");
+  expect(await workspaceLabels.evaluateAll((labels) => labels.every((label) => label.scrollWidth <= label.clientWidth))).toBe(true);
+});
+
+test("the drafting cursor steps aside over passive content and keyboard focus", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await fresh(page);
+  const guide = page.locator(".drafting-guides");
+  await page.getByRole("heading", { level: 1 }).hover();
+  await expect(guide).toHaveAttribute("data-mode", "quiet");
+  await stepTab(page, /^Step 1: Vehicles/).hover();
+  await expect(guide).toHaveAttribute("data-mode", "target");
+  await expect(page.locator(".drafting-ref")).toBeHidden();
+  await page.keyboard.press("Tab");
+  await expect(guide).toHaveAttribute("data-on", "false");
+  await stepTab(page, /^Step 5: Results/).hover();
+  await expect(guide).toHaveAttribute("data-mode", "quiet");
+});
+
+test("collapsed sidebar tooltips keep their label and the active marker", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/app/reports");
+  await page.getByRole("button", { name: "Collapse sidebar" }).click();
+  const nav = page.getByRole("navigation", { name: "Application" });
+  const reports = nav.getByRole("link", { name: "Reports" });
+  await reports.hover();
+  await expect.poll(() => reports.evaluate((link) => {
+    const tooltip = getComputedStyle(link, "::before");
+    return [tooltip.content, tooltip.opacity, getComputedStyle(link, "::after").width];
+  })).toEqual(['"Reports"', "1", "6px"]);
+
+  await page.getByRole("button", { name: "Expand sidebar" }).hover();
+  await page.getByRole("button", { name: "Expand sidebar" }).focus();
+  await page.keyboard.press("Tab");
+  const simulation = nav.getByRole("link", { name: "Simulation" });
+  await expect(simulation).toBeFocused();
+  await expect.poll(() => simulation.evaluate((link) => getComputedStyle(link, "::before").opacity)).toBe("1");
+});
+
 test("full Nexon petrol vs Nexon.ev simulation", async ({ page }) => {
   await pickNexonPair(page);
 

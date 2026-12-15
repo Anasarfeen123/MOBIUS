@@ -74,7 +74,15 @@
 .report-outline-item > span { color:var(--accent); font-size:var(--t-11); font-weight:700; }
 .report-outline-item h3,.review-step h3 { margin:0 0 6px; font-size:var(--t-14); }
 .report-outline-item p,.review-step p { margin:0; color:var(--ink-2); font-size:var(--t-13); line-height:1.55; }
-.review-intro { grid-template-columns:auto minmax(0,1fr); }
+.review-intro {
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: var(--s-5) var(--s-8);
+  padding: clamp(var(--s-4), 3vw, var(--s-8));
+}
+.review-intro h2 {
+  font-size: clamp(var(--t-22), 2.5vw, var(--t-28));
+  max-width: none;
+}
 .review-symbol { display:grid; place-items:center; width:64px; height:64px; border:1px solid var(--edge); border-radius:18px; background:var(--inset-bg); color:var(--accent); }
 .review-symbol svg { width:30px; height:30px; }
 .review-dot { background:var(--accent); box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 14%,transparent); }
@@ -95,6 +103,7 @@
 .method-frame {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
   overflow: hidden;
   gap: 1px;
   border: 1px solid var(--edge);
@@ -108,6 +117,12 @@
   min-height: 92px;
   padding: 14px 16px;
   background: var(--panel-raised);
+}
+@media (max-width: 640px) {
+  .method-frame-item {
+    min-height: 0;
+    padding: var(--s-3);
+  }
 }
 .method-frame-item dt {
   color: var(--accent);
@@ -598,6 +613,25 @@
 .db-views {
   display: flex;
 }
+@media (max-width: 640px) {
+  .db-views .tabs {
+    flex-wrap: wrap;
+    width: 100%;
+    gap: var(--s-1);
+    overflow: visible;
+    padding-bottom: var(--s-1);
+  }
+  .db-views .tab {
+    min-height: 36px;
+    max-width: 100%;
+    padding: var(--s-2) var(--s-3);
+    text-align: start;
+    white-space: normal;
+  }
+  .db-views .tab-ink {
+    bottom: 1px;
+  }
+}
 .seed {
   display: grid;
   /* minmax(0, …) so a long chip row scrolls inside its facet instead of widening the page. */
@@ -926,9 +960,32 @@ button.db-stat:hover {
 }
 
 /* ---------------------------------------------------------------- data review */
+.review-live .panel-body {
+  display: grid;
+  gap: var(--s-3);
+}
+.review-live-counts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  max-width: 44rem;
+  border: 1px solid var(--edge);
+  border-radius: var(--r-sm);
+  background: var(--inset-bg);
+}
+.review-live-counts > div {
+  display: grid;
+  align-content: start;
+  gap: var(--s-1);
+  padding: var(--s-2) var(--s-3);
+}
+.review-live-counts > div + div { border-inline-start: 1px solid var(--edge); }
+.review-live-counts dt { grid-row: 2; font-size: var(--t-13); color: var(--ink-2); }
+.review-live-counts dd { grid-row: 1; margin: 0; font-size: var(--t-22); font-weight: 650; line-height: 1.15; }
+.review-live-note { max-width: 68ch; color: var(--ink-2); }
 .review-intro .review-copy { min-width: 0; }
-.review-meter { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 22px; }
-.review-ring { position: relative; display: grid; place-items: center; width: 132px; height: 132px; }
+.review-meter { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--s-4); }
+.review-ring { position: relative; display: grid; place-items: center; width: clamp(76px, 11vw, 116px); aspect-ratio: 1; }
 .review-ring svg { position: absolute; inset: 0; rotate: -90deg; }
 .review-ring circle { fill: none; stroke-width: 9; }
 .review-ring .track { stroke: var(--track); }
@@ -942,9 +999,11 @@ button.db-stat:hover {
 .review-counts [data-k="done"] { --k: var(--accent-fill); }
 .review-counts [data-k="pending"] { --k: var(--warn); }
 .review-counts [data-k="empty"] { --k: var(--bad); }
-.review-queue th[scope="row"] { font-weight: 600; }
+.review-queue th[scope="row"] { min-width: 12rem; font-weight: 600; }
+.review-queue :is(th, td) { vertical-align: top; }
 @media (max-width: 760px) {
-  .review-meter { grid-template-columns: 1fr; justify-items: start; }
+  .review-meter { border-top: 1px solid var(--edge); padding-top: var(--s-3); }
+  .review-live-counts > div { padding-inline: var(--s-2); }
 }
 /* Between phone and desktop the meter's counts were squeezed past the panel edge (8 px at 820 px); stack instead. */
 @media (max-width: 1000px) {

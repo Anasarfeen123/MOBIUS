@@ -1,5 +1,7 @@
-.dataset-inventory { display: grid; gap: 12px; margin-bottom: 16px; }
-.dataset-inventory-head { display: grid; gap: 4px; }
+.dataset-inventory { display: grid; gap: var(--s-3); min-width: 0; }
+.version-readiness + .dataset-inventory { margin-top: var(--s-4); }
+.dataset-inventory-head { display: grid; gap: var(--s-1); }
+.dataset-inventory-scroll { max-height: clamp(12rem, 27vh, 19rem); overflow: auto; }
 .dataset-inventory-summary { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
 .dataset-inventory-summary span { color: var(--ink-3); font-size: 0.875rem; }
 .dataset-inventory-access { margin: 0; max-width: 72ch; color: var(--ink-2); font-size: 0.875rem; }
@@ -16,7 +18,7 @@
 .dataset-kind[data-kind="retired"],
 .dataset-kind[data-kind="reference"] { color: var(--ink-3); }
 .dataset-kind[data-kind="synthetic"] { color: var(--ink-2); border-style: dashed; }
-.dataset-inventory-table th[scope="row"] { white-space: nowrap; }
+.dataset-inventory-table th[scope="row"] { min-width: 12rem; overflow-wrap: anywhere; }
 
 /* Where a Nexon version sits relative to the demo pair. Superseded rows stay listed, only quieter. */
 .dataset-inventory-table th .dataset-lineage {

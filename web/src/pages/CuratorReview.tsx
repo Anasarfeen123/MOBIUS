@@ -34,6 +34,11 @@ export function CuratorReview() {
   const catalog = useCatalog();
   const { mode, internalAuthorized } = useData();
   const parameters = catalog.data?.parameters ?? [];
+  const liveCounts = [
+    { label: "Verified", count: parameters.filter((p) => p.quality?.verification === "verified").length },
+    { label: "Unverified", count: parameters.filter((p) => p.quality?.verification === "unverified").length },
+    { label: "Verification undisclosed", count: parameters.filter((p) => !p.quality).length },
+  ];
   const records = seed.records as SeedRecord[];
   const done = records.filter(verified).length;
   // A licence-withheld record has a value on record; this public page just may not show it.
@@ -45,26 +50,31 @@ export function CuratorReview() {
 
   return (
     <Page title="Data review" crumbs={[{ to: "/", label: "MOBIUS" }, { label: "Data review" }]}>
-      {mode === "live" && <Panel title="Live parameter review" sub="Read-only evidence status for the selected catalog version.">
+      {mode === "live" && <Panel
+        className="review-live"
+        title="Live parameter review"
+        sub={internalAuthorized ? "Authorized research session · Read-only" : "Public catalogue · Read-only"}
+        actions={<Link className="btn btn-glass" to="/app/database"><Icon name="database" /> Open database explorer</Link>}
+      >
         {catalog.loading ? <p role="status">Loading review status…</p> : catalog.error
           ? <ErrorState error={catalog.error} onRetry={catalog.reload} />
           : catalog.data?.catalogueError ? <p>{catalog.data.catalogueError}</p>
           : parameters.length === 0 ? <p>No parameter observations are available for review.</p>
-          : <p>{parameters.filter((p) => p.quality?.verification === "verified").length} verified · {parameters.filter((p) => p.quality?.verification === "unverified").length} unverified · {parameters.filter((p) => !p.quality).length} without disclosed verification</p>}
-        <p>{internalAuthorized ? "Authorized research session." : "Public catalog view."} Open a parameter in the catalog to inspect its evidence.</p>
-        <Link to="/app/database">Open scientific catalog</Link>
-        {/* Real records live in the explorer; any fixture on this page is labelled as one. */}
-        <p>Recorded corrections and differences between dataset versions are under Lineage and corrections in the <Link to="/app/database">database explorer</Link>. Review status is read-only here: the API offers no curator review actions yet.</p>
+          : <dl className="review-live-counts">
+            {liveCounts.map(({ label, count }) => (
+              <div key={label}><dt>{label}</dt><dd className="num">{count}</dd></div>
+            ))}
+          </dl>}
+        <p className="review-live-note">Open a parameter in the database to inspect its evidence. See Lineage and corrections for recorded changes between versions.</p>
       </Panel>}
       <section className="review-intro glass dither-dots">
         <div className="review-copy">
           <span className="eyebrow">
-            <span className="review-dot" /> BUNDLED SEED REVIEW · {seed.dataset_version}
+            <span className="review-dot" /> {seed.dataset_version}
           </span>
-          <h2>Evidence is checked before it is trusted.</h2>
+          <h2>Bundled seed review</h2>
           <p>
-            Every seed record names its source and six quality fields. A record counts as verified only after its curator has read the value in the primary
-            source. Until then it stays labelled unverified everywhere it appears.
+            Each record shows its source and six quality fields. A curator verifies it by checking the value in the primary source. Until then, it stays labelled unverified.
           </p>
           <div className="row review-actions">
             <Link className="btn btn-primary" to="/app/database">
@@ -91,7 +101,7 @@ export function CuratorReview() {
               <dd className="num">{done}</dd>
             </div>
             <div data-k="pending">
-              <dt>Valued, awaiting a read</dt>
+              <dt>Value awaiting verification</dt>
               <dd className="num">{pending}</dd>
             </div>
             <div data-k="empty">
@@ -102,11 +112,11 @@ export function CuratorReview() {
         </Reveal>
       </section>
 
-      <Panel title={`Waiting for review · ${waiting.length}`} sub="Unverified records in the seed dataset, by group. Values left empty stay empty until a curator reads them; none is invented.">
+      <Panel title={`Waiting for review · ${waiting.length}`} sub="Unverified bundled records. A curator fills a missing value after checking the primary source.">
         {waiting.length === 0 ? (
           <p className="small ink-2">Every seed record is verified.</p>
         ) : (
-          <div className="table-wrap">
+          <div className="table-wrap" role="region" aria-label="Seed review queue" tabIndex={0}>
             <table className="table review-queue">
               <thead>
                 <tr>
