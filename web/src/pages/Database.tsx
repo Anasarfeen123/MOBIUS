@@ -307,17 +307,27 @@ export function Database() {
           ]}
         />
       </div>
-      {mode === "live" && !cat.versionsError && cat.versions.length > 0 && <Panel className="version-panel" title="Dataset inventory"
-        sub="Choose the dataset version to browse. Coverage and calculation eligibility are shown here."
+      {mode === "live" && !cat.versionsError && cat.versions.length > 0 && view !== "seed" && view !== "all" && <Panel className="version-panel" title="Dataset inventory"
+        sub="Selected dataset version, coverage and calculation eligibility."
         actions={<label className="version-picker"><span>Catalog dataset version</span> <select className="input" value={cat.selectedVersion ?? ""} onChange={(event) => { close(); cat.selectVersion(event.target.value); }}>
           {orderByLineage(cat.versions, lineage).map((version) => <option key={version.id} value={version.label}>
             {version.label} · {lineage.get(version.label) ? `${LINEAGE_LABEL[lineage.get(version.label)!]} · ` : ""}{version.is_synthetic ? "Demo" : version.research_reference_only ? "Reference only" : version.status}
           </option>)}
         </select></label>}>
         {selected && <VersionReadiness version={selected} />}
-        <DatasetInventory versions={cat.versions} selected={cat.selectedVersion} internalAuthorized={internalAuthorized}
-          internalConfigured={cat.internalConfigured} onSelect={(label) => { close(); cat.selectVersion(label); }} />
-        {selected && <VersionLineage key={selected.id} version={selected} />}
+        <div className="version-disclosures">
+          <details className="version-inventory-disclosure">
+            <summary>
+              <span>Browse all {cat.versions.length} {cat.versions.length === 1 ? "version" : "versions"}</span>
+              <span className="version-disclosure-meta">Compare status, vehicles &amp; public access</span>
+            </summary>
+            <div className="version-inventory-body">
+              <DatasetInventory versions={cat.versions} selected={cat.selectedVersion} internalAuthorized={internalAuthorized}
+                internalConfigured={cat.internalConfigured} onSelect={(label) => { close(); cat.selectVersion(label); }} />
+            </div>
+          </details>
+          {selected && <VersionLineage key={selected.id} version={selected} />}
+        </div>
       </Panel>}
       {noDataset && view !== "seed" ? (
         <Panel className="db-panel">
@@ -479,12 +489,12 @@ export function Database() {
                 <div className="table-wrap database-desktop-table">
                   <table className="table db-table">
                     <colgroup>
-                      <col style={{ width: "23%" }} />
-                      <col style={{ width: 132 }} />
-                      <col style={{ width: 150 }} />
-                      <col style={{ width: 128 }} />
+                      <col style={{ width: "26%" }} />
+                      <col style={{ width: 108 }} />
+                      <col style={{ width: 156 }} />
+                      <col style={{ width: 136 }} />
                       <col />
-                      <col style={{ width: "22%" }} />
+                      <col style={{ width: "21%" }} />
                       <col style={{ width: 36 }} />
                     </colgroup>
                     <thead>
@@ -530,7 +540,7 @@ export function Database() {
                             ) : p.base === null ? (
                               <span className="ink-3">—</span>
                             ) : (
-                              <span className="db-val">
+                              <span className="db-val" data-long-unit={p.unit.length > 10 ? "true" : undefined}>
                                 <strong className="num">{num(p.base)}</strong> <small>{p.unit}</small>
                               </span>
                             )}

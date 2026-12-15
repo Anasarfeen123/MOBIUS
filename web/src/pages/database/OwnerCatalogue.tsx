@@ -92,10 +92,10 @@ export function OwnerCatalogue({ source }: { source: LiveSource }) {
       setLoading(false);
     }
   };
-  if (!data) return <form onSubmit={unlock}>
+  if (!data) return <form className="owner-unlock" onSubmit={unlock}>
     <label>Owner catalogue access <input className="input" name="ownerToken" type="password" required autoComplete="off" /></label>
-    <button className="btn" disabled={loading} type="submit">Unlock owner catalogue</button>
-    {error && <p role="alert">Owner catalogue access is unavailable.</p>}
+    <button className="btn btn-glass btn-sm" disabled={loading} type="submit">Unlock owner catalogue</button>
+    {error && <p role="alert" className="field-error">Owner catalogue access is unavailable.</p>}
   </form>;
   const needle = query.trim().toLowerCase();
   const sourceRows = view === "archive" ? data.archive : view === "models" ? data.model_versions ?? [] : data.vehicles;
@@ -105,42 +105,46 @@ export function OwnerCatalogue({ source }: { source: LiveSource }) {
     [p.subcategory, p.powertrain, label(p.identity_status)].join(" ").toLowerCase().includes(needle));
   const corrections = data.corrections.filter((c) =>
     [label(c.type), c.table, c.row_id, ...Object.values(c.projection)].join(" ").toLowerCase().includes(needle));
-  return <Panel title="Owner-reviewed vehicle catalogue">
-    <p>{data.pairs.length} category-powertrain pairs · {data.vehicles.length + data.archive.length} representative identities</p>
-    {data.coverage_summary && <p>
-      {data.coverage_summary.structural_pairs} pairs with inventory · {data.coverage_summary.version_consistent_pairs} with same-version inventory
-      {" · "}{data.coverage_summary.currently_calculable_research_pairs} with a verified research calculation
-      {" · "}{data.coverage_summary.publicly_calculable_pairs} publicly calculable
-    </p>}
-    {data.competition_demo && <details>
+  return <Panel title="Owner-reviewed vehicle catalogue" className="owner-cat">
+    <div className="owner-summary">
+      <p><strong>{data.pairs.length}</strong> category-powertrain pairs · <strong>{data.vehicles.length + data.archive.length}</strong> representative identities</p>
+      {data.coverage_summary && <p className="small ink-2">
+        {data.coverage_summary.structural_pairs} pairs with inventory · {data.coverage_summary.version_consistent_pairs} with same-version inventory
+        {" · "}{data.coverage_summary.currently_calculable_research_pairs} with a verified research calculation
+        {" · "}{data.coverage_summary.publicly_calculable_pairs} publicly calculable
+      </p>}
+    </div>
+    {data.competition_demo && <details className="owner-card">
       <summary>Nexon comparison · research only</summary>
-      <p>Partial lifecycle inventory. Scientific ranking, definitive breakeven and public release are unavailable.</p>
-      <p>{data.competition_demo.dataset_version} · {data.competition_demo.engine} · functional unit {label(data.competition_demo.functional_unit)}</p>
-      <ul>{data.competition_demo.results.map((r) => <li key={r.powertrain}>
-        {r.powertrain === "BEV" ? "Nexon EV" : "Nexon petrol"} · {r.total_kg_co2e.toLocaleString("en-IN", {maximumFractionDigits: 1})} kg CO₂e over the modeled lifetime
-      </li>)}</ul>
+      <div className="owner-card-body">
+        <p className="small ink-2">Partial lifecycle inventory. Scientific ranking, definitive breakeven and public release are unavailable.</p>
+        <p className="small ink-3">{data.competition_demo.dataset_version} · {data.competition_demo.engine} · functional unit {label(data.competition_demo.functional_unit)}</p>
+        <ul className="owner-demo-list">{data.competition_demo.results.map((r) => <li key={r.powertrain}>
+          <strong>{r.powertrain === "BEV" ? "Nexon EV" : "Nexon petrol"}</strong> · <span className="num">{r.total_kg_co2e.toLocaleString("en-IN", {maximumFractionDigits: 1})}</span> kg CO₂e over the modeled lifetime
+        </li>)}</ul>
+      </div>
     </details>}
-    <div className="row database-toolbar">
-      <label>Owner catalogue view <select className="input" value={view} onChange={(e) => setView(e.target.value)}>
+    <div className="owner-toolbar">
+      <label><span>View</span><select className="input" value={view} onChange={(e) => setView(e.target.value)}>
         <option value="vehicles">Current vehicle records</option>
         {data.model_versions && <option value="models">Product system versions</option>}
         <option value="pairs">Category-powertrain coverage</option>
         <option value="archive">Historical and synthetic records</option>
         <option value="corrections">Presentation corrections</option>
       </select></label>
-      <label>Filter owner catalogue <input className="input" type="search" value={query}
+      <label><span>Filter</span><input className="input" type="search" placeholder="Filter owner catalogue" value={query}
         onChange={(e) => setQuery(e.target.value)} /></label>
     </div>
-    {view === "pairs" ? <ul>{pairs.map((p) => <li key={`${p.subcategory}/${p.powertrain}`}>
-      {p.subcategory} · {p.powertrain} · {label(p.identity_status)} · {label(p.functional_unit)}
-      {p.existing_limitations && <p>{p.existing_limitations}</p>}
-    </li>)}</ul> : view === "corrections" ? <ul>{corrections.map((c) => <li key={`${c.type}/${c.row_id}`}>
-      <strong>{label(c.type)}</strong> · {label(c.table)} · <code>{c.row_id}</code>
-      <dl>{Object.entries(c.projection).map(([key, value]) =>
+    {view === "pairs" ? <ul className="owner-list">{pairs.map((p) => <li key={`${p.subcategory}/${p.powertrain}`} className="owner-card owner-card-body">
+      <strong>{p.subcategory} · {p.powertrain}</strong> <span className="small ink-2">· {label(p.identity_status)} · {label(p.functional_unit)}</span>
+      {p.existing_limitations && <p className="small ink-3">{p.existing_limitations}</p>}
+    </li>)}</ul> : view === "corrections" ? <ul className="owner-list">{corrections.map((c) => <li key={`${c.type}/${c.row_id}`} className="owner-card owner-card-body">
+      <div><strong>{label(c.type)}</strong> · {label(c.table)} · <code>{c.row_id}</code></div>
+      <dl className="owner-facts">{Object.entries(c.projection).map(([key, value]) =>
         <div key={key}><dt>{label(key)}</dt><dd>{value ?? "Unknown"}</dd></div>)}</dl>
-    </li>)}</ul> : <ul>{vehicles.map((v) => <li key={v.id}><details>
-      <summary>{[v.make, v.model, v.variant].filter(Boolean).join(" · ")} · {label(v.status)}</summary>
-      <dl>
+    </li>)}</ul> : <ul className="owner-list">{vehicles.map((v) => <li key={v.id}><details className="owner-card">
+      <summary>{[v.make, v.model, v.variant].filter(Boolean).join(" · ")} · <span className="small ink-2">{label(v.status)}</span></summary>
+      <dl className="owner-facts owner-card-body">
         <dt>Model year</dt><dd>{v.model_year ?? "Unknown"}</dd>
         <dt>Kerb weight</dt><dd>{v.kerb_weight_kg === null ? "Unavailable" : `${v.kerb_weight_kg} kg`}
           {v.kerb_weight_evidence && ` · ${label(v.kerb_weight_evidence.grade)} · ${v.kerb_weight_evidence.locator}`}</dd>

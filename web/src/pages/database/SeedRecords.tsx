@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import type { QualityFields } from "../../api/types";
 import { Icon } from "../../components/Icon";
-import { QualityBadges } from "../../components/ui";
+import { Empty, QualityBadges } from "../../components/ui";
 import seed from "../../data/seedRecords.generated.json";
 import { num } from "../../lib/format";
 import { labelsFor } from "../../lib/quality";
@@ -220,6 +220,8 @@ export function SeedRecords({ q, onQuery }: { q: string; onQuery: (q: string) =>
   const byStatus = (r: SeedRecord, s: Status) => s === "all" || statusOf(r) === s;
   const rows = seed.records.filter((r) => hit(r) && byWho(r, who) && byStatus(r, status));
   const groups = Array.from(new Set(rows.map((r) => r.group)));
+  const filtered = Boolean(needle || who !== "all" || status !== "all");
+  const clearFilters = () => { onQuery(""); setWho("all"); setStatus("all"); };
 
   return (
     <div className="seed">
@@ -258,10 +260,20 @@ export function SeedRecords({ q, onQuery }: { q: string; onQuery: (q: string) =>
               })}
             </div>
           </div>
+          {filtered && (
+            <button className="btn btn-ghost btn-sm database-clear" type="button" onClick={clearFilters}>
+              <Icon name="x" /> Clear filters
+            </button>
+          )}
         </div>
       </div>
       <EvidenceMix rows={rows} groups={groups} />
-      {groups.length === 0 && <p className="ink-3">No records match.</p>}
+      {groups.length === 0 && (
+        <Empty icon="search" title="No matching seed records">
+          Try another search or{" "}
+          <button type="button" className="link-btn" onClick={clearFilters}>clear the filters</button>.
+        </Empty>
+      )}
       {groups.map((g) => (
         <section key={g} className="seed-group" aria-labelledby={`seed-${g}`}>
           <h3 id={`seed-${g}`}>
