@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Variant } from "../../api/types";
-import { DEFAULT_SCENARIO, useAssessment } from "../../context/AssessmentContext";
+import { DEFAULT_SCENARIO, runContext, useAssessment } from "../../context/AssessmentContext";
 import { useCatalog } from "../../context/CatalogContext";
 import { useData, useSource } from "../../context/DataContext";
 import type { ApiError } from "../../data/source";
@@ -162,15 +162,17 @@ export function useSimulation() {
       ? "Checking coverage."
       : null);
   const canRun = blockReason === null && !running;
-  const canRerun = mode === "live" && calculations && Boolean(source.rerun) && state.runIds.length > 0 && !running;
+  const canRerun = mode === "live" && calculations && Boolean(source.rerun) && state.runIds.length > 0 && state.ranWith !== null && !stale && !running;
   const runLabel = !variants.length ? "Choose vehicles" : stale || state.runIds.length ? "Re-run" : "Run scenario";
 
   const run = async (): Promise<boolean> => {
+    if (!canRun) return false;
+    const requestedContext = runContext(state.scenario, selectedIds);
     setRunning(true);
     setError(null);
     try {
       const done = await runAll(source, selectedIds, state.scenario);
-      setRuns(done.map((r) => r.id));
+      setRuns(done.map((r) => r.id), requestedContext);
       return true;
     } catch (e) {
       setError(e as ApiError);
@@ -181,12 +183,13 @@ export function useSimulation() {
   };
 
   const rerun = async (): Promise<boolean> => {
-    if (!state.runIds.length) return false;
+    if (!canRerun || state.ranWith === null) return false;
+    const requestedContext = state.ranWith;
     setRunning(true);
     setError(null);
     try {
       const done = await rerunAll(source, state.runIds);
-      setRuns(done.map((r) => r.id));
+      setRuns(done.map((r) => r.id), requestedContext);
       return true;
     } catch (e) {
       setError(e as ApiError);

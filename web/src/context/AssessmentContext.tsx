@@ -44,8 +44,33 @@ const INITIAL: AssessmentState = {
 
 export const ASSESSMENT_STORAGE_KEY = "mobius.assessment.v2"; // v2: 15-year default life
 
-function runContext(scenario: Scenario, variantIds: string[]) {
+export function runContext(scenario: Scenario, variantIds: string[]) {
   return canonicalJson({ scenario, variantIds });
+}
+
+const sameSelection = (a: string[], b: string[]) => a.length === b.length && a.every((id, i) => id === b[i]);
+
+/** Drop only the cockpit association, never the persisted calculation or historical report. */
+function withoutRuns(state: AssessmentState): AssessmentState {
+  return { ...state, runIds: [], ranWith: null };
+}
+
+function withVariants(state: AssessmentState, variantIds: string[]): AssessmentState {
+  return sameSelection(state.variantIds, variantIds) ? state : withoutRuns({ ...state, variantIds });
+}
+
+/** A browser saved by an older build may already contain an unrelated pair of run IDs. */
+function reconcileSavedRuns(state: AssessmentState): AssessmentState {
+  if (!state.runIds.length) return state.ranWith === null ? state : withoutRuns(state);
+  try {
+    const origin = JSON.parse(state.ranWith ?? "null") as { variantIds?: string[]; scenario?: Scenario } | null;
+    if (origin && Array.isArray(origin.variantIds) &&
+        sameSelection(origin.variantIds, state.variantIds) &&
+        origin.scenario?.dataset_version === state.scenario.dataset_version) return state;
+  } catch {
+    // Missing or malformed provenance is not proof that the results belong to this selection.
+  }
+  return withoutRuns(state);
 }
 
 function load(key: string): AssessmentState {
@@ -53,7 +78,7 @@ function load(key: string): AssessmentState {
     const raw = window.localStorage.getItem(key);
     if (!raw) return INITIAL;
     const parsed = JSON.parse(raw) as Partial<AssessmentState>;
-    return { ...INITIAL, ...parsed, scenario: { ...DEFAULT_SCENARIO, ...(parsed.scenario ?? {}) } };
+    return reconcileSavedRuns({ ...INITIAL, ...parsed, scenario: { ...DEFAULT_SCENARIO, ...(parsed.scenario ?? {}) } });
   } catch {
     return INITIAL;
   }
@@ -68,7 +93,8 @@ interface Api {
   updateScenario(patch: Partial<Scenario>): void;
   setOverride(code: string, value: number | null): void;
   setAssumption(code: string, value: number | null): void;
-  setRuns(ids: string[]): void;
+  /** Attach completed runs only to the exact request context that created them. */
+  setRuns(ids: string[], requestedContext: string): void;
   setRegion(name: string | null): void;
   /** Keep only these vehicles and drop every run: for a saved selection the loaded data doesn't have. */
   keepVariants(ids: string[]): void;
@@ -99,11 +125,11 @@ export function AssessmentProvider({ children, initial, scope, persist = true, d
 
   const setSegment = useCallback(
     (code: string) =>
-      setState((s) => (s.segment === code ? s : { ...s, segment: code, subcategory: null, variantIds: [] })),
+      setState((s) => (s.segment === code ? s : withoutRuns({ ...s, segment: code, subcategory: null, variantIds: [] }))),
     [],
   );
   const setSubcategory = useCallback(
-    (code: string) => setState((s) => (s.subcategory === code ? s : { ...s, subcategory: code, variantIds: [] })),
+    (code: string) => setState((s) => (s.subcategory === code ? s : withoutRuns({ ...s, subcategory: code, variantIds: [] }))),
     [],
   );
   const toggleVariant = useCallback(
@@ -111,13 +137,16 @@ export function AssessmentProvider({ children, initial, scope, persist = true, d
       setState((s) => {
         const has = s.variantIds.includes(id);
         const next = has ? s.variantIds.filter((v) => v !== id) : [...s.variantIds, id].slice(-2);
-        return { ...s, variantIds: next };
+        return withVariants(s, next);
       }),
     [],
   );
-  const setVariants = useCallback((ids: string[]) => setState((s) => ({ ...s, variantIds: ids.slice(0, 2) })), []);
+  const setVariants = useCallback((ids: string[]) => setState((s) => withVariants(s, ids.slice(0, 2))), []);
   const updateScenario = useCallback(
-    (patch: Partial<Scenario>) => setState((s) => ({ ...s, scenario: { ...s.scenario, ...patch } })),
+    (patch: Partial<Scenario>) => setState((s) => {
+      const next = { ...s, scenario: { ...s.scenario, ...patch } };
+      return next.scenario.dataset_version !== s.scenario.dataset_version ? withoutRuns(next) : next;
+    }),
     [],
   );
   const setOverride = useCallback(
@@ -146,7 +175,10 @@ export function AssessmentProvider({ children, initial, scope, persist = true, d
     [],
   );
   const setRuns = useCallback(
-    (ids: string[]) => setState((s) => ({ ...s, runIds: ids, ranWith: runContext(s.scenario, s.variantIds) })),
+    (ids: string[], requestedContext: string) => setState((s) =>
+      requestedContext === runContext(s.scenario, s.variantIds)
+        ? { ...s, runIds: ids, ranWith: requestedContext }
+        : s),
     [],
   );
   const setRegion = useCallback((name: string | null) => setState((s) => (s.region === name ? s : { ...s, region: name })), []);
