@@ -1,7 +1,9 @@
 import { useDeferredValue, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { STAGES, type CatalogObservation, type CatalogProcess } from "../../api/types";
-import { ErrorState, Panel, QualityBadges } from "../../components/ui";
+import { Icon } from "../../components/Icon";
+import { SkeletonRegion, TableSkeleton } from "../../components/Skeleton";
+import { Empty, ErrorState, Panel, QualityBadges } from "../../components/ui";
 import { useCatalog } from "../../context/CatalogContext";
 import { useData } from "../../context/DataContext";
 import { useInspector } from "../../context/InspectorContext";
@@ -16,12 +18,14 @@ import "./evidence.css";
 function CatalogPager({ total, cursors, next, setCursors }: {
   total: number; cursors: string[]; next: string | null; setCursors: (value: string[]) => void;
 }) {
-  return <div className="row">
+  return <div className="proc-pager small ink-3">
     <span role="status">{total} {total === 1 ? "match" : "matches"} · Page {cursors.length}</span>
-    <button type="button" className="btn btn-glass btn-sm" disabled={cursors.length === 1}
-      onClick={() => setCursors(cursors.slice(0, -1))}>Previous page</button>
-    <button type="button" className="btn btn-glass btn-sm" disabled={!next}
-      onClick={() => next && setCursors([...cursors, next])}>Next page</button>
+    <div className="proc-pager-actions">
+      <button type="button" className="btn btn-glass btn-sm" disabled={cursors.length === 1}
+        onClick={() => setCursors(cursors.slice(0, -1))}>Previous page</button>
+      <button type="button" className="btn btn-glass btn-sm" disabled={!next}
+        onClick={() => next && setCursors([...cursors, next])}>Next page</button>
+    </div>
   </div>;
 }
 
@@ -110,8 +114,13 @@ function Observations({ process, load }: { process: CatalogProcess; load: Observ
   const { data, loading, error, reload } = useAsync(() => load(process.dataset_version, process.id, cursor), [load, process, cursor]);
   const rows = data ? (gapsOnly ? data.items.filter(needsEvidence) : data.items) : [];
   return <Panel title={`Observations · ${process.name}`} sub="Evidence for each value: quality labels, citation and treatment.">
-    {loading ? <p role="status">Loading observations…</p> : error ? <ErrorState error={error} onRetry={reload} />
-      : !data?.items.length ? <p>No observations available for this process.</p> : <>
+    {loading ? (
+      <SkeletonRegion label="Loading observations">
+        <p role="status" className="small ink-3">Loading observations…</p>
+        <TableSkeleton rows={5} />
+      </SkeletonRegion>
+    ) : error ? <ErrorState error={error} onRetry={reload} />
+      : !data?.items.length ? <Empty icon="database" title="No observations available">No observations are recorded for this process.</Empty> : <>
         <EvidenceSummary rows={data.items} total={data.total} />
         <label className="evidence-filter">
           <input type="checkbox" checked={gapsOnly} onChange={(e) => setGapsOnly(e.target.checked)} />
@@ -169,32 +178,55 @@ function LiveProcessCatalog({ version, load, observations }: { version: string; 
     if (match) setProcess(match);
   }, [opened, linked, data]);
 
+  const filtered = Boolean(query.trim() || category || verification || sort !== "code");
+  const clearFilters = () => { setQuery(""); setCategory(""); setVerification(""); setSort("code"); goTo([""]); };
+
   return <div className="stack-lg">
     <Panel title="Lifecycle processes" sub={version}>
-      <div className="row database-toolbar">
-        <label>Search processes <input className="input" type="search" value={query} onChange={(e) => { setQuery(e.target.value); goTo([""]); }} /></label>
-        <label>Stage <select className="input" value={category} onChange={(e) => { setCategory(e.target.value); goTo([""]); }}>
+      <div className="proc-toolbar">
+        <div className="search-wrap proc-search">
+          <Icon name="search" />
+          <input className="input input-search" type="search" placeholder="Search processes" aria-label="Search processes"
+            value={query} onChange={(e) => { setQuery(e.target.value); goTo([""]); }} />
+        </div>
+        <label className="proc-field"><span>Stage</span><select className="input" value={category} onChange={(e) => { setCategory(e.target.value); goTo([""]); }}>
           <option value="">All stages</option>
           {STAGES.map((stage) => <option key={stage} value={stage}>{STAGE_LABEL[stage]}</option>)}
         </select></label>
-        <label>Verification <select className="input" value={verification} onChange={(e) => { setVerification(e.target.value); goTo([""]); }}>
+        <label className="proc-field"><span>Verification</span><select className="input" value={verification} onChange={(e) => { setVerification(e.target.value); goTo([""]); }}>
           <option value="">All records</option><option value="verified">Verified</option><option value="unverified">Unverified</option>
         </select></label>
-        <label>Sort processes <select className="input" value={sort} onChange={(e) => { setSort(e.target.value); goTo([""]); }}>
+        <label className="proc-field"><span>Sort</span><select className="input" value={sort} onChange={(e) => { setSort(e.target.value); goTo([""]); }}>
           <option value="code">Process code</option><option value="name">Name</option><option value="stage">Stage</option>
           <option value="verification">Verification</option>
         </select></label>
+        {filtered && (
+          <button type="button" className="btn btn-ghost btn-sm" onClick={clearFilters}>
+            <Icon name="x" /> Clear filters
+          </button>
+        )}
       </div>
-      {loading || q !== query.trim() ? <p role="status">Loading processes…</p> : error ? <ErrorState error={error} onRetry={reload} />
-        : !data?.items.length ? <p>No processes match this version and filter.</p> : <>
+      {loading || q !== query.trim() ? (
+        <SkeletonRegion label="Loading processes">
+          <p role="status" className="small ink-3">Loading processes…</p>
+          <TableSkeleton rows={6} />
+        </SkeletonRegion>
+      ) : error ? <ErrorState error={error} onRetry={reload} />
+        : !data?.items.length ? (
+          <Empty icon="search" title="No processes match this version and filter">
+            {filtered ? <>Try another search or <button type="button" className="link-btn" onClick={clearFilters}>clear the filters</button>.</> : "No processes are listed for this dataset version."}
+          </Empty>
+        ) : <>
           <div className="table-wrap" tabIndex={0} role="region" aria-label="Lifecycle processes table">
-            <table className="table">
+            <table className="table proc-table">
               <thead><tr><th scope="col">Process</th><th scope="col">Stage</th><th scope="col">Verification</th><th scope="col">GWP basis</th><th scope="col">Boundary</th><th scope="col">Inventory</th></tr></thead>
-              <tbody>{data.items.map((item) => <tr key={item.id}>
-                <th scope="row">{item.name}<br /><span className="small ink-3">{item.code}</span></th>
-                <td>{item.stage ? STAGE_LABEL[item.stage] : "—"}</td><td><VerificationBadge value={item.verification} /></td><td>{item.gwp_set || "—"}</td>
-                <td>{item.boundary.replaceAll("_", " ")}</td>
-                <td><button className="link-btn" aria-expanded={item.id === process?.id}
+              <tbody>{data.items.map((item) => <tr key={item.id} data-selected={item.id === process?.id || undefined}>
+                <th scope="row">{item.name}<span className="proc-code" title={item.code}>{item.code}</span></th>
+                <td className="nowrap">{item.stage ? STAGE_LABEL[item.stage] : "—"}</td>
+                <td className="nowrap"><VerificationBadge value={item.verification} /></td>
+                <td className="proc-gwp">{item.gwp_set || "—"}</td>
+                <td className="nowrap">{item.boundary.replaceAll("_", " ")}</td>
+                <td className="nowrap"><button type="button" className="btn btn-glass btn-sm" aria-expanded={item.id === process?.id}
                   onClick={() => { close(); setProcess(item.id === process?.id ? null : item); }}>
                   {item.id === process?.id ? "Hide observations" : "View observations"}<span className="sr-only"> for {item.name}</span>
                 </button></td>

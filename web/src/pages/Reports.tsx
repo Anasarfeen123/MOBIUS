@@ -64,7 +64,7 @@ function AssessmentReport({ bundle: b, snapshots }: { bundle: RunBundle; snapsho
       <h3>Lifecycle comparison</h3>
       <ReportTable title="Emissions by stage (kg CO2e)" headings={["Lifecycle stage", ...names]} rows={[
         ...STAGES.map((stage) => [STAGE_LABEL[stage], ...results.map((run) =>
-          run.hybrid_detail?.missing_stages?.includes(stage) ? "Missing" : kg(run.stages.find((row) => row.stage === stage)?.kg_co2e),
+          run.hybrid_detail?.missing_stages?.includes(stage) ? "Missing" : kg((run.stages ?? []).find((row) => row.stage === stage)?.kg_co2e),
         )]),
         ["Lifecycle total before credits", ...results.map((run) => kg(run.total_kg_co2e))],
         ["Retirement credits (reported separately)", ...results.map((run) => kg(run.eol_credit_kg_co2e))],
@@ -86,7 +86,7 @@ function AssessmentReport({ bundle: b, snapshots }: { bundle: RunBundle; snapsho
     </section>
     <section>
       <h3>Sensitivity analysis</h3>
-      {tornado?.bars.length ? <>
+      {tornado?.bars?.length ? <>
         <p>Reported baseline difference ({pairLabel}) {num(tornado.baseline_difference, 2)} kg CO2e. Each row shows a change from that baseline.</p>
         {comparisonRestricted && <p>Exploratory sensitivity. Scientific limitations apply to the comparison.</p>}
         <ReportTable title="Sensitivity ranges" headings={["Parameter", "Low input", "High input", "Change at low (kg CO2e)", "Change at high (kg CO2e)"]}
@@ -137,21 +137,21 @@ function AssessmentReport({ bundle: b, snapshots }: { bundle: RunBundle; snapsho
           "Kerb mass (kg)": v?.kerb_weight_kg,
           "Specifications on record": catalog?.has_specifications == null ? undefined : catalog.has_specifications ? "Available" : "Incomplete",
           "Functional unit": FU_LABEL[run.functional_unit],
-          "Distance": km(s.lifetime_km),
-          "Lifetime (years)": s.years,
-          "Grid scenario": GRID_LABEL[s.grid_scenario],
-          "Fuel blend": s.blend,
-          "Full fuel chain requested": s.full_chain ? "Yes" : "No",
-          "Occupancy": s.occupancy,
-          "Battery replacements": s.battery_replacement,
-          "Cell country": s.cell_country,
+          "Distance": s?.lifetime_km != null ? km(s.lifetime_km) : undefined,
+          "Lifetime (years)": s?.years,
+          "Grid scenario": s ? (GRID_LABEL[s.grid_scenario] ?? s.grid_scenario) : undefined,
+          "Fuel blend": s?.blend,
+          "Full fuel chain requested": s ? (s.full_chain ? "Yes" : "No") : undefined,
+          "Occupancy": s?.occupancy,
+          "Battery replacements": s?.battery_replacement,
+          "Cell country": s?.cell_country,
         }} />
         {specRows.length > 0
           ? <ReportTable title="Vehicle specifications pinned to the run" headings={["Specification", "Value", "Unit", "Evidence", "Citation"]} rows={specRows} />
           : <p>Further pinned vehicle specifications are unavailable for this report.</p>}
         {paramRows.length > 0 && <ReportTable title="Parameters pinned to the run" headings={["Parameter", "Value", "Unit", "Verification", "Citation"]} rows={paramRows} />}
-        {Object.keys(s.overrides).length > 0 && <ReportTable title="Snapshot parameter overrides" headings={["Parameter code", "Value", "Basis"]}
-          rows={Object.entries(s.overrides).map(([code, value]) => [code, num(value), s.user_assumptions.includes(code) ? "User assumption" : "Scenario override"])} />}
+        {Object.keys(s?.overrides ?? {}).length > 0 && <ReportTable title="Snapshot parameter overrides" headings={["Parameter code", "Value", "Basis"]}
+          rows={Object.entries(s?.overrides ?? {}).map(([code, value]) => [code, num(value), (s?.user_assumptions ?? []).includes(code) ? "User assumption" : "Scenario override"])} />}
         <h4>Calculation provenance and limitations</h4>
         <EvidenceList values={{
           "Run ID": run.run_id,
@@ -166,19 +166,19 @@ function AssessmentReport({ bundle: b, snapshots }: { bundle: RunBundle; snapsho
           "Fuel-cycle boundary": run.fuel_boundary?.mode ? FUEL_BOUNDARY_LABEL[run.fuel_boundary.mode] : undefined,
           "Grid gas factors": run.fuel_boundary?.ar6_edition ? AR6_EDITION_LABEL[run.fuel_boundary.ar6_edition] : undefined,
           ...(run.fuel_boundary ? { "Mixed GWP bases": run.fuel_boundary.mixed_gwp_disclosed ? "Disclosed" : "Not reported" } : {}),
-          ...Object.fromEntries(Object.entries(run.versions).map(([key, value]) => [`Version · ${key}`, value])),
+          ...Object.fromEntries(Object.entries(run.versions ?? {}).map(([key, value]) => [`Version · ${key}`, value])),
         }} />
         <RunLimitations run={run} />
         <HybridEvidence run={run} />
         <h4>Quality and source citations</h4>
-        <EvidenceList values={Object.fromEntries(Object.entries(run.quality_shares.by_field).map(([field, shares]) => [
+        <EvidenceList values={Object.fromEntries(Object.entries(run.quality_shares?.by_field ?? {}).map(([field, shares]) => [
           FIELD_LABEL[field as keyof typeof FIELD_LABEL] ?? field,
-          Object.entries(shares).map(([label, share]) => `${VALUE_LABEL[label] ?? label} ${pct(share)}`).join(" · "),
+          Object.entries(shares ?? {}).map(([label, share]) => `${VALUE_LABEL[label] ?? label} ${pct(share)}`).join(" · "),
         ]))} />
-        {run.inputs.length > 0
+        {(run.inputs ?? []).length > 0
           ? <ReportTable title="Evidence linked to calculated inputs" headings={["Input", "Value", "Verification", "Citation and locator"]}
-              rows={run.inputs.map((input) => [
-                input.label, `${num(input.value, 4)} ${input.unit}`, input.quality.verification,
+              rows={(run.inputs ?? []).map((input) => [
+                input.label, `${num(input.value, 4)} ${input.unit}`, input.quality?.verification ?? "—",
                 <Citation source={input.source} hash={hashes.get(input.source?.id ?? "")} />,
               ])} />
           : <p>The API did not return input citations.</p>}
@@ -528,11 +528,11 @@ export function RecentRuns({ runs, onAdd, onForget }: { runs: RecentRun[]; onAdd
       <table className="table recent-runs-table">
         <thead><tr><th scope="col">Vehicle</th><th scope="col">Dataset</th><th scope="col">Engine</th><th scope="col">Method</th><th scope="col">Opened</th><th scope="col"><span className="sr-only">Add</span></th></tr></thead>
         <tbody>{runs.map((run) => <tr key={run.id}>
-          <th scope="row">{run.vehicle}<span className="small ink-3 mono" title={run.id}>{run.id.slice(0, 8)}</span></th>
+          <th scope="row">{run.vehicle}<span className="small ink-3 mono" title={run.id}>{String(run.id ?? "").slice(0, 8)}</span></th>
           <td>{run.dataset_version}</td>
           <td>{run.engine}{run.engine_version && <span className="small ink-3">{run.engine_version}</span>}</td>
           <td>{run.method ?? "—"}</td>
-          <td>{run.seen_at.slice(0, 10)}</td>
+          <td>{String(run.seen_at ?? "").slice(0, 10) || "—"}</td>
           <td><button type="button" className="link-btn" aria-label={`Add run ${run.id} (${run.vehicle}) to the lookup`} onClick={() => onAdd(run.id)}>Add</button></td>
         </tr>)}</tbody>
       </table>

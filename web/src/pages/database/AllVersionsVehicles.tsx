@@ -1,6 +1,8 @@
 import { useDeferredValue, useMemo, useState } from "react";
 import type { DatasetVersion, Variant } from "../../api/types";
-import { ErrorState } from "../../components/ui";
+import { Icon } from "../../components/Icon";
+import { SkeletonRegion, TableSkeleton } from "../../components/Skeleton";
+import { Empty, ErrorState } from "../../components/ui";
 import { useCatalog } from "../../context/CatalogContext";
 import { useData } from "../../context/DataContext";
 import type { DataSource } from "../../data/source";
@@ -88,9 +90,16 @@ export function AllVersionsVehicles({ onOpen }: { onOpen: (version: string) => v
   [rows, newestOnly, powertrain, needle]);
   const distinct = useMemo(() => new Set(rows.map((r) => vehicleKey(r.vehicle))).size, [rows]);
   const readable = versions.filter((v) => v.variant_count !== 0).length;
+  const filtered = Boolean(query.trim() || powertrain !== "all" || newestOnly);
+  const clearFilters = () => { setQuery(""); setPowertrain("all"); setNewestOnly(false); setLimit(PAGE); };
 
   if (state.error) return <ErrorState error={state.error} onRetry={state.reload} />;
-  if (!state.data) return <p role="status" className="allv-status">Reading the vehicle list of each version…</p>;
+  if (!state.data) return (
+    <SkeletonRegion label="Reading the vehicle list of each version">
+      <p role="status" className="allv-status">Reading the vehicle list of each version…</p>
+      <TableSkeleton rows={6} />
+    </SkeletonRegion>
+  );
 
   return (
     <section className="allv" aria-labelledby="allv-title">
@@ -109,8 +118,11 @@ export function AllVersionsVehicles({ onOpen }: { onOpen: (version: string) => v
         </p>
       )}
       <div className="allv-toolbar">
-        <input className="input input-search" type="search" placeholder="Search vehicle, category or version" aria-label="Search all versions"
-          value={query} onChange={(e) => { setQuery(e.target.value); setLimit(PAGE); }} />
+        <div className="search-wrap allv-search">
+          <Icon name="search" />
+          <input className="input input-search" type="search" placeholder="Search vehicle, category or version" aria-label="Search all versions"
+            value={query} onChange={(e) => { setQuery(e.target.value); setLimit(PAGE); }} />
+        </div>
         <label>
           <span>Powertrain</span>
           <select className="input" value={powertrain} onChange={(e) => { setPowertrain(e.target.value); setLimit(PAGE); }}>
@@ -122,49 +134,86 @@ export function AllVersionsVehicles({ onOpen }: { onOpen: (version: string) => v
           <input type="checkbox" checked={newestOnly} onChange={(e) => { setNewestOnly(e.target.checked); setLimit(PAGE); }} />
           <span>Newest version of each vehicle only</span>
         </label>
+        {filtered && (
+          <button type="button" className="btn btn-ghost btn-sm" onClick={clearFilters}>
+            <Icon name="x" /> Clear filters
+          </button>
+        )}
         <span className="allv-count" aria-live="polite">{shown.length} shown</span>
       </div>
       {newestOnly && <p className="allv-note">Newest means most recently created, not best evidenced. Check each version's readiness before relying on it.</p>}
-      {shown.length === 0 ? <p className="allv-status">No vehicle matches these filters.</p> : (
-        <div className="table-wrap">
-          <table className="table allv-table">
-            <thead>
-              <tr>
-                <th scope="col">Vehicle</th>
-                <th scope="col">Powertrain</th>
-                <th scope="col">Category</th>
-                <th scope="col">Dataset version</th>
-                <th scope="col">Model</th>
-                <th scope="col"><span className="sr-only">Open</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              {shown.slice(0, limit).map(({ vehicle, version, newerCopies }) => {
-                const kind = datasetKind(version);
-                return (
-                  <tr key={`${version.label}:${vehicle.id}`}>
-                    <th scope="row">
-                      {name(vehicle)}
-                      {vehicle.model_year ? <span className="small">{vehicle.model_year}</span> : null}
-                    </th>
-                    <td>{POWERTRAIN_SHORT[vehicle.powertrain_code] ?? vehicle.powertrain_code}</td>
-                    <td>{vehicle.subcategory_code}</td>
-                    <td>
-                      <span className="allv-version">{version.label}</span>
-                      <span className="dataset-kind" data-kind={kind}>{KIND_LABEL[kind]}</span>
-                      {newerCopies > 0 && <span className="small">{newerCopies} newer {newerCopies === 1 ? "copy" : "copies"}</span>}
-                    </td>
-                    <td>{vehicle.has_product_system ? "Pinned" : vehicle.has_product_system === false ? "None" : "Unknown"}</td>
-                    <td>
-                      <button type="button" className="btn btn-ghost btn-sm" aria-label={`Open ${name(vehicle)} in ${version.label}`}
-                        onClick={() => onOpen(version.label)}>Open</button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+      {shown.length === 0 ? (
+        <Empty icon="search" title="No vehicle matches these filters">
+          Try another search or{" "}
+          <button type="button" className="link-btn" onClick={clearFilters}>clear the filters</button>.
+        </Empty>
+      ) : (
+        <>
+          <div className="table-wrap allv-desktop-table">
+            <table className="table allv-table">
+              <thead>
+                <tr>
+                  <th scope="col">Vehicle</th>
+                  <th scope="col">Powertrain</th>
+                  <th scope="col">Category</th>
+                  <th scope="col">Dataset version</th>
+                  <th scope="col">Model</th>
+                  <th scope="col"><span className="sr-only">Open</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {shown.slice(0, limit).map(({ vehicle, version, newerCopies }) => {
+                  const kind = datasetKind(version);
+                  return (
+                    <tr key={`${version.label}:${vehicle.id}`}>
+                      <th scope="row">
+                        {name(vehicle)}
+                        {vehicle.model_year ? <span className="small">{vehicle.model_year}</span> : null}
+                      </th>
+                      <td>{POWERTRAIN_SHORT[vehicle.powertrain_code] ?? vehicle.powertrain_code}</td>
+                      <td>{vehicle.subcategory_code}</td>
+                      <td>
+                        <span className="allv-version">{version.label}</span>
+                        <span className="dataset-kind" data-kind={kind}>{KIND_LABEL[kind]}</span>
+                        {newerCopies > 0 && <span className="small">{newerCopies} newer {newerCopies === 1 ? "copy" : "copies"}</span>}
+                      </td>
+                      <td>{vehicle.has_product_system ? "Pinned" : vehicle.has_product_system === false ? "None" : "Unknown"}</td>
+                      <td>
+                        <button type="button" className="btn btn-ghost btn-sm" aria-label={`Open ${name(vehicle)} in ${version.label}`}
+                          onClick={() => onOpen(version.label)}>Open</button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <div className="allv-mobile-list" aria-label="All versions vehicles">
+            {shown.slice(0, limit).map(({ vehicle, version, newerCopies }) => {
+              const kind = datasetKind(version);
+              return (
+                <div className="allv-card" key={`${version.label}:${vehicle.id}:m`}>
+                  <div className="allv-card-head">
+                    <div>
+                      <strong>{name(vehicle)}</strong>
+                      <span className="small ink-3">
+                        {POWERTRAIN_SHORT[vehicle.powertrain_code] ?? vehicle.powertrain_code} · {vehicle.subcategory_code}
+                        {vehicle.model_year ? ` · ${vehicle.model_year}` : ""}
+                      </span>
+                    </div>
+                    <button type="button" className="btn btn-glass btn-sm" onClick={() => onOpen(version.label)}>Open</button>
+                  </div>
+                  <div className="allv-card-meta">
+                    <span className="allv-version">{version.label}</span>
+                    <span className="dataset-kind" data-kind={kind}>{KIND_LABEL[kind]}</span>
+                    <span className="small ink-3">{vehicle.has_product_system ? "Pinned model" : vehicle.has_product_system === false ? "No model" : "Model unknown"}</span>
+                    {newerCopies > 0 && <span className="small ink-3">{newerCopies} newer {newerCopies === 1 ? "copy" : "copies"}</span>}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </>
       )}
       {shown.length > limit && (
         <button type="button" className="btn btn-ghost btn-sm allv-more" onClick={() => setLimit((n) => n + PAGE)}>

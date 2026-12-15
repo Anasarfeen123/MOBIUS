@@ -5,18 +5,18 @@
 .db-insights {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-  margin: 14px 0;
+  gap: 12px;
+  margin: 12px 0;
 }
 .db-insight {
   display: grid;
   align-content: start;
-  gap: 12px;
-  padding: 16px 16px 12px;
+  gap: 10px;
+  padding: 14px 16px 12px;
   border: 1px solid var(--edge);
-  border-radius: 16px;
+  border-radius: 14px;
   background: var(--layer-card, var(--panel-solid));
-  box-shadow: 0 1px 2px rgba(20, 16, 10, 0.05), 0 16px 32px -26px rgba(20, 16, 10, 0.3);
+  box-shadow: 0 1px 2px rgba(20, 16, 10, 0.04), 0 12px 24px -22px rgba(20, 16, 10, 0.25);
 }
 .db-insight header h3 {
   font-size: var(--t-14);

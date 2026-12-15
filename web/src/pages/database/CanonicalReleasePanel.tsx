@@ -31,32 +31,34 @@ export function CanonicalReleasePanel({
   if (!status || status.categories.length === 0) return null;
 
   return (
-    <div className="catalog-canonical-bar" role="region" aria-label="Canonical vehicle categories" style={{ marginBottom: 12 }}>
-      <div className="row" style={{ gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-        <span className="small ink-2">
+    <div className="catalog-canonical-bar" role="region" aria-label="Canonical vehicle categories">
+      <div className="catalog-canonical-row">
+        <span className="catalog-canonical-label">
           {status.active_release
             ? `${status.active_release.is_active === false ? "Canonical candidate (not yet active)" : "Canonical release"}: ${status.active_release.release_key} (${status.active_release.dataset_version})`
             : "Vehicle categories"}
         </span>
-        <button
-          type="button"
-          className="catalog-control"
-          aria-pressed={selectedCategory === ""}
-          onClick={() => onSelectCategory("")}
-        >
-          All categories
-        </button>
-        {status.categories.map((c) => (
+        <div className="catalog-canonical-chips">
           <button
-            key={c.code}
             type="button"
-            className="catalog-control"
-            aria-pressed={selectedCategory === c.code}
-            onClick={() => onSelectCategory(selectedCategory === c.code ? "" : c.code)}
+            className="catalog-cat-chip"
+            aria-pressed={selectedCategory === ""}
+            onClick={() => onSelectCategory("")}
           >
-            {c.code} · {c.name} ({c.variant_count})
+            All categories
           </button>
-        ))}
+          {status.categories.map((c) => (
+            <button
+              key={c.code}
+              type="button"
+              className="catalog-cat-chip"
+              aria-pressed={selectedCategory === c.code}
+              onClick={() => onSelectCategory(selectedCategory === c.code ? "" : c.code)}
+            >
+              {c.code} · {c.name} <span className="n">{c.variant_count}</span>
+            </button>
+          ))}
+        </div>
       </div>
     </div>
   );

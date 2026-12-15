@@ -22,7 +22,7 @@ async function pickNexonPair(page: Page) {
   await page.getByRole("radio", { name: /Compact SUV/ }).click();
   await page.getByRole("checkbox", { name: /Nexon petrol/ }).click();
   await page.getByRole("checkbox", { name: /Nexon\.ev/ }).click();
-  await expect(page.getByText("DATA PENDING").first()).toBeVisible();
+  await expect(page.getByText("DATA AVAILABLE").first()).toBeVisible();
   await shot(page, "02-vehicles");
   await page.getByRole("button", { name: "Next: Scenario" }).click();
   await page.getByRole("button", { name: "Next: Missing data" }).click();

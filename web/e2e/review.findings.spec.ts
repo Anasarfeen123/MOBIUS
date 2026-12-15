@@ -439,6 +439,7 @@ test("fails closed on Report print for 404, 403, and mismatched SHA-256", async 
 test("displays NOT_APPLICABLE dataset readiness and effective evidence disposition in Database", async ({ page }) => {
   await setupApiMocks(page);
   await page.goto("/app/database?data=live");
+  await page.locator(".version-inventory-disclosure > summary").click();
   await expect(page.getByText("No product systems").first()).toBeVisible();
   await page.getByRole("tab", { name: /Vehicles & coverage/ }).click();
   await page.getByRole("button", { name: /Check baseline coverage for Nexon\.ev/ }).click();

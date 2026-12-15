@@ -242,17 +242,24 @@ export function VersionLineage({ version: v }: { version: DatasetVersion }) {
   const diff = useAsync(async () => v.parent_label && source?.datasetDifferences
     ? { id: v.id, difference: await source.datasetDifferences(v.id) } : null, [source, v.id, v.parent_label]);
   if (v.parent_label === undefined && !source?.corrections) return null;
-  return <section className="version-lineage" aria-label={`Dataset version ${v.label} lineage`}>
-    <h3>Lineage and corrections</h3>
-    {v.parent_label === undefined ? <p className="small ink-3">Parent version not provided by this API.</p>
-      : v.parent_label === null ? <p className="small">No parent version is recorded for {v.label}.</p>
-      : <>
-        <p className="small">Derived from <code>{v.parent_label}</code>.</p>
-        {diff.error ? <Unavailable error={diff.error} what="Differences from the parent version" onRetry={diff.reload} />
-          : diff.data?.id === v.id ? <Differences difference={diff.data.difference} /> : <p role="status">Comparing with {v.parent_label}…</p>}
-      </>}
-    {source?.corrections && (internalAuthorized
-      ? <Corrections version={v.label} />
-      : <p className="small ink-3">Correction summaries require internal research access.</p>)}
-  </section>;
+  return <details className="version-lineage-disclosure">
+    <summary>
+      <span>Lineage and corrections</span>
+      <span className="small ink-3">
+        {v.parent_label ? `Derived from ${v.parent_label}` : v.parent_label === null ? "No parent version" : "Parent not provided"}
+      </span>
+    </summary>
+    <section className="version-lineage" aria-label={`Dataset version ${v.label} lineage`}>
+      {v.parent_label === undefined ? <p className="small ink-3">Parent version not provided by this API.</p>
+        : v.parent_label === null ? <p className="small">No parent version is recorded for {v.label}.</p>
+        : <>
+          <p className="small">Derived from <code>{v.parent_label}</code>.</p>
+          {diff.error ? <Unavailable error={diff.error} what="Differences from the parent version" onRetry={diff.reload} />
+            : diff.data?.id === v.id ? <Differences difference={diff.data.difference} /> : <p role="status">Comparing with {v.parent_label}…</p>}
+        </>}
+      {source?.corrections && (internalAuthorized
+        ? <Corrections version={v.label} />
+        : <p className="small ink-3">Correction summaries require internal research access.</p>)}
+    </section>
+  </details>;
 }

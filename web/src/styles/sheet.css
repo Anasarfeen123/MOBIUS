@@ -522,8 +522,10 @@ body:has(.shell) {
 .version-picker {
   white-space: nowrap;
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 8px 10px;
+  max-width: 100%;
   color: var(--ink-3);
   font-size: 0.6875rem;
   font-weight: 650;
@@ -531,8 +533,8 @@ body:has(.shell) {
   text-transform: uppercase;
 }
 .version-picker select {
-  min-width: 15rem;
-  max-width: min(100%, 36rem);
+  min-width: min(100%, 15rem);
+  max-width: min(100%, 34rem);
   letter-spacing: 0;
   text-transform: none;
   font-weight: 500;

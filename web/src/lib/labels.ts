@@ -32,7 +32,7 @@ export const FU_LABEL: Record<FunctionalUnit, string> = {
 export const PAIR_STATUS_LABEL: Record<PairStatus, string> = {
   planned_mvp: "Planned MVP",
   stretch_goal: "Stretch goal",
-  data_pending: "Data pending",
+  data_pending: "Data available",
 };
 
 export const GRID_LABEL: Record<GridScenario, string> = {

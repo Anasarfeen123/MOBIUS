@@ -798,6 +798,7 @@ test("database explorer shows lineage, corrections and composition from the arch
   await page.getByRole("link", { name: "Database", exact: true }).click();
   await page.getByRole("combobox", { name: /Catalog dataset version/ }).selectOption(PRIVATE);
   await expect(page.getByLabel(/readiness$/)).toContainText("Not allowed: authorized sessions only");
+  await page.locator(".version-lineage-disclosure > summary").click();
   await expect(lineage).toContainText(`Derived from ${CURRENT}.`);
   const diff = lineage.getByRole("table");
   await expect(diff.getByRole("row", { name: /Processes/ })).toHaveText(/Processes\s*2\s*1\s*0\s*40/);
@@ -1000,6 +1001,7 @@ test("a correction compares stored source values across its versions without rev
   await page.getByRole("link", { name: "Database", exact: true }).click();
   await page.getByRole("combobox", { name: /Catalog dataset version/ }).selectOption(PRIVATE);
   const lineage = page.getByLabel(/^Dataset version .* lineage$/);
+  await page.locator(".version-lineage-disclosure > summary").click();
   // FIX-002 has no successor version, so there is nothing to compare.
   await expect(lineage.getByRole("button", { name: /for FIX-002/ })).toHaveCount(0);
   await lineage.getByRole("button", { name: "Compare source values for FIX-001" }).click();
