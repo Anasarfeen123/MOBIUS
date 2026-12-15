@@ -5,7 +5,7 @@ All seven stages reconcile. This is not scientific release approval.
 
 ## Confirmed reporting defect
 
-Canonical clone process code `stage-proxy-9d1378e6d1065a659736241f014da81a-lfp-eol-recovered-materials-verma-2026` was not recognized by the exact-name recovery classifier. The five known recovered material output identifiers are tracked outputs, not unresolved treatment burdens. No substitution credit is granted. The read-only recount of pinned snapshots gives 160 misclassified occurrences across 32 vehicles, so 717 previously reported cut-offs become 557 unresolved cut-off occurrences under the corrected classifier. All 72 partial inventories remain partial. Existing immutable result receipts retain their original classifications; create new runs after deploying the corrected code.
+Canonical clone process code `stage-proxy-9d1378e6d1065a659736241f014da81a-lfp-eol-recovered-materials-verma-2026` was not recognized by the exact-name recovery classifier. The five known recovered material output identifiers are tracked outputs, not unresolved treatment burdens. No substitution credit is granted. The read-only recount of pinned snapshots gives 722 raw cut-off occurrences, including 165 tracked recovered outputs across 33 vehicles, leaving 557 unresolved occurrences (16 distinct identifiers). The previous persisted metadata counted 717 unresolved occurrences and had already separated five recovered outputs; 160 additional occurrences across 32 vehicles were misclassified. Both counting bases reconcile to 557. All 72 partial inventories remain partial. Existing immutable result receipts retain their original classifications; create new runs after deploying the corrected code.
 
 ## Confirmed graph applicability problem
 
@@ -31,3 +31,9 @@ Affected diesel models: Bolero Pik-Up, Carens, Creta, Fortuner Legender, Hector,
 - Build corrected successor graphs on an isolated restore, preserve historical pins/results, run 103-scenario acceptance and check all stage totals, then seek explicit release review before a cloud cutover.
 
 No live graph, approval, permission or historical result changes were made. The PR adds an explicit diesel applicability limitation, not a corrected diesel inventory. The new accounting and UI tests still need full local regression and browser verification.
+
+## Validation update — 15 December 2026
+
+The contributor's receipt at `0d6aa550be416a0905965d4866b597a9790b2f4f` reports 31 focused backend tests passed, 19 DB-gated skips, 271 Vitest passes, lint/typecheck/build passed; Playwright at the earlier head had 68/69 initial passes and a successful isolated rerun after restoring the generated seed file. These are not full latest-head database/browser acceptance. Live read-only verification confirms 111 historical runs, 100 variants, six unresolved material conflicts, 665 publication findings, and unchanged fingerprint `caf79c05ef5de5f9d664ea160e8d4a59819c0371ac230043a770d3d5885d971e`. The older 27-hold report does not represent the current canonical conflict registry.
+
+The follow-up adds an independent research-classification trigger for battery recycling applicability, including cases where no maintenance mismatch is present. The warning indicates unverified applicability, not proof of an incorrect chemistry for every HEV/FCEV. New focused tests cover both graph and flat input shapes. The added tests must be executed before acceptance. No scientific inventory values or live Supabase records were changed.

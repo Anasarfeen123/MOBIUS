@@ -2589,6 +2589,7 @@ def scenario_limitations_with_codes(
                 "HISTORICAL_FE_PROXY",
                 "ESTIMATED_BATTERY_MASS",
                 "MAINTENANCE_POWERTRAIN_MISMATCH",
+                "BATTERY_RECYCLING_CHEMISTRY_MISMATCH",
                 "HYDROGEN_PATHWAY_SCENARIO",
                 "USER_ASSUMED_HYDROGEN_WTT",
             )

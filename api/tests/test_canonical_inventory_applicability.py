@@ -136,3 +136,44 @@ def test_cng_hev_fcev_maintenance_and_lfp_recycling_applicability_disclosed():
     _, _, codes, _ = scenario_limitations_with_codes(fcev_snap)
     assert "MAINTENANCE_POWERTRAIN_MISMATCH" in codes
     assert "BATTERY_RECYCLING_CHEMISTRY_MISMATCH" in codes
+
+
+@pytest.mark.parametrize("powertrain", ["HEV", "FCEV"])
+@pytest.mark.parametrize("flat", [False, True])
+def test_lfp_applicability_alone_requires_research_classification(powertrain, flat):
+    """Do not drop chemistry applicability warnings without a maintenance mismatch."""
+    snap = {
+        "variant": {"powertrain_code": powertrain},
+        "disclosure_scope": "public",
+        "characterisation": "IPCC AR6 GWP100",
+        "characterisation_set": {"research_only": False},
+    }
+    process_code = "stage-proxy-0407b45f73e95b93a75e62eb7bb20e99-lfp-eol-pretreatment-verma-2026"
+    if flat:
+        snap["process_inputs"] = [
+            {
+                "process_code": process_code,
+                "stage": "end_of_life",
+                "flow_code": "lfp-recycling-electricity",
+                "is_cutoff": False,
+            },
+        ]
+    else:
+        snap["product_system"] = {
+            "processes": [
+                {
+                    "code": process_code,
+                    "stage": "end_of_life",
+                    "inputs": [{"flow": "lfp-recycling-electricity", "cutoff": False}],
+                },
+            ]
+        }
+    research, classification, codes, _ = scenario_limitations_with_codes(snap)
+    assert research
+    assert classification == "internal_research_scenario"
+    assert "BATTERY_RECYCLING_CHEMISTRY_MISMATCH" in codes
+    assert "MAINTENANCE_POWERTRAIN_MISMATCH" not in codes
+    suitability = build_scientific_suitability(snap)
+    assert suitability["comparison_suitable"] is False
+    assert suitability["breakeven_suitable"] is False
+    assert suitability["publication_eligible"] is False
