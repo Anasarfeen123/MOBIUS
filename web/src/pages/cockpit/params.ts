@@ -1,4 +1,4 @@
-import type { Coverage, CoverageGap, ParameterDef, Run } from "../../api/types";
+import type { Coverage, CoverageGap, ParameterDef, Run, Scenario } from "../../api/types";
 import { useAssessment } from "../../context/AssessmentContext";
 import { useSource } from "../../context/DataContext";
 import { ApiError, type DataSource } from "../../data/source";
@@ -59,10 +59,8 @@ export function rangeError(p: { code: string; low: number | null; high: number |
   return below ? `Must be at least ${num(p.low!)} ${p.unit}, the sourced low.` : `Must be at most ${num(p.high!)} ${p.unit}, the sourced high.`;
 }
 
-export function useCoverage(variantIds: string[]) {
+function useScenarioCoverage(variantIds: string[], s: Scenario) {
   const source = useSource();
-  const { state } = useAssessment();
-  const s = state.scenario;
   const key = JSON.stringify([variantIds, s]);
   const response = useAsync(
     async () => ({ key, source, rows: await Promise.all(variantIds.map((id) => source.coverage(id, s))) }),
@@ -70,6 +68,19 @@ export function useCoverage(variantIds: string[]) {
   );
   const current = response.data?.key === key && response.data.source === source;
   return { ...response, data: current ? response.data?.rows : undefined, loading: response.loading || (!current && !response.error) };
+}
+
+export function useCoverage(variantIds: string[]) {
+  const { state } = useAssessment();
+  return useScenarioCoverage(variantIds, state.scenario);
+}
+
+/** Keep editable ranges stable while an ordinary numerical override is being revalidated. */
+export function useModelRanges(variantIds: string[], enabled: boolean) {
+  const { state } = useAssessment();
+  const s = state.scenario;
+  const overrides = Object.fromEntries(Object.entries(s.overrides).filter(([code]) => s.user_assumptions.includes(code)));
+  return useScenarioCoverage(enabled ? variantIds : [], { ...s, overrides });
 }
 
 /**

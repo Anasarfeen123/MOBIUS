@@ -316,10 +316,10 @@ export function ScenarioTab({ sim }: { sim: Simulation }) {
           <label>Secondary cast aluminium{" "}<select className="input" value={castOverride ?? ""}
             onChange={(e) => sim.setOverride(cast.code, e.target.value === "" ? null : Number(e.target.value))}>
             <option value="">Dataset baseline{cast.base == null ? "" : ` (${cast.base * 100}% secondary)`}</option>
-            <option value={0}>0% secondary · 100% primary</option>
-            <option value={0.5}>50% secondary · 50% primary</option>
-            <option value={0.8}>80% secondary · 20% primary</option>
-            <option value={1}>100% secondary · 0% primary</option>
+            <option value={0} disabled={(cast.low !== null && 0 < cast.low) || (cast.high !== null && 0 > cast.high)}>0% secondary · 100% primary</option>
+            <option value={0.5} disabled={(cast.low !== null && 0.5 < cast.low) || (cast.high !== null && 0.5 > cast.high)}>50% secondary · 50% primary</option>
+            <option value={0.8} disabled={(cast.low !== null && 0.8 < cast.low) || (cast.high !== null && 0.8 > cast.high)}>80% secondary · 20% primary</option>
+            <option value={1} disabled={(cast.low !== null && 1 < cast.low) || (cast.high !== null && 1 > cast.high)}>100% secondary · 0% primary</option>
           </select></label>
         </div>
       </Decision>}

@@ -6,7 +6,7 @@ import { useData, useSource } from "../../context/DataContext";
 import type { ApiError } from "../../data/source";
 import { namesById } from "../../lib/names";
 import { useAsync } from "../../lib/useAsync";
-import { rerunAll, runAll, scopedParameterControls, uniqueGaps, useCoverage } from "./params";
+import { rerunAll, runAll, scopedParameterControls, uniqueGaps, useCoverage, useModelRanges } from "./params";
 
 export type TabId = "vehicles" | "scenario" | "data" | "parameters" | "results";
 export type TabState = "done" | "attention" | "todo" | "locked";
@@ -92,10 +92,11 @@ export function useSimulation() {
     (p) => p.applies_to.length === 0 || p.applies_to.some((c) => pts.has(c)),
   );
   const scopedControls = mode === "live" && !syntheticCalculations && selectedIds.length > 0;
-  const scopedReady = scopedControls && Boolean(coverage.data?.length === selectedIds.length &&
-    coverage.data.every((c) => Array.isArray(c.effective_override_ranges) && Array.isArray(c.applicable_override_codes)));
+  const modelRanges = useModelRanges(selectedIds, scopedControls);
+  const scopedReady = scopedControls && Boolean(modelRanges.data?.length === selectedIds.length &&
+    modelRanges.data.every((c) => Array.isArray(c.effective_override_ranges) && Array.isArray(c.applicable_override_codes)));
   const params = scopedControls
-    ? scopedParameterControls(catalogueParams, scopedReady ? coverage.data! : [])
+    ? scopedParameterControls(catalogueParams, scopedReady ? modelRanges.data! : [])
     : catalogueParams;
   // LIVE reads the chosen vehicles' parameters separately; until the first answer the list is empty.
   const paramsLoading = mode === "live" && !selectedParameters.data && !selectedParameters.error;
