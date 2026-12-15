@@ -24,5 +24,12 @@ def test_effective_override_ranges_respects_consumption_and_rights() -> None:
         },
     }
     assert effective_override_ranges(snapshot) == [
-        {"code": "fe_test", "unit": "km/L", "base": 25, "low": 20, "high": 30, "source_id": "source"}
+        {
+            "code": "fe_test",
+            "unit": "km/L",
+            "base": 25,
+            "low": 20,
+            "high": 30,
+            "source_id": "source",
+        }
     ]

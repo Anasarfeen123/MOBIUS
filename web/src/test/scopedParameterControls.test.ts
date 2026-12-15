@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import type { Coverage, EffectiveParameterRange, ParameterDef } from "../api/types";
 import { scopedParameterControls } from "../pages/cockpit/params";
 
-const parameter = {
+const parameter: ParameterDef = {
   code: "fe_test", label: "Fuel economy", unit: "km/L", base: 20, low: 1, high: 100,
-  step: 0.1, applies_to: [], status: "sourced", why: "", source: { id: "source" },
+  step: 0.1, applies_to: [], status: "sourced", why: "", source: { id: "source", citation_key: "fixture", title: "Test source", locator: "test row" },
   quality: null,
-} as ParameterDef;
+};
 const range: EffectiveParameterRange = {
   code: "fe_test", unit: "km/L", base: 25, low: 20, high: 30, source_id: "source",
 };
