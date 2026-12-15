@@ -30,6 +30,8 @@ export interface AssessmentState {
    * not in it: no state-level input is sourced yet, so it changes no run and is not sent to the API.
    */
   region: string | null;
+  /** Notice of model-specific adjustments discarded when the selection changes. */
+  clearedOverrides?: string[];
 }
 
 const INITIAL: AssessmentState = {
@@ -56,7 +58,16 @@ function withoutRuns(state: AssessmentState): AssessmentState {
 }
 
 function withVariants(state: AssessmentState, variantIds: string[]): AssessmentState {
-  return sameSelection(state.variantIds, variantIds) ? state : withoutRuns({ ...state, variantIds });
+  if (sameSelection(state.variantIds, variantIds)) return state;
+  const cleared = Object.keys(state.scenario.overrides);
+  return withoutRuns({
+    ...state,
+    variantIds,
+    // Effective source ranges belong to the selected model, even within a dataset.
+    // Keep general scenario choices but never carry model-specific numerical edits.
+    scenario: { ...state.scenario, overrides: {}, user_assumptions: [] },
+    clearedOverrides: [...new Set([...(state.clearedOverrides ?? []), ...cleared])],
+  });
 }
 
 /** A browser saved by an older build may already contain an unrelated pair of run IDs. */
@@ -96,6 +107,7 @@ interface Api {
   /** Attach completed runs only to the exact request context that created them. */
   setRuns(ids: string[], requestedContext: string): void;
   setRegion(name: string | null): void;
+  dismissClearedOverrides(): void;
   /** Keep only these vehicles and drop every run: for a saved selection the loaded data doesn't have. */
   keepVariants(ids: string[]): void;
   loadExample(e: ExampleAssessment): void;
@@ -125,11 +137,11 @@ export function AssessmentProvider({ children, initial, scope, persist = true, d
 
   const setSegment = useCallback(
     (code: string) =>
-      setState((s) => (s.segment === code ? s : withoutRuns({ ...s, segment: code, subcategory: null, variantIds: [] }))),
+      setState((s) => (s.segment === code ? s : { ...withVariants(s, []), segment: code, subcategory: null })),
     [],
   );
   const setSubcategory = useCallback(
-    (code: string) => setState((s) => (s.subcategory === code ? s : withoutRuns({ ...s, subcategory: code, variantIds: [] }))),
+    (code: string) => setState((s) => (s.subcategory === code ? s : { ...withVariants(s, []), subcategory: code })),
     [],
   );
   const toggleVariant = useCallback(
@@ -156,7 +168,7 @@ export function AssessmentProvider({ children, initial, scope, persist = true, d
         // NaN would serialise to null and fail the API's validation; treat it as "no override".
         if (value === null || !Number.isFinite(value)) delete overrides[code];
         else overrides[code] = value;
-        return { ...s, scenario: { ...s.scenario, overrides } };
+        return { ...s, scenario: { ...s.scenario, overrides, user_assumptions: s.scenario.user_assumptions.filter((c) => c !== code) } };
       }),
     [],
   );
@@ -183,7 +195,8 @@ export function AssessmentProvider({ children, initial, scope, persist = true, d
   );
   const setRegion = useCallback((name: string | null) => setState((s) => (s.region === name ? s : { ...s, region: name })), []);
   const reset = useCallback(() => setState(defaultState), [defaultState]);
-  const keepVariants = useCallback((ids: string[]) => setState((s) => ({ ...s, variantIds: ids, runIds: [], ranWith: null })), []);
+  const keepVariants = useCallback((ids: string[]) => setState((s) => withoutRuns(withVariants(s, ids))), []);
+  const dismissClearedOverrides = useCallback(() => setState((s) => ({ ...s, clearedOverrides: [] })), []);
   const loadExample = useCallback(
     (e: ExampleAssessment) =>
       setState({
@@ -211,11 +224,12 @@ export function AssessmentProvider({ children, initial, scope, persist = true, d
       setRuns,
       setRegion,
       keepVariants,
+      dismissClearedOverrides,
       loadExample,
       reset,
       stale,
     }),
-    [state, setSegment, setSubcategory, toggleVariant, setVariants, updateScenario, setOverride, setAssumption, setRuns, setRegion, keepVariants, loadExample, reset, stale],
+    [state, setSegment, setSubcategory, toggleVariant, setVariants, updateScenario, setOverride, setAssumption, setRuns, setRegion, keepVariants, dismissClearedOverrides, loadExample, reset, stale],
   );
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;
 }

@@ -110,7 +110,7 @@ export function ScenarioTab({ sim }: { sim: Simulation }) {
   const { state, updateScenario, pts } = sim;
   const { state: assessment, setRegion } = useAssessment();
   const s = state.scenario;
-  const cast = sim.researchScenario && sim.catalog.data?.parameters.find((p) => p.code === "cast_al_recycled_share" && p.status === "sourced");
+  const cast = sim.researchScenario && sim.params.find((p) => p.code === "cast_al_recycled_share" && p.status === "sourced");
   const castOverride = s.overrides.cast_al_recycled_share;
   const fuelMode = s.fuel_boundary_mode ?? "legacy_ttw";
   const scenarioChanges = sim.switchChanges + Number(castOverride !== undefined);
@@ -516,6 +516,7 @@ export function ParametersTab({ sim }: { sim: Simulation }) {
         lede={
           <>
             Each value starts at its source. Slide within its <Term k="sourced_range">sourced range</Term> to test it.
+            {sim.scopedControls && " Only model-consumed, compatible shared adjustments are shown. Different vehicle-specific defaults remain independent."}
           </>
         }
         aside={
@@ -529,6 +530,11 @@ export function ParametersTab({ sim }: { sim: Simulation }) {
           </div>
         }
       />
+      {sim.scopedControls && !sim.scopedReady && (
+        <Banner tone="info" title="Model-specific parameter ranges unavailable">
+          Resolve any Missing data issues first. Until the API confirms the selected models' effective ranges, numerical overrides are not offered. Lifetime remains a scenario setting.
+        </Banner>
+      )}
       <div className="param-layout">
         <nav className="param-nav" aria-label="Parameter groups">
           {groups.map((g) => {

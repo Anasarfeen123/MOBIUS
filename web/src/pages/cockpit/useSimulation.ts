@@ -6,7 +6,7 @@ import { useData, useSource } from "../../context/DataContext";
 import type { ApiError } from "../../data/source";
 import { namesById } from "../../lib/names";
 import { useAsync } from "../../lib/useAsync";
-import { rerunAll, runAll, uniqueGaps, useCoverage } from "./params";
+import { rerunAll, runAll, scopedParameterControls, uniqueGaps, useCoverage } from "./params";
 
 export type TabId = "vehicles" | "scenario" | "data" | "parameters" | "results";
 export type TabState = "done" | "attention" | "todo" | "locked";
@@ -87,10 +87,16 @@ export function useSimulation() {
       updateScenario({ hydrogen_pathway: undefined });
     }
   }, [known, hasFcev, hasNonPassengerFcev, s.hydrogen_pathway, updateScenario]);
-  const gaps = uniqueGaps(coverage.data).map((x) => ({ ...x, variant: x.scope === "scenario" ? "Both vehicles" : (names[x.variantId] ?? "") }));
-  const params = (mode === "live" ? selectedParameters.data ?? [] : catalog.data?.parameters ?? []).filter(
+  const gaps = uniqueGaps(coverage.data).map((x) => ({ ...x, variant: x.scope === "scenario" ? (variants.length === 1 ? names[x.variantId] ?? "Selected vehicle" : "Both vehicles") : (names[x.variantId] ?? "") }));
+  const catalogueParams = (mode === "live" ? selectedParameters.data ?? [] : catalog.data?.parameters ?? []).filter(
     (p) => p.applies_to.length === 0 || p.applies_to.some((c) => pts.has(c)),
   );
+  const scopedControls = mode === "live" && !syntheticCalculations && selectedIds.length > 0;
+  const scopedReady = scopedControls && Boolean(coverage.data?.length === selectedIds.length &&
+    coverage.data.every((c) => Array.isArray(c.effective_override_ranges)));
+  const params = scopedControls
+    ? scopedParameterControls(catalogueParams, scopedReady ? coverage.data! : [])
+    : catalogueParams;
   // LIVE reads the chosen vehicles' parameters separately; until the first answer the list is empty.
   const paramsLoading = mode === "live" && !selectedParameters.data && !selectedParameters.error;
   const fus = new Set(variants.map((v) => v.functional_unit));
@@ -102,9 +108,8 @@ export function useSimulation() {
     Number(s.battery_replacement !== DEFAULT_SCENARIO.battery_replacement) +
     Number(s.occupancy !== DEFAULT_SCENARIO.occupancy) +
     Number(Boolean(s.validation_mode)) + Number(Boolean(s.hydrogen_pathway));
-  const paramCodes = new Set(params.map((p) => p.code));
   const paramChanges =
-    Object.keys(s.overrides).filter((k) => !s.user_assumptions.includes(k) && paramCodes.has(k)).length +
+    Object.keys(s.overrides).filter((k) => !s.user_assumptions.includes(k)).length +
     Number(s.lifetime_km !== DEFAULT_SCENARIO.lifetime_km);
   // Gaps the user filled with an assumption are resolved; everything still open blocks.
   const resolvedAssumptions = s.user_assumptions.length;
@@ -151,7 +156,10 @@ export function useSimulation() {
   if (variants.length) {
     if (coverage.error) runBlockers.push(`Coverage could not be checked. ${coverage.error.message}`);
     else if (!coverage.loading && gaps.length) {
-      runBlockers.push(`${gaps.length} input${gaps.length === 1 ? "" : "s"} in Missing data still need a source or permitted assumption.`);
+      const invalid = gaps.some(({ g }) => g.code === "INVALID_OVERRIDE" || /Override parameter is not consumed|Override outside source range|Unknown parameter overrides/i.test(g.reason));
+      runBlockers.push(invalid
+        ? "Resolve rejected parameter overrides in Missing data before running."
+        : `${gaps.length} input${gaps.length === 1 ? "" : "s"} in Missing data still need a source or permitted assumption.`);
     } else if (!coverage.loading && coverage.data?.some((item) => !item.complete)) {
       runBlockers.push("The API reports incomplete coverage for this scenario.");
     }
@@ -234,6 +242,8 @@ export function useSimulation() {
     gaps,
     params,
     paramsLoading,
+    scopedControls,
+    scopedReady,
     switchChanges,
     paramChanges,
     clearedOnSwitch,

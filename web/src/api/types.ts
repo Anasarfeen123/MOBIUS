@@ -323,7 +323,17 @@ export interface CoverageGap {
   override_codes?: string[] | null;
 }
 
+export interface EffectiveParameterRange {
+  code: string;
+  unit: string;
+  base: number | null;
+  low: number | null;
+  high: number | null;
+  source_id: string | null;
+}
+
 export interface Coverage {
+  effective_override_ranges?: EffectiveParameterRange[] | null;
   variant_id: string;
   dataset_version?: string;
   complete: boolean;

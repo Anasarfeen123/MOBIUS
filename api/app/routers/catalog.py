@@ -2317,6 +2317,44 @@ class ProductSystemBinding(BaseModel):
     model_content_sha256: str | None
 
 
+class EffectiveParameterRange(BaseModel):
+    code: str
+    unit: str
+    base: FiniteFloat | None
+    low: FiniteFloat | None
+    high: FiniteFloat | None
+    source_id: UUID | None
+
+
+def effective_override_ranges(snapshot: dict[str, Any]) -> list[dict[str, Any]]:
+    """Expose only consumed, sourced, display-permitted controls, never private values."""
+    definitions = snapshot.get("parameter_defs", {})
+    result = []
+    for code in snapshot.get("applicable_parameter_codes", []):
+        definition = definitions.get(code)
+        if not definition:
+            continue
+        permissions = definition.get("source_permissions", {})
+        if not (
+            permissions.get("store")
+            and permissions.get("transform")
+            and permissions.get("display")
+            and definition.get("source_id")
+        ):
+            continue
+        result.append(
+            {
+                "code": code,
+                "unit": definition["unit"],
+                "base": definition.get("base"),
+                "low": definition.get("low"),
+                "high": definition.get("high"),
+                "source_id": definition["source_id"],
+            }
+        )
+    return result
+
+
 class VariantCoverage(BaseModel):
     variant_id: UUID
     dataset_version: str
@@ -2324,6 +2362,7 @@ class VariantCoverage(BaseModel):
     gaps: list[CoverageGap]
     specifications: list[VehicleSpecification]
     product_system: ProductSystemBinding | None
+    effective_override_ranges: list[EffectiveParameterRange] | None = None
 
 
 @router.get("/variants/{variant_id}/coverage", response_model=VariantCoverage)
@@ -2380,6 +2419,8 @@ def coverage(
                     allow_research_characterisation=execution.allow_research_characterisation,
                     internal_auth_denied=auth_denied,
                 )
+                if not snapshot.get("synthetic"):
+                    report["effective_override_ranges"] = effective_override_ranges(snapshot)
                 # Static catalogue checks describe the unmodified evidence record.
                 # Only an explicitly authorized HACKATHON snapshot can establish
                 # that scoped fuel inputs and permitted estimates satisfy the

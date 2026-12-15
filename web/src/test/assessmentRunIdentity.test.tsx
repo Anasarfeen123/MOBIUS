@@ -78,3 +78,18 @@ describe("cockpit run selection identity", () => {
     }
   });
 });
+
+
+it("resets model-specific overrides on vehicle changes without changing general scenario choices", () => {
+  const { result } = renderHook(useAssessment, { wrapper });
+  act(() => result.current.updateScenario({ grid_scenario: "high_ambition" }));
+  act(() => result.current.setOverride("fe_test", 40));
+  act(() => result.current.setAssumption("battery_kwh", 3));
+  act(() => result.current.setVariants([...cars]));
+  expect(result.current.state.scenario.overrides).toEqual({ fe_test: 40, battery_kwh: 3 });
+  act(() => result.current.setVariants(scooters));
+  expect(result.current.state.scenario.overrides).toEqual({});
+  expect(result.current.state.scenario.user_assumptions).toEqual([]);
+  expect(result.current.state.scenario.grid_scenario).toBe("high_ambition");
+  expect(result.current.state.clearedOverrides).toEqual(["fe_test", "battery_kwh"]);
+});

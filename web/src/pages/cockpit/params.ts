@@ -1,4 +1,4 @@
-import type { Coverage, CoverageGap, Run } from "../../api/types";
+import type { Coverage, CoverageGap, ParameterDef, Run } from "../../api/types";
 import { useAssessment } from "../../context/AssessmentContext";
 import { useSource } from "../../context/DataContext";
 import { ApiError, type DataSource } from "../../data/source";
@@ -63,10 +63,39 @@ export function useCoverage(variantIds: string[]) {
   const source = useSource();
   const { state } = useAssessment();
   const s = state.scenario;
-  return useAsync<Coverage[]>(
-    () => Promise.all(variantIds.map((id) => source.coverage(id, s))),
-    [source, variantIds.join(","), JSON.stringify(s)],
+  const key = JSON.stringify([variantIds, s]);
+  const response = useAsync(
+    async () => ({ key, source, rows: await Promise.all(variantIds.map((id) => source.coverage(id, s))) }),
+    [source, key],
   );
+  const current = response.data?.key === key && response.data.source === source;
+  return { ...response, data: current ? response.data?.rows : undefined, loading: response.loading || (!current && !response.error) };
+}
+
+/**
+ * Dataset-wide controls are not proof of applicability or a vehicle's effective range.
+ * A shared override needs a common numerical meaning and an overlapping sourced range.
+ * Where there are different defaults/units, use the separate model defaults rather than
+ * silently replacing them with a common number. The server remains the final validator.
+ */
+export function scopedParameterControls(catalog: ParameterDef[], coverage: Coverage[]): ParameterDef[] {
+  return catalog.flatMap((p) => {
+    if (p.code === "lifetime_km") return [p]; // scenario property, not a model override
+    if (p.withheld || p.status !== "sourced") return [];
+    const ranges = coverage.flatMap((c) => (c.effective_override_ranges ?? []).filter((r) => r.code === p.code));
+    if (!ranges.length) return [];
+    const first = ranges[0];
+    if (first.base === null || ranges.some((r) => r.unit !== first.unit || r.base !== first.base || r.source_id !== first.source_id)) return [];
+    const lows = ranges.flatMap((r) => r.low === null ? [] : [r.low]);
+    const highs = ranges.flatMap((r) => r.high === null ? [] : [r.high]);
+    const low = lows.length ? Math.max(...lows) : null;
+    const high = highs.length ? Math.min(...highs) : null;
+    if ((low !== null && high !== null && low > high) ||
+        (low !== null && first.base < low) || (high !== null && first.base > high)) return [];
+    // Do not attach a dataset-wide source citation to a different resolved source.
+    if (!p.source || p.source.id !== first.source_id || p.unit !== first.unit) return [];
+    return [{ ...p, base: first.base, low, high }];
+  });
 }
 
 const POLL_MS = 250;

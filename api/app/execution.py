@@ -2003,6 +2003,7 @@ def resolve_snapshot(
             quality_by_stage["use"] = use_quality
     parameter_defs = {
         code: {
+            "base": float(item["base_value"]),
             "low": item["low_value"],
             "high": item["high_value"],
             "label": item["description"],
