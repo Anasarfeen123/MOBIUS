@@ -4,9 +4,9 @@ import { compact, km, mass, num, tonnes } from "../../lib/format";
 import { ChartFrame, linear, niceTicks, useTooltip } from "./common";
 
 /** Outcome sentence; a d* beyond the lifetime is "no crossover within lifetime" (methodology §2.3). */
-export function outcomeText(b: Comparison["breakeven"]): string {
+export function outcomeText(b: Comparison["breakeven"], firstName = "EV"): string {
   if (b.within_lifetime === false) return "No crossover within lifetime";
-  return OUTCOME_TEXT[b.outcome];
+  return OUTCOME_TEXT[b.outcome].replace(/^EV /, `${firstName} `);
 }
 
 export const OUTCOME_TEXT: Record<Comparison["breakeven"]["outcome"], string> = {
@@ -122,8 +122,8 @@ export function Breakeven({
       title="Breakeven distance"
       subtitle={
         partialInventory
-          ? `${outcomeText(data.breakeven)} · Conditional on incomplete inventory (excludes unresolved background inputs)`
-          : outcomeText(data.breakeven) + crossoverLabel
+          ? `${outcomeText(data.breakeven, names[data.cumulative[0].variant_id] ?? "First vehicle")} · Conditional on incomplete inventory (excludes unresolved background inputs)`
+          : outcomeText(data.breakeven, names[data.cumulative[0].variant_id] ?? "First vehicle") + crossoverLabel
       }
       legend={data.cumulative.map((c) => ({ label: names[c.variant_id], color: colors[c.variant_id], line: true }))}
       illustrative={data.illustrative}
@@ -144,7 +144,7 @@ export function Breakeven({
           height={H}
           viewBox={`0 0 ${W} ${H}`}
           role="img"
-          aria-label={`Cumulative emissions over distance. ${outcomeText(data.breakeven)}${d ? ` at about ${km(Math.round(d / 1000) * 1000)}` : ""}.`}
+          aria-label={`Cumulative emissions over distance. ${outcomeText(data.breakeven, names[data.cumulative[0].variant_id] ?? "First vehicle")}${d ? ` at about ${km(Math.round(d / 1000) * 1000)}` : ""}.`}
           onMouseMove={(e) => {
             const svg = e.currentTarget;
             const r = svg.getBoundingClientRect();

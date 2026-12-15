@@ -34,11 +34,12 @@ export function gapValue(kg: number): string {
   return `${kg > 0 ? "+" : "−"}${r.toLocaleString("en-GB")} kg`;
 }
 
-/** The EV/petrol pair of a bundle, when there is one. */
+/** Resolve the signed pair in the API's run order, not by powertrain or display order. */
 export function pairOf(b: RunBundle) {
-  const ev = b.results.find((r) => b.variants.find((v) => v.id === r.variant_id)?.powertrain_code === "BEV");
-  const ice = b.results.find((r) => r !== ev);
-  return ev && ice && b.comparison?.comparable ? { ev, ice } : null;
+  if (!b.comparison?.comparable || b.comparison.run_ids[0] === b.comparison.run_ids[1]) return null;
+  const ev = b.results.find((r) => r.run_id === b.comparison!.run_ids[0]);
+  const ice = b.results.find((r) => r.run_id === b.comparison!.run_ids[1]);
+  return ev && ice ? { ev, ice } : null;
 }
 
 // ------------------------------------------------------------------ where the difference comes from
@@ -63,13 +64,13 @@ export function GapPanel({ b }: { b: RunBundle }) {
   return (
     <Panel
       title="Where the difference comes from"
-      sub={`${evName} minus ${iceName}, per stage, over ${num(ev.lifetime_km, 0)} km. Right: the EV carries more. Left: it carries less.`}
+      sub={`${evName} minus ${iceName}, per stage, over ${num(ev.lifetime_km, 0)} km. Right: the first vehicle carries more. Left: it carries less.`}
       className="gap-panel"
     >
       <p className="gap-read">
         {up.d > 0 && (
           <>
-            The EV starts <strong className="num">{tonnes(up.d)} t</strong> higher in <strong>{STAGE_LABEL[up.s]}</strong>
+            {evName} is <strong className="num">{tonnes(up.d)} t</strong> higher in <strong>{STAGE_LABEL[up.s]}</strong>
           </>
         )}
         {up.d > 0 && down.d < 0 && "; "}
@@ -81,12 +82,12 @@ export function GapPanel({ b }: { b: RunBundle }) {
         {". "}
         The reported lifecycle difference is <strong className="num">{tSigned(total)}</strong>.
       </p>
-      <div className="gap-chart" role="table" aria-label="Difference by stage, EV minus petrol">
+      <div className="gap-chart" role="table" aria-label={`Difference by stage, ${evName} minus ${iceName}`}>
         <div className="gap-axis" aria-hidden="true">
           <span />
           <span className="gap-axis-labels">
-            <span>← EV lower</span>
-            <span>EV higher →</span>
+            <span>← First vehicle lower</span>
+            <span>First vehicle higher →</span>
           </span>
           <span />
         </div>

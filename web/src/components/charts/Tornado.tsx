@@ -8,7 +8,7 @@ import { ChartFrame, hbar, linear, niceTicks, useTooltip } from "./common";
  * One-at-a-time sensitivity of the EV − petrol difference. Each bar spans the change in the
  * difference when the parameter moves from its low to its high sourced bound.
  */
-export function Tornado({ data }: { data: TornadoData }) {
+export function Tornado({ data, pairLabel = "First run − second run" }: { data: TornadoData; pairLabel?: string }) {
   const tt = useTooltip();
   const W = tt.width;
   const narrow = W < 480;
@@ -36,7 +36,7 @@ export function Tornado({ data }: { data: TornadoData }) {
     <div className="table-wrap">
       <table className="table">
         <caption className="sr-only">
-          Change in the EV − petrol lifecycle difference from the baseline {signed(data.baseline_difference)}, when one parameter moves to its
+          Change in the {pairLabel} lifecycle difference from the baseline {signed(data.baseline_difference)}, when one parameter moves to its
           low or high sourced bound
         </caption>
         <thead>
@@ -74,7 +74,7 @@ export function Tornado({ data }: { data: TornadoData }) {
         <>
           Baseline gap {signed(data.baseline_difference)}
           <InfoTip label="How to read the sensitivity chart" title="What moves the result">
-            Each bar is the change in the EV − petrol lifecycle difference when one parameter moves across its sourced range, all others held at
+            Each bar is the change in the {pairLabel} lifecycle difference when one parameter moves across its sourced range, all others held at
             base. Zero is the baseline. Light ink is the parameter at its low bound, dark ink at its high bound. The longest bars matter most.
           </InfoTip>
         </>
@@ -105,10 +105,10 @@ export function Tornado({ data }: { data: TornadoData }) {
           <div ref={tt.ref} className="chart-svg">
             <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Tornado sensitivity chart">
               <text x={zero - 8} y={12} textAnchor="end" className="tick tornado-dir">
-                ← {narrow ? "Gap shrinks" : "EV − petrol gap shrinks"}
+                ← {narrow ? "Lower" : "Signed difference decreases"}
               </text>
               <text x={zero + 8} y={12} textAnchor="start" className="tick tornado-dir">
-                {narrow ? "Gap grows" : "EV − petrol gap grows"} →
+                {narrow ? "Higher" : "Signed difference increases"} →
               </text>
               {ticks.map((t) => (
                 <g key={t} className="tick">

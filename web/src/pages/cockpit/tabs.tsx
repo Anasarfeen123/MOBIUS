@@ -166,6 +166,7 @@ export function ScenarioTab({ sim }: { sim: Simulation }) {
                 key={g}
                 icon={GRID_ICON[g]}
                 on={s.grid_scenario === g}
+                disabled={gridNeedsHackathon && s.validation_mode === "RESEARCH"}
                 title={GRID_LABEL[g]}
                 text={GRID_TEXT[g]}
                 hue="elec"
@@ -338,7 +339,7 @@ export function ScenarioTab({ sim }: { sim: Simulation }) {
       <Decision title={<Term k="occupancy">Occupancy</Term>} sub="1 (driver only) gives the per-vehicle-km result.">
         <div className="occupancy">
           <Occupants n={s.occupancy} />
-          <Range label="Occupancy" min={1} max={5} step={1} value={s.occupancy} onChange={(v) => updateScenario({ occupancy: v })} />
+          {sim.illustrativeScenario ? <Range label="Occupancy" min={1} max={5} step={1} value={s.occupancy} onChange={(v) => updateScenario({ occupancy: v })} /> : <p className="small ink-3">Live occupancy scaling is unavailable; use 1. {s.occupancy !== 1 && <button type="button" className="btn btn-ghost btn-sm" onClick={() => updateScenario({ occupancy: 1 })}>Reset to 1</button>}</p>}
           <div className="occupancy-scale" aria-hidden="true">
             {[1, 2, 3, 4, 5].map((n) => (
               <span key={n} data-on={s.occupancy === n}>
@@ -347,7 +348,7 @@ export function ScenarioTab({ sim }: { sim: Simulation }) {
             ))}
           </div>
           <span className="small ink-3">
-            {s.occupancy === 1 ? "Results read per vehicle-km, matching the base case." : `Results read per passenger-km, divided by ${s.occupancy} occupants.`}
+            {s.occupancy === 1 ? "Results read per vehicle-km, matching the base case." : sim.illustrativeScenario ? `Results read per passenger-km, divided by ${s.occupancy} occupants.` : "Reset occupancy to 1 before running."}
           </span>
         </div>
       </Decision>
