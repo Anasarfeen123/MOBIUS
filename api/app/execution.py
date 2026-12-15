@@ -1720,15 +1720,24 @@ def resolve_snapshot(
     applied = {
         code: value for code, value in scenario.overrides.items() if code in applicable_parameters
     }
+    outside_range = []
     for code, value in applied.items():
         item = indexed.get(code)
         if item is not None:
             low, high = item["low_value"], item["high_value"]
             if (low is not None and value < low) or (high is not None and value > high):
-                raise MobiusError(
-                    "VALIDATION_ERROR", "Override outside source range", 422, {"code": code}
-                )
-        elif code not in scenario.user_assumptions:
+                outside_range.append(code)
+    if outside_range:
+        rejected = sorted(outside_range)
+        raise MobiusError(
+            "VALIDATION_ERROR",
+            "Override outside source range",
+            422,
+            {"code": rejected[0], "codes": rejected},
+        )
+    for code, value in applied.items():
+        item = indexed.get(code)
+        if item is None and code not in scenario.user_assumptions:
             raise MobiusError(
                 "SOURCE_REQUIRED", "Missing parameter needs user assumption", 409, {"code": code}
             )

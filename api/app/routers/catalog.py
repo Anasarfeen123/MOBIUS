@@ -2363,6 +2363,7 @@ class VariantCoverage(BaseModel):
     specifications: list[VehicleSpecification]
     product_system: ProductSystemBinding | None
     effective_override_ranges: list[EffectiveParameterRange] | None = None
+    applicable_override_codes: list[str] | None = None
 
 
 @router.get("/variants/{variant_id}/coverage", response_model=VariantCoverage)
@@ -2421,6 +2422,7 @@ def coverage(
                 )
                 if not snapshot.get("synthetic"):
                     report["effective_override_ranges"] = effective_override_ranges(snapshot)
+                    report["applicable_override_codes"] = snapshot["applicable_parameter_codes"]
                 # Static catalogue checks describe the unmodified evidence record.
                 # Only an explicitly authorized HACKATHON snapshot can establish
                 # that scoped fuel inputs and permitted estimates satisfy the
@@ -2479,9 +2481,7 @@ def coverage(
                     gap["label"] = "Hydrogen supply pathway"
                     # The same missing WTT factor is explained by this actionable scenario gap.
                     report["gaps"] = [
-                        item
-                        for item in report["gaps"]
-                        if item["code"] != "h2_wtt_kg_co2e_per_kg"
+                        item for item in report["gaps"] if item["code"] != "h2_wtt_kg_co2e_per_kg"
                     ]
                 report["gaps"].append(gap)
             report["complete"] = not report["gaps"]

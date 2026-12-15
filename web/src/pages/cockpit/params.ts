@@ -82,6 +82,10 @@ export function scopedParameterControls(catalog: ParameterDef[], coverage: Cover
   return catalog.flatMap((p) => {
     if (p.code === "lifetime_km") return [p]; // scenario property, not a model override
     if (p.withheld || p.status !== "sourced") return [];
+    // A model which consumes the input but withholds its range must not be treated
+    // as a model which ignores the input.
+    if (coverage.some((c) => c.applicable_override_codes?.includes(p.code) &&
+      !(c.effective_override_ranges ?? []).some((r) => r.code === p.code))) return [];
     const ranges = coverage.flatMap((c) => (c.effective_override_ranges ?? []).filter((r) => r.code === p.code));
     if (!ranges.length) return [];
     const first = ranges[0];

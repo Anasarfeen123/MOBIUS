@@ -36,3 +36,9 @@ describe("model-scoped parameter controls", () => {
     ])).toEqual([]);
   });
 });
+
+it("does not share a parameter when a second consuming model's range is withheld", () => {
+  expect(scopedParameterControls([parameter], [
+    coverage("a", [range]), { ...coverage("b", []), applicable_override_codes: ["fe_test"] },
+  ])).toEqual([]);
+});

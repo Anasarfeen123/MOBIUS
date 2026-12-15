@@ -334,6 +334,7 @@ export interface EffectiveParameterRange {
 
 export interface Coverage {
   effective_override_ranges?: EffectiveParameterRange[] | null;
+  applicable_override_codes?: string[] | null;
   variant_id: string;
   dataset_version?: string;
   complete: boolean;

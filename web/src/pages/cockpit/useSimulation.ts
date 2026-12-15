@@ -93,7 +93,7 @@ export function useSimulation() {
   );
   const scopedControls = mode === "live" && !syntheticCalculations && selectedIds.length > 0;
   const scopedReady = scopedControls && Boolean(coverage.data?.length === selectedIds.length &&
-    coverage.data.every((c) => Array.isArray(c.effective_override_ranges)));
+    coverage.data.every((c) => Array.isArray(c.effective_override_ranges) && Array.isArray(c.applicable_override_codes)));
   const params = scopedControls
     ? scopedParameterControls(catalogueParams, scopedReady ? coverage.data! : [])
     : catalogueParams;
