@@ -17,7 +17,7 @@ import { LINEAGE_LABEL, datasetLineage, orderByLineage } from "../../lib/dataset
 import { FU_LABEL, POWERTRAIN_SHORT } from "../../lib/labels";
 import { displayName } from "../../lib/names";
 
-const TIER_NOTE = { A: "Planned MVP", B: "Stretch goal", C: "Data available" } as const;
+const TIER_NOTE = { A: "Planned MVP", B: "Stretch goal", C: "Framework ready" } as const;
 const SEGMENT_ICON: Record<string, IconName> = { "2W": "2W", "3W": "3W", CAR: "CAR", BUS: "BUS", LGV: "LGV", MHGV: "MHGV" };
 const SEGMENT_HUE: Record<string, string> = { "2W": "rose", "3W": "fuel", CAR: "green", BUS: "life", LGV: "battery", MHGV: "elec" };
 

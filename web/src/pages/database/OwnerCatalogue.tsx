@@ -125,7 +125,7 @@ export function OwnerCatalogue({ source }: { source: LiveSource }) {
       </div>
     </details>}
     <div className="owner-toolbar">
-      <label><span>View</span><select className="input" value={view} onChange={(e) => setView(e.target.value)}>
+      <label><span>View</span><select className="input" aria-label="Owner catalogue view" value={view} onChange={(e) => setView(e.target.value)}>
         <option value="vehicles">Current vehicle records</option>
         {data.model_versions && <option value="models">Product system versions</option>}
         <option value="pairs">Category-powertrain coverage</option>
