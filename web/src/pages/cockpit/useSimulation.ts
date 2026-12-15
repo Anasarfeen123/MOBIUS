@@ -51,7 +51,7 @@ export function useSimulation() {
       ? variants[0].dataset_version
       : null;
   // LIVE follows the database: the chosen vehicles' version, else the version the database serves.
-  const liveVersion = selectedVersion ?? catalog.data?.datasetVersion ?? null;
+  const liveVersion = catalog.selectedVersion ?? selectedVersion ?? catalog.data?.datasetVersion ?? null;
   // Ask for the version in use; with none readable in LIVE, an unversioned request can only be refused.
   // The catalog has already loaded this version's parameters; reuse them rather than request them again.
   const catalogParameters = catalog.data && liveVersion && catalog.data.datasetVersion === liveVersion
@@ -62,22 +62,12 @@ export function useSimulation() {
   );
   // Values chosen against one dataset version's evidence do not carry to another: the API refuses
   // overrides for parameters the new version lacks, and would silently apply the rest.
-  const [clearedOnSwitch, setClearedOnSwitch] = useState<{ from: string; to: string; codes: string[] } | null>(null);
+  const clearedOnSwitch = state.clearedOnDatasetSwitch;
   useEffect(() => {
     if (mode === "live" && liveVersion && state.scenario.dataset_version !== liveVersion) {
-      const from = state.scenario.dataset_version;
-      // The built-in default label is not a version the user chose values against.
-      const switching = from !== DEFAULT_SCENARIO.dataset_version;
-      const overrides = switching ? {} : { ...state.scenario.overrides };
-      delete overrides.cast_al_recycled_share;
-      const codes = switching ? Object.keys(state.scenario.overrides) : [];
-      setClearedOnSwitch(codes.length ? { from, to: liveVersion, codes } : null);
-      updateScenario({ dataset_version: liveVersion, overrides, blend: defaultBlend,
-        full_chain: false, fuel_boundary_mode: undefined, ar6_edition: undefined,
-        validation_mode: undefined, hydrogen_pathway: undefined,
-        ...(switching ? { user_assumptions: [], grid_scenario: DEFAULT_SCENARIO.grid_scenario } : {}) });
+      updateScenario({ dataset_version: liveVersion });
     }
-  }, [mode, liveVersion, state.scenario.dataset_version, state.scenario.overrides, updateScenario, defaultBlend]);
+  }, [mode, liveVersion, state.scenario.dataset_version, updateScenario]);
   const names = namesById(variants);
   const pts = new Set(variants.map((v) => v.powertrain_code));
   const hasFcev = pts.has("FCEV");
@@ -248,7 +238,7 @@ export function useSimulation() {
     switchChanges,
     paramChanges,
     clearedOnSwitch,
-    dismissClearedOnSwitch: () => setClearedOnSwitch(null),
+    dismissClearedOnSwitch: a.dismissClearedOnDatasetSwitch,
     resolvedAssumptions,
     blockReason,
     runBlockers: [...new Set(runBlockers)],
