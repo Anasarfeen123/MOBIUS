@@ -249,7 +249,7 @@ network. Keep the existing public demonstration on its own service.
 | Git branch | `udarsh-track3` | `udarsh-track3` |
 | Build context and Dockerfile | `api/`, `api/Dockerfile` | Repository root, `web/Dockerfile.render` |
 | Port | `PORT=8000` | Render-assigned `PORT` |
-| Health check | `/readyz` for DB reachability | `/healthz` for nginx |
+| Render health check | TCP port `8000` | HTTP `/healthz` for nginx |
 | Upstream | Managed Supabase connection | `API_UPSTREAM=http://<private-api-host>:8000` from the API service's Connect panel |
 
 Set the API to `MOBIUS_ENV=prod`, `MOBIUS_ENGINE=numpy`,
@@ -271,5 +271,7 @@ reserve capacity for a rollout or diagnostic connection. Leave
 service requires no database or internal-token configuration. Render terminates
 TLS on the web service. nginx proxies same-origin requests over Render's
 private network and serves the session cookie with Secure, HttpOnly and
-SameSite=Strict. Hosted verification requires access to provision both services
-and the API secret store.
+SameSite=Strict. Render private services use TCP health probes. Check
+`/readyz` from the private network for the API's database readiness before
+acceptance. Hosted verification requires access to provision both services
+and the API secret store. [Render health checks](https://render.com/docs/health-checks)
