@@ -190,15 +190,33 @@ async function mockApi(page: Page, options: { fail?: boolean; empty?: boolean; e
       citation_key: "fixture-primary", publisher: "Fixture publisher", edition: "Fixture edition", licence_code: "PUBLIC-FIXTURE",
       url: "https://example.invalid/fixture.pdf", may_redistribute_values: true, document_available: false,
       history: [{ version: "correction", date: "2026-12-09", note: "Fixture correction history" }] });
-    if (path === "/parameters") return json(internal && version === PRIVATE ? [
+    // The mocked LIVE catalogue and coverage must agree on the selected model's
+    // consumed parameters and effective source ranges. Never expose restricted fixtures.
+    const researchParameters = [
       { ...PARAMETERS[0], label: "Internal fixture parameter", base: 12345.67, note: SECRET,
         source: { ...PARAMETERS[0].source, title: SECRET, may_redistribute_values: false } },
-      { ...PARAMETERS[0], code: "cast_al_recycled_share", label: "Fixture cast aluminium", base: 0, low: 0, high: 1 },
-    ] : [...PARAMETERS, { ...PARAMETERS[0], code: "withheld-test", label: "Withheld fixture observation",
+      { ...PARAMETERS[0], code: "cast_al_recycled_share", label: "Fixture cast aluminium",
+        unit: "fraction", base: 0, low: 0, high: 1 },
+    ];
+    if (path === "/parameters") return json(internal && version === PRIVATE ? researchParameters
+      : [...PARAMETERS, { ...PARAMETERS[0], code: "withheld-test", label: "Withheld fixture observation",
       base: 12345.67, low: 12340, high: 12350, withheld: "Licence forbids redistribution",
       source: { ...PARAMETERS[0].source, locator: SECRET, publisher: "=1+1" },
     }]);
-    if (path.endsWith("/coverage")) return json({ variant_id: path.split("/")[2], complete: true, gaps: [] });
+    if (path.endsWith("/coverage")) {
+      const variantId = path.split("/")[2];
+      const requestedScenario = JSON.parse(url.searchParams.get("scenario") ?? "null") as Scenario | null;
+      const selectedVersion = requestedScenario?.dataset_version ?? version;
+      if ([PRIVATE, REFERENCE].includes(selectedVersion) && !internal) return forbidden();
+      const variant = f.variants.find((v) => v.id === variantId || `historical-${v.id}` === variantId);
+      const catalogue = selectedVersion === PRIVATE ? researchParameters : PARAMETERS;
+      const applicable = catalogue.filter((p) => p.code !== "lifetime_km" &&
+        (p.applies_to.length === 0 || (variant && p.applies_to.includes(variant.powertrain_code))));
+      const ranges = applicable.filter((p) => p.status === "sourced" && p.source && p.source.may_redistribute_values !== false)
+        .map((p) => ({ code: p.code, unit: p.unit, base: p.base, low: p.low, high: p.high, source_id: p.source!.id }));
+      return json({ variant_id: variantId, dataset_version: selectedVersion, complete: true, gaps: [],
+        applicable_override_codes: applicable.map((p) => p.code), effective_override_ranges: ranges });
+    }
     if (path === "/runs" && method === "POST") {
       const body = req.postDataJSON();
       const variant = f.variants.find((v) => v.id === body.variant_id)!;

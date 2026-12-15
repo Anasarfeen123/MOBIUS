@@ -137,6 +137,7 @@ export function VehicleStep() {
               style={{ maxWidth: 440 }}
               value={selectedVersion ?? data.datasetVersion ?? ""}
               onChange={(e) => {
+                updateScenario({ dataset_version: e.target.value });
                 clearAll();
                 selectVersion(e.target.value);
               }}

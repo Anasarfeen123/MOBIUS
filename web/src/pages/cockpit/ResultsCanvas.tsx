@@ -828,6 +828,23 @@ export function ResultsCanvas({ onRun, onRerun, canRun, canRerun, running, hasVe
   // Keep showing the previous valid result while a re-run loads (no skeleton flash), but never an
   // empty bundle left over from before the first run.
   const b = bundle.data && bundle.data.results.length > 0 ? bundle.data : undefined;
+  // Defense in depth for legacy sessions and unexpected API responses. Historical
+  // routes deliberately use their explicit snapshot IDs, not the current selection.
+  const unrelated = !snapshotRunIds && b && (
+    b.results.length !== state.variantIds.length ||
+    !state.variantIds.every((id) => b.results.some((r) => r.variant_id === id && r.dataset_version === state.scenario.dataset_version))
+  );
+  if (unrelated) return (
+    <div className="results">
+      <Panel>
+        <Empty icon="refresh" title="Run the selected vehicles"
+          action={<button className="btn btn-primary" onClick={onRun} disabled={!canRun || running}>Run scenario</button>}>
+          Saved results belong to a different vehicle selection or dataset. They remain available in Reports.
+          Run the current selection after resolving any missing inputs.
+        </Empty>
+      </Panel>
+    </div>
+  );
   return (
     <div className="results" aria-busy={bundle.loading}>
       {stale && (

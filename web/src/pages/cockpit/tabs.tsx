@@ -110,7 +110,7 @@ export function ScenarioTab({ sim }: { sim: Simulation }) {
   const { state, updateScenario, pts } = sim;
   const { state: assessment, setRegion } = useAssessment();
   const s = state.scenario;
-  const cast = sim.researchScenario && sim.catalog.data?.parameters.find((p) => p.code === "cast_al_recycled_share" && p.status === "sourced");
+  const cast = sim.researchScenario && sim.params.find((p) => p.code === "cast_al_recycled_share" && p.status === "sourced");
   const castOverride = s.overrides.cast_al_recycled_share;
   const fuelMode = s.fuel_boundary_mode ?? "legacy_ttw";
   const scenarioChanges = sim.switchChanges + Number(castOverride !== undefined);
@@ -231,6 +231,14 @@ export function ScenarioTab({ sim }: { sim: Simulation }) {
                 );
               })}
             </div>
+            {s.full_chain && selectedFcevs.length > 0 && (
+              <div className="stack">
+                <p className="small ink-3">Comparative full-chain mode is unavailable for FCEV. Hydrogen WTT emissions are modeled separately through its supply pathway.</p>
+                <button type="button" className="btn btn-glass btn-sm" onClick={() => updateScenario({
+                  full_chain: false, fuel_boundary_mode: "legacy_ttw", blend: "E0", ar6_edition: undefined,
+                })}>Turn full chain off</button>
+              </div>
+            )}
             {s.full_chain && <>
               <label>AR6 edition for grid gases{" "}<select className="input" value={s.ar6_edition ?? "2021"}
                 onChange={(e) => updateScenario({ ar6_edition: e.target.value as Ar6Edition })}>
@@ -279,6 +287,13 @@ export function ScenarioTab({ sim }: { sim: Simulation }) {
           </select></label>
         </Decision>
       )}
+      {sim.researchScenario && selectedFcevs.length > 0 && s.validation_mode !== "HACKATHON" && (
+        <Decision title="Hydrogen supply pathway" sub="Modeled hydrogen pathways require explicit Hackathon validation in this preview.">
+          <button type="button" className="btn btn-glass btn-sm" onClick={() => updateScenario({ validation_mode: "HACKATHON" })}>
+            Select Hackathon validation
+          </button>
+        </Decision>
+      )}
       {sim.researchScenario && selectedFcevs.length > 0 && s.validation_mode === "HACKATHON" && (
         <Decision title="Hydrogen supply pathway" sub="Choose a modeled Indian literature scenario, not a measured pilot fuel supply. No pathway is selected automatically.">
           <div className="stack">
@@ -301,10 +316,10 @@ export function ScenarioTab({ sim }: { sim: Simulation }) {
           <label>Secondary cast aluminium{" "}<select className="input" value={castOverride ?? ""}
             onChange={(e) => sim.setOverride(cast.code, e.target.value === "" ? null : Number(e.target.value))}>
             <option value="">Dataset baseline{cast.base == null ? "" : ` (${cast.base * 100}% secondary)`}</option>
-            <option value={0}>0% secondary · 100% primary</option>
-            <option value={0.5}>50% secondary · 50% primary</option>
-            <option value={0.8}>80% secondary · 20% primary</option>
-            <option value={1}>100% secondary · 0% primary</option>
+            <option value={0} disabled={(cast.low !== null && 0 < cast.low) || (cast.high !== null && 0 > cast.high)}>0% secondary · 100% primary</option>
+            <option value={0.5} disabled={(cast.low !== null && 0.5 < cast.low) || (cast.high !== null && 0.5 > cast.high)}>50% secondary · 50% primary</option>
+            <option value={0.8} disabled={(cast.low !== null && 0.8 < cast.low) || (cast.high !== null && 0.8 > cast.high)}>80% secondary · 20% primary</option>
+            <option value={1} disabled={(cast.low !== null && 1 < cast.low) || (cast.high !== null && 1 > cast.high)}>100% secondary · 0% primary</option>
           </select></label>
         </div>
       </Decision>}
@@ -360,9 +375,17 @@ export function ScenarioTab({ sim }: { sim: Simulation }) {
 export function DataTab({ sim }: { sim: Simulation }) {
   const { gaps, state, params } = sim;
   const baseline = useBaselineGaps(sim.selectedIds);
-  const all = uniqueGaps(baseline.data).map((x) => ({ ...x, variant: x.scope === "scenario" ? "Both vehicles" : (sim.names[x.variantId] ?? "") }));
+  const baselineRows = uniqueGaps(baseline.data).map((x) => ({ ...x, variant: x.scope === "scenario" ? "Both vehicles" : (sim.names[x.variantId] ?? "") }));
+  // Live refusals can appear only after an override/assumption. Never hide them
+  // just because the baseline request strips assumptions.
+  const currentByCode = new Map(gaps.map((x) => [x.g.code, x]));
+  const all = [
+    ...baselineRows.map((x) => currentByCode.get(x.g.code) ?? x),
+    ...gaps.filter((x) => !baselineRows.some((base) => base.g.code === x.g.code)),
+  ].filter((x) => x.g.code !== "INVALID_OVERRIDE" || currentByCode.has(x.g.code));
   const byCode = new Map(params.map((p) => [p.code, p]));
   const total = all.length;
+  const checking = sim.coverage.loading || !sim.coverage.data;
   const done = Math.max(0, total - gaps.length);
   const catalog = sim.catalog.data?.parameters ?? [];
   const s = state.scenario;
@@ -380,19 +403,20 @@ export function DataTab({ sim }: { sim: Simulation }) {
         title="What is still missing?"
         lede={
           <>
-            No source yet for these inputs. Enter a value to run an <Term k="exploratory">exploratory</Term> result.
+            Resolve missing evidence or invalid scenario settings below. Only permitted inputs can be assumed for an <Term k="exploratory">exploratory</Term> result.
           </>
         }
       />
       {baseline.error || sim.coverage.error ? (
         <ErrorState error={baseline.error ?? sim.coverage.error!} onRetry={() => { baseline.reload(); sim.coverage.reload(); }} />
-      ) : !baseline.data || !sim.coverage.data ? (
+      ) : !baseline.data ? (
         <SkeletonRegion label="Checking sources and coverage">
           <ListSkeleton rows={4} />
         </SkeletonRegion>
       ) : (
         <>
-          {total > 0 && (
+          {checking && <p role="status" className="small ink-3">Checking current scenario coverage…</p>}
+          {!checking && total > 0 && (
             <div className="progress" aria-label={`${done} of ${total} gaps filled with assumptions`}>
               <div className="progress-bar">
                 <span style={{ transform: `scaleX(${done / total})` }} />
@@ -410,7 +434,7 @@ export function DataTab({ sim }: { sim: Simulation }) {
               </span>
             </div>
           )}
-          {total === 0 && (
+          {!checking && total === 0 && (
             <Banner tone="good" title="No missing inputs.">
               All required inputs are sourced for the selected vehicles and scenario.
             </Banner>
@@ -424,7 +448,7 @@ export function DataTab({ sim }: { sim: Simulation }) {
           </div>}
         </>
       )}
-      {!baseline.error && !sim.coverage.error && baseline.data && sim.coverage.data && assumptions.length > 0 && (
+      {!baseline.error && !sim.coverage.error && baseline.data && assumptions.length > 0 && (
         <section className="assume-review" aria-label="Assumptions you entered">
           <details>
             <summary>
@@ -474,10 +498,10 @@ export function ParametersTab({ sim }: { sim: Simulation }) {
   const changedIn = (g: (typeof groups)[number]) => g.params.filter(isChanged).length;
   const shown = (onlyAdjusted && grp ? grp.params.filter(isChanged) : grp?.params) ?? [];
   const resetAll = () => {
-    if (s.lifetime_km !== DEFAULT_SCENARIO.lifetime_km) sim.updateScenario({ lifetime_km: DEFAULT_SCENARIO.lifetime_km });
-    sim.params.forEach((p) => {
-      if (p.code !== "lifetime_km" && p.code in s.overrides) sim.setOverride(p.code, null);
-    });
+    // Reset even overrides that are hidden from the currently selected models.
+    // Explicit assumptions are reviewed separately in Missing data.
+    const overrides = Object.fromEntries(Object.entries(s.overrides).filter(([code]) => s.user_assumptions.includes(code)));
+    sim.updateScenario({ lifetime_km: DEFAULT_SCENARIO.lifetime_km, overrides });
   };
   if (sim.paramsLoading)
     return (
@@ -494,12 +518,13 @@ export function ParametersTab({ sim }: { sim: Simulation }) {
         lede={
           <>
             Each value starts at its source. Slide within its <Term k="sourced_range">sourced range</Term> to test it.
+            {sim.scopedControls && " Only model-consumed, compatible shared adjustments are shown. Different vehicle-specific defaults remain independent."}
           </>
         }
         aside={
           <div className="tab-head-aside">
             <Switch checked={onlyAdjusted} onChange={setOnlyAdjusted} label="Only adjusted" />
-            {sim.paramChanges > 0 && (
+            {(sim.paramChanges > 0 || Object.keys(s.overrides).some((code) => !s.user_assumptions.includes(code))) && (
               <button className="btn btn-ghost btn-sm" onClick={resetAll}>
                 <Icon name="refresh" /> Reset all
               </button>
@@ -507,6 +532,11 @@ export function ParametersTab({ sim }: { sim: Simulation }) {
           </div>
         }
       />
+      {sim.scopedControls && !sim.scopedReady && (
+        <Banner tone="info" title="Model-specific parameter ranges unavailable">
+          Resolve any Missing data issues first. Until the API confirms the selected models' effective ranges, numerical overrides are not offered. Lifetime remains a scenario setting.
+        </Banner>
+      )}
       <div className="param-layout">
         <nav className="param-nav" aria-label="Parameter groups">
           {groups.map((g) => {

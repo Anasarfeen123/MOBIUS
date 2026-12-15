@@ -320,6 +320,13 @@ export function Cockpit() {
                 <button type="button" className="link-btn" onClick={sim.catalog.reload}>Try again</button>
               </Banner>
             )}
+            {!!sim.state.clearedOverrides?.length && (
+              <Banner tone="info" title="Vehicle-specific adjustments reset">
+                Changing the vehicle selection restores its own sourced parameter defaults.
+                Removed adjustments: {sim.state.clearedOverrides.join(", ")}.
+                {" "}<button type="button" className="link-btn" onClick={sim.dismissClearedOverrides}>Dismiss</button>
+              </Banner>
+            )}
             {sim.clearedOnSwitch && (
               <Banner tone="warning" title="Scenario values cleared for the new dataset version">
                 {sim.clearedOnSwitch.codes.length === 1 ? "1 value was" : `${sim.clearedOnSwitch.codes.length} values were`} set against {sim.clearedOnSwitch.from} and

@@ -1,4 +1,4 @@
-import type { Coverage, CoverageGap, Run } from "../../api/types";
+import type { Coverage, CoverageGap, ParameterDef, Run, Scenario } from "../../api/types";
 import { useAssessment } from "../../context/AssessmentContext";
 import { useSource } from "../../context/DataContext";
 import { ApiError, type DataSource } from "../../data/source";
@@ -59,14 +59,58 @@ export function rangeError(p: { code: string; low: number | null; high: number |
   return below ? `Must be at least ${num(p.low!)} ${p.unit}, the sourced low.` : `Must be at most ${num(p.high!)} ${p.unit}, the sourced high.`;
 }
 
-export function useCoverage(variantIds: string[]) {
+function useScenarioCoverage(variantIds: string[], s: Scenario) {
   const source = useSource();
+  const key = JSON.stringify([variantIds, s]);
+  const response = useAsync(
+    async () => ({ key, source, rows: await Promise.all(variantIds.map((id) => source.coverage(id, s))) }),
+    [source, key],
+  );
+  const current = response.data?.key === key && response.data.source === source;
+  return { ...response, data: current ? response.data?.rows : undefined, loading: response.loading || (!current && !response.error) };
+}
+
+export function useCoverage(variantIds: string[]) {
+  const { state } = useAssessment();
+  return useScenarioCoverage(variantIds, state.scenario);
+}
+
+/** Keep editable ranges stable while an ordinary numerical override is being revalidated. */
+export function useModelRanges(variantIds: string[], enabled: boolean) {
   const { state } = useAssessment();
   const s = state.scenario;
-  return useAsync<Coverage[]>(
-    () => Promise.all(variantIds.map((id) => source.coverage(id, s))),
-    [source, variantIds.join(","), JSON.stringify(s)],
-  );
+  const overrides = Object.fromEntries(Object.entries(s.overrides).filter(([code]) => s.user_assumptions.includes(code)));
+  return useScenarioCoverage(enabled ? variantIds : [], { ...s, overrides });
+}
+
+/**
+ * Dataset-wide controls are not proof of applicability or a vehicle's effective range.
+ * A shared override needs a common numerical meaning and an overlapping sourced range.
+ * Where there are different defaults/units, use the separate model defaults rather than
+ * silently replacing them with a common number. The server remains the final validator.
+ */
+export function scopedParameterControls(catalog: ParameterDef[], coverage: Coverage[]): ParameterDef[] {
+  return catalog.flatMap((p) => {
+    if (p.code === "lifetime_km") return [p]; // scenario property, not a model override
+    if (p.withheld || p.status !== "sourced") return [];
+    // A model which consumes the input but withholds its range must not be treated
+    // as a model which ignores the input.
+    if (coverage.some((c) => c.applicable_override_codes?.includes(p.code) &&
+      !(c.effective_override_ranges ?? []).some((r) => r.code === p.code))) return [];
+    const ranges = coverage.flatMap((c) => (c.effective_override_ranges ?? []).filter((r) => r.code === p.code));
+    if (!ranges.length) return [];
+    const first = ranges[0];
+    if (first.base === null || ranges.some((r) => r.unit !== first.unit || r.base !== first.base || r.source_id !== first.source_id)) return [];
+    const lows = ranges.flatMap((r) => r.low === null ? [] : [r.low]);
+    const highs = ranges.flatMap((r) => r.high === null ? [] : [r.high]);
+    const low = lows.length ? Math.max(...lows) : null;
+    const high = highs.length ? Math.min(...highs) : null;
+    if ((low !== null && high !== null && low > high) ||
+        (low !== null && first.base < low) || (high !== null && first.base > high)) return [];
+    // Do not attach a dataset-wide source citation to a different resolved source.
+    if (!p.source || p.source.id !== first.source_id || p.unit !== first.unit) return [];
+    return [{ ...p, base: first.base, low, high }];
+  });
 }
 
 const POLL_MS = 250;
@@ -108,12 +152,23 @@ export async function rerunAll(source: DataSource, runIds: string[]) {
 
 /** Open gaps across vehicles, one entry per code; scenario-wide gaps are tagged as such. */
 export function uniqueGaps(coverage: Coverage[] | undefined): { g: CoverageGap; variantId: string; scope: "variant" | "scenario" }[] {
-  const seen = new Set<string>();
+  const seen = new Map<string, number>();
   const out: { g: CoverageGap; variantId: string; scope: "variant" | "scenario" }[] = [];
   for (const c of coverage ?? [])
     for (const g of c.gaps) {
-      if (seen.has(g.code)) continue;
-      seen.add(g.code);
+      const existing = seen.get(g.code);
+      if (existing !== undefined) {
+        // The two models can reject different override keys. Preserve their union.
+        if (g.code === "INVALID_OVERRIDE") {
+          const prior = out[existing].g;
+          out[existing] = { ...out[existing], g: {
+            ...prior,
+            override_codes: [...new Set([...(prior.override_codes ?? []), ...(g.override_codes ?? [])])].sort(),
+          } };
+        }
+        continue;
+      }
+      seen.set(g.code, out.length);
       out.push({ g, variantId: c.variant_id, scope: g.stage === "scenario" ? "scenario" : "variant" });
     }
   return out;
@@ -124,12 +179,8 @@ export function uniqueGaps(coverage: Coverage[] | undefined): { g: CoverageGap; 
  * The Missing data tab renders this fixed list, so a row never moves or vanishes when filled.
  */
 export function useBaselineGaps(variantIds: string[]) {
-  const source = useSource();
   const { state } = useAssessment();
   const s = state.scenario;
-  return useAsync<Coverage[]>(() => {
-    const overrides = Object.fromEntries(Object.entries(s.overrides).filter(([k]) => !s.user_assumptions.includes(k)));
-    const base = { ...s, overrides, user_assumptions: [] };
-    return Promise.all(variantIds.map((id) => source.coverage(id, base)));
-  }, [source, variantIds.join(","), JSON.stringify(s)]);
+  const overrides = Object.fromEntries(Object.entries(s.overrides).filter(([k]) => !s.user_assumptions.includes(k)));
+  return useScenarioCoverage(variantIds, { ...s, overrides, user_assumptions: [] });
 }

@@ -43,6 +43,7 @@ from app.errors import MobiusError
 from app.parameter_resolution import (
     canonical_parameter,
     cohort_for_variant,
+    normalize_required_parameters,
     resolve_scoped_parameters,
     should_use_scoped_resolution,
     validate_powertrain_parameter_units,
@@ -1480,13 +1481,11 @@ def resolve_snapshot(
     if required is None:
         raise MobiusError("SOURCE_REQUIRED", "Category parameter profile is missing", 409)
     # Older city-bus and sedan profiles name hydrogen inputs differently from the engine.
-    legacy_hydrogen_profile = (
-        not synthetic
-        and row["powertrain_code"] == "FCEV"
-        and set(required) == {"h2_ef", "h2_fe", "k_rw"}
+    normalized_required = normalize_required_parameters(
+        required, row["powertrain_code"], synthetic=synthetic
     )
-    if legacy_hydrogen_profile:
-        required = ["fe_test", "k_rw", "h2_wtt_kg_co2e_per_kg"]
+    legacy_hydrogen_profile = normalized_required != list(required)
+    required = normalized_required
     # Lifetime is shared by the pair and its sourced range drives sensitivity.
     applicable_parameters = set(required) | {"lifetime_km"}
     param_rows = (
@@ -1721,15 +1720,24 @@ def resolve_snapshot(
     applied = {
         code: value for code, value in scenario.overrides.items() if code in applicable_parameters
     }
+    outside_range = []
     for code, value in applied.items():
         item = indexed.get(code)
         if item is not None:
             low, high = item["low_value"], item["high_value"]
             if (low is not None and value < low) or (high is not None and value > high):
-                raise MobiusError(
-                    "VALIDATION_ERROR", "Override outside source range", 422, {"code": code}
-                )
-        elif code not in scenario.user_assumptions:
+                outside_range.append(code)
+    if outside_range:
+        rejected = sorted(outside_range)
+        raise MobiusError(
+            "VALIDATION_ERROR",
+            "Override outside source range",
+            422,
+            {"code": rejected[0], "codes": rejected},
+        )
+    for code, value in applied.items():
+        item = indexed.get(code)
+        if item is None and code not in scenario.user_assumptions:
             raise MobiusError(
                 "SOURCE_REQUIRED", "Missing parameter needs user assumption", 409, {"code": code}
             )
@@ -2004,6 +2012,7 @@ def resolve_snapshot(
             quality_by_stage["use"] = use_quality
     parameter_defs = {
         code: {
+            "base": float(item["base_value"]),
             "low": item["low_value"],
             "high": item["high_value"],
             "label": item["description"],

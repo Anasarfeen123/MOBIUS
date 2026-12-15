@@ -53,6 +53,15 @@ _UNIT_CONVERSIONS: dict[tuple[str, str], tuple[float, str]] = {
 }
 
 
+def normalize_required_parameters(
+    required: Sequence[str], powertrain_code: str, *, synthetic: bool
+) -> list[str]:
+    """Use the production solver's hydrogen input names in execution and coverage."""
+    if not synthetic and powertrain_code == "FCEV" and set(required) == {"h2_ef", "h2_fe", "k_rw"}:
+        return ["fe_test", "k_rw", "h2_wtt_kg_co2e_per_kg"]
+    return list(required)
+
+
 def validate_powertrain_parameter_units(
     powertrain_code: str, parameters: Mapping[str, Mapping[str, Any]]
 ) -> None:

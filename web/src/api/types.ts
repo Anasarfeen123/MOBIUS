@@ -319,9 +319,22 @@ export interface CoverageGap {
   assumable: boolean;
   unit?: string;
   hint?: string;
+  /** Exact rejected override keys, when the API can identify them. */
+  override_codes?: string[] | null;
+}
+
+export interface EffectiveParameterRange {
+  code: string;
+  unit: string;
+  base: number | null;
+  low: number | null;
+  high: number | null;
+  source_id: string | null;
 }
 
 export interface Coverage {
+  effective_override_ranges?: EffectiveParameterRange[] | null;
+  applicable_override_codes?: string[] | null;
   variant_id: string;
   dataset_version?: string;
   complete: boolean;

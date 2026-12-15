@@ -43,6 +43,7 @@ from app.execution import (
 )
 from app.parameter_resolution import (
     canonical_parameter,
+    normalize_required_parameters,
     resolve_scoped_parameters,
     should_use_scoped_resolution,
     slider_step,
@@ -1541,7 +1542,11 @@ def coverage_for(
             }
         )
     else:
-        required = profile["required_parameters"]
+        required = normalize_required_parameters(
+            profile["required_parameters"],
+            variant["powertrain_code"],
+            synthetic=bool(variant["is_synthetic"]),
+        )
         parameter_rows = (
             db.execute(
                 text("""
@@ -2262,6 +2267,7 @@ class CoverageGap(BaseModel):
     assumable: bool
     unit: str | None = None
     hint: str | None = None
+    override_codes: list[str] | None = None
 
 
 EvidenceDisposition = Literal[
@@ -2311,6 +2317,44 @@ class ProductSystemBinding(BaseModel):
     model_content_sha256: str | None
 
 
+class EffectiveParameterRange(BaseModel):
+    code: str
+    unit: str
+    base: FiniteFloat | None
+    low: FiniteFloat | None
+    high: FiniteFloat | None
+    source_id: UUID | None
+
+
+def effective_override_ranges(snapshot: dict[str, Any]) -> list[dict[str, Any]]:
+    """Expose only consumed, sourced, display-permitted controls, never private values."""
+    definitions = snapshot.get("parameter_defs", {})
+    result = []
+    for code in snapshot.get("applicable_parameter_codes", []):
+        definition = definitions.get(code)
+        if not definition:
+            continue
+        permissions = definition.get("source_permissions", {})
+        if not (
+            permissions.get("store")
+            and permissions.get("transform")
+            and permissions.get("display")
+            and definition.get("source_id")
+        ):
+            continue
+        result.append(
+            {
+                "code": code,
+                "unit": definition["unit"],
+                "base": definition.get("base"),
+                "low": definition.get("low"),
+                "high": definition.get("high"),
+                "source_id": definition["source_id"],
+            }
+        )
+    return result
+
+
 class VariantCoverage(BaseModel):
     variant_id: UUID
     dataset_version: str
@@ -2318,6 +2362,8 @@ class VariantCoverage(BaseModel):
     gaps: list[CoverageGap]
     specifications: list[VehicleSpecification]
     product_system: ProductSystemBinding | None
+    effective_override_ranges: list[EffectiveParameterRange] | None = None
+    applicable_override_codes: list[str] | None = None
 
 
 @router.get("/variants/{variant_id}/coverage", response_model=VariantCoverage)
@@ -2374,6 +2420,9 @@ def coverage(
                     allow_research_characterisation=execution.allow_research_characterisation,
                     internal_auth_denied=auth_denied,
                 )
+                if not snapshot.get("synthetic"):
+                    report["effective_override_ranges"] = effective_override_ranges(snapshot)
+                    report["applicable_override_codes"] = snapshot["applicable_parameter_codes"]
                 # Static catalogue checks describe the unmodified evidence record.
                 # Only an explicitly authorized HACKATHON snapshot can establish
                 # that scoped fuel inputs and permitted estimates satisfy the
@@ -2403,15 +2452,38 @@ def coverage(
             except MobiusError as exc:
                 if exc.code == "INTERNAL_ACCESS_DENIED":
                     raise
-                report["gaps"].append(
-                    {
-                        "code": exc.code,
-                        "label": "Scenario",
-                        "stage": "scenario",
-                        "reason": exc.message,
-                        "assumable": False,
-                    }
-                )
+                gap: dict[str, Any] = {
+                    "code": exc.code,
+                    "label": "Scenario",
+                    "stage": "scenario",
+                    "reason": exc.message,
+                    "assumable": False,
+                }
+                if exc.code == "VALIDATION_ERROR" and exc.message in {
+                    "Unknown parameter overrides",
+                    "Override parameter is not consumed by this production model",
+                    "Override outside source range",
+                }:
+                    codes = exc.details.get("codes") or [exc.details.get("code")]
+                    gap["code"] = "INVALID_OVERRIDE"
+                    gap["label"] = "Parameter overrides"
+                    gap["override_codes"] = sorted(
+                        {
+                            code
+                            for code in codes
+                            if isinstance(code, str) and code in parsed.overrides
+                        }
+                    )
+                if exc.code == "SOURCE_REQUIRED" and exc.message.startswith(
+                    "Hydrogen WTT pathway evidence is missing"
+                ):
+                    gap["code"] = "HYDROGEN_PATHWAY_REQUIRED"
+                    gap["label"] = "Hydrogen supply pathway"
+                    # The same missing WTT factor is explained by this actionable scenario gap.
+                    report["gaps"] = [
+                        item for item in report["gaps"] if item["code"] != "h2_wtt_kg_co2e_per_kg"
+                    ]
+                report["gaps"].append(gap)
             report["complete"] = not report["gaps"]
         return report
 

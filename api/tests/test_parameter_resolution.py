@@ -5,7 +5,12 @@ from pathlib import Path
 import pytest
 import yaml
 
-from app.parameter_resolution import canonical_parameter, resolve_scoped_parameters, slider_step
+from app.parameter_resolution import (
+    canonical_parameter,
+    normalize_required_parameters,
+    resolve_scoped_parameters,
+    slider_step,
+)
 
 RECORDS = Path(__file__).resolve().parents[2] / "data" / "records" / "parameters"
 
@@ -200,3 +205,16 @@ def test_mirai_foreign_economy_is_scoped_to_the_screening_variant(
     if uses_proxy:
         assert provenance["fe_test"]["resolution_tier"] == "conditional_foreign_reference"
         assert warnings[0]["rule_code"] == "FOREIGN_MARKET_ECONOMY_PROXY"
+
+
+def test_legacy_hydrogen_profile_matches_production_coverage() -> None:
+    legacy = ["h2_ef", "h2_fe", "k_rw"]
+    assert normalize_required_parameters(legacy, "FCEV", synthetic=False) == [
+        "fe_test",
+        "k_rw",
+        "h2_wtt_kg_co2e_per_kg",
+    ]
+    assert normalize_required_parameters(legacy, "FCEV", synthetic=True) == legacy
+    assert normalize_required_parameters(legacy, "BEV", synthetic=False) == legacy
+    modern = ["fe_test", "k_rw", "h2_wtt_kg_co2e_per_kg"]
+    assert normalize_required_parameters(modern, "FCEV", synthetic=False) == modern
