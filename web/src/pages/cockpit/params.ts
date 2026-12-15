@@ -108,12 +108,23 @@ export async function rerunAll(source: DataSource, runIds: string[]) {
 
 /** Open gaps across vehicles, one entry per code; scenario-wide gaps are tagged as such. */
 export function uniqueGaps(coverage: Coverage[] | undefined): { g: CoverageGap; variantId: string; scope: "variant" | "scenario" }[] {
-  const seen = new Set<string>();
+  const seen = new Map<string, number>();
   const out: { g: CoverageGap; variantId: string; scope: "variant" | "scenario" }[] = [];
   for (const c of coverage ?? [])
     for (const g of c.gaps) {
-      if (seen.has(g.code)) continue;
-      seen.add(g.code);
+      const existing = seen.get(g.code);
+      if (existing !== undefined) {
+        // The two models can reject different override keys. Preserve their union.
+        if (g.code === "INVALID_OVERRIDE") {
+          const prior = out[existing].g;
+          out[existing] = { ...out[existing], g: {
+            ...prior,
+            override_codes: [...new Set([...(prior.override_codes ?? []), ...(g.override_codes ?? [])])].sort(),
+          } };
+        }
+        continue;
+      }
+      seen.set(g.code, out.length);
       out.push({ g, variantId: c.variant_id, scope: g.stage === "scenario" ? "scenario" : "variant" });
     }
   return out;

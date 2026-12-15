@@ -360,7 +360,14 @@ export function ScenarioTab({ sim }: { sim: Simulation }) {
 export function DataTab({ sim }: { sim: Simulation }) {
   const { gaps, state, params } = sim;
   const baseline = useBaselineGaps(sim.selectedIds);
-  const all = uniqueGaps(baseline.data).map((x) => ({ ...x, variant: x.scope === "scenario" ? "Both vehicles" : (sim.names[x.variantId] ?? "") }));
+  const baselineRows = uniqueGaps(baseline.data).map((x) => ({ ...x, variant: x.scope === "scenario" ? "Both vehicles" : (sim.names[x.variantId] ?? "") }));
+  // Live refusals can appear only after an override/assumption. Never hide them
+  // just because the baseline request strips assumptions.
+  const currentByCode = new Map(gaps.map((x) => [x.g.code, x]));
+  const all = [
+    ...baselineRows.map((x) => currentByCode.get(x.g.code) ?? x),
+    ...gaps.filter((x) => !baselineRows.some((base) => base.g.code === x.g.code)),
+  ].filter((x) => x.g.code !== "INVALID_OVERRIDE" || currentByCode.has(x.g.code));
   const byCode = new Map(params.map((p) => [p.code, p]));
   const total = all.length;
   const done = Math.max(0, total - gaps.length);
@@ -380,7 +387,7 @@ export function DataTab({ sim }: { sim: Simulation }) {
         title="What is still missing?"
         lede={
           <>
-            No source yet for these inputs. Enter a value to run an <Term k="exploratory">exploratory</Term> result.
+            Resolve missing evidence or invalid scenario settings below. Only permitted inputs can be assumed for an <Term k="exploratory">exploratory</Term> result.
           </>
         }
       />
@@ -474,10 +481,10 @@ export function ParametersTab({ sim }: { sim: Simulation }) {
   const changedIn = (g: (typeof groups)[number]) => g.params.filter(isChanged).length;
   const shown = (onlyAdjusted && grp ? grp.params.filter(isChanged) : grp?.params) ?? [];
   const resetAll = () => {
-    if (s.lifetime_km !== DEFAULT_SCENARIO.lifetime_km) sim.updateScenario({ lifetime_km: DEFAULT_SCENARIO.lifetime_km });
-    sim.params.forEach((p) => {
-      if (p.code !== "lifetime_km" && p.code in s.overrides) sim.setOverride(p.code, null);
-    });
+    // Reset even overrides that are hidden from the currently selected models.
+    // Explicit assumptions are reviewed separately in Missing data.
+    const overrides = Object.fromEntries(Object.entries(s.overrides).filter(([code]) => s.user_assumptions.includes(code)));
+    sim.updateScenario({ lifetime_km: DEFAULT_SCENARIO.lifetime_km, overrides });
   };
   if (sim.paramsLoading)
     return (
@@ -499,7 +506,7 @@ export function ParametersTab({ sim }: { sim: Simulation }) {
         aside={
           <div className="tab-head-aside">
             <Switch checked={onlyAdjusted} onChange={setOnlyAdjusted} label="Only adjusted" />
-            {sim.paramChanges > 0 && (
+            {(sim.paramChanges > 0 || Object.keys(s.overrides).some((code) => !s.user_assumptions.includes(code))) && (
               <button className="btn btn-ghost btn-sm" onClick={resetAll}>
                 <Icon name="refresh" /> Reset all
               </button>

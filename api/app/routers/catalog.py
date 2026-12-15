@@ -2262,6 +2262,7 @@ class CoverageGap(BaseModel):
     assumable: bool
     unit: str | None = None
     hint: str | None = None
+    override_codes: list[str] | None = None
 
 
 EvidenceDisposition = Literal[
@@ -2403,15 +2404,29 @@ def coverage(
             except MobiusError as exc:
                 if exc.code == "INTERNAL_ACCESS_DENIED":
                     raise
-                report["gaps"].append(
-                    {
-                        "code": exc.code,
-                        "label": "Scenario",
-                        "stage": "scenario",
-                        "reason": exc.message,
-                        "assumable": False,
-                    }
-                )
+                gap: dict[str, Any] = {
+                    "code": exc.code,
+                    "label": "Scenario",
+                    "stage": "scenario",
+                    "reason": exc.message,
+                    "assumable": False,
+                }
+                if exc.code == "VALIDATION_ERROR" and exc.message in {
+                    "Unknown parameter overrides",
+                    "Override parameter is not consumed by this production model",
+                    "Override outside source range",
+                }:
+                    codes = exc.details.get("codes") or [exc.details.get("code")]
+                    gap["code"] = "INVALID_OVERRIDE"
+                    gap["label"] = "Parameter overrides"
+                    gap["override_codes"] = sorted(
+                        {
+                            code
+                            for code in codes
+                            if isinstance(code, str) and code in parsed.overrides
+                        }
+                    )
+                report["gaps"].append(gap)
             report["complete"] = not report["gaps"]
         return report
 

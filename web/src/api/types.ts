@@ -319,6 +319,8 @@ export interface CoverageGap {
   assumable: boolean;
   unit?: string;
   hint?: string;
+  /** Exact rejected override keys, when the API can identify them. */
+  override_codes?: string[] | null;
 }
 
 export interface Coverage {
