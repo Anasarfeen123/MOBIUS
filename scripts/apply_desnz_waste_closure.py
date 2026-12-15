@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Apply explicitly classified UK DESNZ 2025 OGL v3.0 waste/wastewater proxies on a disposable DB.
+"""Experimental UK DESNZ 2025 waste/wastewater screening on a disposable DB only.
 
-Resolves 6 of the 16 unresolved canonical cut-off identifiers (198 occurrences across 33 vehicles),
+Connects six unqualified treatment proxies (198 occurrences across 33 vehicles),
 using one flow-matched provider process per flow_code:
 - lfp-hydrometallurgy-output-wastewater (33) -> 0.00017088 kg CO2e/kg (UK DESNZ 2025 Water treatment)
 - lfp-pretreatment-output-waste-water (33) -> 0.00017088 kg CO2e/kg (UK DESNZ 2025 Water treatment)
@@ -11,12 +11,15 @@ using one flow-matched provider process per flow_code:
 - uslci-sulfur-msw-landfill-minor-cutoff (33) -> 0.5205327 kg CO2e/kg (UK DESNZ 2025 C&I Landfill)
 
 Preserves lfp-pretreatment-output-flue-dust (33), lfp-mfg-cell-pvdf (2), and all maintenance cut-offs (324)
-as explicit unresolved cut-offs. Never runs against remote/Supabase hosts or system databases.
+as explicit unresolved cut-offs. This is a one-shot screening experiment, not a scientific
+closure or live migration. UK sewer/landfill reporting factors are not qualified industrial
+battery effluent or hazardous residue inventories. Never run on live data or a tunnel.
 """
 
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 import uuid
 from pathlib import Path
@@ -33,6 +36,9 @@ from app.production_model import load_product_system, model_content_hash  # type
 
 SYSTEM_DATABASES = frozenset({"postgres", "template0", "template1"})
 DATASET_LABEL = "mobius-canonical-candidate-v1"
+RELEASE_KEY = "canon-2026-v1"
+EXPECTED_FINGERPRINT = "caf79c05ef5de5f9d664ea160e8d4a59819c0371ac230043a770d3d5885d971e"
+EXPERIMENT_ACK = "UK_GENERIC_WASTE_NOT_QUALIFIED"
 DESNZ_SOURCE_KEY = "desnz-ghg-conversion-factors-2025"
 
 WASTE_PROXIES = (
@@ -109,23 +115,54 @@ def _uid(kind: str, seed: str) -> uuid.UUID:
     return uuid.uuid5(uuid.NAMESPACE_URL, f"mobius:desnz-waste-closure:{kind}:{seed}")
 
 
-def _validate_target(database_url: str, confirm_db: str | None) -> str:
+def _validate_target(
+    database_url: str, confirm_db: str | None, *, apply: bool = False
+) -> str:
     url = make_url(database_url)
     if url.host not in {None, "", "localhost", "127.0.0.1", "::1"}:
         raise SystemExit(f"Refusing non-loopback host {url.host!r}; run only on disposable local DBs.")
     db_name = (url.database or "").strip("/")
     if db_name in SYSTEM_DATABASES or not db_name:
         raise SystemExit(f"Refusing system/empty database {db_name!r}.")
+    if not re.fullmatch(r"mobius_phase5_restore|mobius_waste_rehearsal_[a-z0-9_]+", db_name):
+        raise SystemExit("Refusing a database outside the named disposable restore scope.")
+    if apply and confirm_db is None:
+        raise SystemExit("--confirm-disposable-db is required with --apply.")
     if confirm_db is not None and confirm_db != db_name:
         raise SystemExit(f"--confirm-disposable-db {confirm_db!r} does not match {db_name!r}.")
     return db_name
 
 
-def apply_closure(db: Connection, *, dry_run: bool) -> dict[str, int]:
-    dv_id = db.execute(
-        text("SELECT id FROM mobius.dataset_version WHERE label = :label"),
-        {"label": DATASET_LABEL},
-    ).scalar_one()
+def apply_closure(
+    db: Connection,
+    *,
+    dry_run: bool,
+    confirm_db: str | None = None,
+    acknowledgement: str | None = None,
+) -> dict[str, int]:
+    actual_db = db.execute(text("SELECT current_database()")).scalar_one()
+    if not re.fullmatch(r"mobius_phase5_restore|mobius_waste_rehearsal_[a-z0-9_]+", actual_db):
+        raise SystemExit("Connected database is outside the named disposable restore scope.")
+    if not dry_run:
+        if confirm_db != actual_db or acknowledgement != EXPERIMENT_ACK:
+            raise SystemExit("Explicit disposable database confirmation and experiment acknowledgement required.")
+        db.execute(text("SET LOCAL lock_timeout = '5s'"))
+        db.execute(text("LOCK TABLE mobius.canonical_release, mobius.process, mobius.exchange, mobius.vehicle_product_system IN SHARE ROW EXCLUSIVE MODE"))
+    release = db.execute(
+        text("""
+            SELECT r.dataset_version_id, r.is_active, r.approved_at,
+                   mobius.canonical_release_content_sha256(r.id) AS fingerprint
+            FROM mobius.canonical_release r
+            JOIN mobius.dataset_version d ON d.id = r.dataset_version_id
+            WHERE r.release_key = :release_key AND d.label = :label
+        """),
+        {"label": DATASET_LABEL, "release_key": RELEASE_KEY},
+    ).mappings().one()
+    if release["is_active"] or release["approved_at"] is not None:
+        raise SystemExit("Refusing an approved or active release.")
+    if release["fingerprint"] != EXPECTED_FINGERPRINT:
+        raise SystemExit("Restore fingerprint differs from the reviewed pre-experiment baseline.")
+    dv_id = release["dataset_version_id"]
     source_id = db.execute(
         text("SELECT id FROM mobius.source WHERE citation_key = :key"),
         {"key": DESNZ_SOURCE_KEY},
@@ -147,7 +184,9 @@ def apply_closure(db: Connection, *, dry_run: bool) -> dict[str, int]:
             {"dv_id": dv_id, "code": spec["code"]},
         ).scalar_one_or_none()
 
-        pid = existing_pid or _uid("process", spec["code"])
+        if existing_pid is not None:
+            raise SystemExit("Existing experimental provider found; use a fresh disposable restore.")
+        pid = _uid("process", spec["code"])
         if existing_pid is None:
             processes_created += 1
             if not dry_run:
@@ -163,8 +202,8 @@ def apply_closure(db: Connection, *, dry_run: bool) -> dict[str, int]:
                         ) VALUES (
                             :id, :dv_id, :code, :name, CAST(:stage AS mobius.lca_stage),
                             'cradle_to_gate', 'co2e', 'RESEARCH-SCENARIO-MIXED-GWP100',
-                            false, 'IN', 2025, 'peer_reviewed', 'verified',
-                            'foreign_or_generic', 'GB', 2025, 'none',
+                            false, 'GB', 2025, 'government', 'unverified',
+                            'foreign_or_generic', 'GB', 2025, 'adapted',
                             'estimated', :estimation_method, 'draft', 'canonical-waste-closure'
                         )
                     """),
@@ -174,7 +213,10 @@ def apply_closure(db: Connection, *, dry_run: bool) -> dict[str, int]:
                         "code": spec["code"],
                         "name": spec["name"],
                         "stage": spec["stage"],
-                        "estimation_method": spec["estimation_method"],
+                        "estimation_method": spec["estimation_method"] + (
+                            " Unqualified UK Scope 3 screening assumption; not an applicable "
+                            "Indian industrial effluent or hazardous residue treatment LCI."
+                        ),
                     },
                 )
                 ref_ex_id = _uid("ref-exchange", spec["code"])
@@ -208,15 +250,29 @@ def apply_closure(db: Connection, *, dry_run: bool) -> dict[str, int]:
 
         target_rows = db.execute(
             text("""
-                SELECT ex.id
+                SELECT ex.id, ex.is_cutoff, ex.provider_id, u.symbol,
+                       p.stage::text AS stage
                 FROM mobius.exchange ex
                 JOIN mobius.process p ON p.id = ex.process_id
+                JOIN mobius.unit u ON u.id = ex.unit_id
                 WHERE p.dataset_version_id = :dv_id
                   AND ex.flow_code = :flow_code
                   AND ex.direction = 'input'
             """),
             {"dv_id": dv_id, "flow_code": spec["flow_code"]},
-        ).scalars().all()
+        ).mappings().all()
+        if len(target_rows) != 2 or any(
+            row["is_cutoff"] is not True
+            or row["provider_id"] is not None
+            or row["symbol"] != "kg"
+            or row["stage"] != spec["stage"]
+            for row in target_rows
+        ):
+            raise SystemExit(
+                f"Unexpected exchange state for {spec['flow_code']}; "
+                "refusing to replace an existing provider or incompatible flow."
+            )
+        target_rows = [row["id"] for row in target_rows]
 
         exchanges_linked += len(target_rows)
         if not dry_run and target_rows:
@@ -227,7 +283,7 @@ def apply_closure(db: Connection, *, dry_run: bool) -> dict[str, int]:
                         cutoff_reason = NULL,
                         provider_id = :pid,
                         required_boundary_tag = 'cradle_to_gate'
-                    WHERE id = ANY(:ids)
+                    WHERE id = ANY(:ids) AND is_cutoff AND provider_id IS NULL
                 """),
                 {"pid": pid, "ids": target_rows},
             )
@@ -278,12 +334,20 @@ def main() -> None:
     parser.add_argument("--database-url", required=True)
     parser.add_argument("--confirm-disposable-db", required=False)
     parser.add_argument("--apply", action="store_true")
+    parser.add_argument("--acknowledge-screening-proxy", choices=[EXPERIMENT_ACK])
     args = parser.parse_args()
 
-    _validate_target(args.database_url, args.confirm_disposable_db if args.apply else None)
+    _validate_target(args.database_url, args.confirm_disposable_db, apply=args.apply)
+    if args.apply and args.acknowledge_screening_proxy != EXPERIMENT_ACK:
+        parser.error("--apply requires --acknowledge-screening-proxy " + EXPERIMENT_ACK)
     engine = create_engine(args.database_url)
     with engine.begin() as db:
-        summary = apply_closure(db, dry_run=not args.apply)
+        summary = apply_closure(
+            db,
+            dry_run=not args.apply,
+            confirm_db=args.confirm_disposable_db,
+            acknowledgement=args.acknowledge_screening_proxy,
+        )
         print({"mode": "apply" if args.apply else "dry-run", **summary})
 
 
