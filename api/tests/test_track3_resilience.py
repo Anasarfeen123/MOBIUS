@@ -104,7 +104,7 @@ def test_worker_claim_and_retry_with_one_pooled_connection() -> None:
         os.environ["MOBIUS_TEST_DATABASE_URL"], pool_size=1, max_overflow=0, pool_timeout=1
     )
     try:
-        worker = ExecutionService(engine, SlowAdapter(), timeout_s=0.1)
+        worker = ExecutionService(engine, SlowAdapter(), timeout_s=0.1, max_attempts=2)
         with engine.begin() as db:
             version, variant, _ = seed_synthetic(db, f"synthetic-single-connection-{uuid4()}")
             run_id, _ = enqueue(
@@ -115,6 +115,13 @@ def test_worker_claim_and_retry_with_one_pooled_connection() -> None:
                 "numpy-fallback",
             )
         assert worker.process_once() is True
+        with engine.connect() as db:
+            assert (
+                db.execute(
+                    text("SELECT status FROM mobius.calc_run WHERE id = :id"), {"id": run_id}
+                ).scalar_one()
+                == "queued"
+            )
         assert worker.process_once() is True
         with engine.connect() as db:
             row = db.execute(
