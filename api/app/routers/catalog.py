@@ -2380,7 +2380,6 @@ def coverage(
                 # effective parameter requirements. Keep all structural gaps.
                 if (
                     allowed_internal
-                    and parsed.validation_mode == "HACKATHON"
                     and snapshot.get("validation_mode") == "HACKATHON"
                     and snapshot.get("disclosure_scope") == "internal_educational"
                     and not snapshot.get("synthetic")
