@@ -45,18 +45,19 @@ def test_live_internal_demo_all_vehicles(
         max_overflow=0,
     )
     concurrent_batch = os.environ.get("MOBIUS_INTERNAL_DEMO_CONCURRENT_ACCEPTANCE_BATCH")
-    # With no explicitly named concurrent batch, every candidate run is counted.
-    # The connection separately enforces REPEATABLE READ READ ONLY for each operation.
+    # Verify the existing run ledger as well as detecting additions. Each operation
+    # separately enforces REPEATABLE READ READ ONLY.
     query = text("""
-        SELECT count(*) FROM mobius.calc_run
+        SELECT id, snapshot_hash FROM mobius.calc_run
         WHERE dataset_version_id = :id
           AND (CAST(:batch AS text) IS NULL
             OR snapshot->>'acceptance_batch' IS DISTINCT FROM :batch)
+        ORDER BY id
     """)
     query_params = {"id": DATASET_ID, "batch": concurrent_batch}
     try:
         with read_only_connection(service) as db:
-            before = db.execute(query, query_params).scalar_one()
+            before = db.execute(query, query_params).all()
         with TestClient(
             create_demo(service, "test-only-password"),
             base_url=ORIGIN,
@@ -113,7 +114,7 @@ def test_live_internal_demo_all_vehicles(
                     scenarios += 1
             assert scenarios == scenario_count
         with read_only_connection(service) as db:
-            after = db.execute(query, query_params).scalar_one()
-        assert before == after == 0
+            after = db.execute(query, query_params).all()
+        assert before == after
     finally:
         service.engine.dispose()
