@@ -30,10 +30,14 @@ export function cutoffLabel(code: string): string {
   const known: Record<string, string> = {
     "ev-brake-fluid-dot4-cutoff": "EV brake fluid (DOT 4)",
     "ev-cabin-air-filter-cutoff": "EV cabin air filter",
+    "lfp-mfg-cell-pvdf": "LFP cell manufacturing PVDF binder",
+    "uslci-h2so4-msw-landfill-minor-cutoff": "USLCI H2SO4 MSW landfill (minor)",
+    "uslci-sulfur-msw-landfill-minor-cutoff": "USLCI sulfur MSW landfill (minor)",
     "unresolved-vehicle-material-mass-cutoff": "Unresolved vehicle material mass",
   };
   if (Object.prototype.hasOwnProperty.call(known, code)) return known[code];
   const label = code.replace(/[-_]cutoff$/i, "").replace(/[-_]+/g, " ")
-    .replace(/\blfp\b/gi, "LFP").replace(/\bev\b/gi, "EV");
+    .replace(/\blfp\b/gi, "LFP").replace(/\bev\b/gi, "EV")
+    .replace(/\bpvdf\b/gi, "PVDF").replace(/\buslci\b/gi, "USLCI").replace(/\bmsw\b/gi, "MSW");
   return label ? label[0].toUpperCase() + label.slice(1) : code;
 }

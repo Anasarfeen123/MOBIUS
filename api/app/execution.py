@@ -2353,6 +2353,8 @@ def scenario_limitations_with_codes(
     cutoff_flows: list[str] = []
     recovered_flows: list[str] = []
     maintenance_proxy = False
+    ev_maintenance_proxy = False
+    lfp_recycling_proxy = False
 
     def record_cutoff(process_code: str, flow_code: str) -> None:
         if _is_tracked_recovered_output(process_code, flow_code):
@@ -2365,10 +2367,22 @@ def scenario_limitations_with_codes(
             re.fullmatch(r"stage-proxy-[0-9a-f]{32}-nexon-petrol-maintenance", code)
         )
 
+    def is_nexon_ev_maintenance(code: str) -> bool:
+        return code == "nexon-ev-maintenance" or bool(
+            re.fullmatch(r"stage-proxy-[0-9a-f]{32}-nexon-ev-maintenance", code)
+        )
+
+    def is_lfp_eol_process(code: str) -> bool:
+        return bool(
+            re.fullmatch(r"(?:stage-proxy-[0-9a-f]{32}-)?lfp-eol-.*-verma-2026", code)
+        )
+
     if processes:
         for proc in processes:
             process_code = str(proc.get("code") or "")
             maintenance_proxy |= is_nexon_petrol_maintenance(process_code)
+            ev_maintenance_proxy |= is_nexon_ev_maintenance(process_code)
+            lfp_recycling_proxy |= is_lfp_eol_process(process_code)
             for item in proc.get("inputs") or []:
                 if item.get("cutoff"):
                     record_cutoff(
@@ -2378,6 +2392,8 @@ def scenario_limitations_with_codes(
         for pi in process_inputs:
             process_code = str(pi.get("process_code") or "")
             maintenance_proxy |= is_nexon_petrol_maintenance(process_code)
+            ev_maintenance_proxy |= is_nexon_ev_maintenance(process_code)
+            lfp_recycling_proxy |= is_lfp_eol_process(process_code)
             if pi.get("is_cutoff") and pi.get("flow_code"):
                 record_cutoff(process_code, str(pi["flow_code"]))
     if recovered_flows:
@@ -2399,6 +2415,24 @@ def scenario_limitations_with_codes(
             "Diesel model inherits a petrol maintenance inventory. Its service schedule, "
             "connected replacement burdens and excluded components require diesel-specific "
             "evidence. Do not treat this as a complete diesel maintenance model.",
+        )
+    elif powertrain in {"CNG", "HEV"} and maintenance_proxy:
+        add_lim(
+            "MAINTENANCE_POWERTRAIN_MISMATCH",
+            f"{powertrain} model inherits a petrol maintenance proxy inventory; "
+            "powertrain-specific service intervals and replacement burdens require verification.",
+        )
+    elif powertrain == "FCEV" and ev_maintenance_proxy:
+        add_lim(
+            "MAINTENANCE_POWERTRAIN_MISMATCH",
+            "FCEV model inherits a BEV maintenance proxy inventory; fuel-cell balance-of-plant "
+            "and hydrogen-specific service intervals require verification.",
+        )
+    if powertrain in {"HEV", "FCEV"} and lfp_recycling_proxy:
+        add_lim(
+            "BATTERY_RECYCLING_CHEMISTRY_MISMATCH",
+            f"{powertrain} model uses an LFP recycling screening template; do not infer "
+            "actual vehicle battery chemistry or recycling burdens from this proxy.",
         )
     if cutoff_flows:
         unique_cutoffs = sorted(set(cutoff_flows))

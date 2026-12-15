@@ -44,6 +44,8 @@ describe("exploratory arithmetic", () => {
   it("humanizes identifiers without changing the raw codes", () => {
     expect(cutoffLabel("ev-brake-fluid-dot4-cutoff")).toBe("EV brake fluid (DOT 4)");
     expect(cutoffLabel("lfp-hydrometallurgy-output-graphite")).toBe("LFP hydrometallurgy output graphite");
+    expect(cutoffLabel("lfp-mfg-cell-pvdf")).toBe("LFP cell manufacturing PVDF binder");
+    expect(cutoffLabel("uslci-h2so4-msw-landfill-minor-cutoff")).toBe("USLCI H2SO4 MSW landfill (minor)");
     expect(cutoffLabel("unknown-new-flow")).toBe("Unknown new flow");
   });
 });

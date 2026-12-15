@@ -98,3 +98,41 @@ def test_diesel_petrol_maintenance_mismatch_is_disclosed_and_not_rankable():
     assert build_scientific_suitability(snap)["comparison_suitable"] is False
     snap["variant"]["powertrain_code"] = "ICE_PETROL"
     assert "MAINTENANCE_POWERTRAIN_MISMATCH" not in scenario_limitations_with_codes(snap)[2]
+
+
+def test_cng_hev_fcev_maintenance_and_lfp_recycling_applicability_disclosed():
+    for pt in ("CNG", "HEV"):
+        snap = {
+            "variant": {"powertrain_code": pt},
+            "product_system": {
+                "processes": [
+                    {
+                        "code": "stage-proxy-66cb6350314854a382e1a738e490617c-nexon-petrol-maintenance",
+                        "stage": "maintenance",
+                        "inputs": [],
+                    }
+                ]
+            },
+        }
+        assert "MAINTENANCE_POWERTRAIN_MISMATCH" in scenario_limitations_with_codes(snap)[2]
+
+    fcev_snap = {
+        "variant": {"powertrain_code": "FCEV"},
+        "product_system": {
+            "processes": [
+                {
+                    "code": "stage-proxy-f362d7952b1f516a84a3f6e274884346-nexon-ev-maintenance",
+                    "stage": "maintenance",
+                    "inputs": [],
+                },
+                {
+                    "code": "stage-proxy-0407b45f73e95b93a75e62eb7bb20e99-lfp-eol-pretreatment-verma-2026",
+                    "stage": "end_of_life",
+                    "inputs": [],
+                },
+            ]
+        },
+    }
+    _, _, codes, _ = scenario_limitations_with_codes(fcev_snap)
+    assert "MAINTENANCE_POWERTRAIN_MISMATCH" in codes
+    assert "BATTERY_RECYCLING_CHEMISTRY_MISMATCH" in codes
