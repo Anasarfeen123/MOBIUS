@@ -240,3 +240,35 @@ def test_pinned_grid_trajectory_rate_is_honored_for_deterministic_replay():
     }
     ann, _ = compute_annual_use_phase_with_contract(snap)
     assert ann[1] == pytest.approx(ann[0] * (1.0 - 0.045), rel=1e-9)
+
+
+@pytest.mark.parametrize("powertrain", ["BEV", "PHEV"])
+@pytest.mark.parametrize("mode", ["legacy_ttw", "e0_full_chain_research"])
+def test_historical_snapshot_without_grid_scenario_matches_constant(powertrain, mode):
+    snap = _base_snapshot(powertrain, "constant", mode=mode)
+    expected = compute_annual_use_phase_with_contract(snap)
+    del snap["scenario"]["grid_scenario"]
+    assert compute_annual_use_phase_with_contract(snap) == expected
+
+
+@pytest.mark.parametrize("rate", [float("nan"), float("inf"), -0.01, 1.0, True, "0.03"])
+def test_invalid_pinned_grid_rate_rejected(rate):
+    snap = _base_snapshot("BEV", "switch_to_renewables")
+    snap["grid_trajectory"] = {
+        "version": "grid-trajectory-v1",
+        "grid_scenario": "switch_to_renewables",
+        "annual_decline_rate": rate,
+    }
+    with pytest.raises(ValueError, match="decline rate"):
+        compute_annual_use_phase_with_contract(snap)
+
+
+def test_unknown_pinned_grid_version_rejected():
+    snap = _base_snapshot("BEV", "constant")
+    snap["grid_trajectory"] = {
+        "version": "unknown",
+        "grid_scenario": "constant",
+        "annual_decline_rate": 0,
+    }
+    with pytest.raises(ValueError, match="version"):
+        compute_annual_use_phase_with_contract(snap)

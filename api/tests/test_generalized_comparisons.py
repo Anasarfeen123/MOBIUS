@@ -10,7 +10,7 @@ from fastapi import Response
 from starlette.requests import Request
 
 from app.errors import MobiusError
-from app.routers.analysis import PairOfRuns, _pair, comparison
+from app.routers.analysis import PairOfRuns, _pair, _supported_range, comparison, perturb_snapshots
 
 
 def _make_run_tuple(powertrain: str, *, sub: str = "CAR_COMPACT_SUV", total: float = 18000.0, research: bool = False):
@@ -142,3 +142,30 @@ def test_pair_rejects_identical_run_ids_and_mismatched_subcategory():
     with patch("app.routers.analysis.stored_result", side_effect=[r1, r2]):
         with pytest.raises(MobiusError, match="Runs cannot be compared"):
             _pair(_FakeDb(), (r1[0]["id"], r2[0]["id"]), exec_svc, allow_internal_educational_use=True)
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [("grid_scenario", "high_ambition"), ("battery_replacement", 1), ("cell_country", "CN")],
+)
+def test_controlled_ev_pair_rejects_mismatched_scenario(field, value):
+    r1 = _make_run_tuple("BEV")
+    r2 = _make_run_tuple("BEV")
+    r2[0]["snapshot"]["dataset_version_id"] = r1[0]["snapshot"]["dataset_version_id"]
+    r2[0]["snapshot"]["scenario"][field] = value
+    exec_svc = SimpleNamespace(adapter=SimpleNamespace(synthetic=False))
+    with patch("app.routers.analysis.stored_result", side_effect=[r1, r2]):
+        with pytest.raises(MobiusError, match="Runs cannot be compared"):
+            _pair(_FakeDb(), (r1[0]["id"], r2[0]["id"]), exec_svc)
+
+
+def test_same_powertrain_efficiency_is_not_shared_sensitivity():
+    a = {"synthetic": False, "parameters": {"fe_test": 40.0}}
+    b = {"synthetic": False, "parameters": {"fe_test": 60.0}}
+    definition, reason = _supported_range("fe_test", a, b)
+    assert definition is None
+    assert reason == "Vehicle-specific input requires independent perturbation"
+    with pytest.raises(MobiusError, match="independent ranges"):
+        perturb_snapshots(a, b, "fe_test", 50.0)
+    assert a["parameters"]["fe_test"] == 40.0
+    assert b["parameters"]["fe_test"] == 60.0

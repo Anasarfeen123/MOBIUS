@@ -13,6 +13,7 @@ from sqlalchemy import Connection, text
 
 from app.aggregate_research import validate_model
 from app.calc.breakeven import Outcome, breakeven, numerical_breakeven
+from app.calc.fuel_boundary import grid_trajectory_settings
 from app.calc.sensitivity import ParameterRange, tornado
 from app.engine_adapter import CalculationError
 from app.errors import MobiusError
@@ -52,6 +53,11 @@ SYNTHETIC_INPUTS = {
 }
 
 
+VEHICLE_SPECIFIC_PARAMETERS = frozenset(
+    {"fe_test", "eta_batt", "battery_kwh", "battery_ef", "uf_ev", "kerb_weight_kg"}
+)
+
+
 def _applies(snapshot: dict[str, Any], code: str) -> bool:
     if code == "lifetime_km":
         return True
@@ -71,6 +77,8 @@ def _supported_range(
     active = [s for s in (ev, ice) if _applies(s, code)]
     if not active:
         return None, "Not used by this calculation"
+    if len(active) == 2 and code in VEHICLE_SPECIFIC_PARAMETERS:
+        return None, "Vehicle-specific input requires independent perturbation"
     definitions = [s.get("parameter_defs", {}).get(code) for s in active]
     if any(d is None for d in definitions):
         return None, "No sourced range for an applicable vehicle"
@@ -127,6 +135,8 @@ def perturb_snapshots(
     ev: dict[str, Any], ice: dict[str, Any], code: str, value: float
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """Apply a single sourced value to each solver input, validating scenario & fuel bounds."""
+    if code in VEHICLE_SPECIFIC_PARAMETERS and _applies(ev, code) and _applies(ice, code):
+        raise MobiusError("VALIDATION_ERROR", "Vehicle-specific inputs require independent ranges", 422)
     if not isfinite(value):
         raise MobiusError("VALIDATION_ERROR", f"{code} must be finite", 422)
     if code == "lifetime_km" and value <= 0:
@@ -605,17 +615,9 @@ def _pair(
         reasons.append("characterisation_set differs")
     # Only parameters applicable to both powertrains are shared assumptions.
     # Efficiency, fuel economy and battery inputs belong to each vehicle and may legitimately differ.
-    _vehicle_specific_params = {
-        "fe_test",
-        "eta_batt",
-        "battery_kwh",
-        "battery_ef",
-        "uf_ev",
-        "kerb_weight_kg",
-    }
     a_applicable = set(a.get("applicable_parameter_codes", a["parameters"]))
     b_applicable = set(b.get("applicable_parameter_codes", b["parameters"]))
-    for code in sorted((a_applicable & b_applicable) - _vehicle_specific_params):
+    for code in sorted((a_applicable & b_applicable) - VEHICLE_SPECIFIC_PARAMETERS):
         if a["parameters"].get(code) != b["parameters"].get(code):
             reasons.append(f"shared parameter {code} differs")
     if a["versions"]["engine"] != b["versions"]["engine"]:
@@ -628,6 +630,30 @@ def _pair(
     ):
         if a["scenario"][field] != b["scenario"][field]:
             reasons.append(f"scenario.{field} differs")
+    # A controlled vehicle comparison must not silently mix applicable scenarios.
+    # Scenario-to-scenario analysis is a separate operation, not a vehicle ranking.
+    grid_powertrains = {"BEV", "PHEV"}
+    petrol_powertrains = {"ICE_PETROL", "HEV", "FFV", "PHEV"}
+    if powertrains & grid_powertrains:
+        try:
+            if grid_trajectory_settings(a) != grid_trajectory_settings(b):
+                reasons.append("scenario.grid_trajectory differs")
+        except (TypeError, ValueError):
+            reasons.append("scenario.grid_trajectory is invalid")
+    conditional_fields = []
+    if powertrains <= grid_powertrains:
+        conditional_fields.extend([("battery_replacement", 0), ("cell_country", "IN")])
+    if powertrains <= petrol_powertrains:
+        conditional_fields.append(("blend", "E0"))
+    if powertrains == {"FCEV"}:
+        conditional_fields.append(("hydrogen_pathway", None))
+    for field, default in conditional_fields:
+        if a["scenario"].get(field, default) != b["scenario"].get(field, default):
+            reasons.append(f"scenario.{field} differs")
+    if (a.get("validation_mode") or a["scenario"].get("validation_mode")) != (
+        b.get("validation_mode") or b["scenario"].get("validation_mode")
+    ):
+        reasons.append("validation_mode differs")
     a_fb = a.get("fuel_boundary_contract") or {}
     b_fb = b.get("fuel_boundary_contract") or {}
     if a_fb.get("mode", "legacy_ttw") != b_fb.get("mode", "legacy_ttw"):
@@ -728,7 +754,12 @@ def comparison(
     if not breakeven_available:
         # Arithmetic still compares; a crossover distance would be a claim the evidence can't carry.
         be = None
-    elif scenario["grid_scenario"] == "constant" and not scenario["battery_replacement"]:
+    elif (
+        scenario.get("grid_scenario", "constant") == "constant"
+        and ice_result["scenario"].get("grid_scenario", "constant") == "constant"
+        and not scenario.get("battery_replacement", 0)
+        and not ice_result["scenario"].get("battery_replacement", 0)
+    ):
         be = breakeven(
             ev_result["fixed_kg_co2e"],
             ev_result["per_km_kg_co2e"],

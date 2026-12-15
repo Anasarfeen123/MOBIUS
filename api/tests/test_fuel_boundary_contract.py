@@ -371,6 +371,11 @@ def test_diesel_full_chain_wtw_with_factory_fill_deduction_and_cng_fcev_lpg_refu
         contract["factory_fill_litres"], rel=1e-9
     )
     assert sum(annual) == pytest.approx(detail["use_phase_total_kg_co2e"], rel=1e-9)
+    assert sum(annual) == pytest.approx(
+        detail["use_phase_diesel_ttw_kg_co2e"] + detail["use_phase_diesel_wtt_billed_kg_co2e"]
+    )
+    assert contract["petrol_wtt_basis"] is None
+    assert "hpcl" in contract["fuel_wtt_basis"]
 
     # CNG, FCEV, LPG must expose precise missing dependencies instead of using gasoline WTT
     for pt, expected_frag in [

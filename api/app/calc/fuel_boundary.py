@@ -193,12 +193,16 @@ def gasoline_wtt_kg_per_l(
 def extract_factory_fill_tj(
     product_system: Mapping[str, Any] | None = None,
     process_inputs: Sequence[Mapping[str, Any]] | None = None,
+    *,
+    powertrain_code: str = "ICE_PETROL",
 ) -> float:
     """Read initial factory-fill fuel energy (TJ) included in vehicle materials."""
-    factory_codes = {
-        "abdul-manan-india-gasoline-wtt",
-        "abdul-manan-india-diesel-wtt",
-    }
+    if powertrain_code == "ICE_DIESEL":
+        factory_codes = {"abdul-manan-india-diesel-wtt"}
+    elif powertrain_code in {"ICE_PETROL", "HEV", "FFV", "PHEV"}:
+        factory_codes = {"abdul-manan-india-gasoline-wtt"}
+    else:
+        return 0.0
     if product_system:
         for proc in product_system.get("processes") or []:
             if proc.get("stage") is not None:
@@ -399,12 +403,16 @@ def resolve_fuel_boundary_contract(
             "full_chain": False,
             "blend": blend,
             "petrol_wtt_basis": "factory_fill_only_in_materials"
-            if extract_factory_fill_tj(product_system, process_inputs) > 0
+            if extract_factory_fill_tj(
+                product_system, process_inputs, powertrain_code=powertrain_code
+            ) > 0
             else "ttw_only",
             "ev_electricity_boundary": "grid_direct_co2_with_td_and_wall_charger",
             "td_losses_applied_once": True,
             "battery_vs_wall_distinguished": True,
-            "factory_fill_tj": extract_factory_fill_tj(product_system, process_inputs),
+            "factory_fill_tj": extract_factory_fill_tj(
+                product_system, process_inputs, powertrain_code=powertrain_code
+            ),
             "factory_fill_deducted_from_use_litres": 0.0,
             "ethanol_pathway": None,
             "ethanol_iluc_kg_co2e_per_l": 0.0,
@@ -507,7 +515,9 @@ def resolve_fuel_boundary_contract(
                 422,
             )
 
-    factory_tj = extract_factory_fill_tj(product_system, process_inputs)
+    factory_tj = extract_factory_fill_tj(
+        product_system, process_inputs, powertrain_code=powertrain_code
+    )
     if powertrain_code == "ICE_DIESEL":
         diesel_wtt_tj = float(effective_parameters["research-canonical-diesel-wtt-co2e"])
         if not isfinite(diesel_wtt_tj) or diesel_wtt_tj < 0:
@@ -554,8 +564,13 @@ def resolve_fuel_boundary_contract(
         "gasoline_wtt_kg_co2e_per_l": gas_wtt_l,
         "diesel_wtt_kg_co2e_per_tj": diesel_wtt_tj,
         "diesel_wtt_kg_co2e_per_l": diesel_wtt_l,
-        "petrol_wtt_basis": (
+        "fuel_wtt_basis": (
             "abdul-manan-natcomm-2022 (10.1038/s41467-022-29620-x) + hpcl-ms-hsd-bs6 + ghgpi-2016"
+            if powertrain_code == "ICE_DIESEL"
+            else "abdul-manan-natcomm-2022 (10.1038/s41467-022-29620-x) + bpcl-is2796 + ipcc-2006"
+        ),
+        "petrol_wtt_basis": (
+            None
             if powertrain_code == "ICE_DIESEL"
             else "abdul-manan-natcomm-2022 (10.1038/s41467-022-29620-x) + bpcl-is2796 + ipcc-2006"
         ),
@@ -657,6 +672,37 @@ GRID_DECLINE_RATES: dict[str, float] = {
 }
 
 
+GRID_TRAJECTORY_VERSION = "grid-trajectory-v1"
+
+
+def _validated_grid_rate(grid_scenario: str, pinned_rate: float | None = None) -> float:
+    if grid_scenario not in GRID_DECLINE_RATES:
+        raise ValueError(f"Unsupported grid_scenario: {grid_scenario!r}")
+    rate = GRID_DECLINE_RATES[grid_scenario] if pinned_rate is None else float(pinned_rate)
+    if not isfinite(rate) or not 0 <= rate < 1:
+        raise ValueError("Grid annual decline rate must be finite and in [0, 1)")
+    if grid_scenario in {"constant", "user_defined"} and rate != 0:
+        raise ValueError("Constant or user-defined grid cannot have an annual decline")
+    return rate
+
+
+def grid_trajectory_settings(snapshot: Mapping[str, Any]) -> tuple[str, float]:
+    """Resolve a historical default or validate the immutable pinned trajectory."""
+    scenario = snapshot["scenario"]
+    grid = str(scenario.get("grid_scenario") or "constant")
+    pin = snapshot.get("grid_trajectory")
+    if pin is None:
+        return grid, _validated_grid_rate(grid)
+    if not isinstance(pin, Mapping) or pin.get("version") != GRID_TRAJECTORY_VERSION:
+        raise ValueError("Unsupported pinned grid trajectory version")
+    if pin.get("grid_scenario") != grid or "annual_decline_rate" not in pin:
+        raise ValueError("Pinned grid trajectory does not match the scenario")
+    rate = pin["annual_decline_rate"]
+    if isinstance(rate, bool) or not isinstance(rate, (int, float)):
+        raise ValueError("Pinned grid annual decline rate must be numeric")
+    return grid, _validated_grid_rate(grid, float(rate))
+
+
 def grid_ef_series(
     base_grid_ef: float,
     grid_scenario: str,
@@ -665,13 +711,11 @@ def grid_ef_series(
     pinned_rate: float | None = None,
 ) -> list[float]:
     """Compute annual grid emission factors using compounded annual decline."""
-    if pinned_rate is not None:
-        rate = float(pinned_rate)
-    elif grid_scenario in GRID_DECLINE_RATES:
-        rate = GRID_DECLINE_RATES[grid_scenario]
-    else:
-        raise ValueError(f"Unsupported grid_scenario: {grid_scenario!r}")
-    return [float(base_grid_ef) * ((1.0 - rate) ** year_idx) for year_idx in range(years)]
+    rate = _validated_grid_rate(grid_scenario, pinned_rate)
+    base = float(base_grid_ef)
+    if not isfinite(base) or base < 0 or years < 1:
+        raise ValueError("Grid emission factor and lifetime must be physically valid")
+    return [base * ((1.0 - rate) ** year_idx) for year_idx in range(years)]
 
 
 def compute_annual_use_phase_with_contract(
@@ -684,23 +728,12 @@ def compute_annual_use_phase_with_contract(
     powertrain = snapshot["variant"]["powertrain_code"]
     years = int(scenario["years"])
     annual_km = even_distance(float(scenario["lifetime_km"]), years)
-    pinned_grid = snapshot.get("grid_trajectory") or {}
-    pinned_rate = (
-        float(pinned_grid["annual_decline_rate"])
-        if "annual_decline_rate" in pinned_grid
-        else None
-    )
-    grid_scenario = str(scenario.get("grid_scenario") or "constant")
-    eff_rate = (
-        pinned_rate
-        if pinned_rate is not None
-        else GRID_DECLINE_RATES.get(grid_scenario, 0.0)
-    )
+    grid_scenario, eff_rate = grid_trajectory_settings(snapshot)
 
     if not contract or contract.get("mode") == "legacy_ttw":
         if powertrain == "BEV":
             grid_series = grid_ef_series(
-                params["grid_ef"], scenario["grid_scenario"], years, pinned_rate=pinned_rate
+                params["grid_ef"], grid_scenario, years, pinned_rate=eff_rate
             )
             annual = [
                 use_phase_ev(
@@ -745,7 +778,7 @@ def compute_annual_use_phase_with_contract(
             return annual, contract
         if powertrain == "PHEV":
             grid_series = grid_ef_series(
-                params["grid_ef"], scenario["grid_scenario"], len(annual_km), pinned_rate=pinned_rate
+                params["grid_ef"], grid_scenario, len(annual_km), pinned_rate=eff_rate
             )
             petrol_share = {"E0": 1.0, "E10": 0.9, "E20": 0.8}[scenario.get("blend", "E0")]
             factor = tailpipe_factor_kg_per_l(
@@ -775,7 +808,7 @@ def compute_annual_use_phase_with_contract(
     mode = contract["mode"]
     if powertrain == "BEV":
         merged_params = dict(params)
-        if scenario["grid_scenario"] == "user_defined":
+        if grid_scenario == "user_defined":
             # Recompute stack CO2 from overridden grid_ef while preserving upstream factors
             pass
         ev_break = ev_full_chain_gen_breakdown(
@@ -790,7 +823,7 @@ def compute_annual_use_phase_with_contract(
         )
         ef_gen = ev_break["total_gen_kg_co2e_per_kwh_gen"]
         grid_series = grid_ef_series(
-            ef_gen, scenario["grid_scenario"], years, pinned_rate=pinned_rate
+            ef_gen, grid_scenario, years, pinned_rate=eff_rate
         )
         annual = [
             use_phase_ev(
@@ -818,7 +851,7 @@ def compute_annual_use_phase_with_contract(
         detail = {
             **contract,
             "ev_gen_breakdown": ev_break,
-            "grid_scenario": scenario["grid_scenario"],
+            "grid_scenario": grid_scenario,
             "grid_annual_decline_rate": eff_rate,
             "battery_side_kwh": e_batt,
             "wall_side_kwh": e_wall,
@@ -850,9 +883,9 @@ def compute_annual_use_phase_with_contract(
         )
         grid_series = grid_ef_series(
             ev_break["total_gen_kg_co2e_per_kwh_gen"],
-            scenario["grid_scenario"],
+            grid_scenario,
             len(annual_km),
-            pinned_rate=pinned_rate,
+            pinned_rate=eff_rate,
         )
         annual_ttw = use_phase_phev(
             annual_km,
@@ -895,7 +928,7 @@ def compute_annual_use_phase_with_contract(
         detail = {
             **contract,
             "ev_gen_breakdown": ev_break,
-            "grid_scenario": scenario["grid_scenario"],
+            "grid_scenario": grid_scenario,
             "grid_annual_decline_rate": eff_rate,
             "utility_factor_ev": utility_factor,
             "electric_distance_km": electric_km,
@@ -1061,6 +1094,7 @@ def compute_annual_use_phase_with_contract(
             "effective_fe_km_per_l": fe_eff,
             "lifetime_fuel_litres": sum(annual_litres),
             "factory_fill_deducted_from_use_litres": deducted_l,
+            "use_phase_diesel_ttw_kg_co2e": sum(annual_litres) * tp_factor,
             "use_phase_diesel_wtt_billed_kg_co2e": sum(billed_l) * diesel_wtt_l,
             "lifetime_gross_diesel_wtt_kg_co2e": sum(annual_litres) * diesel_wtt_l,
             "use_phase_total_kg_co2e": sum(annual),
