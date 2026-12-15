@@ -12,13 +12,13 @@ Post-DESNZ Experimental Rehearsal Fingerprint (`mobius_waste_rehearsal_20261216`
 
 | Metric | Live Baseline (`mobius_rehearsal`) | Experimental Screening (`mobius_waste_rehearsal_20261216`) | Status |
 |---|---:|---:|---|
-| Unresolved cut-off occurrences (vehicle-level) | 557 | 326 | `-231` via UK DESNZ 2025 screening proxies (disposable only) |
+| Unresolved cut-off occurrences (vehicle-level) | 557 | 359 expected; 326 reported (unreconciled) | Six committed proxy connections account for 198 occurrences; 33 more are unexplained |
 | Unresolved cut-off identifiers | 16 | 10 | 6 waste/landfill flows linked to `desnz-2025-*` screening providers |
 | Partial-inventory vehicles | 72 | 72 | All 33 LFP vehicles still retain maintenance or PVDF cut-offs |
 | Canonical material holds / conflicts | 6 | 6 | Preserved unchanged |
 | Strict publication findings | 665 | — | Experimental screening proxies are `draft` / `unverified` |
 
-> **Important:** Experimental screening coverage (`326` remaining occurrences) uses UK DESNZ 2025 Scope 3 waste-disposal proxies (`desnz-2025-lfp-hydrometallurgy-wastewater`, `desnz-2025-lfp-pretreatment-wastewater`, `desnz-2025-lfp-hydrometallurgy-solid-waste`, `desnz-2025-lfp-pretreatment-solid-waste`, `desnz-2025-lfp-flue-dust`, `desnz-2025-uslci-msw-landfill`). These are **not** scientifically qualified Indian industrial effluent or hazardous residue treatment LCIs and **must not** be applied to live Supabase.
+> **Important:** The committed script links two wastewater, two solid-waste and two USLCI MSW flows (six identifiers, 198 occurrences). It explicitly leaves flue dust unresolved. The reported 326 count and alternate provider names/factors are not reconciled to that script; retain the original receipt as unverified until the exact graph, occurrence-counting query and provider list are captured. Expected unresolved count is 359 (557 minus 198). The script uses 0.00017088 kg CO2e/kg wastewater and 0.5205327 kg CO2e/kg landfill. Alternate values below are unverified research notes, not applied script values. These proxies are **not** scientifically qualified Indian industrial effluent or hazardous residue treatment LCIs and **must not** be applied to live Supabase. The hardened experimental dataset is correctly refused by calculation eligibility (409 SOURCE_REQUIRED).
 
 ---
 
@@ -39,7 +39,7 @@ Post-DESNZ Experimental Rehearsal Fingerprint (`mobius_waste_rehearsal_20261216`
 
 ### C. LFP Cell PVDF Binder (`lfp-mfg-cell-pvdf`, 0.0646 kg/kWh = 2.907 kg per 45 kWh pack)
 - Cradle-to-gate GWP literature range for PVDF fluoropolymer resin (fluorspar $\rightarrow$ HF $\rightarrow$ VDF $\rightarrow$ PVDF): **25–56 kg CO2e/kg** (`72.7–162.8 kg CO2e` per 45 kWh pack; `0.48–1.09 g CO2e/km` over 150,000 km).
-- No open, redistributable unit-process LCI exists in USLCI, FLCAC, DESNZ, or GHG Protocol. Retain as explicit cut-off in canonical database; report engineering uncertainty range in sensitivity.
+- No suitable open, redistributable unit-process LCI has been established by this review. Retain as explicit cut-off in canonical database; report engineering uncertainty range in sensitivity.
 
 ### D. Maintenance Cut-Offs & Powertrain Applicability (324 occurrences: 270 combustion + 54 EV)
 1. **Powertrain Applicability Defects Identified in `mobius-canonical-candidate-v1`:**
@@ -73,6 +73,10 @@ Post-DESNZ Experimental Rehearsal Fingerprint (`mobius_waste_rehearsal_20261216`
      - Dedicated `diesel-light-maintenance`, `cng-car-maintenance`, `hev-car-maintenance`, and `fcev-car-maintenance` processes for the 10 diesel, 5 CNG, 6 HEV, and 1 FCEV vehicles (removing non-applicable spark-plug/gasoline-filter cut-offs from the 10 diesel vehicles).
      - Any newly reviewed open Indian/USLCI unit processes (never UK DESNZ Scope 3 proxies).
    - Recompute `vehicle_product_system.model_content_sha256` for all 100 variants and `mobius.canonical_release_content_sha256(release_id)`.
-   - Verify 100/100 graphs, 103/103 scenarios, and 7-stage reconciliation before `COMMIT`.
+   - Verify 100/100 graphs and hashes in the staging transaction; commit only the isolated, quarantined successor. Run 103/103 persistent scenarios and seven-stage reconciliation on a disposable restored copy or authorized staged instance after commit, before any runtime switch. Separate API connections cannot see uncommitted graphs.
 3. **Rollback Plan:**
-   - Because `mobius-canonical-candidate-v1` and all historical `calc_run` snapshots remain untouched, rollback is an atomic pointer switch (`UPDATE mobius.canonical_release SET is_active = false WHERE release_key = 'mobius-canonical-candidate-v2'`) or `ROLLBACK;` prior to commit.
+   - Before commit use `ROLLBACK;`. After staging, keep v1 and its historical receipts intact and leave the existing preview configured to v1. For a reviewed future preview cutover, revert the explicit backend release key and redeploy after draining affected traffic; do not manually toggle `is_active`. The live staging constraint, one-candidate registry assumptions, six category mappings and scoped runtime permissions require a separate reviewed successor design and rollback rehearsal. Formal activation is out of scope.
+
+## 4. Browser acceptance follow-up
+
+The clean baseline contributor run at `03acf769de83f56819d4f1471b54773919b9072a` reported 1067 backend passes, six opt-in skips, 36/36 consolidated checks with live openLCA, 271 Vitest passes, 69/69 standard Playwright passes, 103/103 canonical scenarios; the canonical desktop scenario remained blocked at the missing-data gate. The acceptance test previously omitted explicit validation-mode selection. It now selects HACKATHON visibly and asserts coverage before attempting the calculation, preserving the API's explicit authorization rules. The change is a targeted hypothesis, not a verified root cause or a passed desktop test. If it still fails, inspect the real per-variant coverage response for the exact code/reason and capture the visible Missing data panel; do not inject arbitrary assumptions or bypass the gate. Re-run both canonical browser cases on the exact clean fingerprint and report the receipt.
