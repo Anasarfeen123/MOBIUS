@@ -13,6 +13,7 @@ import { useData } from "../../context/DataContext";
 import { canExportResults, publicSourceUrl } from "../../lib/disclosure";
 import { EvidenceList, HybridEvidence, RunLimitations } from "../results/HybridEvidence";
 import { researchProxyHold, scientificRestriction } from "../results/suitability";
+import { cutoffLabel, exploratoryDifference } from "../results/exploratoryDifference";
 import { useInspector } from "../../context/InspectorContext";
 import { useStageLens } from "../../context/StageLens";
 import { km, num, pct, shortHash, tonnes } from "../../lib/format";
@@ -84,6 +85,8 @@ function ResultHero({ b, stale, onEdit, onRerun, canRerun, running }: { b: RunBu
   const rankingRestricted = scientificRestriction(b.results, c, "comparison");
   const breakevenRestricted = rankingRestricted || scientificRestriction(b.results, c, "breakeven");
   const proxyHold = rankingRestricted && researchProxyHold(b.results, c);
+  const exploratory = rankingRestricted ? exploratoryDifference(b.results, c) : null;
+  const cutoffCodes = [...new Set([...b.results.flatMap((r) => r.inventory_completeness?.cutoff_codes ?? []), ...(c?.inventory_completeness?.cutoff_codes ?? [])])];
   const limitations = Array.from(
     new Set([...b.results.flatMap((r) => r.limitations ?? []), ...(c?.limitations ?? [])]),
   );
@@ -102,6 +105,8 @@ function ResultHero({ b, stale, onEdit, onRerun, canRerun, running }: { b: RunBu
         The {b.names[r0.variant_id]} emits <span className="num">{tonnes(r0.total_kg_co2e)} t CO2e</span> over its lifetime.
       </>
     );
+  } else if (exploratory) {
+    headline = <>Exploratory result: modelled lifecycle totals differ{exploratory.gap > 0 ? ` by ${tonnes(exploratory.gap)} t CO2e` : " by 0 t CO2e"}.</>;
   } else if (!c || !c.comparable || !ev || !ice || rankingRestricted) {
     headline = <>These two vehicles cannot be definitively ranked in this state.</>;
   } else {
@@ -166,6 +171,7 @@ function ResultHero({ b, stale, onEdit, onRerun, canRerun, running }: { b: RunBu
           </InfoTip>
         )}
       </p>
+      {exploratory && <p className="hero-sub">These two vehicles cannot be definitively ranked in this state. The difference is arithmetic only, not a verified emissions reduction or environmental benefit.</p>}
       {editions.length > 0 && <p className="hero-sub">Grid gas factors · {editions.map((edition) => AR6_EDITION_LABEL[edition]).join(" / ")}</p>}
       {((c && !c.comparable && c.reasons.length > 0) || illustrative || researchScenario || partialInventory || (suitability && !suitability.comparison_suitable)) && (
         <div className="hero-note">
@@ -179,11 +185,15 @@ function ResultHero({ b, stale, onEdit, onRerun, canRerun, running }: { b: RunBu
             <Banner tone="warning" title="Partial inventory — unresolved background inputs excluded.">
               Partial inventory — lifecycle emissions exclude unresolved background inputs. Results are not suitable for definitive environmental comparisons.
               {unresolvedVehicles.length > 0 && <p>Unresolved composition mass was cut off for {unresolvedVehicles.map((r) => b.names[r.variant_id]).join(" and ")}. Its associated emissions are excluded. See the vehicle process in Processes &amp; observations for inventory evidence.</p>}
-              {completeness && completeness.cutoff_codes.length > 0
-                ? ` Unresolved cut-offs (${completeness.cutoff_flows}): ${completeness.cutoff_codes.slice(0, 8).join(", ")}${completeness.cutoff_codes.length > 8 ? "…" : ""}.`
-                : ""}
+              {cutoffCodes.length > 0 && (
+                <details className="hero-research">
+                  <summary><strong>View excluded inventory flows ({cutoffCodes.length} distinct identifiers)</strong></summary>
+                  <ul>{cutoffCodes.map((code) => <li key={code}>{cutoffLabel(code)} <code>{code}</code></li>)}</ul>
+                </details>
+              )}
             </Banner>
           )}
+          {mixedGwp && <p className="small">Mixed GWP bases: factors are not fully harmonized to a common global warming potential method. The reported totals remain method-dependent.</p>}
           {illustrative && (
             <strong className="hero-illus">
               {notMobius === "Synthetic" ? (
@@ -214,7 +224,7 @@ function ResultHero({ b, stale, onEdit, onRerun, canRerun, running }: { b: RunBu
 
       {b.cached && <Banner tone="info" title="Cached historical results">These results replay saved snapshots.</Banner>}
       {proxyHold && c?.comparable && <Banner tone="warning" title="Definitive ranking on hold for research-proxy inventories">This inventory relies on research proxies (foreign, generic or unpublished inputs). The API rates it for comparison, but definitive rankings and crossovers for such inventories await the scientific owner's approval. Totals and stage results are shown as calculated.</Banner>}
-      {breakevenRestricted && c?.comparable && <Banner tone="warning" title="Definitive breakeven unavailable">Review the scientific limits and inventory coverage in Calculation evidence.</Banner>}
+      {breakevenRestricted && c?.comparable && <Banner tone="warning" title="Definitive breakeven unavailable">A crossover distance is withheld because the evidence or method does not support it. The Break-even tab shows the reported fixed and per-km emissions and available reasons.</Banner>}
       {/* One zero-based scale for every vehicle's bar, so their lengths compare directly. */}
       <div className="hero-metrics">
         {b.results.map((r, ri) => {
@@ -245,6 +255,19 @@ function ResultHero({ b, stale, onEdit, onRerun, canRerun, running }: { b: RunBu
             </div>
           );
         })}
+        {exploratory && (
+          <div className="hero-metric hero-metric-diff" data-hue="life">
+            <span className="hero-metric-head"><span className="hero-icon" aria-hidden="true"><Icon name="delta" /></span><span className="label">Arithmetic difference (exploratory)</span></span>
+            <span className="value num">{tonnes(exploratory.gap)}<small>t CO2e</small></span>
+            <span className="sub">
+              {exploratory.gap === 0 ? "Equal reported totals" : <>
+                {b.names[exploratory.lower.variant_id]} has the smaller reported total
+                {exploratory.share != null && <> · gap is <span className="num">{pct(exploratory.share, 1)}</span> of the {b.names[exploratory.higher.variant_id]} total</>}
+              </>}
+              <span className="hero-metric-caption"> Arithmetic only; not a definitive ranking.</span>
+            </span>
+          </div>
+        )}
         {b.results.length === 2 && c?.comparable && !rankingRestricted && (
           <div className="hero-metric hero-metric-diff" data-hue="green" data-tone={c.difference_kg_co2e > 0 ? "worse" : "better"}>
             <span className="hero-metric-head">
@@ -494,6 +517,10 @@ function Lifecycle({ b, stale }: { b: RunBundle; stale: boolean }) {
 }
 
 function BreakevenTab({ b }: { b: RunBundle }) {
+  if (b.comparison?.comparable && (scientificRestriction(b.results, b.comparison, "comparison") || scientificRestriction(b.results, b.comparison, "breakeven"))) {
+    const reasons = [...new Set([...b.results.flatMap((r) => r.scientific_suitability?.reasons ?? []), ...(b.comparison.scientific_suitability?.reasons ?? []), ...(b.comparison.breakeven_unavailable_reason ? [b.comparison.breakeven_unavailable_reason] : [])])];
+    return <BreakevenWithheld b={b} reasons={reasons} />;
+  }
   if (!b.comparison?.comparable || !b.comparison.breakeven || !b.comparison.cumulative?.length || b.comparison.cumulative.some((series) => !series.points.length))
     return (
       <Panel>
@@ -502,10 +529,6 @@ function BreakevenTab({ b }: { b: RunBundle }) {
         </Empty>
       </Panel>
     );
-  const breakevenRestricted =
-    scientificRestriction(b.results, b.comparison, "comparison") ||
-    scientificRestriction(b.results, b.comparison, "breakeven");
-  if (breakevenRestricted) return <BreakevenWithheld b={b} reasons={b.comparison.scientific_suitability?.reasons ?? []} />;
   return (
     <div className="chart-grid">
       <div className="span-2">

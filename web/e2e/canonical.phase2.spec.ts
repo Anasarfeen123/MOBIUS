@@ -73,7 +73,15 @@ test("Phase 2 canonical browser acceptance: auth, auto-selection, 6 categories, 
   await page.getByRole("checkbox", { name: "1.2L Revotron 6MT" }).click();
   await page.getByRole("checkbox", { name: "Nexon.ev" }).click();
   await page.getByRole("button", { name: "Next: Scenario" }).click();
+  // Explicitly opt in: the coverage endpoint must not infer consent from a server default.
+  const validationMode = page.getByLabel("Validation mode");
+  await expect(validationMode).toBeVisible();
+  await validationMode.selectOption("HACKATHON");
+  await expect(validationMode).toHaveValue("HACKATHON");
   await page.getByRole("button", { name: "Next: Missing data" }).click();
+  // Fail at the actual coverage gate rather than timing out on a disabled Run button.
+  const dataPanel = page.getByRole("region", { name: "Missing data", exact: true });
+  await expect(dataPanel.getByText("No missing inputs.", { exact: true })).toBeVisible({ timeout: 60_000 });
   await page.getByRole("button", { name: "Next: Parameters" }).click();
 
   const runIds: string[] = [];
@@ -88,7 +96,9 @@ test("Phase 2 canonical browser acceptance: auth, auto-selection, 6 categories, 
     }
   };
   page.on("response", onRunResp);
-  await page.getByRole("button", { name: /Run scenario/ }).first().click();
+  const runButton = page.getByRole("button", { name: /Run scenario/ }).first();
+  await expect(runButton).toBeEnabled({ timeout: 30_000 });
+  await runButton.click();
 
   const resultRegion = page.getByRole("region", { name: "Run result" });
   await expect(resultRegion).toBeVisible({ timeout: 120_000 });
