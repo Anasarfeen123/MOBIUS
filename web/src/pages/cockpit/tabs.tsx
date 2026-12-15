@@ -16,6 +16,7 @@ import { GROUPS, uniqueGaps, useBaselineGaps } from "./params";
 import { GapRow, ParamRow } from "./rows";
 import type { Simulation } from "./useSimulation";
 import { VehicleStep } from "./VehicleStep";
+import { BatteryReplacementControl } from "./BatteryReplacementControl";
 
 /** Shared head for every setup tab: what this step decides, in one sentence. */
 function TabHead({ title, lede, aside }: { title: string; lede: ReactNode; aside?: ReactNode }) {
@@ -298,15 +299,11 @@ export function ScenarioTab({ sim }: { sim: Simulation }) {
             <Switch checked={s.full_chain} onChange={(v) => updateScenario({ full_chain: v })} label={<span className="sr-only">Full chain, both vehicles</span>} />
           </div>}
           {pts.has("BEV") && (
-            <div className="toggle-row">
-              <div>
-                <strong>
-                  <Term k="battery_replacement">One battery replacement</Term>
-                </strong>
-                <span>Never assumed by default. IIT Kanpur (2023) found +6.9% for a Nexon BEV.</span>
-              </div>
-              <Switch checked={s.battery_replacement === 1} onChange={(v) => updateScenario({ battery_replacement: v ? 1 : 0 })} label={<span className="sr-only">One battery replacement</span>} />
-            </div>
+            <BatteryReplacementControl
+              supported={sim.illustrativeScenario}
+              replacement={s.battery_replacement}
+              onChange={(replacement) => updateScenario({ battery_replacement: replacement })}
+            />
           )}
         </div>
       </Decision>}
