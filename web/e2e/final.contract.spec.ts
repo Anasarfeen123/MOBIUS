@@ -205,7 +205,8 @@ async function mockApi(page: Page, options: { fail?: boolean; empty?: boolean; e
     }]);
     if (path.endsWith("/coverage")) {
       const variantId = path.split("/")[2];
-      const selectedVersion = req.method() === "POST" ? req.postDataJSON()?.scenario?.dataset_version ?? req.postDataJSON()?.dataset_version ?? version : version;
+      const requestedScenario = JSON.parse(url.searchParams.get("scenario") ?? "null") as Scenario | null;
+      const selectedVersion = requestedScenario?.dataset_version ?? version;
       if ([PRIVATE, REFERENCE].includes(selectedVersion) && !internal) return forbidden();
       const variant = f.variants.find((v) => v.id === variantId || `historical-${v.id}` === variantId);
       const catalogue = selectedVersion === PRIVATE ? researchParameters : PARAMETERS;
