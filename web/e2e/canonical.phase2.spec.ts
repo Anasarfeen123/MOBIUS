@@ -78,6 +78,8 @@ test("Phase 2 canonical browser acceptance: auth, auto-selection, 6 categories, 
   await expect(validationMode).toBeVisible();
   await validationMode.selectOption("HACKATHON");
   await expect(validationMode).toHaveValue("HACKATHON");
+  await expect(page.getByRole("switch", { name: "One battery replacement" })).toBeDisabled();
+  await expect(page.getByText(/Not available for this live inventory/)).toBeVisible();
   await page.getByRole("button", { name: "Next: Missing data" }).click();
   // Fail at the actual coverage gate rather than timing out on a disabled Run button.
   const dataPanel = page.getByRole("region", { name: "Missing data", exact: true });
