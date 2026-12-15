@@ -4,6 +4,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -34,6 +35,12 @@ class Settings(BaseSettings):
     internal_access_token: str | None = None
     owner_catalogue_directory: Path | None = None
     owner_catalogue_token: str | None = None
+    canonical_release_enabled: bool = False
+    canonical_release_key: str | None = None
+    canonical_acceptance_batch: str | None = Field(
+        default=None, pattern=r"^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$"
+    )
+    default_validation_mode: Literal["HACKATHON", "RESEARCH", "PUBLICATION"] = "PUBLICATION"
 
 
 @lru_cache

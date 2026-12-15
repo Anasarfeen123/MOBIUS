@@ -82,6 +82,70 @@ class TestSpecClassificationAndIntegrity(TestTrack3DatabaseHardening):
                 ).scalar_one()
                 assert actual is expected, (ev_cls, grade, actual)
 
+    def test_mandatory_spec_accepts_an_identical_edition_with_value_rights(
+        self, seeded: object
+    ) -> None:
+        engine, label, _ids = seeded  # type: ignore[misc]
+        with engine.begin() as db:
+            draft = self._clone_draft(db, label, f"linked-spec-{uuid4()}", redistributable=True)
+            owner = self._clone_draft(db, label, f"document-owner-{uuid4()}", redistributable=True)
+            source_id = uuid4()
+            db.execute(
+                text("""
+                    INSERT INTO mobius.source
+                        (id, citation_key, title, publisher, source_type, licence_id)
+                    SELECT :id, :key, 'Shared edition', 'MOBIUS tests',
+                           src.source_type, src.licence_id
+                    FROM mobius.vehicle_variant v JOIN mobius.source src ON src.id = v.source_id
+                    WHERE v.id = :variant_id
+                    """),
+                {**draft, "id": source_id, "key": f"linked-edition-{source_id}"},
+            )
+
+            def missing_kerb_weight() -> bool:
+                return bool(
+                    db.execute(
+                        text("""
+                            SELECT EXISTS (
+                                SELECT FROM mobius.missing_required_vehicle_specs(:dataset_id)
+                                WHERE variant_id = :variant_id AND code = 'kerb_weight_kg'
+                            )
+                            """),
+                        draft,
+                    ).scalar_one()
+                )
+
+            assert not missing_kerb_weight()
+            db.execute(
+                text("""
+                    UPDATE mobius.vehicle_specification SET source_id = :source_id
+                    WHERE variant_id = :variant_id AND code = 'kerb_weight_kg'
+                    """),
+                {**draft, "source_id": source_id},
+            )
+            assert missing_kerb_weight()
+            db.execute(
+                text("""
+                    INSERT INTO mobius.source_document_link
+                        (source_id, source_document_id, association_kind)
+                    SELECT :source_id, d.id, 'shared_identical_edition'
+                    FROM mobius.vehicle_variant v
+                    JOIN mobius.source_document d ON d.source_id = v.source_id
+                    WHERE v.id = :variant_id
+                    """),
+                {**owner, "source_id": source_id},
+            )
+            assert not missing_kerb_weight()
+            db.execute(
+                text("""
+                    UPDATE mobius.licence l SET may_redistribute_values = false
+                    FROM mobius.vehicle_variant v JOIN mobius.source src ON src.id = v.source_id
+                    WHERE v.id = :variant_id AND l.id = src.licence_id
+                    """),
+                owner,
+            )
+            assert missing_kerb_weight()
+
     def test_estimated_research_spec_blocked_for_production_allowed_internal_draft(
         self, seeded: object, monkeypatch: pytest.MonkeyPatch
     ) -> None:

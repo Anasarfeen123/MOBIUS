@@ -3,11 +3,14 @@ import type { OwnerCatalogueData } from "../pages/database/OwnerCatalogue";
 // verified runs), ILLUSTRATIVE (in-browser fixtures). See docs/design/13_Decisions.md.
 import type {
   ApiErrorBody,
+  CanonicalCategorySummary,
+  CanonicalReleaseStatus,
   CatalogObservation,
   CatalogPage,
   CatalogProcess,
   Comparison,
   Coverage,
+  ValidationMode,
   DataMode,
   CompositionPage,
   CorrectionPage,
@@ -82,6 +85,9 @@ export interface DataSource {
   internalSessionStatus?(): Promise<InternalSessionStatus>;
   internalLogin?(token: string): Promise<{ authorized: boolean }>;
   internalLogout?(): Promise<{ authorized: boolean }>;
+  canonicalRelease?(): Promise<CanonicalReleaseStatus>;
+  categories?(): Promise<CanonicalCategorySummary[]>;
+  canonicalAudit?(mode?: ValidationMode): Promise<Record<string, unknown>>;
 }
 
 const SAFE_ERRORS: Record<string, string> = {
@@ -233,6 +239,10 @@ export class LiveSource implements DataSource {
   internalLogin = (token: string) =>
     http<{ authorized: boolean }>("/api/v1/internal/session", { method: "POST", body: JSON.stringify({ token }) }, this.base);
   internalLogout = () => http<{ authorized: boolean }>("/api/v1/internal/session", { method: "DELETE" }, this.base);
+  canonicalRelease = () => this.catalogue<CanonicalReleaseStatus>("/api/v1/canonical-release");
+  categories = () => this.get<CanonicalCategorySummary[]>("/api/v1/categories");
+  canonicalAudit = (mode: ValidationMode = "HACKATHON") =>
+    this.catalogue<Record<string, unknown>>(`/api/v1/audit/canonical?mode=${encodeURIComponent(mode)}`);
 }
 
 /** Read-only replay of verified run snapshots. Never calculates (ADR 0003). */

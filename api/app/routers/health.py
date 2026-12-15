@@ -6,6 +6,7 @@ from typing import Annotated, Any, Literal
 from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel
 from sqlalchemy import Engine, create_engine, text
+from sqlalchemy.engine import make_url
 
 from app import __version__
 from app import execution as execution_module
@@ -52,10 +53,7 @@ def _db_ok(engine_obj: Engine, url: str) -> bool:
     try:
         with engine_obj.connect() as conn:
             conn.execute(text("SELECT 1"))
-        if (
-            os.environ.get("MOBIUS_DATABASE_URL")
-            and engine_obj.url.render_as_string(hide_password=False) != url
-        ):
+        if os.environ.get("MOBIUS_DATABASE_URL") and engine_obj.url != make_url(url):
             probe = create_engine(url, pool_pre_ping=True, connect_args={"connect_timeout": 2})
             try:
                 with probe.connect() as conn:
@@ -114,6 +112,16 @@ def _data_status(
         )
         int_blockers.extend(int_validation_errors[:3])
     return bool(published), bool(valid_published), bool(valid_internal), pub_blockers, int_blockers
+
+
+@router.get("/readyz", response_class=Response, include_in_schema=False)
+def ready(execution: Annotated[ExecutionService, Depends(get_execution)]) -> Response:
+    try:
+        with execution.db() as db:
+            db.execute(text("SELECT id FROM mobius.dataset_version LIMIT 0"))
+    except Exception:
+        return Response(status_code=503, headers={"Cache-Control": "no-store"})
+    return Response(status_code=204, headers={"Cache-Control": "no-store"})
 
 
 @router.get("/health", response_model=Health)

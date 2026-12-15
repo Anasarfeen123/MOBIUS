@@ -5,6 +5,7 @@ import hashlib
 import hmac
 import logging
 import multiprocessing as mp
+import re
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -22,6 +23,7 @@ from app.aggregate_research import MODEL_PREFIX, resolve_aggregate_snapshot
 from app.calc.fuel_boundary import resolve_fuel_boundary_contract
 from app.calc.quality import FIELDS as QUALITY_FIELDS
 from app.calc.quality import quality_shares
+from app.canonical_release import is_canonical_release_enabled
 from app.config import get_settings
 from app.engine.base import STAGES
 from app.engine_adapter import (
@@ -33,7 +35,13 @@ from app.engine_adapter import (
     SyntheticMatrixAdapter,
 )
 from app.errors import MobiusError
-from app.parameter_resolution import canonical_parameter, validate_powertrain_parameter_units
+from app.parameter_resolution import (
+    canonical_parameter,
+    cohort_for_variant,
+    resolve_scoped_parameters,
+    should_use_scoped_resolution,
+    validate_powertrain_parameter_units,
+)
 from app.production_model import (
     BOUND_PARAMETERS,
     FULL_CHAIN_BOUND_PARAMETERS,
@@ -54,6 +62,12 @@ from app.production_model import (
 from app.provenance.snapshot import snapshot_hash
 from app.run_store import Claim, claim_next, fail, recover_stale, retry, succeed
 from app.schemas import RunResult, Scenario
+from app.validation_modes import (
+    ESSENTIAL_SPEC_ALIASES,
+    SpecificationResolutionService,
+    ValidationMode,
+    validate_variant_for_mode,
+)
 
 if TYPE_CHECKING:
     from app.engine.hybrid_result import HybridMethodEquivalenceEvidence
@@ -166,6 +180,57 @@ def run_failure(db: Connection, run_id: UUID, *, allow_internal: bool) -> dict[s
     return {"code": "RUN_FAILED", "message": "Calculation failed"}
 
 
+def _snapshot_consumed_dependencies(
+    snapshot: Mapping[str, Any] | None,
+) -> tuple[list[str] | None, list[str] | None]:
+    """Extract consumed specification and parameter codes from a run snapshot."""
+    if snapshot is None:
+        return None, None
+    spec_codes: set[str] = set()
+    specs_map = snapshot.get("specifications")
+    if isinstance(specs_map, Mapping):
+        spec_codes.update(str(k) for k in specs_map)
+    param_codes: set[str] = set()
+    prov = snapshot.get("parameter_provenance")
+    if isinstance(prov, Mapping):
+        for entry in prov.values():
+            if not isinstance(entry, Mapping):
+                continue
+            orig = entry.get("original_code")
+            if not orig:
+                continue
+            if str(entry.get("resolution_tier") or "").startswith("vehicle_specification"):
+                spec_codes.add(str(orig))
+            else:
+                param_codes.add(str(orig))
+    app_codes = snapshot.get("applicable_parameter_codes")
+    if isinstance(app_codes, list):
+        for code in app_codes:
+            if not isinstance(prov, Mapping) or code not in prov:
+                param_codes.add(str(code))
+    return sorted(spec_codes), sorted(param_codes)
+
+
+_DEFAULT_CONSUMED_SPEC_CODES: tuple[str, ...] = tuple(
+    sorted(
+        {
+            "kerb_weight_kg",
+            "materials_kg_co2e",
+            "components_kg_co2e",
+            "assembly_kg_co2e",
+            "distribution_kg_co2e",
+            "maintenance_kg_per_km",
+            "eol_kg_co2e",
+            "eol_credit_kg_co2e",
+            "energy_consumption_wh_per_km",
+            "arai_fuel_efficiency_kmpl",
+            "arai_fuel_efficiency_km_per_kg",
+            *(alias for aliases in ESSENTIAL_SPEC_ALIASES.values() for alias in aliases),
+        }
+    )
+)
+
+
 def require_run_disclosure(
     db: Connection,
     version_id: UUID,
@@ -175,6 +240,8 @@ def require_run_disclosure(
     internal_auth_denied: bool = False,
     run_disclosure_scope: str | None = None,
     allow_synthetic: bool = False,
+    snapshot: Mapping[str, Any] | None = None,
+    require_store: bool = True,
 ) -> None:
     """Fail closed before exposing a stored production snapshot or derived result."""
     if run_disclosure_scope == "public":
@@ -191,15 +258,38 @@ def require_run_disclosure(
         if public is True:
             return
 
+    consumed_specs, consumed_params = _snapshot_consumed_dependencies(snapshot)
+    if consumed_specs is not None:
+        # Never trust an incomplete snapshot to omit mandatory calculation specs.
+        consumed_specs = sorted(set(consumed_specs) | set(_DEFAULT_CONSUMED_SPEC_CODES))
+    use_snapshot_specs = consumed_specs is not None
+    use_snapshot_params = consumed_params is not None
+    vehicle_store_clause = "vl.may_store_values IS DISTINCT FROM TRUE OR " if require_store else ""
+
+    store_clause = "l.may_store_values IS DISTINCT FROM TRUE OR " if require_store else ""
     row = (
         db.execute(
-            text("""
+            text(f"""
+            WITH RECURSIVE proc_closure(id) AS (
+                SELECT p.id
+                FROM mobius.vehicle_product_system ps
+                JOIN mobius.vehicle_variant vv ON vv.id = ps.variant_id
+                JOIN mobius.process p
+                  ON p.dataset_version_id = vv.dataset_version_id
+                 AND p.code = ps.model_ref
+                WHERE ps.variant_id = :variant
+                UNION
+                SELECT e.provider_id
+                FROM mobius.exchange e
+                JOIN proc_closure pc ON pc.id = e.process_id
+                WHERE e.provider_id IS NOT NULL
+            )
             SELECT d.is_synthetic,
                    d.research_reference_only,
                    mobius.public_run_allowed(d.id, v.id) AS public_allowed,
                    (v.source_id IS NULL
-                    OR vl.may_store_values IS DISTINCT FROM TRUE
-                    OR vl.may_transform_values IS DISTINCT FROM TRUE) AS vehicle_unusable,
+                    OR {vehicle_store_clause}vl.may_transform_values IS DISTINCT FROM TRUE)
+                       AS vehicle_unusable,
                    (v.source_id IS NULL OR vl.may_redistribute_values IS DISTINCT FROM TRUE)
                        AS vehicle_nonredistributable,
                    EXISTS (
@@ -207,14 +297,33 @@ def require_run_disclosure(
                        LEFT JOIN mobius.source s ON s.id = p.source_id
                        LEFT JOIN mobius.licence l ON l.id = s.licence_id
                        WHERE p.dataset_version_id = d.id AND p.source_id IS NOT NULL
-                         AND (l.may_store_values IS DISTINCT FROM TRUE
-                              OR l.may_transform_values IS DISTINCT FROM TRUE)
+                         AND (
+                             (
+                                 :use_snapshot_params
+                                 AND p.code = ANY(CAST(:consumed_params AS text[]))
+                             )
+                             OR (
+                                 NOT :use_snapshot_params
+                                 AND p.code NOT LIKE 'research-benchmark-%'
+                             )
+                         )
+                         AND ({store_clause}l.may_transform_values IS DISTINCT FROM TRUE)
                    ) AS param_unusable,
                    EXISTS (
                        SELECT 1 FROM mobius.parameter p
                        LEFT JOIN mobius.source s ON s.id = p.source_id
                        LEFT JOIN mobius.licence l ON l.id = s.licence_id
                        WHERE p.dataset_version_id = d.id AND p.source_id IS NOT NULL
+                         AND (
+                             (
+                                 :use_snapshot_params
+                                 AND p.code = ANY(CAST(:consumed_params AS text[]))
+                             )
+                             OR (
+                                 NOT :use_snapshot_params
+                                 AND p.code NOT LIKE 'research-benchmark-%'
+                             )
+                         )
                          AND l.may_redistribute_values IS DISTINCT FROM TRUE
                    ) AS param_nonredistributable,
                    EXISTS (
@@ -222,14 +331,49 @@ def require_run_disclosure(
                        LEFT JOIN mobius.source s ON s.id = vs.source_id
                        LEFT JOIN mobius.licence l ON l.id = s.licence_id
                        WHERE vs.variant_id = v.id AND vs.source_id IS NOT NULL
-                         AND (l.may_store_values IS DISTINCT FROM TRUE
-                              OR l.may_transform_values IS DISTINCT FROM TRUE)
+                         AND (
+                             (
+                                 :use_snapshot_specs
+                                 AND vs.code = ANY(CAST(:consumed_specs AS text[]))
+                             )
+                             OR (
+                                 NOT :use_snapshot_specs AND (
+                                     vs.code = ANY(CAST(:default_specs AS text[]))
+                                     OR (
+                                         vs.code IN ('battery_kwh', 'battery_capacity_kwh')
+                                         AND NOT EXISTS (
+                                             SELECT 1 FROM mobius.vehicle_product_system ps
+                                             WHERE ps.variant_id = v.id
+                                         )
+                                     )
+                                 )
+                             )
+                         )
+                         AND ({store_clause}l.may_transform_values IS DISTINCT FROM TRUE)
                    ) AS spec_unusable,
                    EXISTS (
                        SELECT 1 FROM mobius.vehicle_specification vs
                        LEFT JOIN mobius.source s ON s.id = vs.source_id
                        LEFT JOIN mobius.licence l ON l.id = s.licence_id
                        WHERE vs.variant_id = v.id AND vs.source_id IS NOT NULL
+                         AND (
+                             (
+                                 :use_snapshot_specs
+                                 AND vs.code = ANY(CAST(:consumed_specs AS text[]))
+                             )
+                             OR (
+                                 NOT :use_snapshot_specs AND (
+                                     vs.code = ANY(CAST(:default_specs AS text[]))
+                                     OR (
+                                         vs.code IN ('battery_kwh', 'battery_capacity_kwh')
+                                         AND NOT EXISTS (
+                                             SELECT 1 FROM mobius.vehicle_product_system ps
+                                             WHERE ps.variant_id = v.id
+                                         )
+                                     )
+                                 )
+                             )
+                         )
                          AND l.may_redistribute_values IS DISTINCT FROM TRUE
                    ) AS spec_nonredistributable,
                    EXISTS (
@@ -237,8 +381,7 @@ def require_run_disclosure(
                        LEFT JOIN mobius.source s ON s.id = vc.source_id
                        LEFT JOIN mobius.licence l ON l.id = s.licence_id
                        WHERE vc.variant_id = v.id AND vc.source_id IS NOT NULL
-                         AND (l.may_store_values IS DISTINCT FROM TRUE
-                              OR l.may_transform_values IS DISTINCT FROM TRUE)
+                         AND ({store_clause}l.may_transform_values IS DISTINCT FROM TRUE)
                    ) AS comp_unusable,
                    EXISTS (
                        SELECT 1 FROM mobius.vehicle_composition vc
@@ -249,22 +392,19 @@ def require_run_disclosure(
                    ) AS comp_nonredistributable,
                    EXISTS (
                        SELECT 1 FROM mobius.exchange e
-                       JOIN mobius.process p ON p.id = e.process_id
+                       JOIN proc_closure pc ON pc.id = e.process_id
                        JOIN mobius.exchange_source es ON es.exchange_id = e.id
                        JOIN mobius.source s ON s.id = es.source_id
                        JOIN mobius.licence l ON l.id = s.licence_id
-                       WHERE p.dataset_version_id = d.id
-                         AND (l.may_store_values IS DISTINCT FROM TRUE
-                              OR l.may_transform_values IS DISTINCT FROM TRUE)
+                       WHERE ({store_clause}l.may_transform_values IS DISTINCT FROM TRUE)
                    ) AS exchange_unusable,
                    EXISTS (
                        SELECT 1 FROM mobius.exchange e
-                       JOIN mobius.process p ON p.id = e.process_id
+                       JOIN proc_closure pc ON pc.id = e.process_id
                        JOIN mobius.exchange_source es ON es.exchange_id = e.id
                        JOIN mobius.source s ON s.id = es.source_id
                        JOIN mobius.licence l ON l.id = s.licence_id
-                       WHERE p.dataset_version_id = d.id
-                         AND l.may_redistribute_values IS DISTINCT FROM TRUE
+                       WHERE l.may_redistribute_values IS DISTINCT FROM TRUE
                    ) AS exchange_nonredistributable
             FROM mobius.vehicle_variant v
             JOIN mobius.dataset_version d ON d.id = v.dataset_version_id
@@ -272,7 +412,15 @@ def require_run_disclosure(
             LEFT JOIN mobius.licence vl ON vl.id = vs.licence_id
             WHERE v.id = :variant AND d.id = :version
         """),
-            {"variant": variant_id, "version": version_id},
+            {
+                "variant": variant_id,
+                "version": version_id,
+                "use_snapshot_specs": use_snapshot_specs,
+                "consumed_specs": consumed_specs or [],
+                "default_specs": list(_DEFAULT_CONSUMED_SPEC_CODES),
+                "use_snapshot_params": use_snapshot_params,
+                "consumed_params": consumed_params or [],
+            },
         )
         .mappings()
         .first()
@@ -460,7 +608,10 @@ def fetch_variant_specifications(
                        ) AS is_internal_permitted,
                        s.citation_key, s.title, s.publisher, s.edition,
                        l.code AS licence_code, l.may_store_values, l.may_transform_values,
-                       l.may_redistribute_values
+                       l.may_redistribute_values,
+                       EXISTS (
+                           SELECT 1 FROM mobius.source_document sd WHERE sd.source_id = s.id
+                       ) AS has_source_document
                 FROM mobius.vehicle_specification v
                 LEFT JOIN mobius.source s ON s.id = v.source_id
                 LEFT JOIN mobius.licence l ON l.id = s.licence_id
@@ -968,19 +1119,242 @@ def resolve_snapshot(
             api_version=__version__,
             quality_version=QUALITY_ATTRIBUTION_VERSION,
         )
+    eff_mode: ValidationMode = scenario.validation_mode or get_settings().default_validation_mode
+    validation_warnings: list[dict[str, Any]] = []
+    superseded_eco_codes: set[str] = set()
     if not synthetic:
-        req_err, _ = check_variant_required_specs(
-            db,
-            variant_id=variant_id,
-            dataset_version_id=row["dataset_version_id"],
-            subcategory_code=str(row["subcategory_code"]),
-            powertrain_code=str(row["powertrain_code"]),
-            kerb_weight_kg=row["kerb_weight_kg"],
-            dataset_status=str(row["status"]),
-            internal_mode=bool(allow_internal_educational_use),
-        )
-        if req_err is not None:
-            raise MobiusError("SOURCE_REQUIRED", req_err, 409)
+        if eff_mode in {"HACKATHON", "RESEARCH"}:
+            mode_specs = fetch_variant_specifications(
+                db, variant_id=variant_id, dataset_status=str(row["status"])
+            )
+            if eff_mode == "HACKATHON" and allow_internal_educational_use:
+                pt_code = str(row["powertrain_code"])
+                eco_spec_code = (
+                    "energy_consumption_wh_per_km"
+                    if pt_code == "BEV"
+                    else (
+                        "arai_fuel_efficiency_km_per_kg"
+                        if pt_code in {"CNG", "FCEV"}
+                        else "arai_fuel_efficiency_kmpl"
+                    )
+                )
+                eco_aliases = set(
+                    ESSENTIAL_SPEC_ALIASES.get(
+                        "energy_consumption_wh_per_km"
+                        if pt_code == "BEV"
+                        else "arai_fuel_efficiency_kmpl",
+                        (eco_spec_code,),
+                    )
+                ) | {eco_spec_code}
+                resolved_pre, _ = SpecificationResolutionService.resolve_candidates(
+                    [
+                        {
+                            **dict(s),
+                            "dataset_version": str(row["label"]),
+                            "is_synthetic": False,
+                            "source_document_id": "registered"
+                            if s.get("has_source_document")
+                            else None,
+                        }
+                        for s in mode_specs
+                    ],
+                    mode="HACKATHON",
+                    redact_restricted=False,
+                )
+                has_valid_eco = any(
+                    c in resolved_pre and resolved_pre[c].calculation_eligible.get("HACKATHON")
+                    for c in eco_aliases
+                )
+                cohort_key = cohort_for_variant(str(row["subcategory_code"]), pt_code)
+                if not has_valid_eco:
+                    cp = None
+                    if cohort_key is not None:
+                        cohort_param_code = (
+                            f"research-ceew-2025-{cohort_key}-"
+                            f"{pt_code.lower().replace('_', '-')}-economy"
+                        )
+                        cp = (
+                            db.execute(
+                                text("""
+                                    SELECT p.base_value, p.unit_symbol, p.source_id, p.locator,
+                                           s.citation_key, l.may_store_values,
+                                           l.may_transform_values, l.may_redistribute_values
+                                    FROM mobius.parameter p
+                                    JOIN mobius.source s ON s.id = p.source_id
+                                    JOIN mobius.licence l ON l.id = s.licence_id
+                                    WHERE p.dataset_version_id = :dv AND p.code = :code
+                                      AND p.verification = 'verified'
+                                      AND l.may_store_values AND l.may_transform_values
+                                      AND NULLIF(TRIM(p.locator), '') IS NOT NULL
+                                """),
+                                {"dv": row["dataset_version_id"], "code": cohort_param_code},
+                            )
+                            .mappings()
+                            .first()
+                        )
+                    if (
+                        cp is None
+                        and pt_code == "FCEV"
+                        and str(row["subcategory_code"]).startswith("CAR_")
+                    ):
+                        cp = (
+                            db.execute(
+                                text("""
+                                    SELECT p.base_value, p.unit_symbol, p.source_id, p.locator,
+                                           s.citation_key, l.may_store_values,
+                                           l.may_transform_values, l.may_redistribute_values
+                                    FROM mobius.parameter p
+                                    JOIN mobius.source s ON s.id = p.source_id
+                                    JOIN mobius.licence l ON l.id = s.licence_id
+                                    WHERE p.dataset_version_id = :dv
+                                      AND p.code = 'research-canonical-mirai-2024-us-xle-economy'
+                                      AND p.verification = 'verified'
+                                      AND l.may_store_values AND l.may_transform_values
+                                      AND NULLIF(TRIM(p.locator), '') IS NOT NULL
+                                """),
+                                {"dv": row["dataset_version_id"]},
+                            )
+                            .mappings()
+                            .first()
+                        )
+                    if cp is not None and float(cp["base_value"]) > 0:
+                        val = (
+                            1000.0 / float(cp["base_value"])
+                            if pt_code == "BEV"
+                            else float(cp["base_value"])
+                        )
+                        unit_sym = "Wh/km" if pt_code == "BEV" else str(cp["unit_symbol"])
+                        superseded_eco_codes.update(
+                            str(s["code"]) for s in mode_specs if str(s["code"]) in eco_aliases
+                        )
+                        mode_specs = [
+                            s for s in mode_specs if str(s["code"]) not in superseded_eco_codes
+                        ]
+                        mode_specs.append(
+                            {
+                                "code": eco_spec_code,
+                                "value": val,
+                                "unit_symbol": unit_sym,
+                                "source_id": cp["source_id"],
+                                "locator": cp["locator"],
+                                "citation_key": cp["citation_key"],
+                                "may_store_values": cp["may_store_values"],
+                                "may_transform_values": cp["may_transform_values"],
+                                "may_redistribute_values": cp["may_redistribute_values"],
+                                "evidence_class": "estimated",
+                                "evidence_grade": "historical_literature_proxy",
+                                "source_observation_status": "source_observation_verified",
+                                "derivation_status": "derivation_verified",
+                                "legacy_classification_exempt": False,
+                                "is_exact_oem_verified": False,
+                                "is_internal_permitted": True,
+                                "has_source_document": True,
+                                "quality": {
+                                    "verification": "verified",
+                                    "estimation_basis": "estimated",
+                                    "spec_grade": "historical_literature_proxy",
+                                },
+                            }
+                        )
+            req_specs = db.execute(
+                text(
+                    "SELECT required_specifications FROM mobius.category_profile_production "
+                    "WHERE subcategory_code = :sub AND powertrain_code = :pt"
+                ),
+                {"sub": row["subcategory_code"], "pt": row["powertrain_code"]},
+            ).scalar_one_or_none()
+            if req_specs is None and not (
+                row["subcategory_code"] == "CAR_COMPACT_SUV"
+                and row["powertrain_code"] in ("ICE_PETROL", "BEV")
+            ):
+                req_specs = db.execute(
+                    text(
+                        "SELECT required_specifications FROM mobius.category_profile "
+                        "WHERE subcategory_code = :sub AND powertrain_code = :pt"
+                    ),
+                    {"sub": row["subcategory_code"], "pt": row["powertrain_code"]},
+                ).scalar_one_or_none()
+            bal_row = (
+                db.execute(
+                    text("""
+                        SELECT composition_row_count, rel_error
+                        FROM mobius.v_composition_balance
+                        WHERE variant_id = :vid
+                    """),
+                    {"vid": variant_id},
+                )
+                .mappings()
+                .first()
+            )
+            mass_ok = bool(
+                bal_row is not None
+                and int(bal_row["composition_row_count"] or 0) > 0
+                and bal_row["rel_error"] is not None
+                and float(bal_row["rel_error"]) <= 0.03
+            )
+            bv_count = db.execute(
+                text("SELECT count(*) FROM mobius.boundary_violations(:dv)"),
+                {"dv": row["dataset_version_id"]},
+            ).scalar_one()
+            raw_req_specs = list(req_specs or ())
+            if row["powertrain_code"] in {"CNG", "FCEV"}:
+                raw_req_specs = [
+                    "arai_fuel_efficiency_km_per_kg" if c == "arai_fuel_efficiency_kmpl" else c
+                    for c in raw_req_specs
+                ]
+            mode_ok, mode_findings = validate_variant_for_mode(
+                dataset_version=str(row["label"]),
+                variant_id=str(variant_id),
+                powertrain_code=str(row["powertrain_code"]),
+                specs=[
+                    {
+                        **dict(s),
+                        "dataset_version": str(row["label"]),
+                        "is_synthetic": False,
+                        "source_document_id": "registered"
+                        if s.get("has_source_document")
+                        else None,
+                    }
+                    for s in mode_specs
+                ],
+                has_product_system=row["model_ref"] is not None,
+                has_compatible_product_system=(
+                    row["engine"] == adapter.kind
+                    and row["engine_version"] == adapter.version
+                    and bool(row["model_synthetic"]) == synthetic
+                ),
+                unresolved_composition=has_unresolved_composition(db, variant_id),
+                mass_balance_ok=mass_ok,
+                boundary_ok=int(bv_count or 0) == 0,
+                mandatory_codes=raw_req_specs,
+                mode=eff_mode,
+                is_synthetic=False,
+                redact_restricted=not allow_internal_educational_use,
+                require_battery_capacity_as_essential=bool(synthetic or row["model_ref"] is None),
+            )
+            if not mode_ok:
+                first_err = next((f for f in mode_findings if f.severity == "ERROR"), None)
+                raise MobiusError(
+                    "SOURCE_REQUIRED",
+                    first_err.message if first_err else "Vehicle evidence failed validation",
+                    409,
+                )
+            validation_warnings = [
+                f.as_dict() for f in mode_findings if f.severity in {"WARNING", "INFO"}
+            ]
+        else:
+            req_err, _ = check_variant_required_specs(
+                db,
+                variant_id=variant_id,
+                dataset_version_id=row["dataset_version_id"],
+                subcategory_code=str(row["subcategory_code"]),
+                powertrain_code=str(row["powertrain_code"]),
+                kerb_weight_kg=row["kerb_weight_kg"],
+                dataset_status=str(row["status"]),
+                internal_mode=bool(allow_internal_educational_use),
+            )
+            if req_err is not None:
+                raise MobiusError("SOURCE_REQUIRED", req_err, 409)
     if not synthetic and (
         row["vehicle_source_id"] is None
         or row["vehicle_store"] is not True
@@ -1126,21 +1500,81 @@ def resolve_snapshot(
         .mappings()
         .all()
     )
-    try:
-        canonical_rows = [canonical_parameter(dict(item)) for item in param_rows]
-    except ValueError as exc:
-        raise MobiusError("SOURCE_REQUIRED", str(exc), 409) from exc
-    if len({item["code"] for item in canonical_rows}) != len(canonical_rows):
-        raise MobiusError("SOURCE_REQUIRED", "Ambiguous parameter aliases", 409)
-    indexed = {item["code"]: item for item in canonical_rows}
-    if legacy_hydrogen_profile:
-        hydrogen = indexed.get("h2_wtt_kg_co2e_per_kg")
-        if hydrogen is None or hydrogen.get("locator") in {None, "", "research_99_coverage"}:
-            raise MobiusError(
-                "SOURCE_REQUIRED",
-                "Hydrogen WTT pathway evidence is missing for a fresh FCEV calculation",
-                409,
+    use_scoped = should_use_scoped_resolution(
+        param_rows,
+        canonical_enabled=is_canonical_release_enabled(),
+        synthetic=synthetic,
+    )
+    scoped_provenance: dict[str, dict[str, Any]] = {}
+    if use_scoped:
+        pre_specs = fetch_variant_specifications(
+            db, variant_id=variant_id, dataset_status=str(row["status"])
+        )
+        try:
+            indexed, scoped_warnings, scoped_provenance = resolve_scoped_parameters(
+                raw_parameters=param_rows,
+                vehicle_identity=(str(row["make"]), str(row["model"]), str(row["variant"])),
+                variant_specs=pre_specs,
+                powertrain_code=str(row["powertrain_code"]),
+                subcategory_code=str(row["subcategory_code"]),
+                validation_mode=scenario.validation_mode or "HACKATHON",
+                allow_internal_educational_use=bool(allow_internal_educational_use),
+                user_assumptions=scenario.user_assumptions,
+                hydrogen_pathway=scenario.hydrogen_pathway,
             )
+        except ValueError as exc:
+            raise MobiusError("SOURCE_REQUIRED", str(exc), 409) from exc
+        validation_warnings.extend(scoped_warnings)
+        if row["powertrain_code"] == "FCEV":
+            hydrogen = indexed.get("h2_wtt_kg_co2e_per_kg")
+            if (
+                hydrogen is None or hydrogen.get("locator") in {None, "", "research_99_coverage"}
+            ) and "h2_wtt_kg_co2e_per_kg" not in scenario.user_assumptions:
+                india_h2 = sorted(
+                    str(r["code"])
+                    for r in param_rows
+                    if str(r["code"]).startswith("research-canonical-h2-india-")
+                )
+                partial_h2 = sorted(
+                    str(r["code"])
+                    for r in param_rows
+                    if str(r["code"]).startswith("research-canonical-h2-us-")
+                )
+                extra_parts = []
+                if india_h2:
+                    extra_parts.append(
+                        " Select an explicit hydrogen_pathway ('grey', 'blue', or 'green' "
+                        "where supported) or supply h2_wtt_kg_co2e_per_kg via user_assumptions."
+                    )
+                if partial_h2:
+                    extra_parts.append(
+                        f" Only partial US WTG/delivery references exist "
+                        f"({', '.join(partial_h2)}); WTG factors are not complete WTT pathways "
+                        "and are never summed automatically."
+                    )
+                raise MobiusError(
+                    "SOURCE_REQUIRED",
+                    "Hydrogen WTT pathway evidence is missing for a fresh FCEV calculation; "
+                    "India green hydrogen threshold is not a full WTT factor."
+                    + "".join(extra_parts),
+                    409,
+                )
+    else:
+        try:
+            canonical_rows = [canonical_parameter(dict(item)) for item in param_rows]
+        except ValueError as exc:
+            raise MobiusError("SOURCE_REQUIRED", str(exc), 409) from exc
+        if len({item["code"] for item in canonical_rows}) != len(canonical_rows):
+            raise MobiusError("SOURCE_REQUIRED", "Ambiguous parameter aliases", 409)
+        indexed = {item["code"]: item for item in canonical_rows}
+        if legacy_hydrogen_profile:
+            hydrogen = indexed.get("h2_wtt_kg_co2e_per_kg")
+            if hydrogen is None or hydrogen.get("locator") in {None, "", "research_99_coverage"}:
+                raise MobiusError(
+                    "SOURCE_REQUIRED",
+                    "Hydrogen WTT pathway evidence is missing for a fresh FCEV calculation",
+                    409,
+                )
     try:
         validate_powertrain_parameter_units(row["powertrain_code"], indexed)
     except ValueError as exc:
@@ -1307,6 +1741,32 @@ def resolve_snapshot(
     specs = fetch_variant_specifications(
         db, variant_id=variant_id, dataset_status=str(row["status"])
     )
+    if not synthetic and eff_mode in {"HACKATHON", "RESEARCH"}:
+        pt_code_eff = str(row["powertrain_code"])
+        eco_group = (
+            "energy_consumption_wh_per_km" if pt_code_eff == "BEV" else "arai_fuel_efficiency_kmpl"
+        )
+        eco_consumed = (
+            set(ESSENTIAL_SPEC_ALIASES.get(eco_group, ()))
+            | {
+                "energy_consumption_wh_per_km",
+                "arai_fuel_efficiency_kmpl",
+                "arai_fuel_efficiency_km_per_kg",
+            }
+        ) - superseded_eco_codes
+        consumed_codes = {
+            "kerb_weight_kg",
+            "materials_kg_co2e",
+            "components_kg_co2e",
+            "assembly_kg_co2e",
+            "distribution_kg_co2e",
+            "maintenance_kg_per_km",
+            "eol_kg_co2e",
+            "eol_credit_kg_co2e",
+        } | eco_consumed
+        if row["model_ref"] is None:
+            consumed_codes |= {"battery_kwh", "battery_capacity_kwh"}
+        specs = [item for item in specs if str(item["code"]) in consumed_codes]
     specifications = {item["code"]: float(item["value"]) for item in specs}
     if any(not isfinite(value) for value in specifications.values()):
         raise MobiusError("VALIDATION_ERROR", "Non-finite vehicle specification", 422)
@@ -1318,9 +1778,9 @@ def resolve_snapshot(
         for code, value in specifications.items()
     ):
         raise MobiusError("VALIDATION_ERROR", "Invalid physical vehicle specification", 422)
-    if not specs:
+    if not specs and (synthetic or eff_mode == "PUBLICATION"):
         raise MobiusError("SOURCE_REQUIRED", "Vehicle specifications are missing", 409)
-    if not synthetic:
+    if not synthetic and eff_mode == "PUBLICATION":
         for spec_row in specs:
             q: dict[str, Any] = spec_row["quality"] if isinstance(spec_row["quality"], dict) else {}
             if spec_row["source_id"] is None or not spec_row["locator"] or not q:
@@ -1542,6 +2002,11 @@ def resolve_snapshot(
             "source_id": str(item["source_id"]) if item["source_id"] else None,
             "locator": item["locator"],
             "original_code": item["original_code"],
+            "effective_code": code,
+            "original_unit_symbol": item.get("original_unit_symbol", item["unit_symbol"]),
+            "conversion_expression": item.get("conversion_expression"),
+            "resolution_tier": item.get("resolution_tier"),
+            "applicability": item.get("applicability"),
             "reference_period": item["reference_period"],
             "verification": item["verification"],
             "publication_status": item["publication_status"],
@@ -1628,6 +2093,8 @@ def resolve_snapshot(
         "boundary": row["boundary"],
         "characterisation": row["characterisation"],
         "synthetic": synthetic,
+        "validation_mode": eff_mode,
+        "validation_warnings": validation_warnings,
         "disclosure_scope": (
             "public"
             if (synthetic or (row["status"] == "published" and not any_nonredistributable))
@@ -1639,6 +2106,15 @@ def resolve_snapshot(
             "quality_attribution": QUALITY_ATTRIBUTION_VERSION,
         },
     }
+    if row["powertrain_code"] == "FCEV":
+        if "h2_wtt_kg_co2e_per_kg" in scoped_provenance:
+            snapshot["hydrogen_pathway_provenance"] = scoped_provenance["h2_wtt_kg_co2e_per_kg"]
+        elif "h2_wtt_kg_co2e_per_kg" in scenario.user_assumptions:
+            snapshot["hydrogen_pathway_provenance"] = {
+                "hydrogen_pathway": "user_assumed",
+                "effective_code": "h2_wtt_kg_co2e_per_kg",
+                "resolution_tier": "user_assumption",
+            }
     if product_system is not None:
         if "cast_al_recycled_share" in parameters:
             wrought_al_kg = sum(
@@ -1732,6 +2208,33 @@ def enforce_internal_auth_state(
         return False, False
     authorized = internal_access_authorized(request, execution)
     return authorized, (not authorized)
+
+
+_RECOVERED_LFP_PROCESS = re.compile(
+    r"(?:stage-proxy-[0-9a-f]{32}-)?lfp-eol-recovered-materials-verma-2026"
+)
+_RECOVERED_LFP_FLOWS = frozenset(
+    {
+        "lfp-hydrometallurgy-output-graphite",
+        "lfp-hydrometallurgy-output-lithium-carbonate-crude",
+        "lfp-pretreatment-output-aluminium",
+        "lfp-pretreatment-output-copper",
+        "lfp-pretreatment-output-steel",
+    }
+)
+
+
+def _is_tracked_recovered_output(process_code: str, flow_code: str) -> bool:
+    """Recognize the exact reviewed recovery tracking process and its canonical clone.
+
+    Only the five documented recovered materials qualify. Unrecovered residues,
+    unknown flows, and arbitrary similarly named processes remain cut-offs.
+    No avoided burden or substitution credit is granted by this classification.
+    """
+    return (
+        _RECOVERED_LFP_PROCESS.fullmatch(process_code) is not None
+        and flow_code in _RECOVERED_LFP_FLOWS
+    )
 
 
 def scenario_limitations_with_codes(
@@ -1848,15 +2351,87 @@ def scenario_limitations_with_codes(
         )
 
     cutoff_flows: list[str] = []
+    recovered_flows: list[str] = []
+    maintenance_proxy = False
+    ev_maintenance_proxy = False
+    lfp_recycling_proxy = False
+
+    def record_cutoff(process_code: str, flow_code: str) -> None:
+        if _is_tracked_recovered_output(process_code, flow_code):
+            recovered_flows.append(flow_code)
+        else:
+            cutoff_flows.append(flow_code)
+
+    def is_nexon_petrol_maintenance(code: str) -> bool:
+        return code == "nexon-petrol-maintenance" or bool(
+            re.fullmatch(r"stage-proxy-[0-9a-f]{32}-nexon-petrol-maintenance", code)
+        )
+
+    def is_nexon_ev_maintenance(code: str) -> bool:
+        return code == "nexon-ev-maintenance" or bool(
+            re.fullmatch(r"stage-proxy-[0-9a-f]{32}-nexon-ev-maintenance", code)
+        )
+
+    def is_lfp_eol_process(code: str) -> bool:
+        return bool(re.fullmatch(r"(?:stage-proxy-[0-9a-f]{32}-)?lfp-eol-.*-verma-2026", code))
+
     if processes:
         for proc in processes:
+            process_code = str(proc.get("code") or "")
+            maintenance_proxy |= is_nexon_petrol_maintenance(process_code)
+            ev_maintenance_proxy |= is_nexon_ev_maintenance(process_code)
+            lfp_recycling_proxy |= is_lfp_eol_process(process_code)
             for item in proc.get("inputs") or []:
                 if item.get("cutoff"):
-                    cutoff_flows.append(str(item.get("flow") or item.get("process") or "cutoff"))
+                    record_cutoff(
+                        process_code, str(item.get("flow") or item.get("process") or "cutoff")
+                    )
     else:
         for pi in process_inputs:
+            process_code = str(pi.get("process_code") or "")
+            maintenance_proxy |= is_nexon_petrol_maintenance(process_code)
+            ev_maintenance_proxy |= is_nexon_ev_maintenance(process_code)
+            lfp_recycling_proxy |= is_lfp_eol_process(process_code)
             if pi.get("is_cutoff") and pi.get("flow_code"):
-                cutoff_flows.append(str(pi["flow_code"]))
+                record_cutoff(process_code, str(pi["flow_code"]))
+    if recovered_flows:
+        add_lim(
+            "RECOVERED_OUTPUT_CREDITS_WITHHELD",
+            "Tracks recovered LFP recycling outputs separately; substitution credits "
+            "remain withheld pending applicable quality and market evidence.",
+        )
+    if powertrain == "ICE_DIESEL" and (
+        maintenance_proxy
+        or bool(
+            {"petrol-spark-plugs-cutoff", "petrol-gasoline-fuel-filter-cutoff"}.intersection(
+                cutoff_flows
+            )
+        )
+    ):
+        add_lim(
+            "MAINTENANCE_POWERTRAIN_MISMATCH",
+            "Diesel model inherits a petrol maintenance inventory. Its service schedule, "
+            "connected replacement burdens and excluded components require diesel-specific "
+            "evidence. Do not treat this as a complete diesel maintenance model.",
+        )
+    elif powertrain in {"CNG", "HEV"} and maintenance_proxy:
+        add_lim(
+            "MAINTENANCE_POWERTRAIN_MISMATCH",
+            f"{powertrain} model inherits a petrol maintenance proxy inventory; "
+            "powertrain-specific service intervals and replacement burdens require verification.",
+        )
+    elif powertrain == "FCEV" and ev_maintenance_proxy:
+        add_lim(
+            "MAINTENANCE_POWERTRAIN_MISMATCH",
+            "FCEV model inherits a BEV maintenance proxy inventory; fuel-cell balance-of-plant "
+            "and hydrogen-specific service intervals require verification.",
+        )
+    if powertrain in {"HEV", "FCEV"} and lfp_recycling_proxy:
+        add_lim(
+            "BATTERY_RECYCLING_CHEMISTRY_MISMATCH",
+            f"{powertrain} model uses an LFP recycling screening template; do not infer "
+            "actual vehicle battery chemistry or recycling burdens from this proxy.",
+        )
     if cutoff_flows:
         unique_cutoffs = sorted(set(cutoff_flows))
         add_lim(
@@ -1979,6 +2554,26 @@ def scenario_limitations_with_codes(
                 "Petrol use phase is evaluated at E0 fossil gasoline benchmark pending verified "
                 "Indian sugarcane/grain ethanol WTT and ILUC lifecycle factors for E20.",
             )
+        if powertrain == "FCEV":
+            h2_prov = snapshot.get("hydrogen_pathway_provenance") or {}
+            h2_val = params.get("h2_wtt_kg_co2e_per_kg")
+            if h2_prov.get("resolution_tier") == "explicit_hydrogen_pathway":
+                add_lim(
+                    "HYDROGEN_PATHWAY_SCENARIO",
+                    f"Evaluated using explicit modeled hydrogen WTT pathway "
+                    f"'{h2_prov.get('hydrogen_pathway')}' ({h2_prov.get('original_code')} = "
+                    f"{h2_val} kg CO2e/kg H2; source: {h2_prov.get('citation_key') or 'unknown'} "
+                    f"{h2_prov.get('locator') or ''}; zero tailpipe CO2). Modeled scenario only; "
+                    "does not represent actual pilot fuel supply measurements.",
+                )
+            elif "h2_wtt_kg_co2e_per_kg" in scenario.get("user_assumptions", []):
+                add_lim(
+                    "USER_ASSUMED_HYDROGEN_WTT",
+                    f"Evaluated using user-assumed hydrogen WTT factor "
+                    f"(h2_wtt_kg_co2e_per_kg = {h2_val} kg CO2e/kg H2; zero tailpipe CO2). "
+                    "Modeled assumption only; does not represent actual pilot fuel supply "
+                    "measurements.",
+                )
 
     is_research = bool(
         scope == "internal_educational"
@@ -1991,6 +2586,10 @@ def scenario_limitations_with_codes(
                 "KERB_MASS_MIDPOINT",
                 "HISTORICAL_FE_PROXY",
                 "ESTIMATED_BATTERY_MASS",
+                "MAINTENANCE_POWERTRAIN_MISMATCH",
+                "BATTERY_RECYCLING_CHEMISTRY_MISMATCH",
+                "HYDROGEN_PATHWAY_SCENARIO",
+                "USER_ASSUMED_HYDROGEN_WTT",
             )
         )
     )
@@ -2039,7 +2638,8 @@ def compute_inventory_completeness(snapshot: dict[str, Any]) -> dict[str, Any]:
                 foreign_proxies += 1
             for item in proc.get("inputs") or []:
                 if item.get("cutoff"):
-                    if pcode == "lfp-eol-recovered-materials-verma-2026":
+                    flow = str(item.get("flow") or item.get("process") or "cutoff")
+                    if _is_tracked_recovered_output(pcode, flow):
                         recovered_coproduct_flows += 1
                         _bump(stage, "recovered_coproduct")
                     else:
@@ -2058,7 +2658,7 @@ def compute_inventory_completeness(snapshot: dict[str, Any]) -> dict[str, Any]:
                 foreign_proxies += 1
             if pi.get("is_cutoff"):
                 pcode = str(pi.get("process_code") or "")
-                if pcode == "lfp-eol-recovered-materials-verma-2026":
+                if _is_tracked_recovered_output(pcode, str(pi.get("flow_code") or "")):
                     recovered_coproduct_flows += 1
                     _bump(stage, "recovered_coproduct")
                 else:
@@ -2372,6 +2972,8 @@ def build_payload(claim: Claim, calculated: Calculated) -> dict[str, Any]:
             "scenario_classification": classification,
             "limitations": limitations,
             "limitation_codes": limitation_codes,
+            "validation_mode": snapshot.get("validation_mode"),
+            "validation_warnings": snapshot.get("validation_warnings", []),
             "inventory_completeness": completeness,
             "scientific_suitability": suitability,
             "functional_unit": snapshot["variant"]["functional_unit"],
@@ -2546,13 +3148,17 @@ class ExecutionService:
             if not guard.execute(text("SELECT pg_try_advisory_lock(835329071) ")).scalar_one():
                 return False
             try:
+                # The lock is session-scoped. Use the same connection for the
+                # short queue transactions and keep it out of a transaction
+                # while the calculation runs.
+                guard.commit()
                 with self.calculation_lock:
-                    return self._process_once_locked()
+                    return self._process_once_locked(guard)
             finally:
                 guard.execute(text("SELECT pg_advisory_unlock(835329071)"))
 
-    def _process_once_locked(self) -> bool:
-        with self.engine.begin() as db:
+    def _process_once_locked(self, db: Connection) -> bool:
+        with db.begin():
             recover_stale(db, self.max_attempts)
             claim = claim_next(db, self.timeout_s + 10, self.adapter.kind, self.adapter.synthetic)
         if claim is None:
@@ -2577,33 +3183,38 @@ class ExecutionService:
                 )
             calculated = calculate_isolated(self.adapter, claim.snapshot, self.timeout_s)
             payload = build_payload(claim, calculated)
-            with self.engine.begin() as db:
+            with db.begin():
                 succeed(db, claim, calculated.engine_result, payload["quality_shares"], payload)
             log.info("run succeeded id=%s", claim.id)
         except CalculationError as exc:
-            with self.engine.begin() as db:
+            with db.begin():
                 if exc.code == "ENGINE_TIMEOUT" and claim.attempt < self.max_attempts:
                     retry(db, claim)
                 else:
                     fail(db, claim, exc.code, exc.message)
             log.warning("run failed id=%s code=%s", claim.id, exc.code)
         except Exception as exc:
-            with self.engine.begin() as db:
+            with db.begin():
                 fail(db, claim, "ENGINE_ERROR", "Calculation or persistence failed")
             log.error("run failed id=%s code=ENGINE_ERROR type=%s", claim.id, type(exc).__name__)
         return True
 
     async def loop(self, stop: asyncio.Event) -> None:
+        delay = self.poll_s
         while not stop.is_set():
             try:
                 worked = await asyncio.to_thread(self.process_once)
-                if not worked:
-                    await asyncio.wait_for(stop.wait(), timeout=self.poll_s)
-            except TimeoutError:
-                continue
             except Exception as exc:
                 log.error("worker polling failed type=%s", type(exc).__name__)
-                await asyncio.sleep(self.poll_s)
+                delay = min(max(delay * 2, 1.0), 10.0)
+            else:
+                delay = self.poll_s
+                if worked:
+                    continue
+            try:
+                await asyncio.wait_for(stop.wait(), timeout=delay)
+            except TimeoutError:
+                continue
 
 
 def get_execution(request: Request) -> ExecutionService:

@@ -1,5 +1,5 @@
 # MOBIUS web: nginx config template. The nginx image replaces ${PORT} and
-# ${API_UPSTREAM} when the container starts. Nothing else is substituted.
+# ${API_UPSTREAM} when the container starts, along with the image-provided DNS resolver.
 
 server {
     listen ${PORT};
@@ -9,7 +9,10 @@ server {
     server_tokens off;
 
     # Re-resolve the API host every 30 s so a changed address does not break the proxy.
-    resolver 1.1.1.1 8.8.8.8 valid=30s ipv6=off;
+    resolver ${NGINX_LOCAL_RESOLVERS} valid=30s ipv6=off;
+    proxy_ssl_server_name on;
+    proxy_ssl_verify on;
+    proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
 
     gzip on;
     gzip_types text/css application/javascript application/json image/svg+xml;
@@ -30,10 +33,9 @@ server {
 
     # API calls are proxied to the hosted API. A missing or sleeping API returns
     # JSON, never an HTML page the app would fail to parse.
-    location /api/ {
+    location ^~ /api/ {
         set $api_upstream "${API_UPSTREAM}";
         proxy_pass $api_upstream;
-        proxy_ssl_server_name on;
         proxy_http_version 1.1;
         proxy_set_header Connection "";
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
@@ -41,20 +43,19 @@ server {
         proxy_connect_timeout 30s;
         proxy_read_timeout 120s;
         proxy_intercept_errors on;
-        proxy_cookie_flags ~ secure httponly samesite=lax;
-        error_page 502 503 504 @api_down;
+        proxy_cookie_flags ~ secure httponly samesite=strict;
+        error_page 502 503 504 = @api_down;
     }
 
     location = /health {
         set $api_upstream "${API_UPSTREAM}";
         proxy_pass $api_upstream;
-        proxy_ssl_server_name on;
         proxy_http_version 1.1;
         proxy_set_header Connection "";
         proxy_connect_timeout 30s;
         proxy_read_timeout 120s;
         proxy_intercept_errors on;
-        error_page 502 503 504 @api_down;
+        error_page 502 503 504 = @api_down;
     }
 
     location @api_down {

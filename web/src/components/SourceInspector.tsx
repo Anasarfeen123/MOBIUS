@@ -107,6 +107,7 @@ function SourceBlock({ source: embedded, withheld, verification, citationStatus,
       <dd className="mono">{source.citation_key}</dd>
       <dt>Licence</dt>
       <dd className="mono">{source.licence_code ?? "—"}</dd>
+      {!withheld && source.licence_attribution && <><dt>Attribution</dt><dd>{source.licence_attribution}</dd></>}
       {!withheld && <>
         <dt>Document SHA-256</dt><dd className="mono">{source.document_sha256 ?? "Unavailable"}</dd>
         <dt>Licence permissions</dt>

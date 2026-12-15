@@ -12,6 +12,7 @@ import { useAsync } from "../../lib/useAsync";
 import { LiveSource } from "../../data/source";
 import { OwnerCatalogue } from "./OwnerCatalogue";
 import { CompositionPanel } from "./Composition";
+import { CanonicalReleasePanel, vehicleReadinessLabel } from "./CanonicalReleasePanel";
 import "./vehicle-catalog.css";
 
 const PAGE_SIZE = 40;
@@ -162,6 +163,7 @@ export function VehicleCatalog() {
   const [filter, setFilter] = useState("all");
   const [powertrain, setPowertrain] = useState("");
   const [order, setOrder] = useState("name");
+  const [category, setCategory] = useState("");
   const [page, setPage] = useState(0);
   const [selection, setSelection] = useState<Selection | null>(null);
   const titleId = useId();
@@ -184,10 +186,11 @@ export function VehicleCatalog() {
   const rows = useMemo(() => vehicles.filter((v) =>
     `${vehicleName(v)} ${v.variant} ${powertrainName(v.powertrain_code)} ${v.powertrain_code} ${v.model_year ?? ""} ${v.vehicle_identity_id ?? ""}`.toLowerCase().includes(needle) &&
     (!powertrain || v.powertrain_code === powertrain) &&
+    (!category || v.subcategory_code.startsWith(`${category}_`)) &&
     (filter === "all" || (filter === "linked" ? v.has_product_system === true : v.has_product_system !== true)),
   ).sort((a, b) => order === "year"
     ? (b.model_year ?? -1) - (a.model_year ?? -1)
-    : vehicleName(a).localeCompare(vehicleName(b)) || a.variant.localeCompare(b.variant)), [vehicles, needle, filter, order, powertrain]);
+    : vehicleName(a).localeCompare(vehicleName(b)) || a.variant.localeCompare(b.variant)), [vehicles, needle, filter, order, powertrain, category]);
 
   const eligible = version && !version.research_reference_only && version.status !== "retired" &&
     (version.is_synthetic ? syntheticCalculations : version.status === "published"
@@ -242,6 +245,7 @@ export function VehicleCatalog() {
     <>
     <section className="editorial-surface vehicle-register" aria-labelledby={titleId}>
       {mode === "live" && internalAuthorized && source instanceof LiveSource && <OwnerCatalogue source={source} />}
+      {cat.canonicalStatus && <CanonicalReleasePanel status={cat.canonicalStatus} selectedCategory={category} onSelectCategory={(c) => { setCategory(c); setPage(0); }} />}
       <header className="catalog-masthead">
         <div>
           <h2 className="catalog-title" id={titleId}>{modeLabel} vehicle <em>catalog</em></h2>
@@ -344,6 +348,7 @@ export function VehicleCatalog() {
           <div><dt>Specifications</dt><dd>{specificationStatus(picked)}</dd></div>
           <div><dt>Product system</dt><dd>{linkage(picked)}</dd></div>
           <div><dt>Baseline coverage</dt><dd>{canCheck(picked) && selection.view === "coverage" ? "See check result below" : baselineAccess(picked)}</dd></div>
+          <div><dt>Readiness</dt><dd>{vehicleReadinessLabel(picked, version)}</dd></div>
           <div><dt>Dataset version</dt><dd><code>{picked.dataset_version}</code></dd></div>
         </dl>
         <div className="catalog-record-actions">

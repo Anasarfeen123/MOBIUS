@@ -397,7 +397,9 @@ test("deduplicates sensitivity across Reports -> snapshot charts -> Reports and 
   await page.getByRole("link", { name: "View snapshot charts" }).click();
   await expect(page.getByRole("heading", { name: "Historical results" })).toBeVisible();
   await page.getByRole("tab", { name: "Sensitivity" }).click();
-  await expect(page.getByText("Lifetime distance", { exact: true })).toBeVisible();
+  const tornado = page.getByRole("tabpanel", { name: "Sensitivity" })
+    .getByRole("img", { name: "Tornado sensitivity chart" });
+  await expect(tornado.getByText("Lifetime distance", { exact: true })).toBeVisible();
   expect(api.getTornadoCalls()).toBe(1);
 
   // Return to Reports for same pair -> 0 new sensitivity requests
