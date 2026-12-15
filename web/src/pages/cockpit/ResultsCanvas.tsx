@@ -863,8 +863,8 @@ export function ResultsCanvas({ onRun, onRerun, canRun, canRerun, running, hasVe
             <SwapPanel id={tab} dir={TABS.findIndex((t) => t.value === tab) >= prevTab.current ? 1 : -1}>
               {tab === "overview" && <>
                 <Overview b={b} stale={stale} go={setTab} />
-                <Panel title="Calculation evidence">
-                  {b.results.map((run) => <details key={run.run_id} open={run.engine === "hybrid" || Boolean(run.validation_warnings?.length) || undefined}>
+                <Panel title="Calculation evidence" className="evidence-panel">
+                  {b.results.map((run) => <details key={run.run_id} className="evidence-item" open={run.engine === "hybrid" || Boolean(run.validation_warnings?.length) || undefined}>
                     <summary>
                       {b.names[run.variant_id]}
                       {run.validation_mode && <span className="badge" style={{ marginLeft: 8 }}>{run.validation_mode}</span>}

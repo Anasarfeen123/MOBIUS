@@ -13,7 +13,7 @@ export function HybridEvidence({ run }: { run: RunResult }) {
   const hybrid = run.hybrid_detail;
   const amount = (value?: number | null) => value == null ? undefined : `${num(value, 2)} kg CO2e`;
   return <>
-    <h4>Hybrid calculation</h4>
+    <h4 className="evidence-subhead">Hybrid calculation</h4>
     <EvidenceList values={{
       "NumPy contribution": amount(hybrid?.numpy_kg_co2e),
       "openLCA contribution": amount(hybrid?.openlca_kg_co2e),
@@ -53,6 +53,6 @@ export function RunLimitations({ run }: { run: RunResult }) {
       "Definitive breakeven": suitability ? (suitability.breakeven_suitable ? "Suitable" : "Unsuitable") : undefined,
       "Publication eligibility": suitability ? (suitability.publication_eligible ? "Eligible" : "Ineligible") : undefined,
     }} />
-    {notes.length > 0 && <ul>{notes.map((note) => <li key={note}>{note}</li>)}</ul>}
+    {notes.length > 0 && <ul className="evidence-notes">{notes.map((note) => <li key={note}>{note}</li>)}</ul>}
   </>;
 }
