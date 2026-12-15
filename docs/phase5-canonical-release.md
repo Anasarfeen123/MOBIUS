@@ -152,7 +152,124 @@ starts with `mobius_rollback_rehearsal_`. Use psql with the exact fingerprint,
 release key and explicit disposable confirmation. The test simulates registry
 approval/activation metadata only inside a transaction, checks stale-hash
 rejection and successful rollback, verifies existing runs, datasets, holds,
-fingerprint and audit receipt, then rolls back the entire rehearsal. It must
-never be run against a live or working demo database. The positive PostgreSQL
-rehearsal is pending execution by the local operator; static review is not a
-deployment acceptance receipt.
+fingerprint and audit receipt, then rolls back the entire rehearsal. Use only a
+disposable restore. The guard matrix in
+[`first_activation_rollback_guards.py`](../db/canonical/tests/first_activation_rollback_guards.py)
+also checks rejection for a missing confirmation, an unknown release, an
+unauthorized role, another approved release, queued work, running work, and an
+in-flight queue writer. The rollback holds the queue write lock through commit.
+Withdraw traffic and stop queue producers before taking that lock.
+
+## Hackathon startup and recovery
+
+Use the existing Supabase preview on ports `8810` and `5191` when the network is
+available. Switch to the local canonical stack on ports `8798` and `5178` for
+offline operation. Load the matching private startup environment for the API.
+An operator creates these private environment files alongside the database
+credential file. The example below uses the offline stack.
+
+```bash
+cd /home/udarsh/MOBIUS
+set -a
+. "$HOME/.config/mobius/offline-preview.env"
+set +a
+cd api
+uv run --offline --no-sync uvicorn app.main:app --host 127.0.0.1 --port 8798
+```
+
+In a second terminal, run the already installed frontend.
+
+```bash
+cd /home/udarsh/MOBIUS/web
+VITE_DATA_MODE=live VITE_API_PROXY=http://127.0.0.1:8798 \
+  npm run dev -- --host 127.0.0.1 --port 5178 --strictPort
+```
+
+The offline API uses the local PostgreSQL server on port `55497`, the local
+preview login, `numpy`, the six-category canonical configuration, and
+`["http://localhost:5178","http://127.0.0.1:5178"]` as its allowed origins.
+Install binaries, dependencies, and the browser before disconnecting. The
+production images can also serve the application entirely on an internal
+Docker bridge once they and the database restore are present locally.
+
+Check the frontend and API separately.
+
+```bash
+curl -fsS -o /dev/null http://127.0.0.1:5178/
+curl -fsS -o /dev/null http://127.0.0.1:8798/readyz
+curl -fsS http://127.0.0.1:8798/health
+```
+
+The readiness probe checks that the runtime can read the catalogue schema. The full health endpoint
+reports calculation readiness for the current session. Sign in to confirm
+that the canonical catalogue and internal calculation controls are available.
+For shutdown, exit the two foreground services from their terminals after any
+active calculation finishes. Keep PostgreSQL and its volume available. For
+recovery, check readiness and restart the API with the same environment. The
+queue worker reclaims expired leases and checks ownership before persisting a
+result. A repeat submission retains its normal run identity rules.
+
+### Private backup and restore
+
+Use the database owner's approved backup connection. Store the archive and its
+checksum in a directory restricted to the operator. The example exports the
+existing offline database without importing its credentials into the shell.
+
+```bash
+umask 077
+backup_dir=$(mktemp -d "$HOME/mobius-private/offline-backup-XXXXXX")
+docker exec mobius-phase3-canonical sh -c \
+  'PGOPTIONS="-c default_transaction_read_only=on" PGPASSWORD="$POSTGRES_PASSWORD" exec pg_dump -w -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc --schema=mobius --schema=mobius_private' \
+  > "$backup_dir/mobius-offline.dump"
+pg_restore --list "$backup_dir/mobius-offline.dump" > "$backup_dir/contents.txt"
+sha256sum "$backup_dir/mobius-offline.dump" > "$backup_dir/backup.sha256"
+sha256sum -c "$backup_dir/backup.sha256"
+```
+
+Start a fresh PostgreSQL 17 Alpine restore container or isolated server with
+an empty database. Create its required ACL and policy roles before restoring,
+including `mobius_phase3_runtime` for the existing offline archive. Reproduce its
+existing memberships in `mobius_app` and `mobius_team_researcher`. Provision
+a new local password for that role and install the `pgcrypto` and
+`uuid-ossp` extensions. Use the private, previously reviewed role definitions
+for the rest of the archive roles. Replay the archive's grants using
+`pg_restore --exit-on-error --no-owner` and validate the canonical release,
+six categories, and 100 graph hashes before routing the preview to that
+database. A cloud archive additionally uses the managed extensions schema and
+cloud role references. Restore it only into a separate rehearsal instance.
+
+### Restricted Render preview
+
+Provision two new Docker services on the same Render region and private
+network. Keep the existing public demonstration on its own service.
+
+| Setting | Dedicated API | Preview web |
+| --- | --- | --- |
+| Service type | Private service | HTTPS web service |
+| Git branch | `udarsh-track3` | `udarsh-track3` |
+| Build context and Dockerfile | `api/`, `api/Dockerfile` | Repository root, `web/Dockerfile.render` |
+| Port | `PORT=8000` | Render-assigned `PORT` |
+| Health check | `/readyz` for DB reachability | `/healthz` for nginx |
+| Upstream | Managed Supabase connection | `API_UPSTREAM=http://<private-api-host>:8000` from the API service's Connect panel |
+
+Set the API to `MOBIUS_ENV=prod`, `MOBIUS_ENGINE=numpy`,
+`MOBIUS_CANONICAL_RELEASE_ENABLED=true`,
+`MOBIUS_CANONICAL_RELEASE_KEY=canon-2026-v1`,
+`MOBIUS_ALLOW_INTERNAL_EDUCATIONAL_USE=true`,
+`MOBIUS_ALLOW_RESEARCH_CHARACTERISATION=true`, and
+`MOBIUS_DEFAULT_VALIDATION_MODE=HACKATHON`. Set `MOBIUS_CORS_ORIGINS` to
+a JSON array containing the exact web HTTPS origin for that service.
+
+Store the dedicated preview TLS database connection string and
+`MOBIUS_INTERNAL_ACCESS_TOKEN` in the API's Render secret configuration.
+Set `MOBIUS_DATABASE_POOL_SIZE=2` and
+`MOBIUS_DATABASE_MAX_OVERFLOW=0` for one process. The existing preview login
+has a four-connection limit across every process and deployment. When a
+local and hosted preview share that login, budget the slots between them and
+reserve capacity for a rollout or diagnostic connection. Leave
+`MOBIUS_CANONICAL_ACCEPTANCE_BATCH` unset in the normal service. The web
+service requires no database or internal-token configuration. Render terminates
+TLS on the web service. nginx proxies same-origin requests over Render's
+private network and serves the session cookie with Secure, HttpOnly and
+SameSite=Strict. Hosted verification requires access to provision both services
+and the API secret store.

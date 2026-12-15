@@ -141,3 +141,20 @@ def test_health_reuses_pool_for_equivalent_database_url(monkeypatch: pytest.Monk
 
     assert health._db_ok(engine, configured)
     engine.connect.assert_called_once_with()
+
+
+def test_readiness_requires_catalogue_access() -> None:
+    service = MagicMock()
+    connection = service.db.return_value.__enter__.return_value
+
+    response = health.ready(service)
+    assert response.status_code == 204
+    assert str(connection.execute.call_args.args[0]) == (
+        "SELECT id FROM mobius.dataset_version LIMIT 0"
+    )
+
+    connection.execute.side_effect = PermissionError("catalogue access denied")
+    response = health.ready(service)
+    assert response.status_code == 503
+    assert response.body == b""
+    assert response.headers["Cache-Control"] == "no-store"

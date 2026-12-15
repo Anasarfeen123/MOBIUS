@@ -3045,13 +3045,17 @@ class ExecutionService:
             if not guard.execute(text("SELECT pg_try_advisory_lock(835329071) ")).scalar_one():
                 return False
             try:
+                # The lock is session-scoped. Use the same connection for the
+                # short queue transactions and keep it out of a transaction
+                # while the calculation runs.
+                guard.commit()
                 with self.calculation_lock:
-                    return self._process_once_locked()
+                    return self._process_once_locked(guard)
             finally:
                 guard.execute(text("SELECT pg_advisory_unlock(835329071)"))
 
-    def _process_once_locked(self) -> bool:
-        with self.engine.begin() as db:
+    def _process_once_locked(self, db: Connection) -> bool:
+        with db.begin():
             recover_stale(db, self.max_attempts)
             claim = claim_next(db, self.timeout_s + 10, self.adapter.kind, self.adapter.synthetic)
         if claim is None:
@@ -3076,33 +3080,38 @@ class ExecutionService:
                 )
             calculated = calculate_isolated(self.adapter, claim.snapshot, self.timeout_s)
             payload = build_payload(claim, calculated)
-            with self.engine.begin() as db:
+            with db.begin():
                 succeed(db, claim, calculated.engine_result, payload["quality_shares"], payload)
             log.info("run succeeded id=%s", claim.id)
         except CalculationError as exc:
-            with self.engine.begin() as db:
+            with db.begin():
                 if exc.code == "ENGINE_TIMEOUT" and claim.attempt < self.max_attempts:
                     retry(db, claim)
                 else:
                     fail(db, claim, exc.code, exc.message)
             log.warning("run failed id=%s code=%s", claim.id, exc.code)
         except Exception as exc:
-            with self.engine.begin() as db:
+            with db.begin():
                 fail(db, claim, "ENGINE_ERROR", "Calculation or persistence failed")
             log.error("run failed id=%s code=ENGINE_ERROR type=%s", claim.id, type(exc).__name__)
         return True
 
     async def loop(self, stop: asyncio.Event) -> None:
+        delay = self.poll_s
         while not stop.is_set():
             try:
                 worked = await asyncio.to_thread(self.process_once)
-                if not worked:
-                    await asyncio.wait_for(stop.wait(), timeout=self.poll_s)
-            except TimeoutError:
-                continue
             except Exception as exc:
                 log.error("worker polling failed type=%s", type(exc).__name__)
-                await asyncio.sleep(self.poll_s)
+                delay = min(max(delay * 2, 1.0), 10.0)
+            else:
+                delay = self.poll_s
+                if worked:
+                    continue
+            try:
+                await asyncio.wait_for(stop.wait(), timeout=delay)
+            except TimeoutError:
+                continue
 
 
 def get_execution(request: Request) -> ExecutionService:

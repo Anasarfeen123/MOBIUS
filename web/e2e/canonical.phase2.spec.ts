@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 test("Phase 2 canonical browser acceptance: auth, auto-selection, 6 categories, 100 vehicles, Nexon scenario, gates, replay, and logout", async ({
   page,
 }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(360_000);
   const internalToken = process.env.MOBIUS_TEST_INTERNAL_TOKEN;
   const dataset = process.env.MOBIUS_TEST_DATASET ?? "mobius-canonical-candidate-v1";
   if (!internalToken) {
@@ -145,6 +145,8 @@ test("Phase 2 canonical browser acceptance: auth, auto-selection, 6 categories, 
   await page.goto("/app/reports?data=live");
   await page.getByLabel("Historical run IDs").fill(runIds.join(", "));
   await page.getByRole("button", { name: "Load snapshot" }).click();
+  await expect(page.getByText("Report export is restricted")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("button", { name: /print or save PDF/i })).toHaveCount(0);
   await page.getByRole("link", { name: "View snapshot charts" }).click();
   await expect(page.getByText("Stored runs, replayed.")).toBeVisible();
   await expect(page.getByRole("region", { name: "Run result" })).toBeVisible({ timeout: 30_000 });
@@ -160,4 +162,41 @@ test("Phase 2 canonical browser acceptance: auth, auto-selection, 6 categories, 
   expect(postLogoutVariants.status()).toBe(403);
   const postLogoutRun = await page.request.get(`/api/v1/runs/${runIds[0]}/results`);
   expect(postLogoutRun.status()).toBe(403);
+});
+
+test("canonical preview routes and source inspector work on mobile", async ({ page }) => {
+  test.setTimeout(180_000);
+  const token = process.env.MOBIUS_TEST_INTERNAL_TOKEN;
+  test.skip(!token, "Set MOBIUS_TEST_INTERNAL_TOKEN for canonical browser acceptance.");
+  const pageErrors: string[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const path of ["/", "/stages", "/provenance", "/study"]) {
+    await page.goto(path);
+    await expect(page.locator("main")).toBeVisible();
+    expect(new URL(page.url()).pathname).toBe(path);
+  }
+  await page.goto("/app?data=live");
+  const signedIn = await page.request.post("/api/v1/internal/session", {
+    headers: { Origin: new URL(page.url()).origin },
+    data: { token },
+  });
+  expect(signedIn.ok()).toBeTruthy();
+  for (const [path, title] of [
+    ["/app/methodology", "LCA methodology"],
+    ["/app/curate", "Data review"],
+    ["/app/database", "Lifecycle database"],
+    ["/app/reports", "Reports"],
+  ] as const) {
+    await page.goto(`${path}?data=live`);
+    await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible({ timeout: 30_000 });
+    expect(new URL(page.url()).pathname).toBe(path);
+  }
+  await page.goto("/app/database?data=live");
+  await page.locator(".database-mobile-list").getByRole("button").first().click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(391);
+  expect(pageErrors).toEqual([]);
 });

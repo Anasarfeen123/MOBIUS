@@ -99,6 +99,35 @@ def test_global_engine_lock_prevents_parallel_claims() -> None:
     engine.dispose()
 
 
+def test_worker_claim_and_retry_with_one_pooled_connection() -> None:
+    engine = create_engine(
+        os.environ["MOBIUS_TEST_DATABASE_URL"], pool_size=1, max_overflow=0, pool_timeout=1
+    )
+    try:
+        worker = ExecutionService(engine, SlowAdapter(), timeout_s=0.1)
+        with engine.begin() as db:
+            version, variant, _ = seed_synthetic(db, f"synthetic-single-connection-{uuid4()}")
+            run_id, _ = enqueue(
+                db,
+                version,
+                variant,
+                {"synthetic": True, "versions": {"engine": worker.adapter.version}},
+                "numpy-fallback",
+            )
+        assert worker.process_once() is True
+        assert worker.process_once() is True
+        with engine.connect() as db:
+            row = db.execute(
+                text("SELECT status, attempt_count, error FROM mobius.calc_run WHERE id = :id"),
+                {"id": run_id},
+            ).one()
+        assert row.status == "failed"
+        assert row.attempt_count == 2
+        assert row.error["code"] == "ENGINE_TIMEOUT"
+    finally:
+        engine.dispose()
+
+
 def test_two_connections_cannot_claim_the_same_run() -> None:
     engine = create_engine(os.environ["MOBIUS_TEST_DATABASE_URL"])
     label = f"synthetic-claim-race-{uuid4()}"

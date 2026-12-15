@@ -114,6 +114,16 @@ def _data_status(
     return bool(published), bool(valid_published), bool(valid_internal), pub_blockers, int_blockers
 
 
+@router.get("/readyz", response_class=Response, include_in_schema=False)
+def ready(execution: Annotated[ExecutionService, Depends(get_execution)]) -> Response:
+    try:
+        with execution.db() as db:
+            db.execute(text("SELECT id FROM mobius.dataset_version LIMIT 0"))
+    except Exception:
+        return Response(status_code=503, headers={"Cache-Control": "no-store"})
+    return Response(status_code=204, headers={"Cache-Control": "no-store"})
+
+
 @router.get("/health", response_model=Health)
 def health(
     request: Request,

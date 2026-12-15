@@ -1,7 +1,6 @@
 -- Included by the owner wrapper or the disposable rehearsal, inside a transaction.
 -- Never use to approve a release. Restore the exact live staging safeguard.
 SET LOCAL lock_timeout = '5s';
-LOCK TABLE mobius.canonical_release IN ACCESS EXCLUSIVE MODE;
 
 DO $first_rollback$
 DECLARE
@@ -19,13 +18,14 @@ BEGIN
     ) THEN
         RAISE EXCEPTION 'First activation rollback requires registry owner privileges';
     END IF;
+    LOCK TABLE mobius.canonical_release IN ACCESS EXCLUSIVE MODE;
     IF target_key IS NULL OR expected IS NULL OR expected !~ '^[0-9a-f]{64}$'
        OR reason IS NULL OR confirmation IS DISTINCT FROM 'traffic-withdrawn-queue-drained' THEN
         RAISE EXCEPTION 'Explicit release key, approved SHA-256, reason and traffic/queue confirmation required';
     END IF;
 
-    SELECT * INTO STRICT target FROM mobius.canonical_release WHERE release_key = target_key;
-    IF NOT target.is_active OR target.release_role <> 'active'
+    SELECT * INTO target FROM mobius.canonical_release WHERE release_key = target_key;
+    IF NOT FOUND OR NOT target.is_active OR target.release_role <> 'active'
        OR target.approved_at IS NULL OR target.approved_by IS NULL
        OR target.activated_at IS NULL OR target.activated_by IS NULL
        OR target.approved_content_sha256 IS DISTINCT FROM expected THEN
@@ -50,6 +50,21 @@ BEGIN
           AND conname = 'canonical_live_staging_hold'
     ) THEN
         RAISE EXCEPTION 'Unexpected staging constraint on active registry; investigate first';
+    END IF;
+
+    -- Serialize the queue check with enqueues, worker claims and status updates.
+    -- The deployment must still withdraw traffic before taking the lock.
+    LOCK TABLE mobius.calc_run IN SHARE ROW EXCLUSIVE MODE;
+    IF EXISTS (
+        SELECT 1 FROM mobius.calc_run run
+        WHERE run.status IN ('queued', 'running')
+          AND (run.dataset_version_id = target.dataset_version_id OR EXISTS (
+              SELECT 1 FROM mobius.canonical_release_category category
+              WHERE category.release_id = target.id
+                AND category.dataset_version_id = run.dataset_version_id
+          ))
+    ) THEN
+        RAISE EXCEPTION 'First activation rollback requires an empty canonical queue';
     END IF;
 
     -- Check the approved fingerprint, not the current fingerprint: an emergency
