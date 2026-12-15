@@ -32,6 +32,7 @@ export interface AssessmentState {
   region: string | null;
   /** Notice of model-specific adjustments discarded when the selection changes. */
   clearedOverrides?: string[];
+  clearedOnDatasetSwitch?: { from: string; to: string; codes: string[] };
 }
 
 const INITIAL: AssessmentState = {
@@ -108,6 +109,7 @@ interface Api {
   setRuns(ids: string[], requestedContext: string): void;
   setRegion(name: string | null): void;
   dismissClearedOverrides(): void;
+  dismissClearedOnDatasetSwitch(): void;
   /** Keep only these vehicles and drop every run: for a saved selection the loaded data doesn't have. */
   keepVariants(ids: string[]): void;
   loadExample(e: ExampleAssessment): void;
@@ -157,9 +159,19 @@ export function AssessmentProvider({ children, initial, scope, persist = true, d
   const updateScenario = useCallback(
     (patch: Partial<Scenario>) => setState((s) => {
       const next = { ...s, scenario: { ...s.scenario, ...patch } };
-      return next.scenario.dataset_version !== s.scenario.dataset_version ? withoutRuns(next) : next;
+      if (next.scenario.dataset_version === s.scenario.dataset_version) return next;
+      const switching = s.scenario.dataset_version !== DEFAULT_SCENARIO.dataset_version;
+      const codes = switching ? Object.keys(s.scenario.overrides) : [];
+      const overrides = switching ? {} : { ...next.scenario.overrides };
+      delete overrides.cast_al_recycled_share;
+      return withoutRuns({ ...next,
+        clearedOnDatasetSwitch: codes.length ? { from: s.scenario.dataset_version, to: next.scenario.dataset_version, codes } : undefined,
+        scenario: { ...next.scenario, overrides, blend: defaultBlend, full_chain: false, fuel_boundary_mode: undefined,
+          ar6_edition: undefined, validation_mode: undefined, hydrogen_pathway: undefined,
+          ...(switching ? { user_assumptions: [], grid_scenario: DEFAULT_SCENARIO.grid_scenario } : {}) },
+      });
     }),
-    [],
+    [defaultBlend],
   );
   const setOverride = useCallback(
     (code: string, value: number | null) =>
@@ -197,6 +209,7 @@ export function AssessmentProvider({ children, initial, scope, persist = true, d
   const reset = useCallback(() => setState(defaultState), [defaultState]);
   const keepVariants = useCallback((ids: string[]) => setState((s) => withoutRuns(withVariants(s, ids))), []);
   const dismissClearedOverrides = useCallback(() => setState((s) => ({ ...s, clearedOverrides: [] })), []);
+  const dismissClearedOnDatasetSwitch = useCallback(() => setState((s) => ({ ...s, clearedOnDatasetSwitch: undefined })), []);
   const loadExample = useCallback(
     (e: ExampleAssessment) =>
       setState({
@@ -225,11 +238,12 @@ export function AssessmentProvider({ children, initial, scope, persist = true, d
       setRegion,
       keepVariants,
       dismissClearedOverrides,
+      dismissClearedOnDatasetSwitch,
       loadExample,
       reset,
       stale,
     }),
-    [state, setSegment, setSubcategory, toggleVariant, setVariants, updateScenario, setOverride, setAssumption, setRuns, setRegion, keepVariants, dismissClearedOverrides, loadExample, reset, stale],
+    [state, setSegment, setSubcategory, toggleVariant, setVariants, updateScenario, setOverride, setAssumption, setRuns, setRegion, keepVariants, dismissClearedOverrides, dismissClearedOnDatasetSwitch, loadExample, reset, stale],
   );
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;
 }
