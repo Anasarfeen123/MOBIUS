@@ -148,17 +148,13 @@ def test_pair_rejects_identical_run_ids_and_mismatched_subcategory():
         patch("app.routers.analysis.stored_result", side_effect=[r1, r1]),
         pytest.raises(MobiusError, match="Runs cannot be compared"),
     ):
-        _pair(
-            _FakeDb(), (r1[0]["id"], r1[0]["id"]), exec_svc, allow_internal_educational_use=True
-        )
+        _pair(_FakeDb(), (r1[0]["id"], r1[0]["id"]), exec_svc, allow_internal_educational_use=True)
 
     with (
         patch("app.routers.analysis.stored_result", side_effect=[r1, r2]),
         pytest.raises(MobiusError, match="Runs cannot be compared"),
     ):
-        _pair(
-            _FakeDb(), (r1[0]["id"], r2[0]["id"]), exec_svc, allow_internal_educational_use=True
-        )
+        _pair(_FakeDb(), (r1[0]["id"], r2[0]["id"]), exec_svc, allow_internal_educational_use=True)
 
 
 @pytest.mark.parametrize(

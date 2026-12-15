@@ -190,7 +190,12 @@ def test_segments_and_legacy_powertrains_run_through_production_adapter() -> Non
     }
     assert set(BOUND_PARAMETERS) == set(SUPPORTED_POWERTRAINS)
     assert {
-        "BEV", "ICE_PETROL", "ICE_DIESEL", "HEV", "FFV", "PHEV"
+        "BEV",
+        "ICE_PETROL",
+        "ICE_DIESEL",
+        "HEV",
+        "FFV",
+        "PHEV",
     } == FULL_CHAIN_SUPPORTED_POWERTRAINS
     assert set(FULL_CHAIN_BOUND_PARAMETERS) == FULL_CHAIN_SUPPORTED_POWERTRAINS
 

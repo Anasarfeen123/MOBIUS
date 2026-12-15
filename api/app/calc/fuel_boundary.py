@@ -208,10 +208,7 @@ def extract_factory_fill_tj(
             if proc.get("stage") is not None:
                 continue
             for item in proc.get("inputs") or []:
-                if (
-                    item.get("provider") in factory_codes
-                    or item.get("flow") in factory_codes
-                ):
+                if item.get("provider") in factory_codes or item.get("flow") in factory_codes:
                     amt = float(item.get("amount") or 0.0)
                     unit = str(item.get("unit") or "TJ")
                     if unit == "TJ" and amt > 0:
@@ -220,10 +217,7 @@ def extract_factory_fill_tj(
                         return amt / 1_000_000.0
     if process_inputs:
         for item in process_inputs:
-            if (
-                item.get("process_code") in factory_codes
-                or item.get("flow_code") in factory_codes
-            ):
+            if item.get("process_code") in factory_codes or item.get("flow_code") in factory_codes:
                 amt = float(item.get("amount") or 0.0)
                 unit = str(item.get("unit") or "TJ")
                 if unit == "TJ" and amt > 0:
@@ -405,7 +399,8 @@ def resolve_fuel_boundary_contract(
             "petrol_wtt_basis": "factory_fill_only_in_materials"
             if extract_factory_fill_tj(
                 product_system, process_inputs, powertrain_code=powertrain_code
-            ) > 0
+            )
+            > 0
             else "ttw_only",
             "ev_electricity_boundary": "grid_direct_co2_with_td_and_wall_charger",
             "td_losses_applied_once": True,
@@ -465,9 +460,7 @@ def resolve_fuel_boundary_contract(
 
     # Require bilateral qualifications: fuel WTT alone never qualifies full-chain.
     fuel_wtt_params = (
-        E0_FULL_CHAIN_DIESEL_PARAMS
-        if powertrain_code == "ICE_DIESEL"
-        else E0_FULL_CHAIN_ICE_PARAMS
+        E0_FULL_CHAIN_DIESEL_PARAMS if powertrain_code == "ICE_DIESEL" else E0_FULL_CHAIN_ICE_PARAMS
     )
     required_bilateral = set(E0_FULL_CHAIN_EV_PARAMS) | set(fuel_wtt_params)
     if not required_bilateral.issubset(indexed_parameters.keys()):
@@ -822,9 +815,7 @@ def compute_annual_use_phase_with_contract(
             ),
         )
         ef_gen = ev_break["total_gen_kg_co2e_per_kwh_gen"]
-        grid_series = grid_ef_series(
-            ef_gen, grid_scenario, years, pinned_rate=eff_rate
-        )
+        grid_series = grid_ef_series(ef_gen, grid_scenario, years, pinned_rate=eff_rate)
         annual = [
             use_phase_ev(
                 [km],
@@ -922,9 +913,7 @@ def compute_annual_use_phase_with_contract(
             e_gen_y * ((1.0 - eff_rate) ** year_idx)
             for year_idx, e_gen_y in enumerate(e_gen_by_year)
         )
-        liquid_ttw_total = sum(
-            fuel_l_y * tailpipe for fuel_l_y in fuel_l_by_year
-        )
+        liquid_ttw_total = sum(fuel_l_y * tailpipe for fuel_l_y in fuel_l_by_year)
         detail = {
             **contract,
             "ev_gen_breakdown": ev_break,

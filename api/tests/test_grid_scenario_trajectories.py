@@ -68,10 +68,10 @@ def test_grid_ef_series_compounded_decline():
     assert s_const[14] == pytest.approx(0.675)
     assert s_ren[0] == pytest.approx(0.675)
     assert s_ren[1] == pytest.approx(0.675 * 0.97)
-    assert s_ren[14] == pytest.approx(0.675 * (0.97 ** 14))
+    assert s_ren[14] == pytest.approx(0.675 * (0.97**14))
     assert s_high[0] == pytest.approx(0.675)
     assert s_high[1] == pytest.approx(0.675 * 0.94)
-    assert s_high[14] == pytest.approx(0.675 * (0.94 ** 14))
+    assert s_high[14] == pytest.approx(0.675 * (0.94**14))
 
 
 @pytest.mark.parametrize("mode", ["legacy_ttw", "e0_full_chain_research"])
