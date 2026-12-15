@@ -23,17 +23,32 @@ def test_recovered_materials_are_separate_from_missing_treatment(process_code, f
     }
     if flat:
         snap["process_inputs"] = [
-            {"process_code": process_code, "stage": "end_of_life",
-             "flow_code": GRAPHITE, "is_cutoff": True},
-            {"process_code": process_code, "stage": "end_of_life",
-             "flow_code": WASTE, "is_cutoff": True},
+            {
+                "process_code": process_code,
+                "stage": "end_of_life",
+                "flow_code": GRAPHITE,
+                "is_cutoff": True,
+            },
+            {
+                "process_code": process_code,
+                "stage": "end_of_life",
+                "flow_code": WASTE,
+                "is_cutoff": True,
+            },
         ]
     else:
-        snap["product_system"] = {"processes": [
-            {"code": process_code, "stage": "end_of_life", "inputs": [
-                {"flow": GRAPHITE, "cutoff": True}, {"flow": WASTE, "cutoff": True},
-            ]},
-        ]}
+        snap["product_system"] = {
+            "processes": [
+                {
+                    "code": process_code,
+                    "stage": "end_of_life",
+                    "inputs": [
+                        {"flow": GRAPHITE, "cutoff": True},
+                        {"flow": WASTE, "cutoff": True},
+                    ],
+                },
+            ]
+        }
     comp = compute_inventory_completeness(snap)
     assert comp["recovered_coproduct_flows"] == 1
     assert comp["cutoff_flows"] == 1
@@ -47,10 +62,17 @@ def test_recovered_materials_are_separate_from_missing_treatment(process_code, f
 
 
 def test_unreviewed_process_cannot_hide_missing_inventory():
-    snap = {"product_system": {"processes": [
-        {"code": "unreviewed-" + RECOVERED, "stage": "end_of_life",
-         "inputs": [{"flow": GRAPHITE, "cutoff": True}]},
-    ]}}
+    snap = {
+        "product_system": {
+            "processes": [
+                {
+                    "code": "unreviewed-" + RECOVERED,
+                    "stage": "end_of_life",
+                    "inputs": [{"flow": GRAPHITE, "cutoff": True}],
+                },
+            ]
+        }
+    }
     comp = compute_inventory_completeness(snap)
     assert comp["cutoff_flows"] == 1
     assert comp["recovered_coproduct_flows"] == 0
@@ -59,11 +81,15 @@ def test_unreviewed_process_cannot_hide_missing_inventory():
 def test_diesel_petrol_maintenance_mismatch_is_disclosed_and_not_rankable():
     snap = {
         "variant": {"powertrain_code": "ICE_DIESEL"},
-        "product_system": {"processes": [
-            {"code": "stage-proxy-66cb6350314854a382e1a738e490617c-nexon-petrol-maintenance",
-             "stage": "maintenance",
-             "inputs": [{"flow": "petrol-spark-plugs-cutoff", "cutoff": True}]},
-        ]},
+        "product_system": {
+            "processes": [
+                {
+                    "code": "stage-proxy-66cb6350314854a382e1a738e490617c-nexon-petrol-maintenance",
+                    "stage": "maintenance",
+                    "inputs": [{"flow": "petrol-spark-plugs-cutoff", "cutoff": True}],
+                },
+            ]
+        },
     }
     research, _, codes, _ = scenario_limitations_with_codes(snap)
     assert research

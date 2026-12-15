@@ -2388,8 +2388,11 @@ def scenario_limitations_with_codes(
         )
     if powertrain == "ICE_DIESEL" and (
         maintenance_proxy
-        or {"petrol-spark-plugs-cutoff", "petrol-gasoline-fuel-filter-cutoff"}
-        .intersection(cutoff_flows)
+        or bool(
+            {"petrol-spark-plugs-cutoff", "petrol-gasoline-fuel-filter-cutoff"}.intersection(
+                cutoff_flows
+            )
+        )
     ):
         add_lim(
             "MAINTENANCE_POWERTRAIN_MISMATCH",
