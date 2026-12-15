@@ -5,6 +5,7 @@ import hashlib
 import hmac
 import logging
 import multiprocessing as mp
+import re
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -2209,6 +2210,33 @@ def enforce_internal_auth_state(
     return authorized, (not authorized)
 
 
+_RECOVERED_LFP_PROCESS = re.compile(
+    r"(?:stage-proxy-[0-9a-f]{32}-)?lfp-eol-recovered-materials-verma-2026"
+)
+_RECOVERED_LFP_FLOWS = frozenset(
+    {
+        "lfp-hydrometallurgy-output-graphite",
+        "lfp-hydrometallurgy-output-lithium-carbonate-crude",
+        "lfp-pretreatment-output-aluminium",
+        "lfp-pretreatment-output-copper",
+        "lfp-pretreatment-output-steel",
+    }
+)
+
+
+def _is_tracked_recovered_output(process_code: str, flow_code: str) -> bool:
+    """Recognize the exact reviewed recovery tracking process and its canonical clone.
+
+    Only the five documented recovered materials qualify. Unrecovered residues,
+    unknown flows, and arbitrary similarly named processes remain cut-offs.
+    No avoided burden or substitution credit is granted by this classification.
+    """
+    return (
+        _RECOVERED_LFP_PROCESS.fullmatch(process_code) is not None
+        and flow_code in _RECOVERED_LFP_FLOWS
+    )
+
+
 def scenario_limitations_with_codes(
     snapshot: dict[str, Any],
 ) -> tuple[
@@ -2323,15 +2351,52 @@ def scenario_limitations_with_codes(
         )
 
     cutoff_flows: list[str] = []
+    recovered_flows: list[str] = []
+    maintenance_proxy = False
+
+    def record_cutoff(process_code: str, flow_code: str) -> None:
+        if _is_tracked_recovered_output(process_code, flow_code):
+            recovered_flows.append(flow_code)
+        else:
+            cutoff_flows.append(flow_code)
+
+    def is_nexon_petrol_maintenance(code: str) -> bool:
+        return code == "nexon-petrol-maintenance" or bool(
+            re.fullmatch(r"stage-proxy-[0-9a-f]{32}-nexon-petrol-maintenance", code)
+        )
+
     if processes:
         for proc in processes:
+            process_code = str(proc.get("code") or "")
+            maintenance_proxy |= is_nexon_petrol_maintenance(process_code)
             for item in proc.get("inputs") or []:
                 if item.get("cutoff"):
-                    cutoff_flows.append(str(item.get("flow") or item.get("process") or "cutoff"))
+                    record_cutoff(
+                        process_code, str(item.get("flow") or item.get("process") or "cutoff")
+                    )
     else:
         for pi in process_inputs:
+            process_code = str(pi.get("process_code") or "")
+            maintenance_proxy |= is_nexon_petrol_maintenance(process_code)
             if pi.get("is_cutoff") and pi.get("flow_code"):
-                cutoff_flows.append(str(pi["flow_code"]))
+                record_cutoff(process_code, str(pi["flow_code"]))
+    if recovered_flows:
+        add_lim(
+            "RECOVERED_OUTPUT_CREDITS_WITHHELD",
+            "Tracks recovered LFP recycling outputs separately; substitution credits "
+            "remain withheld pending applicable quality and market evidence.",
+        )
+    if powertrain == "ICE_DIESEL" and (
+        maintenance_proxy
+        or {"petrol-spark-plugs-cutoff", "petrol-gasoline-fuel-filter-cutoff"}
+        .intersection(cutoff_flows)
+    ):
+        add_lim(
+            "MAINTENANCE_POWERTRAIN_MISMATCH",
+            "Diesel model inherits a petrol maintenance inventory. Its service schedule, "
+            "connected replacement burdens and excluded components require diesel-specific "
+            "evidence. Do not treat this as a complete diesel maintenance model.",
+        )
     if cutoff_flows:
         unique_cutoffs = sorted(set(cutoff_flows))
         add_lim(
@@ -2486,6 +2551,7 @@ def scenario_limitations_with_codes(
                 "KERB_MASS_MIDPOINT",
                 "HISTORICAL_FE_PROXY",
                 "ESTIMATED_BATTERY_MASS",
+                "MAINTENANCE_POWERTRAIN_MISMATCH",
                 "HYDROGEN_PATHWAY_SCENARIO",
                 "USER_ASSUMED_HYDROGEN_WTT",
             )
@@ -2536,7 +2602,8 @@ def compute_inventory_completeness(snapshot: dict[str, Any]) -> dict[str, Any]:
                 foreign_proxies += 1
             for item in proc.get("inputs") or []:
                 if item.get("cutoff"):
-                    if pcode == "lfp-eol-recovered-materials-verma-2026":
+                    flow = str(item.get("flow") or item.get("process") or "cutoff")
+                    if _is_tracked_recovered_output(pcode, flow):
                         recovered_coproduct_flows += 1
                         _bump(stage, "recovered_coproduct")
                     else:
@@ -2555,7 +2622,7 @@ def compute_inventory_completeness(snapshot: dict[str, Any]) -> dict[str, Any]:
                 foreign_proxies += 1
             if pi.get("is_cutoff"):
                 pcode = str(pi.get("process_code") or "")
-                if pcode == "lfp-eol-recovered-materials-verma-2026":
+                if _is_tracked_recovered_output(pcode, str(pi.get("flow_code") or "")):
                     recovered_coproduct_flows += 1
                     _bump(stage, "recovered_coproduct")
                 else:
