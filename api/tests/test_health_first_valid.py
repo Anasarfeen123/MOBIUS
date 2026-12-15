@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 from typing import Any
+from unittest.mock import MagicMock
 from uuid import uuid4
 
 import pytest
+from sqlalchemy.engine import make_url
 
 from app import execution
+from app.routers import health
 
 
 class _Rows:
@@ -121,3 +124,37 @@ def test_catalogue_checks_only_until_first_valid_variant_in_each_draft(loads: li
         first["dataset_version_id"],
         second["dataset_version_id"],
     }
+
+
+def test_health_reuses_pool_for_equivalent_database_url(monkeypatch: pytest.MonkeyPatch) -> None:
+    configured = (
+        "postgresql+psycopg://preview@localhost:5432/postgres"
+        "?sslmode=require&passfile=%2Ftmp%2Fpreview.pgpass"
+    )
+    engine = MagicMock()
+    engine.url = make_url(configured)
+    assert engine.url.render_as_string(hide_password=False) != configured
+    monkeypatch.setenv("MOBIUS_DATABASE_URL", configured)
+    monkeypatch.setattr(
+        health, "create_engine", lambda *a, **kw: pytest.fail("Opened an extra pool")
+    )
+
+    assert health._db_ok(engine, configured)
+    engine.connect.assert_called_once_with()
+
+
+def test_readiness_requires_catalogue_access() -> None:
+    service = MagicMock()
+    connection = service.db.return_value.__enter__.return_value
+
+    response = health.ready(service)
+    assert response.status_code == 204
+    assert str(connection.execute.call_args.args[0]) == (
+        "SELECT id FROM mobius.dataset_version LIMIT 0"
+    )
+
+    connection.execute.side_effect = PermissionError("catalogue access denied")
+    response = health.ready(service)
+    assert response.status_code == 503
+    assert response.body == b""
+    assert response.headers["Cache-Control"] == "no-store"

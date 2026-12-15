@@ -266,4 +266,10 @@ BEGIN
             mobius.public_source_allowed(uuid), mobius.public_run_allowed(uuid, uuid),
             mobius.has_research_db_access() TO mobius_team_researcher;
     END IF;
+    IF to_regprocedure('mobius.approve_canonical_release(text,text)') IS NOT NULL THEN
+        REVOKE EXECUTE ON FUNCTION mobius.approve_canonical_release(text, text),
+            mobius.activate_canonical_release(text, text)
+            FROM PUBLIC, mobius_app, mobius_curator, mobius_auditor, mobius_exporter,
+                 mobius_team_researcher, mobius_private_reader;
+    END IF;
 END $$;

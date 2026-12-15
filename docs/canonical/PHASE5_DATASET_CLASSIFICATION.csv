@@ -1,0 +1,42 @@
+label,operational_classification,status,database_reference_only,quarantined,public_runtime_allowlisted,runs_at_preflight,lineage_references
+2026-04-india-v0.1,superseded operational version,draft,f,t,f,0,519
+india-2020-literature-two-wheeler-reference-v1,reference-only,draft,f,f,t,0,0
+india-2020-literature-vehicle-reference-v1,reference-only,draft,f,f,t,0,0
+itf-india-non-car-aggregate-research-v1,historical,draft,f,t,f,13,0
+itf-india-non-car-aggregate-research-v2-expanded,historical,draft,f,t,f,11,0
+mobius-99-coverage-massfuel-20261211-v1,historical,draft,f,t,f,161,125
+mobius-99-coverage-research-20261211-v1,historical,draft,f,t,f,416,125
+mobius-canonical-candidate-v1,canonical candidate,draft,f,t,f,0,0
+mobius-segment-expansion-20261211-v2,historical,draft,f,t,f,4,0
+mobius-segment-expansion-20261211-v2-boundary-v1,scientific draft,draft,f,t,f,0,0
+mobius-segment-expansion-20261211-v3,historical,draft,f,t,f,35,0
+mobius-segment-expansion-20261211-v3-boundary-v1,historical,draft,f,t,f,0,3
+mobius-unified-20261210-v1,superseded operational version,draft,f,f,t,0,0
+mobius-v2-evidence-closure-20261212-v1,scientific draft,draft,f,t,f,0,0
+mobius-v5-evidence-closure-20261212-v1,scientific draft,draft,f,t,f,0,0
+mobius-v6-evidence-closure-20261212-v1,scientific draft,draft,f,t,f,0,0
+mobius-v8-evidence-closure-20261212-v1,scientific draft,draft,f,t,f,0,0
+mobius-v9-evidence-closure-20261212-v1,scientific draft,draft,f,t,f,0,0
+nexon-pair-candidate-20261208,superseded operational version,draft,f,f,t,0,0
+nexon-research-scenario-20261208,historical,draft,f,t,f,14,0
+nexon-research-scenario-20261208-v2,historical,draft,f,t,f,15,0
+nexon-research-scenario-20261208-v3,historical,draft,f,t,f,12,0
+nexon-research-scenario-20261208-v4,historical,draft,f,t,f,8,0
+nexon-research-scenario-20261209-closure-v1,historical,draft,f,t,f,8,0
+nexon-research-scenario-20261209-open-v2,historical,draft,f,t,f,4,0
+nexon-research-scenario-20261209-open-v3,historical,draft,f,t,f,4,0
+nexon-research-scenario-20261209-open-v4,historical,draft,f,t,f,7,0
+nexon-research-scenario-20261210-closure-v2,historical,draft,f,t,f,5,0
+nexon-research-scenario-20261210-closure-v3,historical,draft,f,t,f,8,0
+nexon-research-scenario-20261210-cutoff-v1,scientific draft,draft,f,t,f,0,0
+nexon-research-scenario-20261210-cutoff-v2,scientific draft,draft,f,t,f,0,0
+nexon-research-scenario-20261211-evidence-v1,scientific draft,draft,f,t,f,0,0
+nexon-research-scenario-20261211-evidence-v2,historical,draft,f,t,f,1,3
+nexon-research-scenario-20261211-uslci-v3,historical,draft,f,t,f,3,0
+nexon-research-scenario-20261211-uslci-v3-boundary-ev-v1,scientific draft,draft,f,t,f,0,0
+research-reference-253-20261207,reference-only,draft,t,t,f,0,0
+seed-library-20261209-v1,bootstrap seed,draft,f,t,f,0,0
+seed-v0.1,bootstrap seed,published,f,f,t,0,0
+seed-v0.2,bootstrap seed,draft,f,f,t,0,0
+synthetic-track3-c7600b5f-6cb0-4dec-bb6c-9d8bc46a77ad,synthetic fixture,draft,f,f,t,4,0
+track13-scientific-20261207,bootstrap seed,draft,f,f,t,0,0

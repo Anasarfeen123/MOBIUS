@@ -15,6 +15,14 @@ from sqlalchemy import Connection, text
 from sqlalchemy.engine import RowMapping
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.canonical_release import (
+    is_canonical_release_enabled,
+    list_canonical_categories,
+    resolve_canonical_release,
+    resolve_category_dataset_label,
+)
+from app.config import get_settings
+from app.dataset_audit import build_canonical_audit_report
 from app.errors import MobiusError
 from app.execution import (
     ARCHIVED_COMPOSITION_REASON,
@@ -33,10 +41,16 @@ from app.execution import (
     resolve_snapshot,
     run_failure,
 )
-from app.parameter_resolution import canonical_parameter, slider_step
+from app.parameter_resolution import (
+    canonical_parameter,
+    resolve_scoped_parameters,
+    should_use_scoped_resolution,
+    slider_step,
+)
 from app.provenance.snapshot import snapshot_hash
 from app.run_store import enqueue
 from app.schemas import CatalogObservationPage, Run, RunCreate, Scenario
+from app.validation_modes import VALID_MODES, ValidationMode
 
 router = APIRouter(tags=["catalogue"])
 
@@ -474,6 +488,7 @@ def variants(
     response: Response,
     execution: Annotated[ExecutionService, Depends(get_execution)],
     subcategory: str | None = None,
+    category: str | None = None,
     powertrain: str | None = None,
     dataset_version: str | None = None,
     all_versions: bool = False,
@@ -496,7 +511,16 @@ def variants(
     limit_val = max(1, min(limit, 500)) if limit is not None else None
     offset_val = max(0, offset)
     with database(execution) as db:
-        _require_internal_auth_if_draft(db, dataset_version, allowed_internal)
+        resolved_dv = (
+            dataset_version
+            if all_versions
+            else resolve_category_dataset_label(
+                db,
+                category=category,
+                dataset_version=dataset_version,
+            )
+        )
+        _require_internal_auth_if_draft(db, resolved_dv, allowed_internal)
         rows = db.execute(
             text(f"""
                 SELECT v.id, v.dataset_version_id, v.subcategory_code, v.powertrain_code,
@@ -522,7 +546,9 @@ def variants(
                        v.composition_row_count AS comp_count,
                        coalesce(v.composition_kg, 0.0) AS comp_mass
                 FROM mobius.v_vehicle_catalogue v
+                LEFT JOIN mobius.subcategory sub ON sub.code = v.subcategory_code
                 WHERE (CAST(:subcategory AS text) IS NULL OR v.subcategory_code = :subcategory)
+                  AND (CAST(:category AS text) IS NULL OR sub.segment_code = :category)
                   AND (CAST(:powertrain AS text) IS NULL OR v.powertrain_code = :powertrain)
                   AND (CAST(:q AS text) IS NULL
                        OR v.model ILIKE '%' || :q || '%'
@@ -542,12 +568,13 @@ def variants(
             """),
             {
                 "subcategory": subcategory,
+                "category": category,
                 "powertrain": powertrain,
                 "q": q.strip() if q else None,
                 "synthetic": execution.adapter.synthetic,
                 "engine_kind": execution.adapter.kind,
                 "engine_version": execution.adapter.version,
-                "dataset_version": dataset_version,
+                "dataset_version": resolved_dv,
                 "allowed_internal": allowed_internal,
                 "all_versions": all_versions,
                 "limit_val": limit_val,
@@ -1319,6 +1346,7 @@ def source_detail(
                     )
                     SELECT s.id, s.citation_key, s.title, s.publisher, s.edition, s.url,
                            s.published_on, l.code AS licence_code,
+                           l.attribution AS licence_attribution,
                            l.may_store_values, l.may_transform_values, l.may_redistribute_values,
                            l.may_redistribute_documents
                     FROM mobius.source s
@@ -1386,6 +1414,7 @@ def source_detail(
             "document_available": bool(doc_sha),
             "document_sha256": doc_sha,
             "licence_code": row["licence_code"],
+            "licence_attribution": row["licence_attribution"],
             "may_store_values": bool(row["may_store_values"]),
             "may_transform_values": bool(row["may_transform_values"]),
             "may_redistribute_values": bool(row["may_redistribute_values"]),
@@ -1404,6 +1433,7 @@ def coverage_for(
         db.execute(
             text("""
             SELECT v.id, v.subcategory_code, v.powertrain_code, v.kerb_weight_kg,
+                   v.make, v.model, v.variant,
                    v.dataset_version_id, d.label AS dataset_version,
                    d.status, d.is_synthetic, d.research_reference_only
             FROM mobius.vehicle_variant v
@@ -1515,7 +1545,8 @@ def coverage_for(
         parameter_rows = (
             db.execute(
                 text("""
-                SELECT p.code, p.unit_symbol, p.source_id,
+                SELECT p.code, p.unit_symbol, p.base_value, p.low_value, p.high_value,
+                       p.source_id, p.locator,
                        l.may_store_values, l.may_transform_values, l.may_redistribute_values
                 FROM mobius.parameter p
                 LEFT JOIN mobius.source s ON s.id = p.source_id
@@ -1528,11 +1559,41 @@ def coverage_for(
             .all()
         )
         normalized_rows = []
-        for item in parameter_rows:
+        if should_use_scoped_resolution(
+            parameter_rows,
+            canonical_enabled=is_canonical_release_enabled(),
+            synthetic=bool(variant["is_synthetic"]),
+        ):
+            pre_specs = fetch_variant_specifications(
+                db, variant_id=variant_id, dataset_status=str(variant["status"])
+            )
             try:
-                normalized_rows.append(canonical_parameter(dict(item)))
+                indexed_scoped, _, _ = resolve_scoped_parameters(
+                    raw_parameters=parameter_rows,
+                    vehicle_identity=(
+                        str(variant["make"]),
+                        str(variant["model"]),
+                        str(variant["variant"]),
+                    ),
+                    variant_specs=pre_specs,
+                    powertrain_code=str(variant["powertrain_code"]),
+                    subcategory_code=str(variant["subcategory_code"]),
+                    validation_mode=(
+                        "HACKATHON" if allow_internal_educational_use else "PUBLICATION"
+                    ),
+                    allow_internal_educational_use=bool(allow_internal_educational_use),
+                    user_assumptions=(),
+                    hydrogen_pathway=None,
+                )
+                normalized_rows = list(indexed_scoped.values())
             except ValueError:
-                continue
+                normalized_rows = []
+        if not normalized_rows:
+            for item in parameter_rows:
+                try:
+                    normalized_rows.append(canonical_parameter(dict(item)))
+                except ValueError:
+                    continue
         available = {item["code"] for item in normalized_rows}
         restricted = {
             item["code"]
@@ -2304,7 +2365,7 @@ def coverage(
         if scenario is not None:
             try:
                 parsed = Scenario.model_validate_json(scenario)
-                resolve_snapshot(
+                _, snapshot = resolve_snapshot(
                     db,
                     variant_id,
                     parsed,
@@ -2313,6 +2374,23 @@ def coverage(
                     allow_research_characterisation=execution.allow_research_characterisation,
                     internal_auth_denied=auth_denied,
                 )
+                # Static catalogue checks describe the unmodified evidence record.
+                # Only an explicitly authorized HACKATHON snapshot can establish
+                # that scoped fuel inputs and permitted estimates satisfy the
+                # effective parameter requirements. Keep all structural gaps.
+                if (
+                    allowed_internal
+                    and parsed.validation_mode == "HACKATHON"
+                    and snapshot.get("validation_mode") == "HACKATHON"
+                    and snapshot.get("disclosure_scope") == "internal_educational"
+                    and not snapshot.get("synthetic")
+                ):
+                    report["gaps"] = [
+                        gap
+                        for gap in report["gaps"]
+                        if gap["stage"] != "parameter"
+                        or gap["code"] in {"category_profile", "vehicle_specifications"}
+                    ]
             except ValueError as exc:
                 report["gaps"].append(
                     {
@@ -2356,6 +2434,27 @@ def create_run(
             allow_research_characterisation=execution.allow_research_characterisation,
             internal_auth_denied=auth_denied,
         )
+        acceptance_batch = get_settings().canonical_acceptance_batch
+        if acceptance_batch:
+            if (
+                not allowed_internal
+                or not is_canonical_release_enabled()
+                or snapshot.get("validation_mode") != "HACKATHON"
+                or snapshot.get("disclosure_scope") != "internal_educational"
+            ):
+                raise MobiusError(
+                    "INTERNAL_ACCESS_DENIED",
+                    "This acceptance instance requires an authorized canonical screening run",
+                    403,
+                )
+            release = resolve_canonical_release(db, require_enabled=True)
+            if release is None or version_id != release.dataset_version_id:
+                raise MobiusError(
+                    "CANONICAL_RELEASE_UNAVAILABLE",
+                    "The acceptance instance only supports the configured canonical dataset",
+                    409,
+                )
+            snapshot["acceptance_batch"] = acceptance_batch
         run_id, _ = enqueue(db, version_id, body.variant_id, snapshot, execution.adapter.kind)
     with execution.db() as db:
         return _run_status(
@@ -2397,6 +2496,7 @@ def _run_status(
             text("""
                 SELECT r.id, r.variant_id, r.dataset_version_id, r.status, r.snapshot_hash,
                        d.label AS dataset_version, r.engine, r.created_at, r.finished_at,
+                       r.snapshot,
                        r.snapshot->>'disclosure_scope' AS run_disclosure_scope
                 FROM mobius.calc_run r
                 JOIN mobius.dataset_version d ON d.id = r.dataset_version_id
@@ -2417,10 +2517,12 @@ def _run_status(
         internal_auth_denied=internal_auth_denied,
         run_disclosure_scope=row["run_disclosure_scope"],
         allow_synthetic=allow_synthetic,
+        snapshot=row["snapshot"],
     )
     payload = dict(row)
     payload.pop("dataset_version_id", None)
     payload.pop("run_disclosure_scope", None)
+    payload.pop("snapshot", None)
     payload["error"] = (
         run_failure(db, run_id, allow_internal=allow_internal_educational_use or allow_synthetic)
         if row["status"] == "failed"
@@ -2489,3 +2591,79 @@ def verified_run_snapshot(
     if not valid_hash:
         raise MobiusError("SNAPSHOT_CORRUPT", "Stored snapshot hash does not match", 409)
     return row
+
+
+@router.get("/canonical-release")
+def canonical_release_status(
+    request: Request,
+    response: Response,
+    execution: Annotated[ExecutionService, Depends(get_execution)],
+) -> dict[str, Any]:
+    """Return active canonical release configuration and 6-category mappings."""
+    allowed_internal, _ = enforce_internal_auth_state(request, execution)
+    if getattr(execution, "allow_internal_educational_use", False):
+        _set_no_store(response)
+    enabled = is_canonical_release_enabled()
+    with database(execution) as db:
+        release = resolve_canonical_release(db, require_enabled=False)
+        categories = list_canonical_categories(db, allowed_internal=allowed_internal)
+    return {
+        "canonical_release_enabled": enabled,
+        "active_release": (
+            {
+                "release_key": release.release_key,
+                "label": release.label,
+                "release_role": release.release_role,
+                "is_active": release.is_active,
+                "dataset_version": release.dataset_version_label,
+                "categories": {
+                    k: {
+                        "segment_code": v.segment_code,
+                        "segment_name": v.segment_name,
+                        "dataset_version": v.dataset_version_label,
+                        "dataset_status": v.dataset_status,
+                    }
+                    for k, v in release.categories.items()
+                },
+            }
+            if release is not None
+            else None
+        ),
+        "categories": categories,
+    }
+
+
+@router.get("/categories")
+def canonical_categories(
+    request: Request,
+    response: Response,
+    execution: Annotated[ExecutionService, Depends(get_execution)],
+) -> list[dict[str, Any]]:
+    """Return all six MOBIUS vehicle categories with variant counts and release mappings."""
+    allowed_internal, _ = enforce_internal_auth_state(request, execution)
+    if getattr(execution, "allow_internal_educational_use", False):
+        _set_no_store(response)
+    with database(execution) as db:
+        return list_canonical_categories(db, allowed_internal=allowed_internal)
+
+
+@router.get("/audit/canonical")
+def canonical_audit(
+    request: Request,
+    response: Response,
+    execution: Annotated[ExecutionService, Depends(get_execution)],
+    mode: ValidationMode = "HACKATHON",
+    release_key: str | None = None,
+) -> dict[str, Any]:
+    """Return deduplicated operational/research/publication readiness audit."""
+    if mode not in VALID_MODES:
+        raise MobiusError("VALIDATION_ERROR", f"Unsupported validation mode {mode!r}", 422)
+    allowed_internal, _ = enforce_internal_auth_state(request, execution)
+    _set_no_store(response)
+    with database(execution) as db:
+        return build_canonical_audit_report(
+            db,
+            mode=mode,
+            release_key=release_key,
+            allowed_internal=allowed_internal,
+        )

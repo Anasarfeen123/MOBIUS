@@ -219,6 +219,7 @@ export interface SourceRef {
   may_redistribute_documents?: boolean;
   locator: string;
   licence_code?: string;
+  licence_attribution?: string | null;
   may_redistribute_values?: boolean;
   may_store_values?: boolean;
   may_transform_values?: boolean;
@@ -354,6 +355,7 @@ export interface Coverage {
 export type GridScenario = "constant" | "switch_to_renewables" | "high_ambition" | "user_defined";
 export type Blend = "E0" | "E10" | "E20";
 export type Ar6Edition = "2021" | "errata_2025";
+export type HydrogenPathway = "grey" | "blue" | "green";
 export type FuelBoundaryMode = "legacy_ttw" | "e0_full_chain_research" | "e20_full_chain_research";
 
 export interface Scenario {
@@ -365,6 +367,9 @@ export interface Scenario {
   full_chain: boolean;
   fuel_boundary_mode?: FuelBoundaryMode;
   ar6_edition?: Ar6Edition;
+  validation_mode?: ValidationMode | null;
+  /** Explicit modeled hydrogen supply scenario; never inferred by the frontend. */
+  hydrogen_pathway?: HydrogenPathway | null;
   occupancy: number;
   battery_replacement: 0 | 1;
   cell_country: "IN" | "CN";
@@ -519,6 +524,8 @@ export interface RunResult {
   scenario_classification?: ScenarioClassification;
   limitations?: string[];
   limitation_codes?: string[];
+  validation_mode?: ValidationMode | null;
+  validation_warnings?: ValidationFinding[];
   inventory_completeness?: InventoryCompleteness | null;
   scientific_suitability?: ScientificSuitability | null;
   hybrid_detail?: HybridDetail | null;
@@ -576,6 +583,8 @@ export interface Comparison {
   scenario_classification?: ScenarioClassification;
   limitations?: string[];
   limitation_codes?: string[];
+  validation_mode?: ValidationMode | null;
+  validation_warnings?: ValidationFinding[];
   inventory_completeness?: InventoryCompleteness | null;
   scientific_suitability?: ScientificSuitability | null;
   breakeven_definitive?: boolean;
@@ -602,6 +611,8 @@ export interface Tornado {
   scenario_classification?: ScenarioClassification;
   limitations?: string[];
   limitation_codes?: string[];
+  validation_mode?: ValidationMode | null;
+  validation_warnings?: ValidationFinding[];
   inventory_completeness?: InventoryCompleteness | null;
   scientific_suitability?: ScientificSuitability | null;
   excluded?: { code: string; reason: string }[];
@@ -609,4 +620,48 @@ export interface Tornado {
 
 export interface ApiErrorBody {
   error: { code: string; message: string; details: Record<string, unknown> };
+}
+
+export type ValidationMode = "HACKATHON" | "RESEARCH" | "PUBLICATION";
+export type ValidationSeverity = "ERROR" | "WARNING" | "INFO";
+
+export interface ValidationFinding {
+  rule_code: string;
+  severity: ValidationSeverity;
+  dataset_version: string;
+  variant_id: string | null;
+  field: string | null;
+  mode: ValidationMode;
+  message: string;
+  remediation?: string | null;
+  evidence_ref?: string | null;
+}
+
+export interface CanonicalCategorySummary {
+  code: string;
+  name: string;
+  regulatory_codes: string[];
+  tier: Tier;
+  subcategory_count: number;
+  variant_count: number;
+  dataset_version: string | null;
+  dataset_status: string | null;
+}
+
+export interface CanonicalReleaseStatus {
+  canonical_release_enabled: boolean;
+  active_release: {
+    release_key: string;
+    label: string;
+    release_role: string;
+    is_active?: boolean;
+    dataset_version: string;
+    categories: Record<string, {
+      segment_code: string;
+      segment_name: string;
+      dataset_version: string;
+      dataset_status: string;
+    }>;
+  } | null;
+  categories: CanonicalCategorySummary[];
 }

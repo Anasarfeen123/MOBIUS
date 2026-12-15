@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { PublicSnapshot, RunResult, Variant } from "../api/types";
@@ -161,9 +161,17 @@ describe("Reports fail-closed print and snapshot evidence", () => {
       return makeSnapshot(run1);
     });
     const source = makeSource({ "run-1": run1 }, snapSpy);
+    const loadRun = vi.spyOn(source, "result");
+    let finishCatalogue!: () => void;
+    const taxonomy = new Promise<[]>(resolve => {
+      finishCatalogue = () => resolve([]);
+    });
+    vi.spyOn(source, "segments").mockReturnValue(taxonomy);
     renderReports(source, ["run-1"]);
 
     await screen.findByText(/not found \(HTTP 404\)/i);
+    await act(async () => finishCatalogue());
+    expect(loadRun).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("button", { name: /print or save pdf/i })).toBeDisabled();
     expect(document.body.querySelector(".assessment-print")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /print or save pdf/i }));

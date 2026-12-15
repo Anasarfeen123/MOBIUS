@@ -3,7 +3,7 @@ import { InfoTip, Term } from "../../components/Tip";
 import { BlendGauge, GridTrend, Occupants } from "./visuals";
 import { motion } from "motion/react";
 import { AutoHeight } from "../../components/animate/primitives";
-import type { Ar6Edition, GridScenario, ParameterDef } from "../../api/types";
+import type { Ar6Edition, GridScenario, HydrogenPathway, ParameterDef } from "../../api/types";
 import { Icon, type IconName } from "../../components/Icon";
 import { ListSkeleton, SkeletonRegion, TableSkeleton } from "../../components/Skeleton";
 import { Banner, ErrorState, Range, Switch } from "../../components/ui";
@@ -113,6 +113,8 @@ export function ScenarioTab({ sim }: { sim: Simulation }) {
   const castOverride = s.overrides.cast_al_recycled_share;
   const fuelMode = s.fuel_boundary_mode ?? "legacy_ttw";
   const scenarioChanges = sim.switchChanges + Number(castOverride !== undefined);
+  const selectedFcevs = sim.variants.filter((v) => v.powertrain_code === "FCEV");
+  const passengerOnly = selectedFcevs.every((v) => v.subcategory_code.startsWith("CAR_"));
   return (
     <section className="tab-panel" aria-label="Scenario">
       <TabHead
@@ -130,7 +132,8 @@ export function ScenarioTab({ sim }: { sim: Simulation }) {
               </span>
               <button className="btn btn-ghost btn-sm" onClick={() => {
                 updateScenario({ grid_scenario: DEFAULT_SCENARIO.grid_scenario, blend: sim.defaultBlend, full_chain: false,
-                  fuel_boundary_mode: undefined, ar6_edition: undefined, battery_replacement: 0, occupancy: 1 });
+                  fuel_boundary_mode: undefined, ar6_edition: undefined, validation_mode: undefined,
+                  hydrogen_pathway: undefined, battery_replacement: 0, occupancy: 1 });
                 sim.setOverride("cast_al_recycled_share", null);
               }}>
                 <Icon name="refresh" /> Back to base case
@@ -232,6 +235,36 @@ export function ScenarioTab({ sim }: { sim: Simulation }) {
         </Decision>
       ) : pts.has("ICE_PETROL") && (
         <Decision title="Fuel boundary" sub="E0 operational benchmark. E0 and E20 full-chain options require an eligible research dataset." />
+      )}
+      {sim.researchScenario && (
+        <Decision title="Calculation validation" sub="Choose explicitly whether to allow documented hackathon estimates. This does not grant publication eligibility.">
+          <label>Validation mode{" "}<select className="input" value={s.validation_mode ?? ""}
+            onChange={(e) => updateScenario({
+              validation_mode: e.target.value === "HACKATHON" ? "HACKATHON" : e.target.value === "RESEARCH" ? "RESEARCH" : undefined,
+              hydrogen_pathway: undefined,
+            })}>
+            <option value="">Deployment default</option>
+            <option value="RESEARCH">Research validation</option>
+            <option value="HACKATHON">Hackathon · conditional estimates</option>
+          </select></label>
+        </Decision>
+      )}
+      {sim.researchScenario && selectedFcevs.length > 0 && s.validation_mode === "HACKATHON" && (
+        <Decision title="Hydrogen supply pathway" sub="Choose a modeled Indian literature scenario, not a measured pilot fuel supply. No pathway is selected automatically.">
+          <div className="stack">
+            <label>Hydrogen pathway{" "}<select className="input" value={s.hydrogen_pathway ?? ""}
+              onChange={(e) => updateScenario({ hydrogen_pathway: e.target.value === "" ? undefined : e.target.value as HydrogenPathway })}>
+              <option value="">Select explicitly</option>
+              <option value="green">Green hydrogen</option>
+              <option value="grey">Grey hydrogen</option>
+              {passengerOnly && <option value="blue">Blue hydrogen</option>}
+            </select></label>
+            {!passengerOnly && <p className="small ink-3">Blue hydrogen is not registered for the selected heavy-duty category.</p>}
+            {s.user_assumptions.includes("h2_wtt_kg_co2e_per_kg") && (
+              <p className="small ink-3">Clear the manual hydrogen emissions assumption before selecting a literature pathway.</p>
+            )}
+          </div>
+        </Decision>
       )}
       {cast && <Decision title="Cast-aluminium recycled share" sub="Sensitivity for cast aluminium only. The factor GWP basis is unconfirmed.">
         <div className="stack">

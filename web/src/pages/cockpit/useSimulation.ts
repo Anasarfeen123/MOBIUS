@@ -74,11 +74,19 @@ export function useSimulation() {
       setClearedOnSwitch(codes.length ? { from, to: liveVersion, codes } : null);
       updateScenario({ dataset_version: liveVersion, overrides, blend: defaultBlend,
         full_chain: false, fuel_boundary_mode: undefined, ar6_edition: undefined,
+        validation_mode: undefined, hydrogen_pathway: undefined,
         ...(switching ? { user_assumptions: [], grid_scenario: DEFAULT_SCENARIO.grid_scenario } : {}) });
     }
   }, [mode, liveVersion, state.scenario.dataset_version, state.scenario.overrides, updateScenario, defaultBlend]);
   const names = namesById(variants);
   const pts = new Set(variants.map((v) => v.powertrain_code));
+  const hasFcev = pts.has("FCEV");
+  const hasNonPassengerFcev = variants.some((v) => v.powertrain_code === "FCEV" && !v.subcategory_code.startsWith("CAR_"));
+  useEffect(() => {
+    if (known && s.hydrogen_pathway && (!hasFcev || (s.hydrogen_pathway === "blue" && hasNonPassengerFcev))) {
+      updateScenario({ hydrogen_pathway: undefined });
+    }
+  }, [known, hasFcev, hasNonPassengerFcev, s.hydrogen_pathway, updateScenario]);
   const gaps = uniqueGaps(coverage.data).map((x) => ({ ...x, variant: x.scope === "scenario" ? "Both vehicles" : (names[x.variantId] ?? "") }));
   const params = (mode === "live" ? selectedParameters.data ?? [] : catalog.data?.parameters ?? []).filter(
     (p) => p.applies_to.length === 0 || p.applies_to.some((c) => pts.has(c)),
@@ -92,7 +100,8 @@ export function useSimulation() {
     Number(s.blend !== defaultBlend) +
     Number(s.full_chain !== DEFAULT_SCENARIO.full_chain) +
     Number(s.battery_replacement !== DEFAULT_SCENARIO.battery_replacement) +
-    Number(s.occupancy !== DEFAULT_SCENARIO.occupancy);
+    Number(s.occupancy !== DEFAULT_SCENARIO.occupancy) +
+    Number(Boolean(s.validation_mode)) + Number(Boolean(s.hydrogen_pathway));
   const paramCodes = new Set(params.map((p) => p.code));
   const paramChanges =
     Object.keys(s.overrides).filter((k) => !s.user_assumptions.includes(k) && paramCodes.has(k)).length +
