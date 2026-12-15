@@ -44,7 +44,7 @@ server {
         proxy_read_timeout 120s;
         proxy_intercept_errors on;
         proxy_cookie_flags ~ secure httponly samesite=strict;
-        error_page 502 503 504 @api_down;
+        error_page 502 503 504 = @api_down;
     }
 
     location = /health {
@@ -55,7 +55,7 @@ server {
         proxy_connect_timeout 30s;
         proxy_read_timeout 120s;
         proxy_intercept_errors on;
-        error_page 502 503 504 @api_down;
+        error_page 502 503 504 = @api_down;
     }
 
     location @api_down {
