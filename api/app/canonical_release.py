@@ -179,6 +179,15 @@ def resolve_canonical_release(
             notes=row["notes"],
         )
 
+    missing_categories = sorted(set(CANONICAL_CATEGORIES) - categories.keys())
+    if missing_categories:
+        raise MobiusError(
+            "CANONICAL_RELEASE_UNAVAILABLE",
+            f"Canonical release {rel_row['release_key']!r} has incomplete category mappings",
+            503,
+            {"missing_categories": missing_categories},
+        )
+
     return CanonicalRelease(
         id=rel_row["id"],
         release_key=rel_row["release_key"],
@@ -255,6 +264,13 @@ def list_canonical_categories(db: Connection, *, allowed_internal: bool) -> list
     for row in rows:
         seg_code = row["code"]
         mapping = release.categories.get(seg_code) if release else None
+        if release is not None and mapping is None:
+            raise MobiusError(
+                "CANONICAL_RELEASE_UNAVAILABLE",
+                f"Canonical release {release.release_key!r} lacks category {seg_code!r}",
+                503,
+                {"missing_categories": [seg_code]},
+            )
         if mapping is not None:
             v_count = db.execute(
                 text("""
