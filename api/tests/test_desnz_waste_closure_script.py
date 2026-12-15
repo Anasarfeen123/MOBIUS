@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import importlib.util
 from pathlib import Path
-from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
@@ -40,8 +39,16 @@ class _FakeResult:
 
 
 class _FakeConn:
-    def __init__(self, *, actual_db="mobius_waste_rehearsal_test", fingerprint=mod.EXPECTED_FINGERPRINT,
-                 existing_pid=None, exchange_rows=None, is_active=False, approved_at=None):
+    def __init__(
+        self,
+        *,
+        actual_db="mobius_waste_rehearsal_test",
+        fingerprint=mod.EXPECTED_FINGERPRINT,
+        existing_pid=None,
+        exchange_rows=None,
+        is_active=False,
+        approved_at=None,
+    ):
         self.actual_db = actual_db
         self.fingerprint = fingerprint
         self.existing_pid = existing_pid
@@ -60,12 +67,14 @@ class _FakeConn:
         if "SELECT current_database()" in sql:
             return _FakeResult(scalar=self.actual_db)
         if "FROM mobius.canonical_release" in sql:
-            return _FakeResult(mapping_one={
-                "dataset_version_id": self.dv_id,
-                "is_active": self.is_active,
-                "approved_at": self.approved_at,
-                "fingerprint": self.fingerprint,
-            })
+            return _FakeResult(
+                mapping_one={
+                    "dataset_version_id": self.dv_id,
+                    "is_active": self.is_active,
+                    "approved_at": self.approved_at,
+                    "fingerprint": self.fingerprint,
+                }
+            )
         if "FROM mobius.source" in sql:
             return _FakeResult(scalar=self.source_id)
         if "FROM mobius.unit" in sql:
@@ -81,23 +90,44 @@ class _FakeConn:
 
 def test_validate_target_rejects_unauthorized_databases_and_missing_confirmation():
     with pytest.raises(SystemExit, match="non-loopback"):
-        mod._validate_target("postgresql+psycopg://postgres@db.supabase.co:5432/mobius_phase5_restore", "mobius_phase5_restore", apply=True)
+        mod._validate_target(
+            "postgresql+psycopg://postgres@db.supabase.co:5432/mobius_phase5_restore",
+            "mobius_phase5_restore",
+            apply=True,
+        )
 
     for bad_db in ("postgres", "template0", "mobius", "mobius_prod"):
         with pytest.raises(SystemExit):
-            mod._validate_target(f"postgresql+psycopg://postgres@127.0.0.1:5432/{bad_db}", bad_db, apply=True)
+            mod._validate_target(
+                f"postgresql+psycopg://postgres@127.0.0.1:5432/{bad_db}",
+                bad_db,
+                apply=True,
+            )
 
     with pytest.raises(SystemExit, match="--confirm-disposable-db is required"):
-        mod._validate_target("postgresql+psycopg://postgres@127.0.0.1:55504/mobius_waste_rehearsal_20261216", None, apply=True)
+        mod._validate_target(
+            "postgresql+psycopg://postgres@127.0.0.1:55504/mobius_waste_rehearsal_20261216",
+            None,
+            apply=True,
+        )
 
     with pytest.raises(SystemExit, match="does not match"):
-        mod._validate_target("postgresql+psycopg://postgres@127.0.0.1:55504/mobius_waste_rehearsal_20261216", "wrong_db", apply=True)
+        mod._validate_target(
+            "postgresql+psycopg://postgres@127.0.0.1:55504/mobius_waste_rehearsal_20261216",
+            "wrong_db",
+            apply=True,
+        )
 
 
 def test_apply_closure_rejects_missing_ack_bad_fingerprint_existing_provider_and_invalid_units():
     # Missing acknowledgement / confirmation on apply
     with pytest.raises(SystemExit, match="confirmation and experiment acknowledgement required"):
-        mod.apply_closure(_FakeConn(), dry_run=False, confirm_db="mobius_waste_rehearsal_test", acknowledgement=None)
+        mod.apply_closure(
+            _FakeConn(),
+            dry_run=False,
+            confirm_db="mobius_waste_rehearsal_test",
+            acknowledgement=None,
+        )
 
     # Unauthorized connected DB name
     with pytest.raises(SystemExit, match="outside the named disposable restore scope"):
@@ -117,16 +147,40 @@ def test_apply_closure_rejects_missing_ack_bad_fingerprint_existing_provider_and
 
     # Invalid unit (e.g. L instead of kg) refused
     bad_unit_rows = [
-        {"id": uuid4(), "is_cutoff": True, "provider_id": None, "symbol": "L", "stage": "end_of_life"},
-        {"id": uuid4(), "is_cutoff": True, "provider_id": None, "symbol": "L", "stage": "end_of_life"},
+        {
+            "id": uuid4(),
+            "is_cutoff": True,
+            "provider_id": None,
+            "symbol": "L",
+            "stage": "end_of_life",
+        },
+        {
+            "id": uuid4(),
+            "is_cutoff": True,
+            "provider_id": None,
+            "symbol": "L",
+            "stage": "end_of_life",
+        },
     ]
     with pytest.raises(SystemExit, match="Unexpected exchange state"):
         mod.apply_closure(_FakeConn(exchange_rows=bad_unit_rows), dry_run=True)
 
     # Existing provider on exchange (not cutoff) refused
     non_cutoff_rows = [
-        {"id": uuid4(), "is_cutoff": False, "provider_id": uuid4(), "symbol": "kg", "stage": "end_of_life"},
-        {"id": uuid4(), "is_cutoff": True, "provider_id": None, "symbol": "kg", "stage": "end_of_life"},
+        {
+            "id": uuid4(),
+            "is_cutoff": False,
+            "provider_id": uuid4(),
+            "symbol": "kg",
+            "stage": "end_of_life",
+        },
+        {
+            "id": uuid4(),
+            "is_cutoff": True,
+            "provider_id": None,
+            "symbol": "kg",
+            "stage": "end_of_life",
+        },
     ]
     with pytest.raises(SystemExit, match="Unexpected exchange state"):
         mod.apply_closure(_FakeConn(exchange_rows=non_cutoff_rows), dry_run=True)

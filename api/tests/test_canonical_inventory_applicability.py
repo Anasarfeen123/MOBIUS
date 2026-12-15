@@ -12,6 +12,8 @@ RECOVERED = "lfp-eol-recovered-materials-verma-2026"
 CLONE = "stage-proxy-9d1378e6d1065a659736241f014da81a-" + RECOVERED
 GRAPHITE = "lfp-hydrometallurgy-output-graphite"
 WASTE = "lfp-hydrometallurgy-output-wastewater"
+PETROL_MAINTENANCE = "stage-proxy-66cb6350314854a382e1a738e490617c-nexon-petrol-maintenance"
+LFP_PRETREATMENT = "stage-proxy-0407b45f73e95b93a75e62eb7bb20e99-lfp-eol-pretreatment-verma-2026"
 
 
 @pytest.mark.parametrize("process_code", [RECOVERED, CLONE])
@@ -84,7 +86,7 @@ def test_diesel_petrol_maintenance_mismatch_is_disclosed_and_not_rankable():
         "product_system": {
             "processes": [
                 {
-                    "code": "stage-proxy-66cb6350314854a382e1a738e490617c-nexon-petrol-maintenance",
+                    "code": PETROL_MAINTENANCE,
                     "stage": "maintenance",
                     "inputs": [{"flow": "petrol-spark-plugs-cutoff", "cutoff": True}],
                 },
@@ -107,7 +109,7 @@ def test_cng_hev_fcev_maintenance_and_lfp_recycling_applicability_disclosed():
             "product_system": {
                 "processes": [
                     {
-                        "code": "stage-proxy-66cb6350314854a382e1a738e490617c-nexon-petrol-maintenance",
+                        "code": PETROL_MAINTENANCE,
                         "stage": "maintenance",
                         "inputs": [],
                     }
@@ -126,7 +128,7 @@ def test_cng_hev_fcev_maintenance_and_lfp_recycling_applicability_disclosed():
                     "inputs": [],
                 },
                 {
-                    "code": "stage-proxy-0407b45f73e95b93a75e62eb7bb20e99-lfp-eol-pretreatment-verma-2026",
+                    "code": LFP_PRETREATMENT,
                     "stage": "end_of_life",
                     "inputs": [],
                 },
@@ -148,7 +150,7 @@ def test_lfp_applicability_alone_requires_research_classification(powertrain, fl
         "characterisation": "IPCC AR6 GWP100",
         "characterisation_set": {"research_only": False},
     }
-    process_code = "stage-proxy-0407b45f73e95b93a75e62eb7bb20e99-lfp-eol-pretreatment-verma-2026"
+    process_code = LFP_PRETREATMENT
     if flat:
         snap["process_inputs"] = [
             {

@@ -2373,9 +2373,7 @@ def scenario_limitations_with_codes(
         )
 
     def is_lfp_eol_process(code: str) -> bool:
-        return bool(
-            re.fullmatch(r"(?:stage-proxy-[0-9a-f]{32}-)?lfp-eol-.*-verma-2026", code)
-        )
+        return bool(re.fullmatch(r"(?:stage-proxy-[0-9a-f]{32}-)?lfp-eol-.*-verma-2026", code))
 
     if processes:
         for proc in processes:
