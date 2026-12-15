@@ -212,3 +212,67 @@ test("canonical preview routes and source inspector work on mobile", async ({ pa
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(391);
   expect(pageErrors).toEqual([]);
 });
+
+test("canonical grid scenarios work across petrol vs petrol, EV vs EV, and EV vs petrol comparisons", async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  const token = process.env.MOBIUS_TEST_INTERNAL_TOKEN;
+  test.skip(!token, "Set MOBIUS_TEST_INTERNAL_TOKEN for canonical browser acceptance.");
+
+  await page.goto("/app?data=live");
+  const signedIn = await page.request.post("/api/v1/internal/session", {
+    headers: { Origin: new URL(page.url()).origin },
+    data: { token },
+  });
+  expect(signedIn.ok()).toBeTruthy();
+
+  const pairs = [
+    {
+      label: "petrol vs petrol",
+      first: "1.2L Revotron 6MT",
+      second: "XUV 3XO",
+      gridName: /^Switch to renewables/,
+      expectedGridLabel: "Switch to renewables grid",
+    },
+    {
+      label: "EV vs EV",
+      first: "Nexon.ev",
+      second: "Punch.ev",
+      gridName: /^High ambition/,
+      expectedGridLabel: "High ambition grid",
+    },
+    {
+      label: "EV vs petrol",
+      first: "1.2L Revotron 6MT",
+      second: "Nexon.ev",
+      gridName: /^High ambition/,
+      expectedGridLabel: "High ambition grid",
+    },
+  ];
+
+  for (const pair of pairs) {
+    await page.goto("/app?data=live");
+    await page.getByRole("radio", { name: /Passenger cars/ }).click();
+    await page.getByRole("radio", { name: /Compact SUV/ }).click();
+    await page.getByRole("checkbox", { name: pair.first }).first().click();
+    await page.getByRole("checkbox", { name: pair.second }).first().click();
+
+    await page.getByRole("button", { name: "Next: Scenario" }).click();
+    await page.getByLabel("Validation mode").selectOption("HACKATHON");
+    await page.getByRole("radio", { name: pair.gridName }).click();
+
+    await page.getByRole("button", { name: "Next: Missing data" }).click();
+    const dataPanel = page.getByRole("region", { name: "Missing data", exact: true });
+    await expect(dataPanel.getByText("No missing inputs.", { exact: true })).toBeVisible({ timeout: 60_000 });
+
+    await page.getByRole("button", { name: "Next: Parameters" }).click();
+    const runButton = page.getByRole("button", { name: /Run scenario/ }).first();
+    await expect(runButton).toBeEnabled({ timeout: 30_000 });
+    await runButton.click();
+
+    const resultRegion = page.getByRole("region", { name: "Run result" });
+    await expect(resultRegion).toBeVisible({ timeout: 120_000 });
+    await expect(page.getByText(pair.expectedGridLabel).first()).toBeVisible();
+  }
+});

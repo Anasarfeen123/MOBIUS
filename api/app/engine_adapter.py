@@ -55,10 +55,6 @@ class Calculated:
 
 def annual_use_phase(snapshot: dict[str, Any]) -> list[float]:
     """Use-phase emissions per year, honoring pinned fuel-boundary contracts or legacy TTW."""
-    scenario = snapshot["scenario"]
-    powertrain = snapshot["variant"]["powertrain_code"]
-    if powertrain == "BEV" and scenario["grid_scenario"] not in {"constant", "user_defined"}:
-        raise CalculationError("SOURCE_REQUIRED", "Annual grid trajectory is unavailable")
     try:
         annual, _detail = compute_annual_use_phase_with_contract(snapshot)
         return annual

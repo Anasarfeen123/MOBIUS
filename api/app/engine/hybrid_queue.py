@@ -237,10 +237,6 @@ class Track3HybridQueueAdapter:
             )
 
         distance = float(snapshot["scenario"]["lifetime_km"])
-        if snapshot["variant"]["powertrain_code"] == "BEV" and snapshot["scenario"][
-            "grid_scenario"
-        ] not in {"constant", "user_defined"}:
-            raise CalculationError("SOURCE_REQUIRED", "Annual grid trajectory is unavailable")
         try:
             annual_use, fuel_boundary_detail = compute_annual_use_phase_with_contract(snapshot)
         except ValueError as exc:

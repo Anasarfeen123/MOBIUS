@@ -599,6 +599,22 @@ def resolve_fuel_boundary_contract(
     return mode, consumed_codes, contract
 
 
+GRID_DECLINE_RATES: dict[str, float] = {
+    "constant": 0.0,
+    "switch_to_renewables": 0.03,
+    "high_ambition": 0.06,
+    "user_defined": 0.0,
+}
+
+
+def grid_ef_series(base_grid_ef: float, grid_scenario: str, years: int) -> list[float]:
+    """Compute annual grid emission factors using compounded annual decline."""
+    if grid_scenario not in GRID_DECLINE_RATES:
+        raise ValueError(f"Unsupported grid_scenario: {grid_scenario!r}")
+    rate = GRID_DECLINE_RATES[grid_scenario]
+    return [float(base_grid_ef) * ((1.0 - rate) ** year_idx) for year_idx in range(years)]
+
+
 def compute_annual_use_phase_with_contract(
     snapshot: Mapping[str, Any],
 ) -> tuple[list[float], dict[str, Any] | None]:
@@ -612,17 +628,16 @@ def compute_annual_use_phase_with_contract(
 
     if not contract or contract.get("mode") == "legacy_ttw":
         if powertrain == "BEV":
-            if scenario["grid_scenario"] not in {"constant", "user_defined"}:
-                raise ValueError("Annual grid trajectory is unavailable")
+            grid_series = grid_ef_series(params["grid_ef"], scenario["grid_scenario"], years)
             annual = [
                 use_phase_ev(
                     [km],
-                    [params["grid_ef"]],
+                    [grid_ef_y],
                     params["eta_batt"],
                     params["eta_chg"],
                     params["lambda_td"],
                 )
-                for km in annual_km
+                for km, grid_ef_y in zip(annual_km, grid_series, strict=True)
             ]
             return annual, contract
         if powertrain in {"ICE_PETROL", "HEV", "FFV"}:
@@ -656,15 +671,16 @@ def compute_annual_use_phase_with_contract(
             ]
             return annual, contract
         if powertrain == "PHEV":
-            if scenario["grid_scenario"] not in {"constant", "user_defined"}:
-                raise ValueError("Annual grid trajectory is unavailable")
+            grid_series = grid_ef_series(
+                params["grid_ef"], scenario["grid_scenario"], len(annual_km)
+            )
             petrol_share = {"E0": 1.0, "E10": 0.9, "E20": 0.8}[scenario.get("blend", "E0")]
             factor = tailpipe_factor_kg_per_l(
                 params["ef_fuel"], params["ncv"], params["density"], petrol_share
             )
             annual = use_phase_phev(
                 annual_km,
-                [params["grid_ef"]] * len(annual_km),
+                grid_series,
                 params["eta_batt"],
                 params["eta_chg"],
                 params["lambda_td"],
@@ -685,8 +701,6 @@ def compute_annual_use_phase_with_contract(
 
     mode = contract["mode"]
     if powertrain == "BEV":
-        if scenario["grid_scenario"] not in {"constant", "user_defined"}:
-            raise ValueError("Annual grid trajectory is unavailable")
         merged_params = dict(params)
         if scenario["grid_scenario"] == "user_defined":
             # Recompute stack CO2 from overridden grid_ef while preserving upstream factors
@@ -702,15 +716,16 @@ def compute_annual_use_phase_with_contract(
             ),
         )
         ef_gen = ev_break["total_gen_kg_co2e_per_kwh_gen"]
+        grid_series = grid_ef_series(ef_gen, scenario["grid_scenario"], years)
         annual = [
             use_phase_ev(
                 [km],
-                [ef_gen],
+                [ef_gen_y],
                 merged_params["eta_batt"],
                 merged_params["eta_chg"],
                 merged_params["lambda_td"],
             )
-            for km in annual_km
+            for km, ef_gen_y in zip(annual_km, grid_series, strict=True)
         ]
         e_batt = sum(annual_km) / float(merged_params["eta_batt"])
         e_wall = e_batt / float(merged_params["eta_chg"])
@@ -730,8 +745,6 @@ def compute_annual_use_phase_with_contract(
         return annual, detail
 
     if powertrain == "PHEV" and mode == "e0_full_chain_research":
-        if scenario["grid_scenario"] not in {"constant", "user_defined"}:
-            raise ValueError("Annual grid trajectory is unavailable")
         utility_factor = float(params["uf_ev"])
         ev_break = ev_full_chain_gen_breakdown(
             params,
@@ -747,9 +760,14 @@ def compute_annual_use_phase_with_contract(
         tailpipe = tailpipe_factor_kg_per_l(
             params["ef_fuel"], params["ncv"], params["density"], petrol_volume_share=1.0
         )
+        grid_series = grid_ef_series(
+            ev_break["total_gen_kg_co2e_per_kwh_gen"],
+            scenario["grid_scenario"],
+            len(annual_km),
+        )
         annual_ttw = use_phase_phev(
             annual_km,
-            [ev_break["total_gen_kg_co2e_per_kwh_gen"]] * len(annual_km),
+            grid_series,
             params["eta_batt"],
             params["eta_chg"],
             params["lambda_td"],

@@ -1442,7 +1442,11 @@ def resolve_snapshot(
         )
     if scenario.occupancy != 1:
         raise MobiusError("SOURCE_REQUIRED", "Occupancy scaling is unavailable", 409)
-    if scenario.grid_scenario in {"switch_to_renewables", "high_ambition"}:
+    if (
+        scenario.grid_scenario in {"switch_to_renewables", "high_ambition"}
+        and row["powertrain_code"] in {"BEV", "PHEV"}
+        and not (eff_mode == "HACKATHON" and (allow_internal_educational_use or synthetic))
+    ):
         raise MobiusError(
             "SOURCE_REQUIRED", "Evidence-backed annual grid trajectory is unavailable", 409
         )
@@ -2432,6 +2436,22 @@ def scenario_limitations_with_codes(
             f"{powertrain} model uses an LFP recycling screening template; do not infer "
             "actual vehicle battery chemistry or recycling burdens from this proxy.",
         )
+    if powertrain in {"BEV", "PHEV"} and scenario.get("grid_scenario") in {
+        "switch_to_renewables",
+        "high_ambition",
+    }:
+        grid_key = str(scenario["grid_scenario"])
+        label = (
+            "Switch to renewables (-3%/yr)"
+            if grid_key == "switch_to_renewables"
+            else "High ambition (-6%/yr)"
+        )
+        add_lim(
+            "ILLUSTRATIVE_GRID_TRAJECTORY",
+            f"Illustrative annual grid trajectory ({label} compounded from base grid EF) "
+            "is an assumption-based scenario for exploratory comparison, not a verified "
+            "national grid forecast.",
+        )
     if cutoff_flows:
         unique_cutoffs = sorted(set(cutoff_flows))
         add_lim(
@@ -2590,6 +2610,7 @@ def scenario_limitations_with_codes(
                 "BATTERY_RECYCLING_CHEMISTRY_MISMATCH",
                 "HYDROGEN_PATHWAY_SCENARIO",
                 "USER_ASSUMED_HYDROGEN_WTT",
+                "ILLUSTRATIVE_GRID_TRAJECTORY",
             )
         )
     )
@@ -2802,6 +2823,7 @@ def build_scientific_suitability(
         and comp_status == "COMPLETE"
         and not unharmonized
         and "MODEL_CUTOFFS" not in limitation_codes
+        and "ILLUSTRATIVE_GRID_TRAJECTORY" not in limitation_codes
     )
 
     if comp_status == "BLOCKED":
