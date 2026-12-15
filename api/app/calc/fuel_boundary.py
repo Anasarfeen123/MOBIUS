@@ -66,6 +66,7 @@ E0_OPTIONAL_EV_STACK_PARAMS: tuple[str, ...] = (
     "grid_n2o_per_kwh",
 )
 E0_FULL_CHAIN_ICE_PARAMS: tuple[str, ...] = ("gasoline_wtt_g_co2e_per_mj",)
+E0_FULL_CHAIN_DIESEL_PARAMS: tuple[str, ...] = ("research-canonical-diesel-wtt-co2e",)
 E20_EXTRA_ICE_PARAMS: tuple[str, ...] = (
     "e20_ethanol_share",
     "e20_fe_penalty_e20_tuned",
@@ -77,7 +78,9 @@ E20_OPTIONAL_ICE_PARAMS: tuple[str, ...] = ("ethanol_iluc_kg_co2e_per_l",)
 
 # These are the only powertrains with complete, currently sourced internal-research WTW
 # pathways. Other fuels need their own source-backed upstream factors and cannot reuse gasoline.
-FULL_CHAIN_SUPPORTED_POWERTRAINS = frozenset({"BEV", "ICE_PETROL", "HEV", "FFV", "PHEV"})
+FULL_CHAIN_SUPPORTED_POWERTRAINS = frozenset(
+    {"BEV", "ICE_PETROL", "ICE_DIESEL", "HEV", "FFV", "PHEV"}
+)
 E20_SUPPORTED_POWERTRAINS = frozenset({"BEV", "ICE_PETROL"})
 
 # Stoichiometric complete combustion CO2 for ethanol (C2H5OH -> 2 CO2):
@@ -190,17 +193,22 @@ def gasoline_wtt_kg_per_l(
 def extract_factory_fill_tj(
     product_system: Mapping[str, Any] | None = None,
     process_inputs: Sequence[Mapping[str, Any]] | None = None,
+    *,
+    powertrain_code: str = "ICE_PETROL",
 ) -> float:
-    """Read initial factory-fill gasoline energy (TJ) included in vehicle materials."""
+    """Read initial factory-fill fuel energy (TJ) included in vehicle materials."""
+    if powertrain_code == "ICE_DIESEL":
+        factory_codes = {"abdul-manan-india-diesel-wtt"}
+    elif powertrain_code in {"ICE_PETROL", "HEV", "FFV", "PHEV"}:
+        factory_codes = {"abdul-manan-india-gasoline-wtt"}
+    else:
+        return 0.0
     if product_system:
         for proc in product_system.get("processes") or []:
             if proc.get("stage") is not None:
                 continue
             for item in proc.get("inputs") or []:
-                if (
-                    item.get("provider") == "abdul-manan-india-gasoline-wtt"
-                    or item.get("flow") == "abdul-manan-india-gasoline-wtt"
-                ):
+                if item.get("provider") in factory_codes or item.get("flow") in factory_codes:
                     amt = float(item.get("amount") or 0.0)
                     unit = str(item.get("unit") or "TJ")
                     if unit == "TJ" and amt > 0:
@@ -209,7 +217,7 @@ def extract_factory_fill_tj(
                         return amt / 1_000_000.0
     if process_inputs:
         for item in process_inputs:
-            if item.get("process_code") == "abdul-manan-india-gasoline-wtt":
+            if item.get("process_code") in factory_codes or item.get("flow_code") in factory_codes:
                 amt = float(item.get("amount") or 0.0)
                 unit = str(item.get("unit") or "TJ")
                 if unit == "TJ" and amt > 0:
@@ -389,12 +397,17 @@ def resolve_fuel_boundary_contract(
             "full_chain": False,
             "blend": blend,
             "petrol_wtt_basis": "factory_fill_only_in_materials"
-            if extract_factory_fill_tj(product_system, process_inputs) > 0
+            if extract_factory_fill_tj(
+                product_system, process_inputs, powertrain_code=powertrain_code
+            )
+            > 0
             else "ttw_only",
             "ev_electricity_boundary": "grid_direct_co2_with_td_and_wall_charger",
             "td_losses_applied_once": True,
             "battery_vs_wall_distinguished": True,
-            "factory_fill_tj": extract_factory_fill_tj(product_system, process_inputs),
+            "factory_fill_tj": extract_factory_fill_tj(
+                product_system, process_inputs, powertrain_code=powertrain_code
+            ),
             "factory_fill_deducted_from_use_litres": 0.0,
             "ethanol_pathway": None,
             "ethanol_iluc_kg_co2e_per_l": 0.0,
@@ -410,11 +423,26 @@ def resolve_fuel_boundary_contract(
         raise MobiusError("BOUNDARY_MISMATCH", "Full-chain factors are not available", 422)
 
     if powertrain_code not in FULL_CHAIN_SUPPORTED_POWERTRAINS:
-        raise MobiusError(
-            "SOURCE_REQUIRED",
-            f"Full-chain upstream factors are not qualified for {powertrain_code}",
-            409,
-        )
+        if powertrain_code == "CNG":
+            msg = (
+                "Full-chain upstream (WTT) factors for CNG (methane leakage, compression, and "
+                "city-gas distribution) are not qualified separately from the ICCT 2024 WTW "
+                "benchmark; turn off full chain to evaluate CNG tank-to-wheel."
+            )
+        elif powertrain_code == "FCEV":
+            msg = (
+                "Full-chain comparative mode is not applicable to FCEV (FCEV already models "
+                "hydrogen WTT via h2_wtt_kg_co2e_per_kg with zero tailpipe CO2); turn off full "
+                "chain and select a hydrogen pathway."
+            )
+        elif powertrain_code == "LPG":
+            msg = (
+                "Full-chain upstream (WTT) factors for LPG are not qualified in this dataset; "
+                "turn off full chain to evaluate LPG tank-to-wheel."
+            )
+        else:
+            msg = f"Full-chain upstream factors are not qualified for {powertrain_code}"
+        raise MobiusError("SOURCE_REQUIRED", msg, 409)
 
     if blend == "E10":
         raise MobiusError(
@@ -430,8 +458,11 @@ def resolve_fuel_boundary_contract(
             409,
         )
 
-    # Require bilateral full-chain qualifications so petrol WTT alone never qualifies full-chain.
-    required_bilateral = set(E0_FULL_CHAIN_EV_PARAMS) | set(E0_FULL_CHAIN_ICE_PARAMS)
+    # Require bilateral qualifications: fuel WTT alone never qualifies full-chain.
+    fuel_wtt_params = (
+        E0_FULL_CHAIN_DIESEL_PARAMS if powertrain_code == "ICE_DIESEL" else E0_FULL_CHAIN_ICE_PARAMS
+    )
+    required_bilateral = set(E0_FULL_CHAIN_EV_PARAMS) | set(fuel_wtt_params)
     if not required_bilateral.issubset(indexed_parameters.keys()):
         raise MobiusError("BOUNDARY_MISMATCH", "Full-chain factors are not available", 422)
 
@@ -477,15 +508,33 @@ def resolve_fuel_boundary_contract(
                 422,
             )
 
-    factory_tj = extract_factory_fill_tj(product_system, process_inputs)
-    gasoline_wtt_mj = float(effective_parameters["gasoline_wtt_g_co2e_per_mj"])
-    if not isfinite(gasoline_wtt_mj) or gasoline_wtt_mj < 0:
-        raise MobiusError("VALIDATION_ERROR", "gasoline_wtt_g_co2e_per_mj must be >= 0", 422)
-
-    ncv = float(effective_parameters.get("ncv", 44.3))
-    density = float(effective_parameters.get("density", 0.7475))
-    gas_wtt_l = gasoline_wtt_kg_per_l(gasoline_wtt_mj, ncv, density)
-    factory_fill_l = (factory_tj * 1_000_000.0) / (ncv * density) if factory_tj > 0 else 0.0
+    factory_tj = extract_factory_fill_tj(
+        product_system, process_inputs, powertrain_code=powertrain_code
+    )
+    if powertrain_code == "ICE_DIESEL":
+        diesel_wtt_tj = float(effective_parameters["research-canonical-diesel-wtt-co2e"])
+        if not isfinite(diesel_wtt_tj) or diesel_wtt_tj < 0:
+            raise MobiusError(
+                "VALIDATION_ERROR", "research-canonical-diesel-wtt-co2e must be >= 0", 422
+            )
+        ncv = float(effective_parameters.get("ncv", 43.0))
+        density = float(effective_parameters.get("density", 0.8275))
+        diesel_wtt_l = (diesel_wtt_tj / 1_000_000.0) * ncv * density
+        factory_fill_l = (factory_tj * 1_000_000.0) / (ncv * density) if factory_tj > 0 else 0.0
+        gasoline_wtt_mj = 0.0
+        gas_wtt_l = 0.0
+        fuel_fill_wtt_total = factory_fill_l * diesel_wtt_l
+    else:
+        gasoline_wtt_mj = float(effective_parameters["gasoline_wtt_g_co2e_per_mj"])
+        if not isfinite(gasoline_wtt_mj) or gasoline_wtt_mj < 0:
+            raise MobiusError("VALIDATION_ERROR", "gasoline_wtt_g_co2e_per_mj must be >= 0", 422)
+        ncv = float(effective_parameters.get("ncv", 44.3))
+        density = float(effective_parameters.get("density", 0.7475))
+        gas_wtt_l = gasoline_wtt_kg_per_l(gasoline_wtt_mj, ncv, density)
+        factory_fill_l = (factory_tj * 1_000_000.0) / (ncv * density) if factory_tj > 0 else 0.0
+        diesel_wtt_tj = 0.0
+        diesel_wtt_l = 0.0
+        fuel_fill_wtt_total = factory_fill_l * gas_wtt_l
 
     ev_breakdown = ev_full_chain_gen_breakdown(
         effective_parameters,
@@ -506,8 +555,17 @@ def resolve_fuel_boundary_contract(
         ],
         "gasoline_wtt_g_co2e_per_mj": gasoline_wtt_mj,
         "gasoline_wtt_kg_co2e_per_l": gas_wtt_l,
+        "diesel_wtt_kg_co2e_per_tj": diesel_wtt_tj,
+        "diesel_wtt_kg_co2e_per_l": diesel_wtt_l,
+        "fuel_wtt_basis": (
+            "abdul-manan-natcomm-2022 (10.1038/s41467-022-29620-x) + hpcl-ms-hsd-bs6 + ghgpi-2016"
+            if powertrain_code == "ICE_DIESEL"
+            else "abdul-manan-natcomm-2022 (10.1038/s41467-022-29620-x) + bpcl-is2796 + ipcc-2006"
+        ),
         "petrol_wtt_basis": (
-            "abdul-manan-natcomm-2022 (10.1038/s41467-022-29620-x) + bpcl-is2796 + ipcc-2006"
+            None
+            if powertrain_code == "ICE_DIESEL"
+            else "abdul-manan-natcomm-2022 (10.1038/s41467-022-29620-x) + bpcl-is2796 + ipcc-2006"
         ),
         "ev_electricity_boundary": (
             "cea-co2-v22_stack_co2 + teri-2026_non_co2 + "
@@ -518,7 +576,7 @@ def resolve_fuel_boundary_contract(
         "battery_vs_wall_distinguished": True,
         "factory_fill_tj": factory_tj,
         "factory_fill_litres": factory_fill_l,
-        "factory_fill_wtt_kg_co2e_in_materials": factory_fill_l * gas_wtt_l,
+        "factory_fill_wtt_kg_co2e_in_materials": fuel_fill_wtt_total,
         "is_ar6_harmonized": False,
         "mixed_gwp_disclosed": True,
         "gwp_basis": "MIXED_GWP_RESEARCH_DRAFT",
@@ -599,6 +657,60 @@ def resolve_fuel_boundary_contract(
     return mode, consumed_codes, contract
 
 
+GRID_DECLINE_RATES: dict[str, float] = {
+    "constant": 0.0,
+    "switch_to_renewables": 0.03,
+    "high_ambition": 0.06,
+    "user_defined": 0.0,
+}
+
+
+GRID_TRAJECTORY_VERSION = "grid-trajectory-v1"
+
+
+def _validated_grid_rate(grid_scenario: str, pinned_rate: float | None = None) -> float:
+    if grid_scenario not in GRID_DECLINE_RATES:
+        raise ValueError(f"Unsupported grid_scenario: {grid_scenario!r}")
+    rate = GRID_DECLINE_RATES[grid_scenario] if pinned_rate is None else float(pinned_rate)
+    if not isfinite(rate) or not 0 <= rate < 1:
+        raise ValueError("Grid annual decline rate must be finite and in [0, 1)")
+    if grid_scenario in {"constant", "user_defined"} and rate != 0:
+        raise ValueError("Constant or user-defined grid cannot have an annual decline")
+    return rate
+
+
+def grid_trajectory_settings(snapshot: Mapping[str, Any]) -> tuple[str, float]:
+    """Resolve a historical default or validate the immutable pinned trajectory."""
+    scenario = snapshot["scenario"]
+    grid = str(scenario.get("grid_scenario") or "constant")
+    pin = snapshot.get("grid_trajectory")
+    if pin is None:
+        return grid, _validated_grid_rate(grid)
+    if not isinstance(pin, Mapping) or pin.get("version") != GRID_TRAJECTORY_VERSION:
+        raise ValueError("Unsupported pinned grid trajectory version")
+    if pin.get("grid_scenario") != grid or "annual_decline_rate" not in pin:
+        raise ValueError("Pinned grid trajectory does not match the scenario")
+    rate = pin["annual_decline_rate"]
+    if isinstance(rate, bool) or not isinstance(rate, (int, float)):
+        raise ValueError("Pinned grid annual decline rate must be numeric")
+    return grid, _validated_grid_rate(grid, float(rate))
+
+
+def grid_ef_series(
+    base_grid_ef: float,
+    grid_scenario: str,
+    years: int,
+    *,
+    pinned_rate: float | None = None,
+) -> list[float]:
+    """Compute annual grid emission factors using compounded annual decline."""
+    rate = _validated_grid_rate(grid_scenario, pinned_rate)
+    base = float(base_grid_ef)
+    if not isfinite(base) or base < 0 or years < 1:
+        raise ValueError("Grid emission factor and lifetime must be physically valid")
+    return [base * ((1.0 - rate) ** year_idx) for year_idx in range(years)]
+
+
 def compute_annual_use_phase_with_contract(
     snapshot: Mapping[str, Any],
 ) -> tuple[list[float], dict[str, Any] | None]:
@@ -609,20 +721,22 @@ def compute_annual_use_phase_with_contract(
     powertrain = snapshot["variant"]["powertrain_code"]
     years = int(scenario["years"])
     annual_km = even_distance(float(scenario["lifetime_km"]), years)
+    grid_scenario, eff_rate = grid_trajectory_settings(snapshot)
 
     if not contract or contract.get("mode") == "legacy_ttw":
         if powertrain == "BEV":
-            if scenario["grid_scenario"] not in {"constant", "user_defined"}:
-                raise ValueError("Annual grid trajectory is unavailable")
+            grid_series = grid_ef_series(
+                params["grid_ef"], grid_scenario, years, pinned_rate=eff_rate
+            )
             annual = [
                 use_phase_ev(
                     [km],
-                    [params["grid_ef"]],
+                    [grid_ef_y],
                     params["eta_batt"],
                     params["eta_chg"],
                     params["lambda_td"],
                 )
-                for km in annual_km
+                for km, grid_ef_y in zip(annual_km, grid_series, strict=True)
             ]
             return annual, contract
         if powertrain in {"ICE_PETROL", "HEV", "FFV"}:
@@ -656,15 +770,16 @@ def compute_annual_use_phase_with_contract(
             ]
             return annual, contract
         if powertrain == "PHEV":
-            if scenario["grid_scenario"] not in {"constant", "user_defined"}:
-                raise ValueError("Annual grid trajectory is unavailable")
+            grid_series = grid_ef_series(
+                params["grid_ef"], grid_scenario, len(annual_km), pinned_rate=eff_rate
+            )
             petrol_share = {"E0": 1.0, "E10": 0.9, "E20": 0.8}[scenario.get("blend", "E0")]
             factor = tailpipe_factor_kg_per_l(
                 params["ef_fuel"], params["ncv"], params["density"], petrol_share
             )
             annual = use_phase_phev(
                 annual_km,
-                [params["grid_ef"]] * len(annual_km),
+                grid_series,
                 params["eta_batt"],
                 params["eta_chg"],
                 params["lambda_td"],
@@ -685,10 +800,8 @@ def compute_annual_use_phase_with_contract(
 
     mode = contract["mode"]
     if powertrain == "BEV":
-        if scenario["grid_scenario"] not in {"constant", "user_defined"}:
-            raise ValueError("Annual grid trajectory is unavailable")
         merged_params = dict(params)
-        if scenario["grid_scenario"] == "user_defined":
+        if grid_scenario == "user_defined":
             # Recompute stack CO2 from overridden grid_ef while preserving upstream factors
             pass
         ev_break = ev_full_chain_gen_breakdown(
@@ -702,36 +815,48 @@ def compute_annual_use_phase_with_contract(
             ),
         )
         ef_gen = ev_break["total_gen_kg_co2e_per_kwh_gen"]
+        grid_series = grid_ef_series(ef_gen, grid_scenario, years, pinned_rate=eff_rate)
         annual = [
             use_phase_ev(
                 [km],
-                [ef_gen],
+                [ef_gen_y],
                 merged_params["eta_batt"],
                 merged_params["eta_chg"],
                 merged_params["lambda_td"],
             )
-            for km in annual_km
+            for km, ef_gen_y in zip(annual_km, grid_series, strict=True)
         ]
         e_batt = sum(annual_km) / float(merged_params["eta_batt"])
         e_wall = e_batt / float(merged_params["eta_chg"])
         e_gen = e_wall / (1.0 - float(merged_params["lambda_td"]))
+        e_gen_by_year = [
+            (km / float(merged_params["eta_batt"]))
+            / float(merged_params["eta_chg"])
+            / (1.0 - float(merged_params["lambda_td"]))
+            for km in annual_km
+        ]
+        weighted_e_gen = sum(
+            e_gen_y * ((1.0 - eff_rate) ** year_idx)
+            for year_idx, e_gen_y in enumerate(e_gen_by_year)
+        )
         detail = {
             **contract,
             "ev_gen_breakdown": ev_break,
+            "grid_scenario": grid_scenario,
+            "grid_annual_decline_rate": eff_rate,
             "battery_side_kwh": e_batt,
             "wall_side_kwh": e_wall,
             "busbar_generation_kwh": e_gen,
-            "stack_co2_total_kg": e_gen * ev_break["stack_co2_kg_per_kwh_gen"],
-            "stack_non_co2_total_kg_co2e": e_gen * ev_break["stack_non_co2_kg_per_kwh_gen"],
-            "upstream_coal_supply_total_kg_co2e": e_gen
+            "stack_co2_total_kg": weighted_e_gen * ev_break["stack_co2_kg_per_kwh_gen"],
+            "stack_non_co2_total_kg_co2e": weighted_e_gen
+            * ev_break["stack_non_co2_kg_per_kwh_gen"],
+            "upstream_coal_supply_total_kg_co2e": weighted_e_gen
             * ev_break["upstream_coal_supply_kg_per_kwh_gen"],
             "use_phase_total_kg_co2e": sum(annual),
         }
         return annual, detail
 
     if powertrain == "PHEV" and mode == "e0_full_chain_research":
-        if scenario["grid_scenario"] not in {"constant", "user_defined"}:
-            raise ValueError("Annual grid trajectory is unavailable")
         utility_factor = float(params["uf_ev"])
         ev_break = ev_full_chain_gen_breakdown(
             params,
@@ -747,9 +872,15 @@ def compute_annual_use_phase_with_contract(
         tailpipe = tailpipe_factor_kg_per_l(
             params["ef_fuel"], params["ncv"], params["density"], petrol_volume_share=1.0
         )
+        grid_series = grid_ef_series(
+            ev_break["total_gen_kg_co2e_per_kwh_gen"],
+            grid_scenario,
+            len(annual_km),
+            pinned_rate=eff_rate,
+        )
         annual_ttw = use_phase_phev(
             annual_km,
-            [ev_break["total_gen_kg_co2e_per_kwh_gen"]] * len(annual_km),
+            grid_series,
             params["eta_batt"],
             params["eta_chg"],
             params["lambda_td"],
@@ -772,18 +903,37 @@ def compute_annual_use_phase_with_contract(
         battery_kwh = electric_km / float(params["eta_batt"])
         wall_kwh = battery_kwh / float(params["eta_chg"])
         generation_kwh = wall_kwh / (1.0 - float(params["lambda_td"]))
+        e_gen_by_year = [
+            ((km * utility_factor) / float(params["eta_batt"]))
+            / float(params["eta_chg"])
+            / (1.0 - float(params["lambda_td"]))
+            for km in annual_km
+        ]
+        weighted_e_gen = sum(
+            e_gen_y * ((1.0 - eff_rate) ** year_idx)
+            for year_idx, e_gen_y in enumerate(e_gen_by_year)
+        )
+        liquid_ttw_total = sum(fuel_l_y * tailpipe for fuel_l_y in fuel_l_by_year)
         detail = {
             **contract,
             "ev_gen_breakdown": ev_break,
+            "grid_scenario": grid_scenario,
+            "grid_annual_decline_rate": eff_rate,
             "utility_factor_ev": utility_factor,
             "electric_distance_km": electric_km,
             "liquid_fuel_distance_km": sum(annual_km) - electric_km,
             "battery_side_kwh": battery_kwh,
             "wall_side_kwh": wall_kwh,
             "busbar_generation_kwh": generation_kwh,
+            "stack_co2_total_kg": weighted_e_gen * ev_break["stack_co2_kg_per_kwh_gen"],
+            "stack_non_co2_total_kg_co2e": weighted_e_gen
+            * ev_break["stack_non_co2_kg_per_kwh_gen"],
+            "upstream_coal_supply_total_kg_co2e": weighted_e_gen
+            * ev_break["upstream_coal_supply_kg_per_kwh_gen"],
             "gasoline_wtt_kg_co2e_per_l": gas_wtt_l,
             "lifetime_fuel_litres": sum(fuel_l_by_year),
             "factory_fill_deducted_from_use_litres": deducted_l,
+            "use_phase_gasoline_ttw_kg_co2e": liquid_ttw_total,
             "use_phase_gasoline_wtt_billed_kg_co2e": sum(billed_l) * gas_wtt_l,
             "use_phase_total_kg_co2e": sum(annual),
         }
@@ -909,6 +1059,38 @@ def compute_annual_use_phase_with_contract(
                 "use_phase_total_kg_co2e": sum(annual),
             }
             return annual, detail
+
+    if powertrain == "ICE_DIESEL" and mode == "e0_full_chain_research":
+        diesel_wtt_tj = float(params["research-canonical-diesel-wtt-co2e"])
+        diesel_wtt_l = (
+            (diesel_wtt_tj / 1_000_000.0) * float(params["ncv"]) * float(params["density"])
+        )
+        tp_factor = tailpipe_factor_kg_per_l(
+            params["ef_fuel"], params["ncv"], params["density"], petrol_volume_share=1.0
+        )
+        fe_eff = float(params["fe_test"]) * float(params["k_rw"])
+        annual_litres = [km / fe_eff for km in annual_km]
+        factory_l = float(contract.get("factory_fill_litres", 0.0))
+        billed_l, deducted_l = _deduct_factory_fill_litres(annual_litres, 1.0, factory_l)
+        annual = [
+            use_phase_ice(
+                km, params["fe_test"], tp_factor, k_rw=params["k_rw"], ef_wtt_kg_per_l=0.0
+            )
+            + billed_diesel_l * diesel_wtt_l
+            for km, billed_diesel_l in zip(annual_km, billed_l, strict=True)
+        ]
+        detail = {
+            **contract,
+            "diesel_wtt_kg_co2e_per_l": diesel_wtt_l,
+            "effective_fe_km_per_l": fe_eff,
+            "lifetime_fuel_litres": sum(annual_litres),
+            "factory_fill_deducted_from_use_litres": deducted_l,
+            "use_phase_diesel_ttw_kg_co2e": sum(annual_litres) * tp_factor,
+            "use_phase_diesel_wtt_billed_kg_co2e": sum(billed_l) * diesel_wtt_l,
+            "lifetime_gross_diesel_wtt_kg_co2e": sum(annual_litres) * diesel_wtt_l,
+            "use_phase_total_kg_co2e": sum(annual),
+        }
+        return annual, detail
 
     raise ValueError(f"Unsupported fuel boundary mode: {mode}")
 

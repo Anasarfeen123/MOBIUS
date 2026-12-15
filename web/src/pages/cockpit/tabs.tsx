@@ -75,9 +75,9 @@ function moveRadio(e: KeyboardEvent<HTMLButtonElement>) {
   next.click();
 }
 
-function ChoiceCard({ on, title, text, onClick, icon, visual, tag, hue }: { on: boolean; title: string; text: string; onClick: () => void; icon?: IconName; visual?: ReactNode; tag?: string; hue?: string }) {
+function ChoiceCard({ on, disabled, title, text, onClick, icon, visual, tag, hue }: { on: boolean; disabled?: boolean; title: string; text: string; onClick: () => void; icon?: IconName; visual?: ReactNode; tag?: string; hue?: string }) {
   return (
-    <button type="button" role="radio" aria-checked={on} tabIndex={on ? 0 : -1} className="choice-card" data-hue={hue} onClick={onClick} onKeyDown={moveRadio}>
+    <button type="button" role="radio" aria-checked={on} disabled={disabled} tabIndex={on ? 0 : -1} className="choice-card" data-hue={hue} onClick={onClick} onKeyDown={moveRadio}>
       <span className="choice-top">
         {icon && <Icon name={icon} />}
         <strong>{title}</strong>
@@ -155,19 +155,33 @@ export function ScenarioTab({ sim }: { sim: Simulation }) {
         }
       >
         <div className="choice-grid" role="radiogroup" aria-label="Grid scenario">
-          {(["constant", "switch_to_renewables", "high_ambition"] as const).map((g) => (
-            <ChoiceCard
-              key={g}
-              icon={GRID_ICON[g]}
-              on={s.grid_scenario === g}
-              title={GRID_LABEL[g]}
-              text={GRID_TEXT[g]}
-              hue="elec"
-              visual={<GridTrend kind={g} />}
-              tag={g === "constant" ? "CEA V22.0 · FY 2025-26" : "Illustrative trajectory"}
-              onClick={() => updateScenario({ grid_scenario: g })}
-            />
-          ))}
+          {(["constant", "switch_to_renewables", "high_ambition"] as const).map((g) => {
+            const gridNeedsHackathon =
+              g !== "constant" &&
+              sim.researchScenario &&
+              s.validation_mode !== "HACKATHON" &&
+              (pts.has("BEV") || pts.has("PHEV"));
+            return (
+              <ChoiceCard
+                key={g}
+                icon={GRID_ICON[g]}
+                on={s.grid_scenario === g}
+                disabled={gridNeedsHackathon && s.validation_mode === "RESEARCH"}
+                title={GRID_LABEL[g]}
+                text={GRID_TEXT[g]}
+                hue="elec"
+                visual={<GridTrend kind={g} />}
+                tag={
+                  g === "constant"
+                    ? "CEA V22.0 · FY 2025-26"
+                    : gridNeedsHackathon
+                      ? "Illustrative · requires Hackathon mode"
+                      : "Illustrative trajectory"
+                }
+                onClick={() => updateScenario({ grid_scenario: g })}
+              />
+            );
+          })}
         </div>
       </Decision>
       <Decision
@@ -191,16 +205,31 @@ export function ScenarioTab({ sim }: { sim: Simulation }) {
           <div className="stack">
             <div className="choice-grid" role="radiogroup" aria-label="Fuel and electricity boundary">
               {([
-                ["legacy_ttw", "Petrol at the tailpipe and electricity generation for the EV."],
-                ["e0_full_chain_research", "Fossil petrol and the electricity supply chain."],
+                ["legacy_ttw", "Tailpipe fuel combustion and electricity generation."],
+                ["e0_full_chain_research", "Fossil petrol/diesel WTT and the electricity supply chain."],
                 ["e20_full_chain_research", "Ethanol-blended petrol and the electricity supply chain."],
-              ] as const).map(([value, description]) => (
-                <ChoiceCard key={value} icon="fuel" hue="fuel" on={fuelMode === value}
-                  title={FUEL_BOUNDARY_LABEL[value]} text={description}
-                  onClick={() => updateScenario({ fuel_boundary_mode: value,
-                    blend: value === "e20_full_chain_research" ? "E20" : "E0",
-                    full_chain: value !== "legacy_ttw", ar6_edition: value === "legacy_ttw" ? undefined : (s.ar6_edition ?? "2021") })} />
-              ))}
+              ] as const).map(([value, description]) => {
+                const e0Ok = [...pts].every((pt) =>
+                  ["BEV", "ICE_PETROL", "ICE_DIESEL", "HEV", "FFV", "PHEV"].includes(pt),
+                );
+                const e20Ok = [...pts].every((pt) => ["BEV", "ICE_PETROL"].includes(pt));
+                const disabled =
+                  (value === "e0_full_chain_research" && !e0Ok) ||
+                  (value === "e20_full_chain_research" && !e20Ok);
+                const tag =
+                  value === "e0_full_chain_research" && !e0Ok
+                    ? "Unavailable for selected fuel"
+                    : value === "e20_full_chain_research" && !e20Ok
+                      ? "Petrol / BEV only"
+                      : undefined;
+                return (
+                  <ChoiceCard key={value} icon="fuel" hue="fuel" on={fuelMode === value} disabled={disabled}
+                    title={FUEL_BOUNDARY_LABEL[value]} text={description} tag={tag}
+                    onClick={() => updateScenario({ fuel_boundary_mode: value,
+                      blend: value === "e20_full_chain_research" ? "E20" : "E0",
+                      full_chain: value !== "legacy_ttw", ar6_edition: value === "legacy_ttw" ? undefined : (s.ar6_edition ?? "2021") })} />
+                );
+              })}
             </div>
             {s.full_chain && <>
               <label>AR6 edition for grid gases{" "}<select className="input" value={s.ar6_edition ?? "2021"}
@@ -310,7 +339,7 @@ export function ScenarioTab({ sim }: { sim: Simulation }) {
       <Decision title={<Term k="occupancy">Occupancy</Term>} sub="1 (driver only) gives the per-vehicle-km result.">
         <div className="occupancy">
           <Occupants n={s.occupancy} />
-          <Range label="Occupancy" min={1} max={5} step={1} value={s.occupancy} onChange={(v) => updateScenario({ occupancy: v })} />
+          {sim.illustrativeScenario ? <Range label="Occupancy" min={1} max={5} step={1} value={s.occupancy} onChange={(v) => updateScenario({ occupancy: v })} /> : <p className="small ink-3">Live occupancy scaling is unavailable; use 1. {s.occupancy !== 1 && <button type="button" className="btn btn-ghost btn-sm" onClick={() => updateScenario({ occupancy: 1 })}>Reset to 1</button>}</p>}
           <div className="occupancy-scale" aria-hidden="true">
             {[1, 2, 3, 4, 5].map((n) => (
               <span key={n} data-on={s.occupancy === n}>
@@ -319,7 +348,7 @@ export function ScenarioTab({ sim }: { sim: Simulation }) {
             ))}
           </div>
           <span className="small ink-3">
-            {s.occupancy === 1 ? "Results read per vehicle-km, matching the base case." : `Results read per passenger-km, divided by ${s.occupancy} occupants.`}
+            {s.occupancy === 1 ? "Results read per vehicle-km, matching the base case." : sim.illustrativeScenario ? `Results read per passenger-km, divided by ${s.occupancy} occupants.` : "Reset occupancy to 1 before running."}
           </span>
         </div>
       </Decision>

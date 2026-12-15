@@ -320,3 +320,77 @@ def test_refuses_petrol_wtt_alone_and_preserves_legacy_rerun() -> None:
     matrix = build_comparative_boundary_audit()
     assert len(matrix) >= 10
     assert any(row["component"] == "ice_gasoline_wtt_crude_and_refining" for row in matrix)
+
+
+def test_diesel_full_chain_wtw_with_factory_fill_deduction_and_cng_fcev_lpg_refusals() -> None:
+    indexed = _indexed_params()
+    indexed["research-canonical-diesel-wtt-co2e"] = {
+        "code": "research-canonical-diesel-wtt-co2e",
+        "base_value": 16400.0,
+        "low_value": 16400.0,
+        "high_value": 16400.0,
+        "unit_symbol": "kg CO2e/TJ",
+        "source_id": "src-diesel-wtt",
+        "may_store_values": True,
+        "may_transform_values": True,
+    }
+    indexed["ncv"] = {**indexed["ncv"], "base_value": 43.0}
+    indexed["density"] = {**indexed["density"], "base_value": 0.8275}
+    indexed["ef_fuel"] = {**indexed["ef_fuel"], "base_value": 74.1}
+    eff = {k: float(v["base_value"]) for k, v in indexed.items()}
+
+    mode, consumed, contract = resolve_fuel_boundary_contract(
+        powertrain_code="ICE_DIESEL",
+        scenario={"blend": "E0", "full_chain": True},
+        indexed_parameters=indexed,
+        effective_parameters=eff,
+        synthetic=False,
+        allow_internal_research=True,
+        process_inputs=[{"flow_code": "abdul-manan-india-diesel-wtt", "amount": 0.001}],
+    )
+    assert mode == "e0_full_chain_research"
+    assert "research-canonical-diesel-wtt-co2e" in consumed
+    assert contract["diesel_wtt_kg_co2e_per_l"] == pytest.approx(0.0164 * 43.0 * 0.8275, rel=1e-9)
+    assert contract["factory_fill_litres"] > 0
+
+    snap = {
+        "variant": {"powertrain_code": "ICE_DIESEL"},
+        "scenario": {
+            "years": 15,
+            "lifetime_km": 150000.0,
+            "grid_scenario": "constant",
+            "blend": "E0",
+            "full_chain": True,
+        },
+        "parameters": {**eff, "fe_test": 18.0, "k_rw": 0.85},
+        "fuel_boundary_contract": contract,
+    }
+    annual, detail = compute_annual_use_phase_with_contract(snap)
+    assert detail is not None
+    assert detail["factory_fill_deducted_from_use_litres"] == pytest.approx(
+        contract["factory_fill_litres"], rel=1e-9
+    )
+    assert sum(annual) == pytest.approx(detail["use_phase_total_kg_co2e"], rel=1e-9)
+    assert sum(annual) == pytest.approx(
+        detail["use_phase_diesel_ttw_kg_co2e"] + detail["use_phase_diesel_wtt_billed_kg_co2e"]
+    )
+    assert contract["petrol_wtt_basis"] is None
+    assert "hpcl" in contract["fuel_wtt_basis"]
+
+    # CNG, FCEV, LPG must expose precise missing dependencies instead of using gasoline WTT
+    for pt, expected_frag in [
+        ("CNG", "methane leakage"),
+        ("FCEV", "h2_wtt_kg_co2e_per_kg"),
+        ("LPG", "LPG"),
+    ]:
+        with pytest.raises(MobiusError) as exc:
+            resolve_fuel_boundary_contract(
+                powertrain_code=pt,
+                scenario={"blend": "E0", "full_chain": True},
+                indexed_parameters=indexed,
+                effective_parameters=eff,
+                synthetic=False,
+                allow_internal_research=True,
+            )
+        assert exc.value.code == "SOURCE_REQUIRED"
+        assert expected_frag in exc.value.message

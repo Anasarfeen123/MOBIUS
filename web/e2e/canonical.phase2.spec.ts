@@ -212,3 +212,101 @@ test("canonical preview routes and source inspector work on mobile", async ({ pa
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(391);
   expect(pageErrors).toEqual([]);
 });
+
+test("canonical grid scenarios work across petrol vs petrol, EV vs EV, and EV vs petrol comparisons", async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  const token = process.env.MOBIUS_TEST_INTERNAL_TOKEN;
+  test.skip(!token, "Set MOBIUS_TEST_INTERNAL_TOKEN for canonical browser acceptance.");
+
+  await page.goto("/app?data=live");
+  const signedIn = await page.request.post("/api/v1/internal/session", {
+    headers: { Origin: new URL(page.url()).origin },
+    data: { token },
+  });
+  expect(signedIn.ok()).toBeTruthy();
+
+  const pairs = [
+    {
+      label: "Bajaj Maxima C CNG vs Mahindra Zor Grand",
+      segment: /Three-wheelers/,
+      sub: /Goods carrier \(L5N\)/,
+      first: /CNG Cargo 3W/,
+      second: /DV\+ 10\.24 kWh Electric 3W/,
+      gridName: /^Switch to renewables/,
+      expectedGridLabel: "Switch to renewables grid",
+      expectE0FullChainDisabled: true,
+    },
+    {
+      label: "Bajaj Pulsar N160 vs Hero Xtreme 125R",
+      segment: /Two-wheelers/,
+      sub: /Motorcycle/,
+      first: /Dual-Channel ABS 164\.8cc MT/,
+      second: /IBS 124\.7cc Petrol/,
+      gridName: /^Switch to renewables/,
+      expectedGridLabel: "Switch to renewables grid",
+      expectE0FullChainDisabled: false,
+    },
+    {
+      label: "Ather 450X vs Ola S1 Pro",
+      segment: /Two-wheelers/,
+      sub: /Scooter/,
+      first: /3\.7 kWh Electric Scooter/,
+      second: /Gen 2 4\.0 kWh/,
+      gridName: /^High ambition/,
+      expectedGridLabel: "High ambition grid",
+      expectE0FullChainDisabled: false,
+    },
+    {
+      label: "Ather 450S vs TVS iQube ST",
+      segment: /Two-wheelers/,
+      sub: /Scooter/,
+      first: /2\.9 kWh Electric Scooter/,
+      second: /5\.3 kWh Electric Scooter/,
+      gridName: /^High ambition/,
+      expectedGridLabel: "High ambition grid",
+      expectE0FullChainDisabled: false,
+    },
+    {
+      label: "Nexon.ev vs Nexon petrol",
+      segment: /Passenger cars/,
+      sub: /Compact SUV/,
+      first: "1.2L Revotron 6MT",
+      second: "Nexon.ev",
+      gridName: /^High ambition/,
+      expectedGridLabel: "High ambition grid",
+      expectE0FullChainDisabled: false,
+    },
+  ];
+
+  for (const pair of pairs) {
+    await page.goto("/app?data=live");
+    await page.getByRole("radio", { name: pair.segment }).click();
+    await page.getByRole("radio", { name: pair.sub }).click();
+    await page.getByRole("checkbox", { name: pair.first }).first().click();
+    await page.getByRole("checkbox", { name: pair.second }).first().click();
+
+    await page.getByRole("button", { name: "Next: Scenario" }).click();
+    await page.getByLabel("Validation mode").selectOption("HACKATHON");
+    if (pair.expectE0FullChainDisabled) {
+      await expect(
+        page.getByRole("radio", { name: /E0 full-chain/i }),
+      ).toBeDisabled();
+    }
+    await page.getByRole("radio", { name: pair.gridName }).click();
+
+    await page.getByRole("button", { name: "Next: Missing data" }).click();
+    const dataPanel = page.getByRole("region", { name: "Missing data", exact: true });
+    await expect(dataPanel.getByText("No missing inputs.", { exact: true })).toBeVisible({ timeout: 60_000 });
+
+    await page.getByRole("button", { name: "Next: Parameters" }).click();
+    const runButton = page.getByRole("button", { name: /Run scenario/ }).first();
+    await expect(runButton).toBeEnabled({ timeout: 30_000 });
+    await runButton.click();
+
+    const resultRegion = page.getByRole("region", { name: "Run result" });
+    await expect(resultRegion).toBeVisible({ timeout: 120_000 });
+    await expect(page.getByText(pair.expectedGridLabel).first()).toBeVisible();
+  }
+});

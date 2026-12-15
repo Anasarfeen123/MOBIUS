@@ -17,6 +17,8 @@ const FIXES: { match: RegExp; fix: ScenarioFix }[] = [
   { match: /^Cell manufacturing country/i, fix: { label: "Cell manufacturing country", action: "Use cells made in India", patch: { cell_country: "IN" } } },
   { match: /^Occupancy scaling/i, fix: { label: "Occupancy", action: "Set occupancy to 1", patch: { occupancy: 1 } } },
   { match: /blend basis|E20 penalty/i, fix: { label: "Fuel blend", action: "Use E0 petrol", patch: { blend: "E0", full_chain: false, fuel_boundary_mode: undefined, ar6_edition: undefined } } },
+  { match: /methane leakage|Full-chain.*CNG|h2_wtt_kg_co2e_per_kg|not applicable to FCEV|Full-chain.*LPG/i, fix: { label: "Fuel boundary", action: "Turn full chain off", patch: { full_chain: false, fuel_boundary_mode: "legacy_ttw", ar6_edition: undefined } } },
+  { match: /not applicable to ICE_DIESEL|E20 full-chain/i, fix: { label: "Fuel boundary", action: "Use E0 or turn full chain off", patch: { blend: "E0", full_chain: false, fuel_boundary_mode: "legacy_ttw", ar6_edition: undefined } } },
   { match: /grid trajectory/i, fix: { label: "Grid scenario", action: "Use the constant grid", patch: { grid_scenario: "constant" } } },
 ];
 

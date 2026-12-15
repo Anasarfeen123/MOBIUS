@@ -90,8 +90,11 @@ function ResultHero({ b, stale, onEdit, onRerun, canRerun, running }: { b: RunBu
   const limitations = Array.from(
     new Set([...b.results.flatMap((r) => r.limitations ?? []), ...(c?.limitations ?? [])]),
   );
-  const ev = b.variants.find((v) => v.powertrain_code === "BEV");
-  const ice = b.variants.find((v) => v.powertrain_code !== "BEV");
+  const signedPair = pairOf(b);
+  const ev = b.variants.find((v) => v.id === signedPair?.ev.variant_id);
+  const ice = b.variants.find((v) => v.id === signedPair?.ice.variant_id);
+  const firstName = signedPair ? b.names[signedPair.ev.variant_id] : "First run";
+  const secondName = signedPair ? b.names[signedPair.ice.variant_id] : "Second run";
   const occ = s.occupancy;
   // The scenario's own annual distance (lifetime km over lifetime years), for year equivalents.
   const kmPerYear = s.years > 0 ? r0.lifetime_km / s.years : 0;
@@ -115,7 +118,7 @@ function ResultHero({ b, stale, onEdit, onRerun, canRerun, running }: { b: RunBu
     const higher = d < 0 ? ice : ev;
     // The headline is set in ink: the vehicle's own series swatch names it, never a coloured figure.
     const swatch = (v: typeof ev) => (
-      <span className="hero-swatch" aria-hidden="true" style={{ ["--c" as string]: v === ev ? "var(--series-ev)" : "var(--series-ice)" }} />
+      <span className="hero-swatch" aria-hidden="true" style={{ ["--c" as string]: b.colors[v!.id] }} />
     );
     headline =
       Math.abs(d) < 1 ? (
@@ -289,12 +292,12 @@ function ResultHero({ b, stale, onEdit, onRerun, canRerun, running }: { b: RunBu
                   {b.names[(c.difference_kg_co2e < 0 ? ev : ice).id]} lower
                   {iceTotal > 0 && (
                     <>
-                      {" "}· gap is <span className="num">{pct(Math.abs(c.difference_kg_co2e) / iceTotal, 0)}</span> of the petrol total
+                      {" "}· gap is <span className="num">{pct(Math.abs(c.difference_kg_co2e) / iceTotal, 0)}</span> of {secondName} total
                     </>
                   )}
                 </>
               )}
-              <span className="hero-metric-caption"> Sign: EV − petrol.</span>
+              <span className="hero-metric-caption"> Sign: {firstName} − {secondName}.</span>
             </span>
           </div>
         )}
@@ -326,11 +329,11 @@ function ResultHero({ b, stale, onEdit, onRerun, canRerun, running }: { b: RunBu
                   ? `If per-km emissions held, the lines would meet at ≈ ${num(Math.round(c.breakeven.d_star_km / 1000) * 1000)} km${
                       kmPerYear > 0 ? `, about ${num(Math.round(c.breakeven.d_star_km / kmPerYear), 0)} years of driving` : ""
                     }`
-                  : outcomeText(c.breakeven)}
+                  : outcomeText(c.breakeven, firstName)}
               </span>
             ) : (
               <span className="sub">
-                {outcomeText(c.breakeven)}
+                {outcomeText(c.breakeven, firstName)}
                 {c.breakeven.d_star_km && kmPerYear > 0 && (
                   <> · about year {num(Math.max(1, Math.ceil(c.breakeven.d_star_km / kmPerYear)), 0)} at {num(kmPerYear, 0)} km a year</>
                 )}
@@ -492,7 +495,7 @@ function Overview({ b, stale, go }: { b: RunBundle; stale: boolean; go: (t: Tab)
         <KeyFigures b={b} />
       </div>
       <div className="overview-col">
-        {b.tornado ? <Tornado data={b.tornado} /> : <TornadoPending />}
+        {b.tornado ? <Tornado data={b.tornado} pairLabel={b.comparison?.run_ids?.map((id) => b.names[b.results.find((r) => r.run_id === id)?.variant_id ?? ""] ?? id).join(" − ")} /> : <TornadoPending />}
         <TopInputs b={b} onAll={() => go("inputs")} />
         <BehindTotals b={b} />
       </div>
@@ -585,8 +588,8 @@ function Sensitivity({ b }: { b: RunBundle }) {
   if (!b.comparison || !b.tornado)
     return (
       <Panel>
-        <Empty icon="bars" title="Sensitivity needs a petrol and an EV run">
-          Choose a petrol and an electric vehicle that support sensitivity analysis.
+        <Empty icon="bars" title="Sensitivity needs two compatible runs">
+          Choose two vehicles that share a compatible functional unit and calculation boundary.
         </Empty>
       </Panel>
     );
@@ -594,7 +597,7 @@ function Sensitivity({ b }: { b: RunBundle }) {
     <div className="chart-grid">
       <div className="span-2">
         {scientificRestriction(b.results, b.comparison, "comparison") && <Banner tone="warning" title="Exploratory sensitivity">Scientific limitations apply to these modeled differences.</Banner>}
-        <Tornado data={b.tornado} />
+        <Tornado data={b.tornado} pairLabel={b.comparison?.run_ids?.map((id) => b.names[b.results.find((r) => r.run_id === id)?.variant_id ?? ""] ?? id).join(" − ")} />
       </div>
       <p className="chart-caption span-2">
         <Icon name="info" />

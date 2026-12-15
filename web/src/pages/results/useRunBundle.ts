@@ -131,12 +131,19 @@ export function useRunBundle(runIds: string[]) {
     const variants = results.flatMap((r) => variantOf(r) ?? []);
     const names = { ...Object.fromEntries(results.map((r) => [r.variant_id, `Vehicle ${r.variant_id}`])), ...namesById(variants) };
     if (source.mode !== "illustrative") recordRecentRuns(source.mode, results.filter((r) => !r.illustrative), names);
+    const powertrains = new Set(variants.map((v) => v.powertrain_code));
+    const distinctBev = results.length === 2 && variants.filter((v) => v.powertrain_code === "BEV").length === 1;
     const colors = Object.fromEntries(results.map((r, i) => [
       r.variant_id,
-      (variantOf(r) ? variantOf(r)?.powertrain_code === "BEV" : i === 1) ? SERIES_COLOR.BEV : SERIES_COLOR.ICE,
+      (distinctBev || results.length === 1
+        ? variantOf(r)?.powertrain_code === "BEV"
+        : i === 1) ? SERIES_COLOR.BEV : SERIES_COLOR.ICE,
     ]));
-    const powertrains = new Set(variants.map((v) => v.powertrain_code));
-    const pair = results.length === 2 && (variants.length < 2 || (powertrains.has("BEV") && powertrains.has("ICE_PETROL")));
+    // Real runs use the API's taxonomy and boundary checks. The built-in illustrative
+    // calculator remains deliberately limited to its original EV/petrol fixture.
+    const pair = results.length === 2 && results[0].run_id !== results[1].run_id &&
+      (source.mode !== "illustrative" || variants.length < 2 ||
+        (powertrains.has("BEV") && powertrains.has("ICE_PETROL")));
     const ids = results.map((r) => r.run_id) as [string, string];
     const comparison = pair ? await source.compare(ids).catch(() => null) : null;
     return {
@@ -172,7 +179,7 @@ export function useRunBundle(runIds: string[]) {
       ].join("::")
     : "";
   const pairIds = shouldLoadSensitivity && currentBase
-    ? (currentBase.results.map((r) => r.run_id) as [string, string])
+    ? (currentBase.comparison?.run_ids ?? currentBase.results.map((r) => r.run_id) as [string, string])
     : null;
 
   const retryTornado = useCallback(() => {

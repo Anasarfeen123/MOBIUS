@@ -20,7 +20,12 @@ from sqlalchemy import Connection, Engine, create_engine, text
 from app import __version__
 from app.aggregate_research import LIMITATIONS as AGGREGATE_LIMITATIONS
 from app.aggregate_research import MODEL_PREFIX, resolve_aggregate_snapshot
-from app.calc.fuel_boundary import resolve_fuel_boundary_contract
+from app.calc.fuel_boundary import (
+    GRID_DECLINE_RATES,
+    GRID_TRAJECTORY_VERSION,
+    grid_trajectory_settings,
+    resolve_fuel_boundary_contract,
+)
 from app.calc.quality import FIELDS as QUALITY_FIELDS
 from app.calc.quality import quality_shares
 from app.canonical_release import is_canonical_release_enabled
@@ -1442,7 +1447,11 @@ def resolve_snapshot(
         )
     if scenario.occupancy != 1:
         raise MobiusError("SOURCE_REQUIRED", "Occupancy scaling is unavailable", 409)
-    if scenario.grid_scenario in {"switch_to_renewables", "high_ambition"}:
+    if (
+        scenario.grid_scenario in {"switch_to_renewables", "high_ambition"}
+        and row["powertrain_code"] in {"BEV", "PHEV"}
+        and not (eff_mode == "HACKATHON" and (allow_internal_educational_use or synthetic))
+    ):
         raise MobiusError(
             "SOURCE_REQUIRED", "Evidence-backed annual grid trajectory is unavailable", 409
         )
@@ -2095,6 +2104,16 @@ def resolve_snapshot(
         "synthetic": synthetic,
         "validation_mode": eff_mode,
         "validation_warnings": validation_warnings,
+        "grid_trajectory": {
+            "version": GRID_TRAJECTORY_VERSION,
+            "grid_scenario": scenario.grid_scenario,
+            "annual_decline_rate": GRID_DECLINE_RATES.get(scenario.grid_scenario, 0.0),
+            "illustrative": (
+                row["powertrain_code"] in {"BEV", "PHEV"}
+                and scenario.grid_scenario in {"switch_to_renewables", "high_ambition"}
+            ),
+            "applies_to_powertrain": row["powertrain_code"] in {"BEV", "PHEV"},
+        },
         "disclosure_scope": (
             "public"
             if (synthetic or (row["status"] == "published" and not any_nonredistributable))
@@ -2432,6 +2451,19 @@ def scenario_limitations_with_codes(
             f"{powertrain} model uses an LFP recycling screening template; do not infer "
             "actual vehicle battery chemistry or recycling burdens from this proxy.",
         )
+    if powertrain in {"BEV", "PHEV"} and scenario.get("grid_scenario") in {
+        "switch_to_renewables",
+        "high_ambition",
+    }:
+        grid_key, rate = grid_trajectory_settings(snapshot)
+        name = "Switch to renewables" if grid_key == "switch_to_renewables" else "High ambition"
+        label = f"{name} (-{rate:.1%}/yr)".replace(".0%/yr", "%/yr")
+        add_lim(
+            "ILLUSTRATIVE_GRID_TRAJECTORY",
+            f"Illustrative annual grid trajectory ({label} compounded from base grid EF) "
+            "is an assumption-based scenario for exploratory comparison, not a verified "
+            "national grid forecast.",
+        )
     if cutoff_flows:
         unique_cutoffs = sorted(set(cutoff_flows))
         add_lim(
@@ -2590,6 +2622,7 @@ def scenario_limitations_with_codes(
                 "BATTERY_RECYCLING_CHEMISTRY_MISMATCH",
                 "HYDROGEN_PATHWAY_SCENARIO",
                 "USER_ASSUMED_HYDROGEN_WTT",
+                "ILLUSTRATIVE_GRID_TRAJECTORY",
             )
         )
     )
@@ -2802,6 +2835,7 @@ def build_scientific_suitability(
         and comp_status == "COMPLETE"
         and not unharmonized
         and "MODEL_CUTOFFS" not in limitation_codes
+        and "ILLUSTRATIVE_GRID_TRAJECTORY" not in limitation_codes
     )
 
     if comp_status == "BLOCKED":

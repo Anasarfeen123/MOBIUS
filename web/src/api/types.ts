@@ -574,7 +574,7 @@ export interface Comparison {
   run_ids: [string, string];
   comparable: boolean;
   reasons: string[];
-  difference_kg_co2e: number; // EV − ICE
+  difference_kg_co2e: number; // run_ids[0] minus run_ids[1]
   breakeven: { outcome: BreakevenOutcome; d_star_km: number | null; within_lifetime: boolean | null; crossovers_km?: number[] };
   cumulative: { variant_id: string; points: [number, number][] }[];
   illustrative: boolean;

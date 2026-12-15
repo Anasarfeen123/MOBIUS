@@ -79,6 +79,7 @@ FULL_CHAIN_BOUND_PARAMETERS = {
         "grid_n2o_per_kwh",
     ),
     "ICE_PETROL": (*BOUND_PARAMETERS["ICE_PETROL"], *_E20_FULL_CHAIN_EXTRA),
+    "ICE_DIESEL": (*BOUND_PARAMETERS["ICE_DIESEL"], "research-canonical-diesel-wtt-co2e"),
     "HEV": (*BOUND_PARAMETERS["HEV"], *_GASOLINE_FULL_CHAIN_EXTRA),
     "FFV": (*BOUND_PARAMETERS["FFV"], *_GASOLINE_FULL_CHAIN_EXTRA),
     "PHEV": (

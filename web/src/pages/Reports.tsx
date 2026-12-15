@@ -45,6 +45,8 @@ function Citation({ source, hash }: { source?: SourceRef | null; hash?: string }
 function AssessmentReport({ bundle: b, snapshots }: { bundle: RunBundle; snapshots: PublicSnapshot[] }) {
   const { results, comparison, tornado } = b;
   const names = results.map((run) => b.names[run.variant_id]);
+  const signedNames = comparison?.run_ids?.map((id) => b.names[results.find((r) => r.run_id === id)?.variant_id ?? ""] ?? id) ?? ["First run", "Second run"];
+  const pairLabel = signedNames.join(" − ");
   const illustrative = results.some((run) => run.illustrative);
   // A labelled test run on the live API is synthetic test data, not an illustrative mock: name it as the results page does.
   const notMobius = useNotMobiusWord() === "Synthetic" ? "SYNTHETIC TEST DATA" : "DEMO · ILLUSTRATIVE";
@@ -67,9 +69,9 @@ function AssessmentReport({ bundle: b, snapshots }: { bundle: RunBundle; snapsho
         ["Lifecycle total before credits", ...results.map((run) => kg(run.total_kg_co2e))],
         ["Retirement credits (reported separately)", ...results.map((run) => kg(run.eol_credit_kg_co2e))],
       ]} />
-      {comparison?.comparable && !comparisonRestricted
-        ? <p>EV minus petrol lifecycle emissions {num(comparison.difference_kg_co2e, 2)} kg CO2e.</p>
-        : <p>{comparisonRestricted ? "Scientific limitations prevent a definitive vehicle ranking." : "An EV versus petrol comparison is unavailable for these runs."}</p>}
+      {comparison?.comparable && comparison.run_ids?.length === 2 && !comparisonRestricted
+        ? <p>{pairLabel} lifecycle emissions: {num(comparison.difference_kg_co2e, 2)} kg CO2e.</p>
+        : <p>{comparisonRestricted ? "Scientific limitations prevent a definitive vehicle ranking." : "A comparison is unavailable for these runs."}</p>}
       {comparisonRestricted && researchProxyHold(results, comparison) && <p>Definitive ranking on hold for research-proxy inventories. This inventory relies on research proxies (foreign, generic or unpublished inputs). The API rates it for comparison, but definitive rankings and crossovers for such inventories await the scientific owner's approval. Totals and stage results are shown as calculated.</p>}
       {comparison?.reasons?.length ? <ul>{comparison.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul> : null}
     </section>
@@ -77,7 +79,7 @@ function AssessmentReport({ bundle: b, snapshots }: { bundle: RunBundle; snapsho
       <h3>Breakeven analysis</h3>
       {breakevenRestricted ? <p>Scientific limitations prevent a definitive breakeven assessment.</p>
         : comparison?.comparable && comparison.breakeven ? <>
-          <p>{outcomeText(comparison.breakeven)}</p>
+          <p>{outcomeText(comparison.breakeven, signedNames[0])}</p>
           {comparison.breakeven.d_star_km != null && <p>Reported crossover {km(comparison.breakeven.d_star_km)} ({comparison.breakeven.within_lifetime === true ? "within the modeled lifetime" : comparison.breakeven.within_lifetime === false ? "outside the modeled lifetime" : "lifetime relation unavailable"}).</p>}
           {!!comparison.breakeven.crossovers_km?.length && <p>Reported crossover distances {comparison.breakeven.crossovers_km.map((distance) => km(distance)).join(", ")}.</p>}
         </> : <p>Breakeven analysis is unavailable for these runs.</p>}
@@ -85,9 +87,9 @@ function AssessmentReport({ bundle: b, snapshots }: { bundle: RunBundle; snapsho
     <section>
       <h3>Sensitivity analysis</h3>
       {tornado?.bars?.length ? <>
-        <p>Reported baseline difference {num(tornado.baseline_difference, 2)} kg CO2e. Each row varies one input at a time.</p>
+        <p>Reported baseline difference ({pairLabel}) {num(tornado.baseline_difference, 2)} kg CO2e. Each row shows a change from that baseline.</p>
         {comparisonRestricted && <p>Exploratory sensitivity. Scientific limitations apply to the comparison.</p>}
-        <ReportTable title="Sensitivity ranges" headings={["Parameter", "Low input", "High input", "EV − petrol at low (kg CO2e)", "EV − petrol at high (kg CO2e)"]}
+        <ReportTable title="Sensitivity ranges" headings={["Parameter", "Low input", "High input", "Change at low (kg CO2e)", "Change at high (kg CO2e)"]}
           rows={tornado.bars.map((row) => [row.label, `${num(row.low_value)} ${row.unit}`, `${num(row.high_value)} ${row.unit}`, kg(row.low_difference), kg(row.high_difference)])} />
       </> : <p>The API did not return sensitivity ranges for these runs.</p>}
       {!!tornado?.excluded?.length && <ReportTable title="Excluded parameters" headings={["Parameter", "Reason"]}
@@ -509,7 +511,7 @@ const REPORT_PARTS: { title: string; what: string }[] = [
   { title: "Header", what: "Vehicles, dataset versions, run IDs and any synthetic or illustrative data labels." },
   { title: "Lifecycle comparison", what: "Totals and all seven stages per vehicle, with credits reported separately." },
   { title: "Breakeven analysis", what: "Where the lifecycle totals cross, when the evidence supports a definitive answer." },
-  { title: "Sensitivity analysis", what: "How each parameter’s low and high values change the EV–petrol gap." },
+  { title: "Sensitivity analysis", what: "How each parameter’s low and high values change the signed vehicle difference." },
   { title: "Run record, per vehicle", what: "Vehicle specs, scenario, evidence and limitations, input quality, citations, licence holds and the snapshot SHA-256." },
 ];
 
