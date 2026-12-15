@@ -43,6 +43,7 @@ from app.errors import MobiusError
 from app.parameter_resolution import (
     canonical_parameter,
     cohort_for_variant,
+    normalize_required_parameters,
     resolve_scoped_parameters,
     should_use_scoped_resolution,
     validate_powertrain_parameter_units,
@@ -1480,13 +1481,11 @@ def resolve_snapshot(
     if required is None:
         raise MobiusError("SOURCE_REQUIRED", "Category parameter profile is missing", 409)
     # Older city-bus and sedan profiles name hydrogen inputs differently from the engine.
-    legacy_hydrogen_profile = (
-        not synthetic
-        and row["powertrain_code"] == "FCEV"
-        and set(required) == {"h2_ef", "h2_fe", "k_rw"}
+    normalized_required = normalize_required_parameters(
+        required, row["powertrain_code"], synthetic=synthetic
     )
-    if legacy_hydrogen_profile:
-        required = ["fe_test", "k_rw", "h2_wtt_kg_co2e_per_kg"]
+    legacy_hydrogen_profile = normalized_required != list(required)
+    required = normalized_required
     # Lifetime is shared by the pair and its sourced range drives sensitivity.
     applicable_parameters = set(required) | {"lifetime_km"}
     param_rows = (

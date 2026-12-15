@@ -10,7 +10,7 @@ import { num } from "../../lib/format";
 import { DEMO_DATASET_VERSION } from "../../lib/datasetLineage";
 import { STAGE_LABEL } from "../../lib/labels";
 import { rangeError, validate } from "./params";
-import { scenarioFix, sentence } from "./scenarioGaps";
+import { needsHydrogenPathway, scenarioFix, sentence } from "./scenarioGaps";
 
 // ------------------------------------------------------------------ parameter row
 export function ParamRow({ p, hint }: { p: ParameterDef; hint?: string }) {
@@ -144,7 +144,12 @@ export function GapRow({ g, variant }: { g: CoverageGap; variant: string }) {
   const rejectedCodes = (g.override_codes ?? []).filter((code) => code in state.scenario.overrides);
   // Older API builds omit the rejected keys; offer an explicit reset, not a silent guess.
   const resetCodes = g.override_codes?.length ? rejectedCodes : Object.keys(state.scenario.overrides);
-  const fix = g.stage === "scenario" && !g.assumable && !invalidOverride ? scenarioFix(g.reason) : null;
+  const hydrogenPathway = !g.assumable && (
+    g.code === "HYDROGEN_PATHWAY_REQUIRED" ||
+    (g.stage === "scenario" && needsHydrogenPathway(g.reason)) ||
+    g.code === "h2_wtt_kg_co2e_per_kg"
+  );
+  const fix = g.stage === "scenario" && !g.assumable && !invalidOverride && !hydrogenPathway ? scenarioFix(g.reason) : null;
   // VERSION_MISMATCH is an integrity check on the dataset (for example a product system edited after
   // it was pinned), not missing evidence: label it as out of date and offer a dataset that runs.
   const stale = g.code === "VERSION_MISMATCH";
@@ -167,7 +172,7 @@ export function GapRow({ g, variant }: { g: CoverageGap; variant: string }) {
     <div className="prow" data-required="true" data-filled={filled}>
       <div className="prow-top">
         <label htmlFor={id}>
-          {invalidOverride ? "Parameter overrides" : stale ? "Dataset version" : noMethod ? "Calculation method" : fix ? `Scenario: ${fix.label}` : g.label} <span className="ink-3" style={{ fontWeight: 500 }}>· {variant}</span>
+          {hydrogenPathway ? "Hydrogen supply pathway" : invalidOverride ? "Parameter overrides" : stale ? "Dataset version" : noMethod ? "Calculation method" : fix ? `Scenario: ${fix.label}` : g.label} <span className="ink-3" style={{ fontWeight: 500 }}>· {variant}</span>
         </label>
         {g.assumable ? (
           <input
@@ -192,6 +197,10 @@ export function GapRow({ g, variant }: { g: CoverageGap; variant: string }) {
         ) : noMethod ? (
           <Link className="btn btn-glass btn-sm prow-fix" to="/app/reports" aria-describedby={`${id}-why`}>
             Open stored runs
+          </Link>
+        ) : hydrogenPathway ? (
+          <Link className="btn btn-glass btn-sm prow-fix" to="/app?step=scenario" aria-describedby={`${id}-why`}>
+            Choose hydrogen pathway
           </Link>
         ) : invalidOverride ? (
           <button type="button" className="btn btn-glass btn-sm prow-fix" aria-describedby={`${id}-why`}
@@ -228,6 +237,8 @@ export function GapRow({ g, variant }: { g: CoverageGap; variant: string }) {
           <span className="badge badge-stale">
             <i /> NOT ENABLED HERE
           </span>
+        ) : hydrogenPathway ? (
+          <span className="badge badge-stale"><i /> PATHWAY REQUIRED</span>
         ) : invalidOverride ? (
           <span className="badge badge-stale"><i /> INVALID OVERRIDE</span>
         ) : (
@@ -251,6 +262,8 @@ export function GapRow({ g, variant }: { g: CoverageGap; variant: string }) {
           `${sentence(g.reason)} This dataset version failed its integrity check, so it can't be calculated until Track 3 re-pins it. Choose another dataset version.`
         ) : noMethod ? (
           `${sentence(g.reason)} This deployment doesn't have that method switched on, so it can't calculate this dataset, and no value entered here changes that. The stored runs for this pair are in Reports.`
+        ) : hydrogenPathway ? (
+          <>{sentence(g.reason)} In an authorized hackathon scenario, explicitly select an available hydrogen supply pathway in Scenario. The comparative full-chain setting must be off for FCEV; hydrogen upstream emissions remain included through the selected WTT factor.</>
         ) : invalidOverride ? (
           <>{sentence(g.reason)} {g.override_codes?.length
             ? `Rejected inputs: ${g.override_codes.join(", ")}. Remove these adjustments to use the model's base values; other inputs are kept.`

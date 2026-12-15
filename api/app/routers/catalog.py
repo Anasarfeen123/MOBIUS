@@ -43,6 +43,7 @@ from app.execution import (
 )
 from app.parameter_resolution import (
     canonical_parameter,
+    normalize_required_parameters,
     resolve_scoped_parameters,
     should_use_scoped_resolution,
     slider_step,
@@ -1541,7 +1542,11 @@ def coverage_for(
             }
         )
     else:
-        required = profile["required_parameters"]
+        required = normalize_required_parameters(
+            profile["required_parameters"],
+            variant["powertrain_code"],
+            synthetic=bool(variant["is_synthetic"]),
+        )
         parameter_rows = (
             db.execute(
                 text("""
@@ -2426,6 +2431,17 @@ def coverage(
                             if isinstance(code, str) and code in parsed.overrides
                         }
                     )
+                if exc.code == "SOURCE_REQUIRED" and exc.message.startswith(
+                    "Hydrogen WTT pathway evidence is missing"
+                ):
+                    gap["code"] = "HYDROGEN_PATHWAY_REQUIRED"
+                    gap["label"] = "Hydrogen supply pathway"
+                    # The same missing WTT factor is explained by this actionable scenario gap.
+                    report["gaps"] = [
+                        item
+                        for item in report["gaps"]
+                        if item["code"] != "h2_wtt_kg_co2e_per_kg"
+                    ]
                 report["gaps"].append(gap)
             report["complete"] = not report["gaps"]
         return report

@@ -231,6 +231,14 @@ export function ScenarioTab({ sim }: { sim: Simulation }) {
                 );
               })}
             </div>
+            {s.full_chain && selectedFcevs.length > 0 && (
+              <div className="stack">
+                <p className="small ink-3">Comparative full-chain mode is unavailable for FCEV. Hydrogen WTT emissions are modeled separately through its supply pathway.</p>
+                <button type="button" className="btn btn-glass btn-sm" onClick={() => updateScenario({
+                  full_chain: false, fuel_boundary_mode: "legacy_ttw", blend: "E0", ar6_edition: undefined,
+                })}>Turn full chain off</button>
+              </div>
+            )}
             {s.full_chain && <>
               <label>AR6 edition for grid gases{" "}<select className="input" value={s.ar6_edition ?? "2021"}
                 onChange={(e) => updateScenario({ ar6_edition: e.target.value as Ar6Edition })}>
@@ -277,6 +285,13 @@ export function ScenarioTab({ sim }: { sim: Simulation }) {
             <option value="RESEARCH">Research validation</option>
             <option value="HACKATHON">Hackathon · conditional estimates</option>
           </select></label>
+        </Decision>
+      )}
+      {sim.researchScenario && selectedFcevs.length > 0 && s.validation_mode !== "HACKATHON" && (
+        <Decision title="Hydrogen supply pathway" sub="Modeled hydrogen pathways require explicit Hackathon validation in this preview.">
+          <button type="button" className="btn btn-glass btn-sm" onClick={() => updateScenario({ validation_mode: "HACKATHON" })}>
+            Select Hackathon validation
+          </button>
         </Decision>
       )}
       {sim.researchScenario && selectedFcevs.length > 0 && s.validation_mode === "HACKATHON" && (

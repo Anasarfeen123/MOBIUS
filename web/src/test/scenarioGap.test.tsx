@@ -1,10 +1,11 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { MemoryRouter } from "react-router-dom";
 import type { CoverageGap } from "../api/types";
 import { AssessmentProvider, DEFAULT_SCENARIO, useAssessment } from "../context/AssessmentContext";
 import { InspectorProvider } from "../context/InspectorContext";
 import { GapRow } from "../pages/cockpit/rows";
-import { scenarioFix } from "../pages/cockpit/scenarioGaps";
+import { needsHydrogenPathway, scenarioFix } from "../pages/cockpit/scenarioGaps";
 import { uniqueGaps } from "../pages/cockpit/params";
 
 // What the coverage endpoint sends when the scenario's occupancy is above 1 (api/app/routers/catalog.py).
@@ -105,5 +106,29 @@ describe("invalid parameter overrides", () => {
     ]);
     expect(rows).toHaveLength(1);
     expect(rows[0].g.override_codes).toEqual(["battery_ef", "ncv"]);
+  });
+});
+
+
+describe("hydrogen pathway recovery", () => {
+  const reason = "Hydrogen WTT pathway evidence is missing for a fresh FCEV calculation; supply h2_wtt_kg_co2e_per_kg or choose a pathway.";
+  it("distinguishes missing hydrogen pathway from the full-chain restriction", () => {
+    expect(needsHydrogenPathway(reason)).toBe(true);
+    expect(scenarioFix(reason)).toBeNull();
+    expect(scenarioFix("Full-chain comparative mode is not applicable to FCEV (FCEV already models h2_wtt_kg_co2e_per_kg)")).toMatchObject({ action: "Turn full chain off" });
+  });
+  it("offers a route to the explicit hydrogen selector, not a misleading reset", () => {
+    render(
+      <MemoryRouter>
+        <AssessmentProvider persist={false}>
+          <InspectorProvider>
+            <GapRow g={{ code: "HYDROGEN_PATHWAY_REQUIRED", label: "Hydrogen supply pathway", stage: "scenario", reason, assumable: false }} variant="Starbus H2" />
+          </InspectorProvider>
+        </AssessmentProvider>
+      </MemoryRouter>,
+    );
+    expect(screen.getByText("PATHWAY REQUIRED")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Choose hydrogen pathway" })).toHaveAttribute("href", "/app?step=scenario");
+    expect(screen.queryByRole("button", { name: "Turn full chain off" })).toBeNull();
   });
 });
