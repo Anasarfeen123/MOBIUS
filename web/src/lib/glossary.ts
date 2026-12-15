@@ -10,8 +10,8 @@ export const GLOSSARY = {
     text: "A vehicle class aligned with India's motor vehicle categories: L for two- and three-wheelers, M for passenger vehicles, N for goods vehicles.",
   },
   tier: {
-    term: "Planned MVP, stretch goal, data pending",
-    text: "Planned MVP is the pair MOBIUS calculates first. Stretch goal comes next if time allows. Data pending is in the taxonomy, without emission data yet.",
+    term: "Planned MVP, stretch goal, data available",
+    text: "Planned MVP is the pair MOBIUS calculates first. Stretch goal comes next if time allows. Data available is in the taxonomy.",
   },
   functional_unit: {
     term: "Functional unit",

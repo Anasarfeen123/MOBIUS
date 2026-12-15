@@ -1,7 +1,8 @@
 import { useDeferredValue, useEffect, useId, useMemo, useRef, useState, type MouseEvent } from "react";
 import { Link } from "react-router-dom";
 import type { Coverage, Variant } from "../../api/types";
-import { ErrorState } from "../../components/ui";
+import { SkeletonRegion, TableSkeleton } from "../../components/Skeleton";
+import { Empty, ErrorState } from "../../components/ui";
 import { useCatalog } from "../../context/CatalogContext";
 import { useData } from "../../context/DataContext";
 import { photoForVehicle, VEHICLE_PHOTOS, type VehiclePhoto } from "../../data/vehiclePhotos";
@@ -280,16 +281,29 @@ export function VehicleCatalog() {
       </div>
       {!cat.loading && !cat.error && !cat.data?.catalogueError && references.length === 2 &&
         <ReferenceVehicles vehicles={references} onOpen={openRecord} />}
-      {cat.loading ? <div className="catalog-state" role="status">Loading vehicles…</div>
+      {cat.loading ? (
+        <div className="catalog-state">
+          <SkeletonRegion label="Loading vehicles">
+            <p role="status" className="small ink-3">Loading vehicles…</p>
+            <TableSkeleton rows={5} />
+          </SkeletonRegion>
+        </div>
+      )
         : cat.error ? <div className="catalog-state"><ErrorState error={cat.error} onRetry={cat.reload} /></div>
         : cat.data?.catalogueError ? <p className="catalog-state" role="status">{cat.data.catalogueError}</p>
-        : !rows.length ? <div className="catalog-state">
-          <p role="status">{!filtered && emptyVersion ? `${emptyVersion} has no vehicles.` : "No vehicles match this version and filter."}</p>
-          {!filtered && emptyVersion && <p className="small ink-3">{internalAuthorized
-            ? "Pick another version in the dataset inventory above."
-            : "Vehicle inventories may be in draft or research versions, which this session can't see. The dataset inventory above explains what is listed."}</p>}
-          {filtered && <button className="catalog-record-link" type="button" onClick={clearFilters}>Clear vehicle filters</button>}
-        </div>
+        : !rows.length ? (
+          <div className="catalog-state">
+            <Empty icon="search" title={!filtered && emptyVersion ? `${emptyVersion} has no vehicles.` : "No vehicles match this version and filter."}>
+              {!filtered && emptyVersion ? (
+                internalAuthorized
+                  ? "Pick another version in the dataset inventory above."
+                  : "Vehicle inventories may be in draft or research versions, which this session can't see. The dataset inventory above explains what is listed."
+              ) : filtered ? (
+                <button className="catalog-record-link" type="button" onClick={clearFilters}>Clear vehicle filters</button>
+              ) : null}
+            </Empty>
+          </div>
+        )
         : <>
           <div className="catalog-count">
             <p role="status">{offset + 1}–{Math.min(offset + PAGE_SIZE, rows.length)} of {rows.length} vehicles</p>

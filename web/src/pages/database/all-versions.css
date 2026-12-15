@@ -5,7 +5,8 @@
 .allv-note, .allv-status { margin: 0; max-width: 72ch; color: var(--ink-2); font-size: 0.875rem; }
 .allv-failed { margin: 0; color: var(--warn, #a86a12); font-size: 0.875rem; }
 .allv-toolbar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
-.allv-toolbar .input-search { flex: 1 1 260px; max-width: 420px; }
+.allv-search { flex: 1 1 240px; max-width: 380px; }
+.allv-search .input-search { width: 100%; }
 .allv-toolbar label { display: inline-flex; gap: 6px; align-items: center; font-size: 0.875rem; }
 .allv-count { margin-left: auto; color: var(--ink-3); font-size: 0.875rem; }
 .allv-table th[scope="row"] .small,
@@ -13,3 +14,16 @@
 .allv-version { display: block; font-family: var(--font-mono, ui-monospace, monospace); font-size: 0.8125rem; overflow-wrap: anywhere; }
 .allv-table .dataset-kind { margin-top: 4px; }
 .allv-more { justify-self: start; }
+
+.allv-mobile-list { display: none; }
+@media (max-width: 760px) {
+  .allv-desktop-table { display: none; }
+  .allv-mobile-list { display: grid; gap: 10px; }
+  .allv-card {
+    display: grid; gap: 8px; padding: 12px 14px;
+    border: 1px solid var(--edge); border-radius: var(--r-md); background: var(--panel-solid);
+  }
+  .allv-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .allv-card-head strong { display: block; font-size: 0.9375rem; color: var(--ink); }
+  .allv-card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+}

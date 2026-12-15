@@ -615,18 +615,23 @@
 }
 @media (max-width: 640px) {
   .db-views .tabs {
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     width: 100%;
     gap: var(--s-1);
-    overflow: visible;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
     padding-bottom: var(--s-1);
   }
+  .db-views .tabs::-webkit-scrollbar {
+    display: none;
+  }
   .db-views .tab {
+    flex: none;
     min-height: 36px;
-    max-width: 100%;
     padding: var(--s-2) var(--s-3);
     text-align: start;
-    white-space: normal;
+    white-space: nowrap;
   }
   .db-views .tab-ink {
     bottom: 1px;

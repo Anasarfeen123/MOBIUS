@@ -40,3 +40,72 @@
 .dataset-inventory-table tr[data-lineage="superseded"]:not([data-current]) > * {
   color: var(--ink-3);
 }
+
+.version-disclosures {
+  display: grid;
+  gap: var(--s-2);
+  margin-top: var(--s-3);
+}
+.version-inventory-disclosure,
+.version-lineage-disclosure {
+  margin-top: 0;
+  border: 1px solid var(--edge);
+  border-radius: var(--r-md);
+  background: var(--inset-bg);
+}
+.version-inventory-disclosure > summary,
+.version-lineage-disclosure > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 16px;
+  padding: 9px 14px;
+  font-size: var(--t-13);
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+  list-style: none;
+}
+.version-inventory-disclosure > summary::-webkit-details-marker,
+.version-lineage-disclosure > summary::-webkit-details-marker { display: none; }
+.version-inventory-disclosure > summary::after,
+.version-lineage-disclosure > summary::after {
+  content: "▾";
+  font-size: 0.75rem;
+  color: var(--ink-3);
+  transition: transform 140ms var(--ease);
+}
+.version-inventory-disclosure > summary > .version-disclosure-meta {
+  margin-left: auto;
+  font-size: var(--t-12);
+  font-weight: 450;
+  color: var(--ink-3);
+}
+.version-inventory-disclosure[open] > summary,
+.version-lineage-disclosure[open] > summary {
+  border-bottom: 1px solid var(--edge);
+}
+.version-inventory-disclosure[open] > summary::after,
+.version-lineage-disclosure[open] > summary::after {
+  transform: rotate(180deg);
+}
+.version-inventory-body,
+.version-lineage-disclosure .version-lineage {
+  padding: 14px;
+  background: var(--panel-solid);
+  border-radius: 0 0 var(--r-md) var(--r-md);
+}
+@media (max-width: 640px) {
+  .version-inventory-disclosure > summary > .version-disclosure-meta {
+    display: none;
+  }
+  .dataset-inventory-scroll {
+    max-height: 16rem;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .dataset-inventory-table {
+    min-width: 560px;
+  }
+}

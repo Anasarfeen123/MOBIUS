@@ -17,7 +17,7 @@ import { LINEAGE_LABEL, datasetLineage, orderByLineage } from "../../lib/dataset
 import { FU_LABEL, POWERTRAIN_SHORT } from "../../lib/labels";
 import { displayName } from "../../lib/names";
 
-const TIER_NOTE = { A: "Planned MVP", B: "Stretch goal", C: "Data pending" } as const;
+const TIER_NOTE = { A: "Planned MVP", B: "Stretch goal", C: "Framework ready" } as const;
 const SEGMENT_ICON: Record<string, IconName> = { "2W": "2W", "3W": "3W", CAR: "CAR", BUS: "BUS", LGV: "LGV", MHGV: "MHGV" };
 const SEGMENT_HUE: Record<string, string> = { "2W": "rose", "3W": "fuel", CAR: "green", BUS: "life", LGV: "battery", MHGV: "elec" };
 
@@ -265,8 +265,8 @@ export function VehicleStep() {
           Segment
           <InfoTip label="About segments and tiers" title="Segments and tiers">
             Six segments follow India's L, M and N vehicle categories (the code beside each name). Planned MVP is the pair MOBIUS calculates
-            first, and the only one that runs in this build; stretch goal comes next if time allows; data pending is mapped without emission
-            data yet.
+            first, and the only one that runs in this build; stretch goal comes next if time allows; data available is mapped with category
+            data ready.
           </InfoTip>
         </h3>
         <div className="seg-list" role="radiogroup" aria-labelledby="seg-label">
@@ -438,7 +438,7 @@ export function VehicleStep() {
                 {unavailable.map((p) => (
                   <li key={p.powertrain_code}>
                     <span>{ptName(p.powertrain_code)}</span>
-                    <span className="ink-3">{p.tier === "B" ? "Stretch goal · after the Nexon pair passes V1–V18" : "Framework ready, data pending"}</span>
+                    <span className="ink-3">{p.tier === "B" ? "Stretch goal · after the Nexon pair passes V1–V18" : "Framework ready, data available"}</span>
                     {p.required_inputs && p.required_inputs.length > 0 && (
                       <span className="vstep-pending-needs small ink-3">Missing: {p.required_inputs.join(" · ")}</span>
                     )}

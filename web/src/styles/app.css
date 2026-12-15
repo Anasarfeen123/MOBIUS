@@ -1628,10 +1628,12 @@ body:has(.shell) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 28px;
+  gap: 10px 24px;
   margin-bottom: 16px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--edge);
+  padding: 12px 14px;
+  border: 1px solid var(--edge);
+  border-radius: var(--r-md);
+  background: var(--inset-bg);
 }
 .facets-inline {
   margin: 0;
@@ -1732,9 +1734,22 @@ body:has(.shell) {
 .db-table {
   table-layout: fixed;
 }
+.db-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--thead-bg);
+}
 .db-table td,
 .db-table th {
   vertical-align: middle;
+  padding-block: 10px;
+}
+.db-table tbody tr.clickable {
+  transition: background-color var(--fast) var(--ease);
+}
+.db-table tbody tr.clickable:hover {
+  background: var(--row-hover);
 }
 .th-sort {
   display: inline-flex;
@@ -1779,6 +1794,16 @@ body:has(.shell) {
 .nowrap,
 .db-val {
   white-space: nowrap;
+}
+.db-val[data-long-unit] {
+  display: grid;
+  justify-items: end;
+  white-space: normal;
+  line-height: 1.25;
+}
+.db-val[data-long-unit] small {
+  overflow-wrap: anywhere;
+  text-align: right;
 }
 .db-val strong {
   font-weight: 600;
