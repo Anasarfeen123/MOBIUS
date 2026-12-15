@@ -302,6 +302,7 @@ def resolve_scoped_parameters(
             ("density", "diesel_density"),
             ("ncv", "diesel_ncv_india_ghgpi"),
             ("ef_fuel", "research-canonical-diesel-combustion-co2"),
+            ("research-canonical-diesel-wtt-co2e", "research-canonical-diesel-wtt-co2e"),
         ):
             if src_code in by_code:
                 _bind(

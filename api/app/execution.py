@@ -20,7 +20,7 @@ from sqlalchemy import Connection, Engine, create_engine, text
 from app import __version__
 from app.aggregate_research import LIMITATIONS as AGGREGATE_LIMITATIONS
 from app.aggregate_research import MODEL_PREFIX, resolve_aggregate_snapshot
-from app.calc.fuel_boundary import resolve_fuel_boundary_contract
+from app.calc.fuel_boundary import GRID_DECLINE_RATES, resolve_fuel_boundary_contract
 from app.calc.quality import FIELDS as QUALITY_FIELDS
 from app.calc.quality import quality_shares
 from app.canonical_release import is_canonical_release_enabled
@@ -2099,6 +2099,16 @@ def resolve_snapshot(
         "synthetic": synthetic,
         "validation_mode": eff_mode,
         "validation_warnings": validation_warnings,
+        "grid_trajectory": {
+            "version": "grid-trajectory-v1",
+            "grid_scenario": scenario.grid_scenario,
+            "annual_decline_rate": GRID_DECLINE_RATES.get(scenario.grid_scenario, 0.0),
+            "illustrative": (
+                row["powertrain_code"] in {"BEV", "PHEV"}
+                and scenario.grid_scenario in {"switch_to_renewables", "high_ambition"}
+            ),
+            "applies_to_powertrain": row["powertrain_code"] in {"BEV", "PHEV"},
+        },
         "disclosure_scope": (
             "public"
             if (synthetic or (row["status"] == "published" and not any_nonredistributable))

@@ -189,7 +189,7 @@ def test_segments_and_legacy_powertrains_run_through_production_adapter() -> Non
         "PHEV",
     }
     assert set(BOUND_PARAMETERS) == set(SUPPORTED_POWERTRAINS)
-    assert {"BEV", "ICE_PETROL", "HEV", "FFV", "PHEV"} == FULL_CHAIN_SUPPORTED_POWERTRAINS
+    assert {"BEV", "ICE_PETROL", "ICE_DIESEL", "HEV", "FFV", "PHEV"} == FULL_CHAIN_SUPPORTED_POWERTRAINS
     assert set(FULL_CHAIN_BOUND_PARAMETERS) == FULL_CHAIN_SUPPORTED_POWERTRAINS
 
     liquid_params = {
@@ -282,10 +282,19 @@ def test_supported_e0_full_chain_powertrains_run_end_to_end(
         )
 
 
-@pytest.mark.parametrize("powertrain", ["CNG", "FCEV", "ICE_DIESEL", "LPG"])
-def test_full_chain_blocks_unqualified_fuel_upstream_paths(powertrain: str) -> None:
+@pytest.mark.parametrize(
+    ("powertrain", "expected_fragment"),
+    [
+        ("CNG", "methane leakage"),
+        ("FCEV", "h2_wtt_kg_co2e_per_kg"),
+        ("LPG", "LPG"),
+    ],
+)
+def test_full_chain_blocks_unqualified_fuel_upstream_paths(
+    powertrain: str, expected_fragment: str
+) -> None:
     indexed, params = _full_chain_data()
-    with pytest.raises(MobiusError, match="upstream factors are not qualified") as error:
+    with pytest.raises(MobiusError, match=expected_fragment) as error:
         resolve_fuel_boundary_contract(
             powertrain_code=powertrain,
             scenario=_scenario(full_chain=True),

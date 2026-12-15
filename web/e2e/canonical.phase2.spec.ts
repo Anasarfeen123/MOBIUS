@@ -229,37 +229,71 @@ test("canonical grid scenarios work across petrol vs petrol, EV vs EV, and EV vs
 
   const pairs = [
     {
-      label: "petrol vs petrol",
-      first: "1.2L Revotron 6MT",
-      second: "XUV 3XO",
+      label: "Bajaj Maxima C CNG vs Mahindra Zor Grand",
+      segment: /Three-wheelers/,
+      sub: /Goods carrier \(L5N\)/,
+      first: /CNG Cargo 3W/,
+      second: /DV\+ 10\.24 kWh Electric 3W/,
       gridName: /^Switch to renewables/,
       expectedGridLabel: "Switch to renewables grid",
+      expectE0FullChainDisabled: true,
     },
     {
-      label: "EV vs EV",
-      first: "Nexon.ev",
-      second: "Punch.ev",
+      label: "Bajaj Pulsar N160 vs Hero Xtreme 125R",
+      segment: /Two-wheelers/,
+      sub: /Motorcycle/,
+      first: /Dual-Channel ABS 164\.8cc MT/,
+      second: /IBS 124\.7cc Petrol/,
+      gridName: /^Switch to renewables/,
+      expectedGridLabel: "Switch to renewables grid",
+      expectE0FullChainDisabled: false,
+    },
+    {
+      label: "Ather 450X vs Ola S1 Pro",
+      segment: /Two-wheelers/,
+      sub: /Scooter/,
+      first: /3\.7 kWh Electric Scooter/,
+      second: /Gen 2 4\.0 kWh/,
       gridName: /^High ambition/,
       expectedGridLabel: "High ambition grid",
+      expectE0FullChainDisabled: false,
     },
     {
-      label: "EV vs petrol",
+      label: "Ather 450S vs TVS iQube ST",
+      segment: /Two-wheelers/,
+      sub: /Scooter/,
+      first: /2\.9 kWh Electric Scooter/,
+      second: /5\.3 kWh Electric Scooter/,
+      gridName: /^High ambition/,
+      expectedGridLabel: "High ambition grid",
+      expectE0FullChainDisabled: false,
+    },
+    {
+      label: "Nexon.ev vs Nexon petrol",
+      segment: /Passenger cars/,
+      sub: /Compact SUV/,
       first: "1.2L Revotron 6MT",
       second: "Nexon.ev",
       gridName: /^High ambition/,
       expectedGridLabel: "High ambition grid",
+      expectE0FullChainDisabled: false,
     },
   ];
 
   for (const pair of pairs) {
     await page.goto("/app?data=live");
-    await page.getByRole("radio", { name: /Passenger cars/ }).click();
-    await page.getByRole("radio", { name: /Compact SUV/ }).click();
+    await page.getByRole("radio", { name: pair.segment }).click();
+    await page.getByRole("radio", { name: pair.sub }).click();
     await page.getByRole("checkbox", { name: pair.first }).first().click();
     await page.getByRole("checkbox", { name: pair.second }).first().click();
 
     await page.getByRole("button", { name: "Next: Scenario" }).click();
     await page.getByLabel("Validation mode").selectOption("HACKATHON");
+    if (pair.expectE0FullChainDisabled) {
+      await expect(
+        page.getByRole("radio", { name: /E0 full-chain/i }),
+      ).toBeDisabled();
+    }
     await page.getByRole("radio", { name: pair.gridName }).click();
 
     await page.getByRole("button", { name: "Next: Missing data" }).click();

@@ -69,7 +69,7 @@ function AssessmentReport({ bundle: b, snapshots }: { bundle: RunBundle; snapsho
       ]} />
       {comparison?.comparable && !comparisonRestricted
         ? <p>EV minus petrol lifecycle emissions {num(comparison.difference_kg_co2e, 2)} kg CO2e.</p>
-        : <p>{comparisonRestricted ? "Scientific limitations prevent a definitive vehicle ranking." : "An EV versus petrol comparison is unavailable for these runs."}</p>}
+        : <p>{comparisonRestricted ? "Scientific limitations prevent a definitive vehicle ranking." : "A comparison is unavailable for these runs."}</p>}
       {comparisonRestricted && researchProxyHold(results, comparison) && <p>Definitive ranking on hold for research-proxy inventories. This inventory relies on research proxies (foreign, generic or unpublished inputs). The API rates it for comparison, but definitive rankings and crossovers for such inventories await the scientific owner's approval. Totals and stage results are shown as calculated.</p>}
       {comparison?.reasons?.length ? <ul>{comparison.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul> : null}
     </section>

@@ -563,11 +563,17 @@ def _pair(
         allow_internal_educational_use=allow_internal_educational_use,
         internal_auth_denied=internal_auth_denied,
     )
-    if first[0]["snapshot"]["variant"]["powertrain_code"] == "BEV":
+    a_pt = first[0]["snapshot"]["variant"]["powertrain_code"]
+    b_pt = second[0]["snapshot"]["variant"]["powertrain_code"]
+    if a_pt == "BEV" and b_pt != "BEV":
         ev, ice = first, second
-    else:
+    elif b_pt == "BEV" and a_pt != "BEV":
         ev, ice = second, first
+    else:
+        ev, ice = first, second
     reasons = []
+    if ids[0] == ids[1]:
+        reasons.append("requires two distinct runs")
     a, b = ev[0]["snapshot"], ice[0]["snapshot"]
     a_aggregate = a.get("aggregate_product_system")
     b_aggregate = b.get("aggregate_product_system")
@@ -581,8 +587,6 @@ def _pair(
             or len(powertrains) != 2
         ):
             reasons.append("requires the same ITF representative EV and conventional service pair")
-    elif powertrains != {"BEV", "ICE_PETROL"}:
-        reasons.append("requires one BEV and one petrol variant")
     for field in ("subcategory_code", "functional_unit"):
         if a["variant"][field] != b["variant"][field]:
             reasons.append(f"{field} differs")
@@ -600,10 +604,18 @@ def _pair(
     if a_fs_hash != b_fs_hash or (a_fs or {}).get("version") != (b_fs or {}).get("version"):
         reasons.append("characterisation_set differs")
     # Only parameters applicable to both powertrains are shared assumptions.
-    # Efficiency, fuel economy and battery inputs may legitimately differ.
+    # Efficiency, fuel economy and battery inputs belong to each vehicle and may legitimately differ.
+    _vehicle_specific_params = {
+        "fe_test",
+        "eta_batt",
+        "battery_kwh",
+        "battery_ef",
+        "uf_ev",
+        "kerb_weight_kg",
+    }
     a_applicable = set(a.get("applicable_parameter_codes", a["parameters"]))
     b_applicable = set(b.get("applicable_parameter_codes", b["parameters"]))
-    for code in sorted(a_applicable & b_applicable):
+    for code in sorted((a_applicable & b_applicable) - _vehicle_specific_params):
         if a["parameters"].get(code) != b["parameters"].get(code):
             reasons.append(f"shared parameter {code} differs")
     if a["versions"]["engine"] != b["versions"]["engine"]:

@@ -198,3 +198,45 @@ def test_grid_trajectory_gating_respects_powertrain_and_validation_mode():
         # Non-grid-dependent powertrain is NOT blocked by grid_scenario in RESEARCH/PUBLICATION
         with pytest.raises(MobiusError, match="Category parameter profile is missing"):
             resolve_snapshot(_FakeDb("ICE_PETROL"), uuid4(), sc, SyntheticMatrixAdapter())
+
+
+@pytest.mark.parametrize("grid", ["constant", "switch_to_renewables", "high_ambition"])
+def test_full_chain_bev_and_phev_component_totals_reconcile_to_use_phase_total(grid: str):
+    bev_ann, bev_detail = compute_annual_use_phase_with_contract(
+        _base_snapshot("BEV", grid, mode="e0_full_chain_research")
+    )
+    assert bev_detail is not None
+    bev_component_sum = (
+        bev_detail["stack_co2_total_kg"]
+        + bev_detail["stack_non_co2_total_kg_co2e"]
+        + bev_detail["upstream_coal_supply_total_kg_co2e"]
+    )
+    assert bev_component_sum == pytest.approx(sum(bev_ann), rel=1e-9, abs=1e-9)
+    assert bev_detail["use_phase_total_kg_co2e"] == pytest.approx(sum(bev_ann), rel=1e-9, abs=1e-9)
+
+    phev_ann, phev_detail = compute_annual_use_phase_with_contract(
+        _base_snapshot("PHEV", grid, mode="e0_full_chain_research")
+    )
+    assert phev_detail is not None
+    phev_component_sum = (
+        phev_detail["stack_co2_total_kg"]
+        + phev_detail["stack_non_co2_total_kg_co2e"]
+        + phev_detail["upstream_coal_supply_total_kg_co2e"]
+        + phev_detail["use_phase_gasoline_ttw_kg_co2e"]
+        + phev_detail["use_phase_gasoline_wtt_billed_kg_co2e"]
+    )
+    assert phev_component_sum == pytest.approx(sum(phev_ann), rel=1e-9, abs=1e-9)
+    assert phev_detail["use_phase_total_kg_co2e"] == pytest.approx(sum(phev_ann), rel=1e-9, abs=1e-9)
+
+
+def test_pinned_grid_trajectory_rate_is_honored_for_deterministic_replay():
+    snap = _base_snapshot("BEV", "switch_to_renewables", mode="legacy_ttw")
+    snap["grid_trajectory"] = {
+        "version": "grid-trajectory-v1",
+        "grid_scenario": "switch_to_renewables",
+        "annual_decline_rate": 0.045,
+        "illustrative": True,
+        "applies_to_powertrain": True,
+    }
+    ann, _ = compute_annual_use_phase_with_contract(snap)
+    assert ann[1] == pytest.approx(ann[0] * (1.0 - 0.045), rel=1e-9)
