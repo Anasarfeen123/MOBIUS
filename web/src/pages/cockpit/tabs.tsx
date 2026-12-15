@@ -385,6 +385,7 @@ export function DataTab({ sim }: { sim: Simulation }) {
   ].filter((x) => x.g.code !== "INVALID_OVERRIDE" || currentByCode.has(x.g.code));
   const byCode = new Map(params.map((p) => [p.code, p]));
   const total = all.length;
+  const checking = sim.coverage.loading || !sim.coverage.data;
   const done = Math.max(0, total - gaps.length);
   const catalog = sim.catalog.data?.parameters ?? [];
   const s = state.scenario;
@@ -408,13 +409,14 @@ export function DataTab({ sim }: { sim: Simulation }) {
       />
       {baseline.error || sim.coverage.error ? (
         <ErrorState error={baseline.error ?? sim.coverage.error!} onRetry={() => { baseline.reload(); sim.coverage.reload(); }} />
-      ) : !baseline.data || !sim.coverage.data ? (
+      ) : !baseline.data ? (
         <SkeletonRegion label="Checking sources and coverage">
           <ListSkeleton rows={4} />
         </SkeletonRegion>
       ) : (
         <>
-          {total > 0 && (
+          {checking && <p role="status" className="small ink-3">Checking current scenario coverage…</p>}
+          {!checking && total > 0 && (
             <div className="progress" aria-label={`${done} of ${total} gaps filled with assumptions`}>
               <div className="progress-bar">
                 <span style={{ transform: `scaleX(${done / total})` }} />
@@ -432,7 +434,7 @@ export function DataTab({ sim }: { sim: Simulation }) {
               </span>
             </div>
           )}
-          {total === 0 && (
+          {!checking && total === 0 && (
             <Banner tone="good" title="No missing inputs.">
               All required inputs are sourced for the selected vehicles and scenario.
             </Banner>
@@ -446,7 +448,7 @@ export function DataTab({ sim }: { sim: Simulation }) {
           </div>}
         </>
       )}
-      {!baseline.error && !sim.coverage.error && baseline.data && sim.coverage.data && assumptions.length > 0 && (
+      {!baseline.error && !sim.coverage.error && baseline.data && assumptions.length > 0 && (
         <section className="assume-review" aria-label="Assumptions you entered">
           <details>
             <summary>
