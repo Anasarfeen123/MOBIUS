@@ -495,7 +495,7 @@ function Overview({ b, stale, go }: { b: RunBundle; stale: boolean; go: (t: Tab)
         <KeyFigures b={b} />
       </div>
       <div className="overview-col">
-        {b.tornado ? <Tornado data={b.tornado} pairLabel={b.comparison?.run_ids.map((id) => b.names[b.results.find((r) => r.run_id === id)?.variant_id ?? ""] ?? id).join(" − ")} /> : <TornadoPending />}
+        {b.tornado ? <Tornado data={b.tornado} pairLabel={b.comparison?.run_ids?.map((id) => b.names[b.results.find((r) => r.run_id === id)?.variant_id ?? ""] ?? id).join(" − ")} /> : <TornadoPending />}
         <TopInputs b={b} onAll={() => go("inputs")} />
         <BehindTotals b={b} />
       </div>
@@ -597,7 +597,7 @@ function Sensitivity({ b }: { b: RunBundle }) {
     <div className="chart-grid">
       <div className="span-2">
         {scientificRestriction(b.results, b.comparison, "comparison") && <Banner tone="warning" title="Exploratory sensitivity">Scientific limitations apply to these modeled differences.</Banner>}
-        <Tornado data={b.tornado} pairLabel={b.comparison?.run_ids.map((id) => b.names[b.results.find((r) => r.run_id === id)?.variant_id ?? ""] ?? id).join(" − ")} />
+        <Tornado data={b.tornado} pairLabel={b.comparison?.run_ids?.map((id) => b.names[b.results.find((r) => r.run_id === id)?.variant_id ?? ""] ?? id).join(" − ")} />
       </div>
       <p className="chart-caption span-2">
         <Icon name="info" />

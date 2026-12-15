@@ -13,14 +13,20 @@ from app.errors import MobiusError
 from app.routers.analysis import PairOfRuns, _pair, _supported_range, comparison, perturb_snapshots
 
 
-def _make_run_tuple(powertrain: str, *, sub: str = "CAR_COMPACT_SUV", total: float = 18000.0, research: bool = False):
+def _make_run_tuple(
+    powertrain: str, *, sub: str = "CAR_COMPACT_SUV", total: float = 18000.0, research: bool = False
+):
     vid = uuid4()
     rid = uuid4()
     dv_id = uuid4()
     snap = {
         "dataset_version_id": str(dv_id),
         "variant_id": str(vid),
-        "variant": {"powertrain_code": powertrain, "subcategory_code": sub, "functional_unit": "1_km_over_150000km"},
+        "variant": {
+            "powertrain_code": powertrain,
+            "subcategory_code": sub,
+            "functional_unit": "1_km_over_150000km",
+        },
         "boundary": "cradle_to_grave",
         "characterisation": "IPCC-AR6-GWP100",
         "characterisation_sha256": "h" * 64,
@@ -95,7 +101,9 @@ class _FakeDb:
         ("BEV", "ICE_PETROL"),
     ],
 )
-def test_generalized_pair_allows_compatible_powertrains_and_returns_exploratory_difference(pt_a: str, pt_b: str):
+def test_generalized_pair_allows_compatible_powertrains_and_returns_exploratory_difference(
+    pt_a: str, pt_b: str
+):
     r1 = _make_run_tuple(pt_a, total=15000.0, research=True)
     r2 = _make_run_tuple(pt_b, total=21000.0, research=True)
     # Align dataset_version_id
@@ -108,8 +116,9 @@ def test_generalized_pair_allows_compatible_powertrains_and_returns_exploratory_
         adapter=SimpleNamespace(synthetic=False),
     )
 
-    with patch("app.routers.analysis.stored_result", side_effect=[r1, r2]), patch(
-        "app.routers.analysis.enforce_internal_auth_state", return_value=(True, False)
+    with (
+        patch("app.routers.analysis.stored_result", side_effect=[r1, r2]),
+        patch("app.routers.analysis.enforce_internal_auth_state", return_value=(True, False)),
     ):
         out = comparison(
             PairOfRuns(run_ids=(r1[0]["id"], r2[0]["id"])),
@@ -135,13 +144,21 @@ def test_pair_rejects_identical_run_ids_and_mismatched_subcategory():
     r2[0]["snapshot"]["dataset_version_id"] = r1[0]["snapshot"]["dataset_version_id"]
     exec_svc = SimpleNamespace(adapter=SimpleNamespace(synthetic=False))
 
-    with patch("app.routers.analysis.stored_result", side_effect=[r1, r1]):
-        with pytest.raises(MobiusError, match="Runs cannot be compared"):
-            _pair(_FakeDb(), (r1[0]["id"], r1[0]["id"]), exec_svc, allow_internal_educational_use=True)
+    with (
+        patch("app.routers.analysis.stored_result", side_effect=[r1, r1]),
+        pytest.raises(MobiusError, match="Runs cannot be compared"),
+    ):
+        _pair(
+            _FakeDb(), (r1[0]["id"], r1[0]["id"]), exec_svc, allow_internal_educational_use=True
+        )
 
-    with patch("app.routers.analysis.stored_result", side_effect=[r1, r2]):
-        with pytest.raises(MobiusError, match="Runs cannot be compared"):
-            _pair(_FakeDb(), (r1[0]["id"], r2[0]["id"]), exec_svc, allow_internal_educational_use=True)
+    with (
+        patch("app.routers.analysis.stored_result", side_effect=[r1, r2]),
+        pytest.raises(MobiusError, match="Runs cannot be compared"),
+    ):
+        _pair(
+            _FakeDb(), (r1[0]["id"], r2[0]["id"]), exec_svc, allow_internal_educational_use=True
+        )
 
 
 @pytest.mark.parametrize(
@@ -154,9 +171,11 @@ def test_controlled_ev_pair_rejects_mismatched_scenario(field, value):
     r2[0]["snapshot"]["dataset_version_id"] = r1[0]["snapshot"]["dataset_version_id"]
     r2[0]["snapshot"]["scenario"][field] = value
     exec_svc = SimpleNamespace(adapter=SimpleNamespace(synthetic=False))
-    with patch("app.routers.analysis.stored_result", side_effect=[r1, r2]):
-        with pytest.raises(MobiusError, match="Runs cannot be compared"):
-            _pair(_FakeDb(), (r1[0]["id"], r2[0]["id"]), exec_svc)
+    with (
+        patch("app.routers.analysis.stored_result", side_effect=[r1, r2]),
+        pytest.raises(MobiusError, match="Runs cannot be compared"),
+    ):
+        _pair(_FakeDb(), (r1[0]["id"], r2[0]["id"]), exec_svc)
 
 
 def test_same_powertrain_efficiency_is_not_shared_sensitivity():

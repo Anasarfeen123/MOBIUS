@@ -36,7 +36,7 @@ export function gapValue(kg: number): string {
 
 /** Resolve the signed pair in the API's run order, not by powertrain or display order. */
 export function pairOf(b: RunBundle) {
-  if (!b.comparison?.comparable || b.comparison.run_ids[0] === b.comparison.run_ids[1]) return null;
+  if (!b.comparison?.comparable || b.comparison.run_ids?.length !== 2 || b.comparison.run_ids[0] === b.comparison.run_ids[1]) return null;
   const ev = b.results.find((r) => r.run_id === b.comparison!.run_ids[0]);
   const ice = b.results.find((r) => r.run_id === b.comparison!.run_ids[1]);
   return ev && ice ? { ev, ice } : null;

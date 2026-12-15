@@ -45,7 +45,7 @@ function Citation({ source, hash }: { source?: SourceRef | null; hash?: string }
 function AssessmentReport({ bundle: b, snapshots }: { bundle: RunBundle; snapshots: PublicSnapshot[] }) {
   const { results, comparison, tornado } = b;
   const names = results.map((run) => b.names[run.variant_id]);
-  const signedNames = comparison?.run_ids.map((id) => b.names[results.find((r) => r.run_id === id)?.variant_id ?? ""] ?? id) ?? names;
+  const signedNames = comparison?.run_ids?.map((id) => b.names[results.find((r) => r.run_id === id)?.variant_id ?? ""] ?? id) ?? ["First run", "Second run"];
   const pairLabel = signedNames.join(" − ");
   const illustrative = results.some((run) => run.illustrative);
   // A labelled test run on the live API is synthetic test data, not an illustrative mock: name it as the results page does.
@@ -69,7 +69,7 @@ function AssessmentReport({ bundle: b, snapshots }: { bundle: RunBundle; snapsho
         ["Lifecycle total before credits", ...results.map((run) => kg(run.total_kg_co2e))],
         ["Retirement credits (reported separately)", ...results.map((run) => kg(run.eol_credit_kg_co2e))],
       ]} />
-      {comparison?.comparable && !comparisonRestricted
+      {comparison?.comparable && comparison.run_ids?.length === 2 && !comparisonRestricted
         ? <p>{pairLabel} lifecycle emissions: {num(comparison.difference_kg_co2e, 2)} kg CO2e.</p>
         : <p>{comparisonRestricted ? "Scientific limitations prevent a definitive vehicle ranking." : "A comparison is unavailable for these runs."}</p>}
       {comparisonRestricted && researchProxyHold(results, comparison) && <p>Definitive ranking on hold for research-proxy inventories. This inventory relies on research proxies (foreign, generic or unpublished inputs). The API rates it for comparison, but definitive rankings and crossovers for such inventories await the scientific owner's approval. Totals and stage results are shown as calculated.</p>}

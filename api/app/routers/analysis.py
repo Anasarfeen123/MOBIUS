@@ -136,7 +136,9 @@ def perturb_snapshots(
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """Apply a single sourced value to each solver input, validating scenario & fuel bounds."""
     if code in VEHICLE_SPECIFIC_PARAMETERS and _applies(ev, code) and _applies(ice, code):
-        raise MobiusError("VALIDATION_ERROR", "Vehicle-specific inputs require independent ranges", 422)
+        raise MobiusError(
+            "VALIDATION_ERROR", "Vehicle-specific inputs require independent ranges", 422
+        )
     if not isfinite(value):
         raise MobiusError("VALIDATION_ERROR", f"{code} must be finite", 422)
     if code == "lifetime_km" and value <= 0:
@@ -588,15 +590,14 @@ def _pair(
     a_aggregate = a.get("aggregate_product_system")
     b_aggregate = b.get("aggregate_product_system")
     powertrains = {a["variant"]["powertrain_code"], b["variant"]["powertrain_code"]}
-    if a_aggregate or b_aggregate:
-        if (
-            not a_aggregate
-            or not b_aggregate
-            or a_aggregate["comparison_group"] != b_aggregate["comparison_group"]
-            or "BEV" not in powertrains
-            or len(powertrains) != 2
-        ):
-            reasons.append("requires the same ITF representative EV and conventional service pair")
+    if (a_aggregate or b_aggregate) and (
+        not a_aggregate
+        or not b_aggregate
+        or a_aggregate["comparison_group"] != b_aggregate["comparison_group"]
+        or "BEV" not in powertrains
+        or len(powertrains) != 2
+    ):
+        reasons.append("requires the same ITF representative EV and conventional service pair")
     for field in ("subcategory_code", "functional_unit"):
         if a["variant"][field] != b["variant"][field]:
             reasons.append(f"{field} differs")
@@ -614,7 +615,7 @@ def _pair(
     if a_fs_hash != b_fs_hash or (a_fs or {}).get("version") != (b_fs or {}).get("version"):
         reasons.append("characterisation_set differs")
     # Only parameters applicable to both powertrains are shared assumptions.
-    # Efficiency, fuel economy and battery inputs belong to each vehicle and may legitimately differ.
+    # Efficiency, fuel economy and battery inputs may legitimately differ by vehicle.
     a_applicable = set(a.get("applicable_parameter_codes", a["parameters"]))
     b_applicable = set(b.get("applicable_parameter_codes", b["parameters"]))
     for code in sorted((a_applicable & b_applicable) - VEHICLE_SPECIFIC_PARAMETERS):

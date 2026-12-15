@@ -463,7 +463,7 @@ def resolve_fuel_boundary_contract(
             409,
         )
 
-    # Require bilateral full-chain qualifications so petrol/diesel WTT alone never qualifies full-chain.
+    # Require bilateral qualifications: fuel WTT alone never qualifies full-chain.
     fuel_wtt_params = (
         E0_FULL_CHAIN_DIESEL_PARAMS
         if powertrain_code == "ICE_DIESEL"
@@ -1073,7 +1073,9 @@ def compute_annual_use_phase_with_contract(
 
     if powertrain == "ICE_DIESEL" and mode == "e0_full_chain_research":
         diesel_wtt_tj = float(params["research-canonical-diesel-wtt-co2e"])
-        diesel_wtt_l = (diesel_wtt_tj / 1_000_000.0) * float(params["ncv"]) * float(params["density"])
+        diesel_wtt_l = (
+            (diesel_wtt_tj / 1_000_000.0) * float(params["ncv"]) * float(params["density"])
+        )
         tp_factor = tailpipe_factor_kg_per_l(
             params["ef_fuel"], params["ncv"], params["density"], petrol_volume_share=1.0
         )

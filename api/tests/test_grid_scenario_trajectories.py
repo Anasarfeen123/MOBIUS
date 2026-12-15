@@ -5,13 +5,13 @@ from uuid import uuid4
 import pytest
 
 from app.calc.fuel_boundary import compute_annual_use_phase_with_contract, grid_ef_series
+from app.engine_adapter import SyntheticMatrixAdapter
 from app.execution import (
     MobiusError,
     build_scientific_suitability,
     resolve_snapshot,
     scenario_limitations_with_codes,
 )
-from app.engine_adapter import SyntheticMatrixAdapter
 from app.schemas import Scenario
 
 
@@ -77,19 +77,29 @@ def test_grid_ef_series_compounded_decline():
 @pytest.mark.parametrize("mode", ["legacy_ttw", "e0_full_chain_research"])
 def test_bev_and_phev_follow_grid_trajectory_while_fuel_powertrains_stay_invariant(mode: str):
     bev_c, _ = compute_annual_use_phase_with_contract(_base_snapshot("BEV", "constant", mode=mode))
-    bev_r, _ = compute_annual_use_phase_with_contract(_base_snapshot("BEV", "switch_to_renewables", mode=mode))
-    bev_h, _ = compute_annual_use_phase_with_contract(_base_snapshot("BEV", "high_ambition", mode=mode))
+    bev_r, _ = compute_annual_use_phase_with_contract(
+        _base_snapshot("BEV", "switch_to_renewables", mode=mode)
+    )
+    bev_h, _ = compute_annual_use_phase_with_contract(
+        _base_snapshot("BEV", "high_ambition", mode=mode)
+    )
 
     assert bev_r[0] == pytest.approx(bev_c[0])
     assert bev_r[1] == pytest.approx(bev_c[1] * 0.97)
     assert bev_h[1] == pytest.approx(bev_c[1] * 0.94)
     assert sum(bev_h) < sum(bev_r) < sum(bev_c)
 
-    phev_c, _ = compute_annual_use_phase_with_contract(_base_snapshot("PHEV", "constant", mode=mode))
-    phev_r, _ = compute_annual_use_phase_with_contract(_base_snapshot("PHEV", "switch_to_renewables", mode=mode))
-    phev_h, _ = compute_annual_use_phase_with_contract(_base_snapshot("PHEV", "high_ambition", mode=mode))
+    phev_c, _ = compute_annual_use_phase_with_contract(
+        _base_snapshot("PHEV", "constant", mode=mode)
+    )
+    phev_r, _ = compute_annual_use_phase_with_contract(
+        _base_snapshot("PHEV", "switch_to_renewables", mode=mode)
+    )
+    phev_h, _ = compute_annual_use_phase_with_contract(
+        _base_snapshot("PHEV", "high_ambition", mode=mode)
+    )
 
-    # Year 0 equals constant; subsequent years decline strictly less than pure BEV because fuel fraction stays constant
+    # Year 0 equals constant; the fuel fraction reduces the subsequent decline.
     assert phev_r[0] == pytest.approx(phev_c[0])
     assert phev_h[1] < phev_r[1] < phev_c[1]
     assert (phev_r[1] / phev_c[1]) > 0.97
@@ -98,8 +108,12 @@ def test_bev_and_phev_follow_grid_trajectory_while_fuel_powertrains_stay_invaria
         if pt in {"ICE_DIESEL", "CNG", "FCEV"} and mode == "e0_full_chain_research":
             continue
         c_ann, _ = compute_annual_use_phase_with_contract(_base_snapshot(pt, "constant", mode=mode))
-        r_ann, _ = compute_annual_use_phase_with_contract(_base_snapshot(pt, "switch_to_renewables", mode=mode))
-        h_ann, _ = compute_annual_use_phase_with_contract(_base_snapshot(pt, "high_ambition", mode=mode))
+        r_ann, _ = compute_annual_use_phase_with_contract(
+            _base_snapshot(pt, "switch_to_renewables", mode=mode)
+        )
+        h_ann, _ = compute_annual_use_phase_with_contract(
+            _base_snapshot(pt, "high_ambition", mode=mode)
+        )
         assert r_ann == pytest.approx(c_ann)
         assert h_ann == pytest.approx(c_ann)
 
@@ -112,7 +126,10 @@ def test_illustrative_grid_trajectory_limitation_and_publication_ineligible():
     assert is_research is True
     assert classification == "internal_research_scenario"
     assert "ILLUSTRATIVE_GRID_TRAJECTORY" in codes
-    assert any("High ambition (-6%/yr)" in msg and "not a verified national grid forecast" in msg for msg in lims)
+    assert any(
+        "High ambition (-6%/yr)" in msg and "not a verified national grid forecast" in msg
+        for msg in lims
+    )
 
     suit = build_scientific_suitability(snap)
     assert suit["publication_eligible"] is False
@@ -147,29 +164,31 @@ def test_grid_trajectory_gating_respects_powertrain_and_validation_mode():
         def execute(self, stmt, params=None):
             sql = str(stmt)
             if "FROM mobius.vehicle_variant v" in sql:
-                return _FakeResult(row={
-                    "id": uuid4(),
-                    "dataset_version_id": self.dv_id,
-                    "label": "synthetic-test",
-                    "status": "published",
-                    "is_synthetic": True,
-                    "research_reference_only": False,
-                    "subcategory_code": "CAR_COMPACT_SUV",
-                    "powertrain_code": self.powertrain,
-                    "make": "Test",
-                    "model": "Model",
-                    "variant": "V1",
-                    "sub_type": None,
-                    "use_profile": "private_mixed",
-                    "kerb_weight_kg": 1500.0,
-                    "model_ref": "synthetic-seven-stage-v1",
-                    "model_content_sha256": "a" * 64,
-                    "boundary": "cradle_to_grave",
-                    "characterisation": "IPCC-AR6-GWP100",
-                    "engine": "numpy-fallback",
-                    "engine_version": "synthetic-matrix-v1",
-                    "model_synthetic": True,
-                })
+                return _FakeResult(
+                    row={
+                        "id": uuid4(),
+                        "dataset_version_id": self.dv_id,
+                        "label": "synthetic-test",
+                        "status": "published",
+                        "is_synthetic": True,
+                        "research_reference_only": False,
+                        "subcategory_code": "CAR_COMPACT_SUV",
+                        "powertrain_code": self.powertrain,
+                        "make": "Test",
+                        "model": "Model",
+                        "variant": "V1",
+                        "sub_type": None,
+                        "use_profile": "private_mixed",
+                        "kerb_weight_kg": 1500.0,
+                        "model_ref": "synthetic-seven-stage-v1",
+                        "model_content_sha256": "a" * 64,
+                        "boundary": "cradle_to_grave",
+                        "characterisation": "IPCC-AR6-GWP100",
+                        "engine": "numpy-fallback",
+                        "engine_version": "synthetic-matrix-v1",
+                        "model_synthetic": True,
+                    }
+                )
             if "FROM mobius.vehicle_composition c" in sql:
                 return _FakeResult(scalar=False)
             if "boundary_violations" in sql:
@@ -192,7 +211,9 @@ def test_grid_trajectory_gating_respects_powertrain_and_validation_mode():
             battery_replacement=0,
             cell_country="IN",
         )
-        with pytest.raises(MobiusError, match="Evidence-backed annual grid trajectory is unavailable"):
+        with pytest.raises(
+            MobiusError, match="Evidence-backed annual grid trajectory is unavailable"
+        ):
             resolve_snapshot(_FakeDb("BEV"), uuid4(), sc, SyntheticMatrixAdapter())
 
         # Non-grid-dependent powertrain is NOT blocked by grid_scenario in RESEARCH/PUBLICATION
@@ -226,7 +247,9 @@ def test_full_chain_bev_and_phev_component_totals_reconcile_to_use_phase_total(g
         + phev_detail["use_phase_gasoline_wtt_billed_kg_co2e"]
     )
     assert phev_component_sum == pytest.approx(sum(phev_ann), rel=1e-9, abs=1e-9)
-    assert phev_detail["use_phase_total_kg_co2e"] == pytest.approx(sum(phev_ann), rel=1e-9, abs=1e-9)
+    assert phev_detail["use_phase_total_kg_co2e"] == pytest.approx(
+        sum(phev_ann), rel=1e-9, abs=1e-9
+    )
 
 
 def test_pinned_grid_trajectory_rate_is_honored_for_deterministic_replay():
