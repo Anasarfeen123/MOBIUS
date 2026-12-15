@@ -1346,6 +1346,7 @@ def source_detail(
                     )
                     SELECT s.id, s.citation_key, s.title, s.publisher, s.edition, s.url,
                            s.published_on, l.code AS licence_code,
+                           l.attribution AS licence_attribution,
                            l.may_store_values, l.may_transform_values, l.may_redistribute_values,
                            l.may_redistribute_documents
                     FROM mobius.source s
@@ -1413,6 +1414,7 @@ def source_detail(
             "document_available": bool(doc_sha),
             "document_sha256": doc_sha,
             "licence_code": row["licence_code"],
+            "licence_attribution": row["licence_attribution"],
             "may_store_values": bool(row["may_store_values"]),
             "may_transform_values": bool(row["may_transform_values"]),
             "may_redistribute_values": bool(row["may_redistribute_values"]),

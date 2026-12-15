@@ -219,6 +219,7 @@ export interface SourceRef {
   may_redistribute_documents?: boolean;
   locator: string;
   licence_code?: string;
+  licence_attribution?: string | null;
   may_redistribute_values?: boolean;
   may_store_values?: boolean;
   may_transform_values?: boolean;

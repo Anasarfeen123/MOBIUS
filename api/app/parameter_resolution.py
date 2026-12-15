@@ -264,6 +264,10 @@ def resolve_scoped_parameters(
         "research-canonical-",
         # Independent literature benchmarks are not default calculation inputs.
         "research-benchmark-",
+        # Catalogue references and statutory targets are retained for evidence review.
+        "ref_wolff2020_",
+        "eol-bwm-",
+        "eol-elv-",
     )
     skip_direct = {"density", "ncv", "ef_fuel", "eta_batt", "fe_test", "h2_fe", "h2_ef"}
     for code, row in sorted(by_code.items()):
@@ -440,6 +444,8 @@ def resolve_scoped_parameters(
             and allow_internal_educational_use
             and cohort_code
             and cohort_code in by_code
+            and by_code[cohort_code].get("verification") == "verified"
+            and by_code[cohort_code].get("origin") != "foreign_or_generic"
             and _is_permitted_param(
                 by_code[cohort_code], allow_internal=allow_internal_educational_use
             )
@@ -537,6 +543,8 @@ def resolve_scoped_parameters(
             and cohort_code
             and cohort_code in by_code
             and expected_fe_unit
+            and by_code[cohort_code].get("verification") == "verified"
+            and by_code[cohort_code].get("origin") != "foreign_or_generic"
             and _is_permitted_param(
                 by_code[cohort_code], allow_internal=allow_internal_educational_use
             )

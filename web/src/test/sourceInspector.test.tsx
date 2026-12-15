@@ -71,6 +71,13 @@ async function show(parameter: ParameterDef) {
 }
 
 describe("Source Inspector: a normal sourced value", () => {
+  it("shows licence attribution and adaptation notes for a disclosed source", async () => {
+    const attribution = "Test authors, DOI 10.0000/test, CC BY 4.0. Adapted as a screening proxy.";
+    const dialog = await show(makeParameter({ source: makeSource({ licence_attribution: attribution }) }));
+    expect(dialog).toHaveTextContent("Attribution");
+    expect(dialog).toHaveTextContent(attribution);
+  });
+
   it("shows the source, licence, SHA-256 and permissions", async () => {
     const dialog = await show(makeParameter());
     expect(dialog).toHaveTextContent("Test Source Title");

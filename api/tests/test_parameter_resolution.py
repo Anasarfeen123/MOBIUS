@@ -87,9 +87,54 @@ def test_reference_benchmarks_do_not_change_scoped_inputs(
         "user_assumptions": set(),
     }
     baseline = resolve_scoped_parameters(raw_parameters=[common], **kwargs)
-    with_benchmark = resolve_scoped_parameters(raw_parameters=[common, benchmark], **kwargs)
+    references = [
+        benchmark,
+        {**benchmark, "code": "ref_wolff2020_ice_engine_steel"},
+        {**benchmark, "code": "eol-bwm-ev-recycled-content-2030-31"},
+        {**benchmark, "code": "eol-elv-transport-fy2030-31"},
+    ]
+    with_benchmark = resolve_scoped_parameters(raw_parameters=[common, *references], **kwargs)
     assert with_benchmark == baseline
     assert "grid_ef" in with_benchmark[0]
+
+
+@pytest.mark.parametrize(
+    ("code", "origin", "verification", "applicable"),
+    [
+        ("research-ceew-2025-suv-ice-petrol-economy", "india", "verified", True),
+        ("research-ceew-2025-4w-ice-petrol-economy", "india", "verified", False),
+        ("research-ceew-2025-suv-ice-diesel-economy", "india", "verified", False),
+        ("research-ceew-2025-suv-ice-petrol-economy", "foreign_or_generic", "verified", False),
+        ("research-ceew-2025-suv-ice-petrol-economy", "india", "unverified", False),
+    ],
+)
+def test_cohort_economy_requires_matching_verified_evidence(
+    code: str, origin: str, verification: str, applicable: bool
+) -> None:
+    indexed, _, provenance = resolve_scoped_parameters(
+        raw_parameters=[
+            {
+                "code": code,
+                "origin": origin,
+                "verification": verification,
+                "unit_symbol": "km/L",
+                "base_value": 10.0,
+                "locator": "Table 2",
+                "source_id": "cohort-source",
+                "may_store_values": True,
+                "may_transform_values": True,
+            }
+        ],
+        variant_specs=[],
+        powertrain_code="ICE_PETROL",
+        subcategory_code="CAR_COMPACT_SUV",
+        validation_mode="HACKATHON",
+        allow_internal_educational_use=True,
+        user_assumptions=(),
+    )
+    assert ("fe_test" in indexed) is applicable
+    if applicable:
+        assert provenance["fe_test"]["resolution_tier"] == "conditional_segment_average"
 
 
 @pytest.mark.parametrize(
