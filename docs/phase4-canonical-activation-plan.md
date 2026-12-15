@@ -63,60 +63,13 @@ Verified against live Supabase:
 
 ---
 
-## 5. Exact Approval, Activation & Rollback Commands (Next Phase — Owner-Only)
+## 5. Historical activation plan superseded
 
-> **Do not run these until all remaining activation prerequisites above are resolved or formally waived by the project owner.**
-
-### A. Approve & Activate Canonical Release (Live Supabase Owner)
-
-```sql
-BEGIN;
-
--- 1. Confirm expected deterministic fingerprint before approval
-SELECT id, release_key, is_active, approved_at,
-       mobius.canonical_release_content_sha256(id) AS current_fp
-FROM mobius.canonical_release
-WHERE release_key = 'canon-2026-v1';
-
--- 2. Approve & activate (fails closed if unresolved conflicts or pin mismatches exist)
-SELECT mobius.approve_canonical_release(
-    'canon-2026-v1',
-    '<OWNER_SIGN_OFF_ACTOR>',
-    'efb6e8c2e169379e25b4df6e8bc762324440dc76c4a69dcf8b8cae270d7ea441'
-);
-
-SELECT mobius.activate_canonical_release('canon-2026-v1');
-
-COMMIT;
-```
-
-### B. Runtime Allowlist & Application Environment Transition
-
-Update the controlled runtime configuration from legacy/disabled mode to canonical mode:
-
-```bash
-export MOBIUS_CANONICAL_RELEASE_ENABLED=true
-export MOBIUS_CANONICAL_RELEASE_KEY=canon-2026-v1
-export MOBIUS_ENGINE=numpy
-```
-
-Restart the API and frontend services and verify `/health` and `/api/v1/canonical-release` return `canonical_release_enabled: true` and `active_release.dataset_version: "mobius-canonical-candidate-v1"`.
-
-### C. Emergency Rollback Procedure
-
-1. **Revert runtime configuration immediately:**
-   ```bash
-   export MOBIUS_CANONICAL_RELEASE_ENABLED=false
-   unset MOBIUS_CANONICAL_RELEASE_KEY
-   ```
-   Restart the API/frontend services so the operational default falls back to the prior published dataset.
-2. **Deactivate canonical release in PostgreSQL (Owner-Only, Preserving Historical Runs):**
-   ```sql
-   BEGIN;
-   UPDATE mobius.canonical_release
-   SET is_active = false
-   WHERE release_key = 'canon-2026-v1';
-   COMMIT;
-   ```
-3. **Full schema/data rollback (only if pre-Phase-4 state must be restored):**
-   Restore from `/home/udarsh/mobius-private/backups/mobius_phase4_pre_20261214.dump` (`SHA-256: f2fa1ca2d627fb5b47371b18e74010b23f863583e68faa6535fc88f3cb8cf211`) into a staging target first to verify, before any production restore.
+Use the current [Phase 5 runbook](phase5-canonical-release.md#first-activation-staging-guard-and-rollback) and
+the guarded [owner activation transaction](../db/canonical/04_approve_and_activate.sql).
+The installed approval function takes two arguments, not three. No unresolved
+material conflict may be waived by changing flags. The live staging constraint
+must be addressed only in a separately reviewed, atomic first-activation
+transition after all prerequisites pass. A previous-release rollback requires
+an actual approved release; for the first activation use the dedicated
+first-activation rollback procedure after disposable rehearsal.

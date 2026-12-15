@@ -113,3 +113,46 @@ The separately guarded article-rights transaction requalifies value adaptations 
 The scoped resolver excludes the 30 European tractor reference quantities and ten regulatory targets from shared defaults. The actual solver, override and sensitivity checks continue to scope parameters to consuming models. An economy fallback requires verified evidence for the matching vehicle cohort and fuel, with foreign evidence excluded from the cohort path. The separately qualified Mirai XLE screening proxy retains its explicit identity restriction. No historical snapshot was rewritten.
 
 The Nexon technical brochure distinguishes 5MT and 6MT but does not establish a primary certified value for the recorded 6MT trim. The Toyota and IndianOil pilot sources establish programme scope and vehicle deployment, while the Mirai India and Starbus duty-cycle consumption observations are still outstanding. Hydrogen factors remain modeled screening scenarios pending an applicable inventory covering production, compression, transport and dispensing. [Nexon brochure](https://padmajamotors.co.in/wp-content/uploads/2026/08/nexon-brochure.pdf#page=40), [Toyota pilot](https://www.toyotabharat.com/news/2025/tkm-exchanged-the-memorandum-understanding-with-the-national-institute-solar-energy-in-the-august.html), [IndianOil bus demonstration](https://www.pib.gov.in/PressReleasePage.aspx?PRID=2021802&lang=2&reg=48), [government pilot monitoring](https://www.pib.gov.in/PressReleasePage.aspx?PRID=2291541&lang=1&reg=48)
+
+## First activation: staging guard and rollback
+
+The 15 December live registry audit confirmed the validated cloud-only
+`canonical_live_staging_hold` CHECK constraint: all releases must be inactive
+and unapproved. This is independent of the six scientific material holds.
+Do not retire it while the holds remain. The runtime and preview logins have
+neither UPDATE on the registry nor EXECUTE on approval/activation.
+
+Before the first activation, the owner must independently approve the reviewed
+fingerprint and evidence, take and restore-test a private backup, and rehearse
+the cloud staging-constraint retirement on a disposable restore. Retirement of
+that exact constraint and calls to the existing two-argument approval and
+activation functions must be in one transaction, with a reviewed fingerprint,
+zero material holds and all normal readiness guards. Any failure must roll back
+the entire transaction, preserving staging protection. No automatic constraint
+retirement is included in this change. Do not change publication permissions or
+the legacy public allowlist merely to activate the internal release.
+
+There is no prior approved release. For emergency rollback of the first active
+release, withdraw traffic from the new deployment and drain its queue, preserve
+the existing public and authorized offline fallback, and use the owner-only
+[`10_first_activation_rollback.sql`](../db/canonical/10_first_activation_rollback.sql).
+Supply the explicit release key, recorded **approved** fingerprint, rollback
+reason and traffic/queue confirmation through psql variables. The script records
+the prior registry row in the append-only audit log, resets the release to an
+unapproved candidate and reinstates the original staging constraint in one
+transaction. It refuses inactive or mismatched targets and a registry containing
+another approved or previously activated release. It does not alter scientific
+evidence, permissions, numerical data, runs or snapshots. Restore the preview
+configuration only after verifying the rollback result; the public service
+retains its prior configuration.
+
+A [disposable-restore rehearsal](../db/canonical/tests/first_activation_rollback.sql)
+is included. Restore a private backup into a fresh isolated database whose name
+starts with `mobius_rollback_rehearsal_`. Use psql with the exact fingerprint,
+release key and explicit disposable confirmation. The test simulates registry
+approval/activation metadata only inside a transaction, checks stale-hash
+rejection and successful rollback, verifies existing runs, datasets, holds,
+fingerprint and audit receipt, then rolls back the entire rehearsal. It must
+never be run against a live or working demo database. The positive PostgreSQL
+rehearsal is pending execution by the local operator; static review is not a
+deployment acceptance receipt.
