@@ -197,14 +197,15 @@ def apply_closure(
                             gas_basis, gwp_set, embeds_electricity, geography,
                             reference_year, source_type, verification, origin,
                             origin_geography, origin_year, transformation,
-                            estimation_basis, estimation_method, publication_status,
-                            curated_by
+                            transformation_note, estimation_basis, estimation_method,
+                            publication_status, curated_by
                         ) VALUES (
                             :id, :dv_id, :code, :name, CAST(:stage AS mobius.lca_stage),
                             'cradle_to_gate', 'co2e', 'RESEARCH-SCENARIO-MIXED-GWP100',
                             false, 'GB', 2025, 'government', 'unverified',
                             'foreign_or_generic', 'GB', 2025, 'adapted',
-                            'estimated', :estimation_method, 'draft', 'canonical-waste-closure'
+                            :transformation_note, 'estimated', :estimation_method,
+                            'draft', 'canonical-waste-closure'
                         )
                     """),
                     {
@@ -213,6 +214,10 @@ def apply_closure(
                         "code": spec["code"],
                         "name": spec["name"],
                         "stage": spec["stage"],
+                        "transformation_note": (
+                            "Screening-only UK DESNZ 2025 Scope 3 waste-disposal proxy applied "
+                            "to Indian LFP/USLCI cut-off flows in disposable rehearsal only."
+                        ),
                         "estimation_method": spec["estimation_method"] + (
                             " Unqualified UK Scope 3 screening assumption; not an applicable "
                             "Indian industrial effluent or hazardous residue treatment LCI."
