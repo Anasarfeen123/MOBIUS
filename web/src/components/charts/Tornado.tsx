@@ -159,12 +159,12 @@ export function Tornado({ data, pairLabel = "First run − second run" }: { data
                     )}
                     {labelled.has(b.code) && !narrow && (
                       <>
-                        {lo < 0 && x(lo) - left > 44 && (
+                        {Math.round(lo) < 0 && x(lo) - left > 44 && (
                           <text x={x(lo) - 6} y={y + barH / 2 + 4} textAnchor="end" className="tick tornado-value">
                             {signed(lo)}
                           </text>
                         )}
-                        {hi > 0 && (
+                        {Math.round(hi) > 0 && (
                           <text x={x(hi) + 6} y={y + barH / 2 + 4} textAnchor="start" className="tick tornado-value">
                             {signed(hi)}
                           </text>
