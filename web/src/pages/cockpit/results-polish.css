@@ -132,6 +132,8 @@ details.hero-research ul { margin: 8px 0 0; padding-left: 18px; display: grid; g
 /* ---------------------------------------------------------------- hero note & metric caption rhythm */
 .shell .result-hero .hero-note {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
   gap: var(--s-2);
   margin-top: 2px;
 }
@@ -140,6 +142,20 @@ details.hero-research ul { margin: 8px 0 0; padding-left: 18px; display: grid; g
   max-width: 82ch;
   line-height: 1.5;
   color: var(--ink-2);
+}
+.shell .result-hero .banner {
+  width: 100%;
+  box-sizing: border-box;
+}
+.shell .result-hero .banner > div {
+  flex: 1;
+  max-width: none;
+}
+.shell .result-hero .hero-notices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: var(--s-3);
+  width: 100%;
 }
 .banner details.hero-research {
   margin-top: var(--s-2);

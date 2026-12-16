@@ -176,58 +176,6 @@ function ResultHero({ b, stale, onEdit, onRerun, canRerun, running }: { b: RunBu
       </p>
       {exploratory && <p className="hero-sub">These two vehicles cannot be definitively ranked in this state. The difference is arithmetic only, not a verified emissions reduction or environmental benefit.</p>}
       {editions.length > 0 && <p className="hero-sub">Grid gas factors · {editions.map((edition) => AR6_EDITION_LABEL[edition]).join(" / ")}</p>}
-      {((c && !c.comparable && c.reasons.length > 0) || illustrative || researchScenario || partialInventory || (suitability && !suitability.comparison_suitable)) && (
-        <div className="hero-note">
-          {c && !c.comparable && c.reasons.length > 0 && <>{c.reasons.join(" ")} </>}
-          {suitability && !suitability.comparison_suitable && !partialInventory && (
-            <Banner tone="warning" title={`Comparison suitability restricted (${suitability.status})`}>
-              Scientific comparison suitability is disabled ({suitability.reasons.join("; ") || "incomplete or unharmonized scope"}). Do not interpret as a definitive ranking.
-            </Banner>
-          )}
-          {partialInventory && (
-            <Banner tone="warning" title="Partial inventory — unresolved background inputs excluded.">
-              Partial inventory — lifecycle emissions exclude unresolved background inputs. Results are not suitable for definitive environmental comparisons.
-              {unresolvedVehicles.length > 0 && <p>Unresolved composition mass was cut off for {unresolvedVehicles.map((r) => b.names[r.variant_id]).join(" and ")}. Its associated emissions are excluded. See the vehicle process in Processes &amp; observations for inventory evidence.</p>}
-              {cutoffCodes.length > 0 && (
-                <details className="hero-research">
-                  <summary><strong>View excluded inventory flows ({cutoffCodes.length} distinct identifiers)</strong></summary>
-                  <ul>{cutoffCodes.map((code) => <li key={code}>{cutoffLabel(code)} <code>{code}</code></li>)}</ul>
-                </details>
-              )}
-            </Banner>
-          )}
-          {mixedGwp && <p className="small">Mixed GWP bases: factors are not fully harmonized to a common global warming potential method. The reported totals remain method-dependent.</p>}
-          {illustrative && (
-            <strong className="hero-illus">
-              {notMobius === "Synthetic" ? (
-                <><Term k="synthetic">Synthetic test data</Term>: not a MOBIUS result, do not quote.</>
-              ) : (
-                <><Term k="illustrative">Illustrative data</Term>: not MOBIUS results, do not quote.</>
-              )}
-            </strong>
-          )}
-          {researchScenario && (
-            limitations.length > 0 ? (
-              <details className="hero-research">
-                <summary>
-                  <strong>Internal research scenario (not production-validated)</strong>
-                  <span>{limitations.length} {limitations.length === 1 ? "limitation" : "limitations"}: show</span>
-                </summary>
-                <ul>{limitations.map((item) => <li key={item}>{item}</li>)}</ul>
-              </details>
-            ) : (
-              <p className="hero-research" style={{ margin: 0 }}>
-                <strong>Internal research scenario (not production-validated):</strong>{" "}
-                Internal research results are restricted to the authorized session.
-              </p>
-            )
-          )}
-        </div>
-      )}
-
-      {b.cached && <Banner tone="info" title="Cached historical results">These results replay saved snapshots.</Banner>}
-      {proxyHold && c?.comparable && <Banner tone="warning" title="Definitive ranking on hold for research-proxy inventories">This inventory relies on research proxies (foreign, generic or unpublished inputs). The API rates it for comparison, but definitive rankings and crossovers for such inventories await the scientific owner's approval. Totals and stage results are shown as calculated.</Banner>}
-      {breakevenRestricted && c?.comparable && <Banner tone="warning" title="Definitive breakeven unavailable">A crossover distance is withheld because the evidence or method does not support it. The Break-even tab shows the reported fixed and per-km emissions and available reasons.</Banner>}
       {/* One zero-based scale for every vehicle's bar, so their lengths compare directly. */}
       <div className="hero-metrics">
         {b.results.map((r, ri) => {
@@ -353,6 +301,83 @@ function ResultHero({ b, stale, onEdit, onRerun, canRerun, running }: { b: RunBu
           </div>
         )}
       </div>
+
+      {((c && !c.comparable && c.reasons.length > 0) || illustrative || researchScenario || partialInventory || mixedGwp || (suitability && !suitability.comparison_suitable)) && (
+        <div className="hero-note">
+          {c && !c.comparable && c.reasons.length > 0 && <p className="small">{c.reasons.join(" ")}</p>}
+          {suitability && !suitability.comparison_suitable && !partialInventory && (
+            <Banner tone="warning" title={`Comparison suitability restricted (${suitability.status})`}>
+              Scientific comparison suitability is disabled — do not interpret as a definitive ranking.
+              {mixedGwp && " Mixed GWP bases: factors are not fully harmonized, so reported totals remain method-dependent."}
+              {suitability.reasons.length > 0 && (
+                <details className="hero-research">
+                  <summary>
+                    <strong>Suitability details</strong>
+                    <span>{suitability.reasons.length} {suitability.reasons.length === 1 ? "reason" : "reasons"}: show</span>
+                  </summary>
+                  <ul>{suitability.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
+                </details>
+              )}
+            </Banner>
+          )}
+          {partialInventory && (
+            <Banner tone="warning" title="Partial inventory — unresolved background inputs excluded.">
+              Partial inventory — lifecycle emissions exclude unresolved background inputs. Results are not suitable for definitive environmental comparisons.
+              {unresolvedVehicles.length > 0 && <p>Unresolved composition mass was cut off for {unresolvedVehicles.map((r) => b.names[r.variant_id]).join(" and ")}. Its associated emissions are excluded. See the vehicle process in Processes &amp; observations for inventory evidence.</p>}
+              {cutoffCodes.length > 0 && (
+                <details className="hero-research">
+                  <summary><strong>View excluded inventory flows ({cutoffCodes.length} distinct identifiers)</strong></summary>
+                  <ul>{cutoffCodes.map((code) => <li key={code}>{cutoffLabel(code)} <code>{code}</code></li>)}</ul>
+                </details>
+              )}
+            </Banner>
+          )}
+          {mixedGwp && (!suitability || suitability.comparison_suitable || partialInventory) && (
+            <p className="small">Mixed GWP bases: factors are not fully harmonized to a common global warming potential method. The reported totals remain method-dependent.</p>
+          )}
+          {illustrative && (
+            <strong className="hero-illus">
+              {notMobius === "Synthetic" ? (
+                <><Term k="synthetic">Synthetic test data</Term>: not a MOBIUS result, do not quote.</>
+              ) : (
+                <><Term k="illustrative">Illustrative data</Term>: not MOBIUS results, do not quote.</>
+              )}
+            </strong>
+          )}
+          {researchScenario && (
+            limitations.length > 0 ? (
+              <details className="hero-research">
+                <summary>
+                  <strong>Internal research scenario (not production-validated)</strong>
+                  <span>{limitations.length} {limitations.length === 1 ? "limitation" : "limitations"}: show</span>
+                </summary>
+                <ul>{limitations.map((item) => <li key={item}>{item}</li>)}</ul>
+              </details>
+            ) : (
+              <p className="hero-research" style={{ margin: 0 }}>
+                <strong>Internal research scenario (not production-validated):</strong>{" "}
+                Internal research results are restricted to the authorized session.
+              </p>
+            )
+          )}
+        </div>
+      )}
+
+      {b.cached && <Banner tone="info" title="Cached historical results">These results replay saved snapshots.</Banner>}
+      {((proxyHold && c?.comparable) || (breakevenRestricted && c?.comparable)) && (
+        <div className="hero-notices">
+          {proxyHold && c?.comparable && (
+            <Banner tone="warning" title="Definitive ranking on hold for research-proxy inventories">
+              This inventory relies on research proxies (foreign, generic or unpublished inputs). The API rates it for comparison, but definitive rankings and crossovers for such inventories await the scientific owner&apos;s approval. Totals and stage results are shown as calculated.
+            </Banner>
+          )}
+          {breakevenRestricted && c?.comparable && (
+            <Banner tone="warning" title="Definitive breakeven unavailable">
+              A crossover distance is withheld because the evidence or method does not support it. The Break-even tab shows the reported fixed and per-km emissions and available reasons.
+            </Banner>
+          )}
+        </div>
+      )}
 
       <div className="hero-foot">
         <span className="hero-quality">
