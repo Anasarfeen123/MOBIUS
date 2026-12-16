@@ -143,13 +143,26 @@ details.hero-research ul { margin: 8px 0 0; padding-left: 18px; display: grid; g
   line-height: 1.5;
   color: var(--ink-2);
 }
-.shell .result-hero .banner {
+.shell .result-hero .banner,
+.shell .results-panel-wrap .banner {
   width: 100%;
   box-sizing: border-box;
 }
-.shell .result-hero .banner > div {
+.shell .result-hero .banner > div,
+.shell .results-panel-wrap .banner > div {
   flex: 1;
   max-width: none;
+}
+.shell .results {
+  gap: var(--s-4);
+}
+.shell .results-panel-wrap {
+  margin-top: var(--s-2);
+}
+.shell .results-panel-wrap .chart-grid,
+.shell .results-panel-wrap .overview-cols,
+.shell .results-panel-wrap .overview-col {
+  gap: var(--s-4);
 }
 .shell .result-hero .hero-notices {
   display: grid;

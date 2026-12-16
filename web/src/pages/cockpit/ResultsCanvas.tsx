@@ -574,11 +574,12 @@ function Sensitivity({ b }: { b: RunBundle }) {
   if (b.sensitivityDeferred)
     return (
       <Panel>
-        <Empty icon="bars" title="Sensitivity is not calculated automatically for this pair">
+        <Empty
+          icon="bars"
+          title="Sensitivity is not calculated automatically for this pair"
+          action={b.requestSensitivity ? <button type="button" className="btn btn-glass" onClick={b.requestSensitivity}>Calculate exploratory sensitivity</button> : undefined}
+        >
           The comparison is not scientifically suitable, so one-at-a-time ranges would only be exploratory.
-          {b.requestSensitivity && <>
-            {" "}<button type="button" className="btn btn-glass btn-sm" onClick={b.requestSensitivity}>Calculate exploratory sensitivity</button>
-          </>}
         </Empty>
       </Panel>
     );
@@ -620,8 +621,12 @@ function Sensitivity({ b }: { b: RunBundle }) {
     );
   return (
     <div className="chart-grid">
+      {scientificRestriction(b.results, b.comparison, "comparison") && (
+        <div className="span-2">
+          <Banner tone="warning" title="Exploratory sensitivity">Scientific limitations apply to these modeled differences.</Banner>
+        </div>
+      )}
       <div className="span-2">
-        {scientificRestriction(b.results, b.comparison, "comparison") && <Banner tone="warning" title="Exploratory sensitivity">Scientific limitations apply to these modeled differences.</Banner>}
         <Tornado data={b.tornado} pairLabel={b.comparison?.run_ids?.map((id) => b.names[b.results.find((r) => r.run_id === id)?.variant_id ?? ""] ?? id).join(" − ")} />
       </div>
       <p className="chart-caption span-2">
@@ -968,21 +973,6 @@ export function BreakevenWithheld({ b, reasons }: { b: RunBundle; reasons: strin
   const additionalReasons = reasons.slice(2);
   return (
     <div className="chart-grid">
-      <div className="span-2">
-        <Banner tone="warning" title="Definitive breakeven unavailable">
-          {mainReasons.length > 1 ? (
-            <ul className="be-reasons">{mainReasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
-          ) : (
-            mainReasons[0] || "The inventory or characterization method does not support a definitive crossover."
-          )}
-          {additionalReasons.length > 0 && (
-            <details className="be-details">
-              <summary>More calculation details ({additionalReasons.length})</summary>
-              <ul className="be-reasons">{additionalReasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
-            </details>
-          )}
-        </Banner>
-      </div>
       <Panel className="span-2 be-inputs" title="What a break-even compares" sub="As each run reported them. The crossover itself is not calculated here until the evidence allows it.">
         <div className="be-cards">
           {b.results.map((r) => (
@@ -999,6 +989,21 @@ export function BreakevenWithheld({ b, reasons }: { b: RunBundle; reasons: strin
           <Icon name="info" /> A vehicle that starts higher but adds less per km catches up after some distance. That distance is the break-even. It is reported only when the inventory and method support a definitive answer.
         </p>
       </Panel>
+      <div className="span-2">
+        <Banner tone="warning" title="Definitive breakeven unavailable">
+          {mainReasons.length > 1 ? (
+            <ul className="be-reasons">{mainReasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
+          ) : (
+            mainReasons[0] || "The inventory or characterization method does not support a definitive crossover."
+          )}
+          {additionalReasons.length > 0 && (
+            <details className="be-details">
+              <summary>More calculation details ({additionalReasons.length})</summary>
+              <ul className="be-reasons">{additionalReasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
+            </details>
+          )}
+        </Banner>
+      </div>
     </div>
   );
 }
