@@ -125,6 +125,11 @@ async function http<T>(path: string, init?: RequestInit, base = BASE): Promise<T
         headers: { "content-type": "application/json", ...(init?.headers ?? {}) },
       });
     } catch {
+      // A reset connection is as brief as a proxy 502; a cancelled request is not repeated.
+      if (attempt < waits.length && !init?.signal?.aborted) {
+        await new Promise((r) => setTimeout(r, waits[attempt]));
+        continue;
+      }
       throw new ApiError(0, "NETWORK_ERROR", "The MOBIUS API could not be reached.");
     }
     if (res.ok) break;
