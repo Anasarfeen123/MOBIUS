@@ -5,6 +5,7 @@ import type { DatasetVersion, ParameterDef } from "../api/types";
 import { POWERTRAIN_HUE } from "../lib/names";
 import { Page } from "../components/AppShell";
 import { Icon } from "../components/Icon";
+import { SignInPrompt } from "../components/SignIn";
 import { InfoTip } from "../components/Tip";
 import { ChipsSkeleton, SkeletonRegion, StatCardsSkeleton, TableSkeleton } from "../components/Skeleton";
 import { Empty, ErrorState, Panel, ParamStatusBadge, QualityBadges, Tabs } from "../components/ui";
@@ -467,7 +468,7 @@ export function Database() {
               </div>
             )}
             {cat.error ? (
-              <ErrorState error={cat.error} onRetry={cat.reload} />
+              cat.needsSignIn ? <SignInPrompt /> : <ErrorState error={cat.error} onRetry={cat.reload} />
             ) : !cat.data ? (
               <SkeletonRegion label="Loading parameters">
                 <ChipsSkeleton />

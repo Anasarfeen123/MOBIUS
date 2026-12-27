@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { CorrectionDemo } from "./CorrectionDemo";
 import { Page } from "../components/AppShell";
 import { Icon } from "../components/Icon";
+import { SignInPrompt } from "../components/SignIn";
 import { Panel, ErrorState } from "../components/ui";
 import { CountingNumber, Reveal } from "../components/animate/primitives";
 import { useCatalog } from "../context/CatalogContext";
@@ -57,7 +58,7 @@ export function CuratorReview() {
         actions={<Link className="btn btn-glass" to="/app/database"><Icon name="database" /> Open database explorer</Link>}
       >
         {catalog.loading ? <p role="status">Loading review status…</p> : catalog.error
-          ? <ErrorState error={catalog.error} onRetry={catalog.reload} />
+          ? catalog.needsSignIn ? <SignInPrompt /> : <ErrorState error={catalog.error} onRetry={catalog.reload} />
           : catalog.data?.catalogueError ? <p>{catalog.data.catalogueError}</p>
           : parameters.length === 0 ? <p>No parameter observations are available for review.</p>
           : <dl className="review-live-counts">

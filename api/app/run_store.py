@@ -1,5 +1,6 @@
 """PostgreSQL run state and immutable result writes. Callers own transactions."""
 
+from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import datetime
 from math import isfinite
@@ -10,6 +11,9 @@ from sqlalchemy import Connection, text
 
 from app.engine.base import STAGES, EngineResult
 from app.provenance.snapshot import canonical_json, snapshot_hash
+
+# How long a run waits for a worker that supports its method before any worker may fail it.
+METHOD_GRACE_SECONDS = 300.0
 
 
 @dataclass(frozen=True)
@@ -51,8 +55,15 @@ def claim_next(
     lease_seconds: float = 130,
     engine: str | None = None,
     synthetic: bool | None = None,
+    methods: Collection[str] | None = None,
+    method_grace_seconds: float = METHOD_GRACE_SECONDS,
 ) -> Claim | None:
-    """Atomic FIFO claim; row lock and token prevent duplicate/late publication."""
+    """Atomic FIFO claim; row lock and token prevent duplicate/late publication.
+
+    Several API servers can share one queue. ``methods`` names the characterisation methods this
+    worker can solve: it leaves other runs to a worker that can, instead of failing them. After the
+    grace period any worker takes the run, so it still ends with a stated error (V8: no stuck jobs).
+    """
     if lease_seconds <= 0:
         raise ValueError("lease_seconds must be positive")
     row = (
@@ -66,6 +77,11 @@ def claim_next(
                   AND (CAST(:synthetic AS boolean) IS NULL
                        OR (d.is_synthetic = :synthetic
                            AND (r.snapshot->>'synthetic')::boolean = :synthetic))
+                  AND (CAST(:methods AS text[]) IS NULL
+                       OR r.snapshot->>'characterisation' IS NULL
+                       OR r.snapshot ? 'aggregate_product_system'
+                       OR r.snapshot->>'characterisation' = ANY(CAST(:methods AS text[]))
+                       OR r.created_at < now() - (:method_grace * interval '1 second'))
                 ORDER BY r.created_at, r.id FOR UPDATE OF r SKIP LOCKED LIMIT 1
             )
             UPDATE mobius.calc_run r
@@ -75,7 +91,13 @@ def claim_next(
             FROM next_run WHERE r.id = next_run.id
             RETURNING r.id, r.worker_token, r.attempt_count, r.snapshot
         """),
-            {"lease": lease_seconds, "engine": engine, "synthetic": synthetic},
+            {
+                "lease": lease_seconds,
+                "engine": engine,
+                "synthetic": synthetic,
+                "methods": None if methods is None else sorted(methods),
+                "method_grace": method_grace_seconds,
+            },
         )
         .mappings()
         .first()

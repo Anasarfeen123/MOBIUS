@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { TopBar } from "../../components/AppShell";
 import { Icon, type IconName } from "../../components/Icon";
 import { InfoTip } from "../../components/Tip";
+import { SignInPrompt } from "../../components/SignIn";
 import { VehicleStepSkeleton } from "../../components/Skeleton";
 import { Banner, ErrorState, Panel } from "../../components/ui";
 import { StageLensProvider } from "../../context/StageLens";
@@ -301,7 +302,7 @@ export function Cockpit() {
       <main className="page page-pad" id="main" ref={main}>
         {sim.catalog.error ? (
           <Panel>
-            <ErrorState error={sim.catalog.error} onRetry={sim.catalog.reload} />
+            {sim.catalog.needsSignIn ? <SignInPrompt /> : <ErrorState error={sim.catalog.error} onRetry={sim.catalog.reload} />}
           </Panel>
         ) : !sim.catalog.data ? (
           <Panel>

@@ -1,12 +1,14 @@
 """Liveness and dependency reachability."""
 
 import os
+from time import monotonic
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel
 from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.engine import make_url
+from sqlalchemy.pool import QueuePool
 
 from app import __version__
 from app import execution as execution_module
@@ -114,13 +116,32 @@ def _data_status(
     return bool(published), bool(valid_published), bool(valid_internal), pub_blockers, int_blockers
 
 
+# How long a full pool may count as ready after the last successful check.
+READY_BUSY_SECONDS = 120.0
+_last_ready = float("-inf")
+
+
+def _pool_full(engine_obj: Engine) -> bool:
+    pool = getattr(engine_obj, "pool", None)
+    if not isinstance(pool, QueuePool):
+        return False
+    limit = pool.size() + max(pool._max_overflow, 0)
+    return pool._max_overflow >= 0 and pool.checkedout() >= limit
+
+
 @router.get("/readyz", response_class=Response, include_in_schema=False)
 def ready(execution: Annotated[ExecutionService, Depends(get_execution)]) -> Response:
+    """Ready when the database answers. A full pool that answered recently is busy, not down:
+    queueing the probe behind slow reads made the host restart a working server."""
+    global _last_ready
+    if _pool_full(execution.engine) and monotonic() - _last_ready < READY_BUSY_SECONDS:
+        return Response(status_code=204, headers={"Cache-Control": "no-store"})
     try:
         with execution.db() as db:
             db.execute(text("SELECT id FROM mobius.dataset_version LIMIT 0"))
     except Exception:
         return Response(status_code=503, headers={"Cache-Control": "no-store"})
+    _last_ready = monotonic()
     return Response(status_code=204, headers={"Cache-Control": "no-store"})
 
 

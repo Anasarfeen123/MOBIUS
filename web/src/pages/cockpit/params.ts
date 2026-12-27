@@ -113,12 +113,15 @@ export function scopedParameterControls(catalog: ParameterDef[], coverage: Cover
   });
 }
 
+/** First wait between polls. It grows to POLL_MAX_MS, since each poll costs the API a database connection. */
 const POLL_MS = 250;
+const POLL_MAX_MS = 1_500;
 const TIMEOUT_MS = 125_000; // engine timeout is 120 s (architecture.md)
 
 async function pollRuns(source: DataSource, created: Run[]) {
   const t0 = Date.now();
   const done: Run[] = [];
+  let wait = POLL_MS;
   for (const r of created) {
     for (;;) {
       const cur = await source.run(r.id);
@@ -127,7 +130,8 @@ async function pollRuns(source: DataSource, created: Run[]) {
         break;
       }
       if (Date.now() - t0 > TIMEOUT_MS) throw new ApiError(504, "ENGINE_TIMEOUT", "The run did not finish within 120 s.");
-      await new Promise((res) => setTimeout(res, POLL_MS));
+      await new Promise((res) => setTimeout(res, wait));
+      wait = Math.min(wait * 1.5, POLL_MAX_MS);
     }
   }
   const failed = done.find((r) => r.status === "failed");

@@ -10,7 +10,7 @@ from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from math import isfinite
-from threading import Lock
+from threading import BoundedSemaphore, Lock
 from typing import TYPE_CHECKING, Any, Literal, cast
 from uuid import UUID
 
@@ -1001,6 +1001,17 @@ def evaluate_pinned_variants(
         "pub_validation_errors": pub_validation_errors,
         "int_validation_errors": int_validation_errors,
     }
+
+
+def supported_methods(adapter: Any) -> set[str] | None:
+    """Methods this adapter can solve, or None when it does not declare factor sets."""
+    if getattr(adapter, "synthetic", False):
+        return None
+    approved = getattr(adapter, "approved_factor_sets", None)
+    research = getattr(adapter, "research_factor_sets", None)
+    if approved is None and research is None:
+        return None
+    return {*getattr(adapter, "approved_methods", ()), *(approved or {}), *(research or {})}
 
 
 def active_characterisation_sets(
@@ -3049,6 +3060,9 @@ class ExecutionService:
     allow_research_characterisation: bool = False
     internal_access_token: str | None = None
     calculation_lock: Lock = field(default_factory=Lock)
+    # Resolving a snapshot holds a connection for seconds on the hosted database. Two at a time
+    # leaves the rest of a small pool for the run worker, page reads and the health probe.
+    snapshot_slots: BoundedSemaphore = field(default_factory=lambda: BoundedSemaphore(2))
 
     @classmethod
     def production(
@@ -3203,7 +3217,13 @@ class ExecutionService:
     def _process_once_locked(self, db: Connection) -> bool:
         with db.begin():
             recover_stale(db, self.max_attempts)
-            claim = claim_next(db, self.timeout_s + 10, self.adapter.kind, self.adapter.synthetic)
+            claim = claim_next(
+                db,
+                self.timeout_s + 10,
+                self.adapter.kind,
+                self.adapter.synthetic,
+                supported_methods(self.adapter),
+            )
         if claim is None:
             return False
         log.info(
