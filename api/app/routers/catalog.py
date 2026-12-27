@@ -2378,7 +2378,7 @@ def coverage(
     allowed_internal, auth_denied = enforce_internal_auth_state(request, execution)
     if getattr(execution, "allow_internal_educational_use", False):
         _set_no_store(response)
-    with database(execution) as db:
+    with execution.snapshot_slots, database(execution) as db:
         if not allowed_internal:
             ds_row = (
                 db.execute(
@@ -2495,7 +2495,7 @@ def create_run(
     execution: Annotated[ExecutionService, Depends(get_execution)],
 ) -> dict[str, Any]:
     allowed_internal, auth_denied = enforce_internal_auth_state(request, execution)
-    with execution.engine.begin() as db:
+    with execution.snapshot_slots, execution.engine.begin() as db:
         version_id, snapshot = resolve_snapshot(
             db,
             body.variant_id,

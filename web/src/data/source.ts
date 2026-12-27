@@ -108,20 +108,38 @@ const BASE = import.meta.env.VITE_API_BASE ?? "";
 /** Where a second, synthetic-only API answers (the labelled demo dataset), when one is deployed. */
 export const DEMO_BASE = import.meta.env.VITE_DEMO_API_BASE ?? "/demo-api";
 
+/** Waits before repeating a read the host dropped (API restarting or waking). */
+const RETRY_MS = import.meta.env.MODE === "test" ? [] : [1_500, 4_000, 8_000];
+
 async function http<T>(path: string, init?: RequestInit, base = BASE): Promise<T> {
+  // Only reads are repeated: a POST may already have created a run. /health has its own wake-up loop.
+  const waits = (init?.method ?? "GET") === "GET" && path !== "/health" ? RETRY_MS : [];
   let res: Response;
-  try {
-    res = await fetch(`${base}${path}`, {
-      ...init,
-      credentials: init?.credentials ?? "same-origin",
-      cache: "no-store",
-      headers: { "content-type": "application/json", ...(init?.headers ?? {}) },
-    });
-  } catch {
-    throw new ApiError(0, "NETWORK_ERROR", "The MOBIUS API could not be reached.");
+  let body: ApiErrorBody | null = null;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      res = await fetch(`${base}${path}`, {
+        ...init,
+        credentials: init?.credentials ?? "same-origin",
+        cache: "no-store",
+        headers: { "content-type": "application/json", ...(init?.headers ?? {}) },
+      });
+    } catch {
+      // A reset connection is as brief as a proxy 502; a cancelled request is not repeated.
+      if (attempt < waits.length && !init?.signal?.aborted) {
+        await new Promise((r) => setTimeout(r, waits[attempt]));
+        continue;
+      }
+      throw new ApiError(0, "NETWORK_ERROR", "The MOBIUS API could not be reached.");
+    }
+    if (res.ok) break;
+    body = (await res.json().catch(() => null)) as ApiErrorBody | null;
+    // A 502-504 without a MOBIUS error code comes from the proxy, not from the API's own answer.
+    const dropped = res.status >= 502 && res.status <= 504 && !body?.error?.code;
+    if (!dropped || attempt >= waits.length || init?.signal?.aborted) break;
+    await new Promise((r) => setTimeout(r, waits[attempt]));
   }
   if (!res.ok) {
-    const body = (await res.json().catch(() => null)) as ApiErrorBody | null;
     const code = body?.error?.code ?? (res.status === 404 ? "NOT_AVAILABLE" : "HTTP_ERROR");
     const safeCode = Object.hasOwn(SAFE_ERRORS, code) || code === "NOT_AVAILABLE" ? code : "HTTP_ERROR";
     if (safeCode === "INTERNAL_ACCESS_DENIED" && typeof window !== "undefined") window.dispatchEvent(new Event(RESEARCH_DENIED_EVENT));
@@ -134,10 +152,14 @@ async function http<T>(path: string, init?: RequestInit, base = BASE): Promise<T
   return (await res.json()) as T;
 }
 
+/** How long one coverage answer is shared between the steps that show it. */
+const COVERAGE_TTL_MS = 60_000;
+
 export class LiveSource implements DataSource {
   readonly mode = "live" as const;
   /** `base` picks the API: the default one, or the demo API (`DEMO_BASE`) that serves only synthetic data. */
   constructor(readonly base: string = BASE, private readonly anonymous = false) {}
+  private readonly coverageChecks = new Map<string, { at: number; result: Promise<Coverage> }>();
   withSessionCredentials(): LiveSource {
     return this.anonymous ? new LiveSource(this.base) : this;
   }
@@ -214,7 +236,15 @@ export class LiveSource implements DataSource {
     const query = new URLSearchParams();
     if (scenario) query.set("scenario", JSON.stringify(scenario));
     if (datasetVersion) query.set("dataset_version", datasetVersion);
-    return this.get<Coverage>(`/api/v1/variants/${encodeURIComponent(id)}/coverage${query.size ? `?${query}` : ""}`);
+    const path = `/api/v1/variants/${encodeURIComponent(id)}/coverage${query.size ? `?${query}` : ""}`;
+    // The steps ask for the same check several times, and each one takes seconds on the server.
+    const known = this.coverageChecks.get(path);
+    if (known && Date.now() - known.at < COVERAGE_TTL_MS) return known.result;
+    const result = this.get<Coverage>(path);
+    this.coverageChecks.set(path, { at: Date.now(), result });
+    // A failed check is never kept, so Retry asks again.
+    result.catch(() => { if (this.coverageChecks.get(path)?.result === result) this.coverageChecks.delete(path); });
+    return result;
   };
   createRun = (body: RunCreate) => this.get<Run>("/api/v1/runs", { method: "POST", body: JSON.stringify(body) });
   rerun = (id: string) => this.get<Run>(`/api/v1/runs/${encodeURIComponent(id)}/rerun`, { method: "POST" });

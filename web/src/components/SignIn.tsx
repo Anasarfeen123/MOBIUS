@@ -20,6 +20,20 @@ export function SignInButton({ className = "btn btn-primary btn-sm", tip }: { cl
   );
 }
 
+/** Shown in place of a page's data when the only thing missing is a sign-in. */
+export function SignInPrompt() {
+  return (
+    <div className="state" role="status">
+      <Icon name="lock" />
+      <h3>Sign in to continue</h3>
+      <p style={{ maxWidth: "52ch" }}>
+        The vehicles and calculations are draft research data, open to the MOBIUS team. Ask the team for an access code.
+      </p>
+      <SignInButton />
+    </div>
+  );
+}
+
 /**
  * Team sign-in for the draft research datasets. The access code goes to the API once; the server
  * answers with an HttpOnly session cookie, and the code is cleared from memory after sign-in.

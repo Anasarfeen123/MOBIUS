@@ -2,6 +2,7 @@ import { useDeferredValue, useEffect, useId, useMemo, useRef, useState, type Mou
 import { Link } from "react-router-dom";
 import type { Coverage, Variant } from "../../api/types";
 import { SkeletonRegion, TableSkeleton } from "../../components/Skeleton";
+import { SignInPrompt } from "../../components/SignIn";
 import { Empty, ErrorState } from "../../components/ui";
 import { useCatalog } from "../../context/CatalogContext";
 import { useData } from "../../context/DataContext";
@@ -289,7 +290,7 @@ export function VehicleCatalog() {
           </SkeletonRegion>
         </div>
       )
-        : cat.error ? <div className="catalog-state"><ErrorState error={cat.error} onRetry={cat.reload} /></div>
+        : cat.error ? <div className="catalog-state">{cat.needsSignIn ? <SignInPrompt /> : <ErrorState error={cat.error} onRetry={cat.reload} />}</div>
         : cat.data?.catalogueError ? <p className="catalog-state" role="status">{cat.data.catalogueError}</p>
         : !rows.length ? (
           <div className="catalog-state">

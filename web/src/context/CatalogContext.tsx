@@ -30,6 +30,8 @@ export interface CatalogContextValue extends AsyncState<Catalog> {
   canonicalStatus?: CanonicalReleaseStatus | null;
   internalConfigured: boolean;
   internalAuthorized: boolean;
+  /** The catalogue is only closed to this visitor until they sign in; nothing failed. */
+  needsSignIn?: boolean;
   authorizeInternal(token: string): Promise<boolean>;
   /** True while the server is confirming a sign-in; selection stays disabled meanwhile. */
   signingIn: boolean;
@@ -349,6 +351,7 @@ export function CatalogProvider({
         reload: metadataError ? metadata.reload : state.reload,
         internalConfigured,
         internalAuthorized,
+        needsSignIn: internalConfigured && !internalAuthorized && !versionsError && Boolean(selection.error) && canonicalResult?.status === "fulfilled",
         authorizeInternal,
         signingIn,
         logoutInternal: lockResearch,

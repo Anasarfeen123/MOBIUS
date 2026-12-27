@@ -87,6 +87,29 @@ def test_claim_respects_engine_and_dataset_mode() -> None:
     engine.dispose()
 
 
+def test_worker_leaves_runs_whose_method_it_cannot_solve() -> None:
+    """Two servers can share a queue: one without the method must not fail the other's run."""
+    engine = create_engine(os.environ["MOBIUS_TEST_DATABASE_URL"])
+    with engine.begin() as db:
+        version, variant, _ = seed_synthetic(db, f"synthetic-method-{uuid4()}")
+        snapshot = {"synthetic": True, "characterisation": "RESEARCH-TEST"}
+        run_id, _ = enqueue(db, version, variant, snapshot, "numpy-fallback")
+        assert claim_next(db, engine="numpy-fallback", synthetic=True, methods=set()) is None
+        assert claim_next(db, engine="numpy-fallback", synthetic=True, methods={"OTHER"}) is None
+        claim = claim_next(db, engine="numpy-fallback", synthetic=True, methods={"RESEARCH-TEST"})
+        assert claim is not None and claim.id == run_id
+        assert fail(db, claim, "TEST_CLEANUP", "method claim complete")
+    with engine.begin() as db:
+        # Nobody supports it: after the grace period a worker still takes it, so it cannot hang.
+        late_id, _ = enqueue(db, version, variant, snapshot, "numpy-fallback")
+        claim = claim_next(
+            db, engine="numpy-fallback", synthetic=True, methods=set(), method_grace_seconds=-1
+        )
+        assert claim is not None and claim.id == late_id
+        assert fail(db, claim, "TEST_CLEANUP", "late claim complete")
+    engine.dispose()
+
+
 def test_global_engine_lock_prevents_parallel_claims() -> None:
     engine = create_engine(os.environ["MOBIUS_TEST_DATABASE_URL"])
     with engine.connect() as guard:
